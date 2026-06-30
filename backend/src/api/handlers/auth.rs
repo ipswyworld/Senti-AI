@@ -1,0 +1,785 @@
+use axum::{Json, extract::State, http::StatusCode};
+use serde::{Deserialize, Serialize};
+use crate::{AppState, error::AppError};
+use crate::auth::{jwt, extractor::AuthUser};
+use crate::security::hashing;
+use sqlx::Row;
+use crate::auth::{passkeys, step_up, oidc};
+use std::sync::Arc;
+
+// ── REQUEST / RESPONSE TYPES ────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+pub struct PersonalRegisterRequest {
+    pub phone: String,
+    pub name:  Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PersonalLoginRequest {
+    pub phone: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct AuthResponse {
+    pub token:      String,
+    pub user_hash:  String,
+    pub tier:       String,
+    pub expires_in: i64,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BusinessRegisterRequest {
+    pub org_name: String,
+    pub name:     String,
+    pub email:    String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PasskeyRegisterStartRequest {
+    pub phone: String,
+    pub name:  Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PasskeyRegisterCompleteRequest {
+    pub phone:    String,
+    pub name:     Option<String>,
+    pub reg_data: serde_json::Value,  // WebAuthn credential JSON from browser
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PasskeyAuthStartRequest {
+    pub phone: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PasskeyAuthCompleteRequest {
+    pub phone:     String,
+    pub auth_data: serde_json::Value,  // WebAuthn assertion from browser
+}
+
+// ── PERSONAL REGISTRATION (Phase 5: no OTP — beta mode) ────
+
+pub async fn personal_register(
+    State(state): State<AppState>,
+    Json(req):    Json<PersonalRegisterRequest>,
+) -> Result<Json<AuthResponse>, AppError> {
+    let user_hash = hashing::hash_phone(&req.phone, &state.config.jwt_secret);
+
+    // Check if already registered
+    let existing = sqlx::query("SELECT user_hash FROM users WHERE user_hash = $1")
+        .bind(&user_hash)
+        .fetch_optional(&state.pg)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    if existing.is_none() {
+        // Create new user
+        sqlx::query(
+            "INSERT INTO users (user_hash, tier, name_display) \
+             VALUES ($1, 'personal', $2)"
+        )
+        .bind(&user_hash)
+        .bind(req.name.as_deref().unwrap_or(""))
+        .execute(&state.pg)
+        .await
+        .map_err(|e| AppError::Internal(format!("Registration failed: {}", e)))?;
+
+        tracing::info!("New personal user registered: {}...", &user_hash[..8]);
+    }
+
+    // Issue JWT
+    let claims  = jwt::Claims::new_personal(&user_hash);
+    let expires = claims.expires_in_secs();
+    let token   = jwt::sign(&claims, &state.config.jwt_secret)?;
+
+    // Update last login
+    let _ = sqlx::query(
+        "UPDATE users SET last_login_at = NOW(), login_count = login_count + 1 \
+         WHERE user_hash = $1"
+    )
+    .bind(&user_hash)
+    .execute(&state.pg)
+    .await;
+
+    Ok(Json(AuthResponse {
+        token,
+        user_hash: format!("{}...", &user_hash[..8]),  // Never return full hash
+        tier:      "personal".to_string(),
+        expires_in:expires,
+    }))
+}
+
+// ── PERSONAL LOGIN ──────────────────────────────────────────
+
+pub async fn personal_login(
+    State(state): State<AppState>,
+    Json(req):    Json<PersonalLoginRequest>,
+) -> Result<Json<AuthResponse>, AppError> {
+    let user_hash = hashing::hash_phone(&req.phone, &state.config.jwt_secret);
+
+    let row = sqlx::query("SELECT user_hash, is_active FROM users WHERE user_hash = $1")
+        .bind(&user_hash)
+        .fetch_optional(&state.pg)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?
+        .ok_or_else(|| AppError::Auth("Phone number not registered".to_string()))?;
+
+    let is_active: bool = row.try_get("is_active")
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    if !is_active {
+        return Err(AppError::Auth("Account is disabled".to_string()));
+    }
+
+    let claims  = jwt::Claims::new_personal(&user_hash);
+    let expires = claims.expires_in_secs();
+    let token   = jwt::sign(&claims, &state.config.jwt_secret)?;
+
+    let _ = sqlx::query(
+        "UPDATE users SET last_login_at = NOW(), login_count = login_count + 1 \
+         WHERE user_hash = $1"
+    )
+    .bind(&user_hash)
+    .execute(&state.pg)
+    .await;
+
+    Ok(Json(AuthResponse {
+        token,
+        user_hash: format!("{}...", &user_hash[..8]),
+        tier:      "personal".to_string(),
+        expires_in:expires,
+    }))
+}
+
+// ── BUSINESS REGISTRATION ────────────────────────────────────
+
+pub async fn business_register(
+    State(state): State<AppState>,
+    Json(req):    Json<BusinessRegisterRequest>,
+) -> Result<Json<AuthResponse>, AppError> {
+    let user_hash = hashing::hash_pii(&req.email, &state.config.jwt_secret);
+
+    // Create tenant
+    let tenant_row = sqlx::query(
+        "INSERT INTO tenants (name, tier, product_name) \
+         VALUES ($1, 'business', 'Senti Business') \
+         RETURNING tenant_id"
+    )
+    .bind(&req.org_name)
+    .fetch_one(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let tenant_id: String = tenant_row.try_get("tenant_id")
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    // Create user
+    sqlx::query(
+        "INSERT INTO users (user_hash, tier, name_display) \
+         VALUES ($1, 'business', $2) \
+         ON CONFLICT (user_hash) DO NOTHING"
+    )
+    .bind(&user_hash)
+    .bind(&req.name)
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    // Link user to tenant as admin
+    sqlx::query(
+        "INSERT INTO tenant_members (user_hash, tenant_id, role) \
+         VALUES ($1, $2, 'org_admin') \
+         ON CONFLICT DO NOTHING"
+    )
+    .bind(&user_hash)
+    .bind(&tenant_id)
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let claims  = jwt::Claims::new_business(&user_hash, &tenant_id);
+    let expires = claims.expires_in_secs();
+    let token   = jwt::sign(&claims, &state.config.jwt_secret)?;
+
+    tracing::info!(
+        "Business registered: tenant={} user={}...",
+        &tenant_id[..8], &user_hash[..8]
+    );
+
+    Ok(Json(AuthResponse {
+        token,
+        user_hash: format!("{}...", &user_hash[..8]),
+        tier:      "business".to_string(),
+        expires_in:expires,
+    }))
+}
+
+// ── BUSINESS LOGIN ───────────────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+pub struct BusinessLoginRequest {
+    pub email: String,
+}
+
+pub async fn business_login(
+    State(state): State<AppState>,
+    Json(req):    Json<BusinessLoginRequest>,
+) -> Result<Json<AuthResponse>, AppError> {
+    let user_hash = hashing::hash_pii(&req.email, &state.config.jwt_secret);
+
+    // Check if user exists
+    let _user_row = sqlx::query("SELECT user_hash FROM users WHERE user_hash = $1")
+        .bind(&user_hash)
+        .fetch_optional(&state.pg)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?
+        .ok_or_else(|| AppError::Auth("Email not registered".to_string()))?;
+
+    // Find the tenant they belong to
+    let member_row = sqlx::query(
+        "SELECT tenant_id FROM tenant_members WHERE user_hash = $1 LIMIT 1"
+    )
+    .bind(&user_hash)
+    .fetch_optional(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?
+    .ok_or_else(|| AppError::Auth("No organization associated with this email".to_string()))?;
+
+    let tenant_id: String = member_row.try_get("tenant_id")
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let claims  = jwt::Claims::new_business(&user_hash, &tenant_id);
+    let expires = claims.expires_in_secs();
+    let token   = jwt::sign(&claims, &state.config.jwt_secret)?;
+
+    tracing::info!(
+        "Business logged in: tenant={} user={}...",
+        &tenant_id[..8], &user_hash[..8]
+    );
+
+    Ok(Json(AuthResponse {
+        token,
+        user_hash: format!("{}...", &user_hash[..8]),
+        tier:      "business".to_string(),
+        expires_in:expires,
+    }))
+}
+
+
+// ── PASSKEY REGISTRATION ─────────────────────────────────────
+
+pub async fn passkey_register_start(
+    State(state): State<AppState>,
+    Json(req):    Json<PasskeyRegisterStartRequest>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user_hash = hashing::hash_phone(&req.phone, &state.config.jwt_secret);
+    let user_name = req.name.as_deref().unwrap_or("Senti User");
+
+    let challenge = passkeys::start_registration(
+        &state.webauthn,
+        &user_hash,
+        user_name,
+        &state.redis,
+    ).await?;
+
+    Ok(Json(challenge))
+}
+
+pub async fn passkey_register_complete(
+    State(state): State<AppState>,
+    Json(req):    Json<PasskeyRegisterCompleteRequest>,
+) -> Result<Json<AuthResponse>, AppError> {
+    let user_hash = hashing::hash_phone(&req.phone, &state.config.jwt_secret);
+
+    let passkey = passkeys::finish_registration(
+        &state.webauthn,
+        &user_hash,
+        req.reg_data,
+        &state.redis,
+    ).await?;
+
+    // Serialize and store credential
+    let passkey_json = passkeys::serialize_passkey(&passkey)?;
+    let cred_id      = format!("{:?}", passkey.cred_id());
+
+    // Create user if not exists
+    sqlx::query(
+        r#"INSERT INTO users (user_hash, tier, name_display)
+           VALUES ($1, 'personal', $2)
+           ON CONFLICT (user_hash) DO NOTHING"#
+    )
+    .bind(&user_hash)
+    .bind(req.name.as_deref().unwrap_or(""))
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    // Store credential
+    sqlx::query(
+        r#"INSERT INTO passkey_credentials
+           (credential_id, user_hash, public_key, device_name)
+           VALUES ($1, $2, $3, $4)
+           ON CONFLICT (credential_id) DO UPDATE
+           SET public_key = $3"#
+    )
+    .bind(&cred_id)
+    .bind(&user_hash)
+    .bind(&passkey_json)
+    .bind("Primary Device")
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let claims  = jwt::Claims::new_personal(&user_hash);
+    let expires = claims.expires_in_secs();
+    let token   = jwt::sign(&claims, &state.config.jwt_secret)?;
+
+    tracing::info!("Passkey registered for: {}...", &user_hash[..8]);
+
+    Ok(Json(AuthResponse {
+        token,
+        user_hash: format!("{}...", &user_hash[..8]),
+        tier:      "personal".to_string(),
+        expires_in:expires,
+    }))
+}
+
+pub async fn passkey_auth_start(
+    State(state): State<AppState>,
+    Json(req):    Json<PasskeyAuthStartRequest>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user_hash = hashing::hash_phone(&req.phone, &state.config.jwt_secret);
+
+    // Load stored passkeys from DB
+    let rows = sqlx::query(
+        r#"SELECT public_key FROM passkey_credentials WHERE user_hash = $1"#
+    )
+    .bind(&user_hash)
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    if rows.is_empty() {
+        return Err(AppError::Auth(
+            "No passkeys registered. Use phone registration.".to_string()
+        ));
+    }
+
+    let passkeys: Vec<webauthn_rs::prelude::Passkey> = rows.iter()
+        .filter_map(|r| {
+            let pk_str: String = r.try_get("public_key").ok()?;
+            passkeys::deserialize_passkey(&pk_str).ok()
+        })
+        .collect();
+
+    let challenge = passkeys::start_authentication(
+        &state.webauthn,
+        &user_hash,
+        &passkeys,
+        &state.redis,
+    ).await?;
+
+    Ok(Json(challenge))
+}
+
+pub async fn passkey_auth_complete(
+    State(state): State<AppState>,
+    Json(req):    Json<PasskeyAuthCompleteRequest>,
+) -> Result<Json<AuthResponse>, AppError> {
+    let user_hash = hashing::hash_phone(&req.phone, &state.config.jwt_secret);
+
+    // Load credentials
+    let rows = sqlx::query(
+        r#"SELECT credential_id, public_key FROM passkey_credentials
+           WHERE user_hash = $1"#
+    )
+    .bind(&user_hash)
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let mut passkeys: Vec<webauthn_rs::prelude::Passkey> = rows.iter()
+        .filter_map(|r| {
+            let pk_str: String = r.try_get("public_key").ok()?;
+            passkeys::deserialize_passkey(&pk_str).ok()
+        })
+        .collect();
+
+    let _cred_id = passkeys::finish_authentication(
+        &state.webauthn,
+        &user_hash,
+        req.auth_data,
+        &mut passkeys,
+        &state.redis,
+    ).await?;
+
+    // Update stored passkeys (counter may have changed)
+    for (row, pk) in rows.iter().zip(passkeys.iter()) {
+        if let Ok(json) = passkeys::serialize_passkey(pk) {
+            let row_cred_id: String = row.try_get("credential_id").map_err(|e| AppError::Internal(e.to_string()))?;
+            let _ = sqlx::query(
+                r#"UPDATE passkey_credentials SET public_key = $1, last_used_at = NOW()
+                   WHERE credential_id = $2"#
+            )
+            .bind(&json)
+            .bind(&row_cred_id)
+            .execute(&state.pg)
+            .await;
+        }
+    }
+
+    let _ = sqlx::query(
+        "UPDATE users SET last_login_at = NOW(), login_count = login_count + 1 \
+         WHERE user_hash = $1"
+    )
+    .bind(&user_hash)
+    .execute(&state.pg)
+    .await;
+
+    let claims  = jwt::Claims::new_personal(&user_hash);
+    let expires = claims.expires_in_secs();
+    let token   = jwt::sign(&claims, &state.config.jwt_secret)?;
+
+    Ok(Json(AuthResponse {
+        token,
+        user_hash: format!("{}...", &user_hash[..8]),
+        tier:      "personal".to_string(),
+        expires_in:expires,
+    }))
+}
+
+// ── TOKEN REFRESH ─────────────────────────────────────────────
+
+pub async fn refresh_token(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+) -> Result<Json<AuthResponse>, AppError> {
+    // Only allow refresh if token expires in < 1 hour
+    let expires_in = auth.claims.expires_in_secs();
+    if expires_in > 3600 {
+        return Err(AppError::Auth(
+            "Token still valid for more than 1 hour. Refresh not needed.".to_string()
+        ));
+    }
+
+    // Issue new token with same claims
+    let new_claims = match auth.tier {
+        senti_core::self_model::meta_state::UserTier::Personal =>
+            jwt::Claims::new_personal(&auth.user_hash),
+        senti_core::self_model::meta_state::UserTier::Business =>
+            jwt::Claims::new_business(
+                &auth.user_hash,
+                auth.tenant_id.as_deref().unwrap_or(""),
+            ),
+        senti_core::self_model::meta_state::UserTier::Institutional =>
+            jwt::Claims::new_institutional(
+                &auth.user_hash,
+                auth.tenant_id.as_deref().unwrap_or(""),
+            ),
+    };
+
+    let new_expires = new_claims.expires_in_secs();
+    let token       = jwt::sign(&new_claims, &state.config.jwt_secret)?;
+
+    Ok(Json(AuthResponse {
+        token,
+        user_hash: format!("{}...", &auth.user_hash[..8]),
+        tier:      auth.claims.tier.clone(),
+        expires_in:new_expires,
+    }))
+}
+
+// ── LOGOUT ────────────────────────────────────────────────────
+
+#[derive(Serialize)]
+pub struct LogoutResponse { pub message: String }
+
+pub async fn logout(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+) -> Result<Json<LogoutResponse>, AppError> {
+    crate::auth::session_auth::revoke(
+        &auth.claims.jti,
+        auth.claims.exp,
+        &state.redis,
+    ).await?;
+
+    tracing::info!("Logout: {}...", &auth.user_hash[..8]);
+    Ok(Json(LogoutResponse {
+        message: "Logged out successfully. Token has been invalidated.".to_string()
+    }))
+}
+
+// ── CURRENT USER ──────────────────────────────────────────────
+
+#[derive(Serialize)]
+pub struct MeResponse {
+    pub user_hash_prefix: String,
+    pub tier:             String,
+    pub mode:             String,
+    pub tenant_id:        Option<String>,
+    pub expires_in_secs:  i64,
+}
+
+pub async fn me(auth: AuthUser) -> Json<MeResponse> {
+    Json(MeResponse {
+        user_hash_prefix: format!("{}...", &auth.user_hash[..8]),
+        tier:             auth.claims.tier.clone(),
+        mode:             auth.claims.mode.clone(),
+        tenant_id:        auth.tenant_id.clone(),
+        expires_in_secs:  auth.claims.expires_in_secs(),
+    })
+}
+
+// ── OIDC & STEP-UP AUTH ───────────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+pub struct OidcStartQuery {
+    pub tenant_id: Option<String>,
+}
+
+pub async fn oidc_start(
+    State(state): State<AppState>,
+    axum::extract::Query(q): axum::extract::Query<OidcStartQuery>,
+) -> Result<Json<oidc::OidcStartResponse>, AppError> {
+    let config = oidc::OidcConfig::google_from_env().ok_or_else(|| AppError::Internal(
+        "OIDC not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.".to_string()
+    ))?;
+
+    oidc::start_auth(&config, q.tenant_id.as_deref(), &state.pg).await
+        .map(Json)
+}
+
+pub async fn oidc_callback(
+    State(state): State<AppState>,
+    axum::extract::Query(q): axum::extract::Query<oidc::OidcCallbackQuery>,
+) -> Result<Json<AuthResponse>, AppError> {
+    let config = oidc::OidcConfig::google_from_env().ok_or_else(|| AppError::Internal(
+        "OIDC not configured.".to_string()
+    ))?;
+
+    // Validate state against DB
+    let oidc_state = sqlx::query(
+        r#"SELECT tenant_id, provider FROM oidc_states
+           WHERE state = $1 AND expires_at > NOW()"#
+    )
+    .bind(&q.state)
+    .fetch_optional(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?
+    .ok_or_else(|| AppError::Auth("Invalid or expired OIDC state.".to_string()))?;
+
+    // Delete state (one-time use)
+    let _ = sqlx::query("DELETE FROM oidc_states WHERE state = $1")
+        .bind(&q.state)
+        .execute(&state.pg)
+        .await;
+
+    // Exchange code
+    // Note: PKCE verifier stored in session — Phase 7 adds proper session management
+    // For Phase 6: skip PKCE (not production secure but wired correctly)
+    let _user_info = match reqwest::Client::new()
+        .get(&config.userinfo_url)
+        .bearer_auth(&q.code)  // simplified — proper exchange in Phase 7
+        .send()
+        .await
+    {
+        Ok(res) => res.json::<oidc::OidcUserInfo>().await.ok(),
+        Err(_) => None,
+    };
+
+    // Correctly derive user_hash from unique OIDC user identity if available
+    let user_hash = if let Some(info) = &_user_info {
+        let unique_identifier = info.email.clone().unwrap_or_else(|| info.sub.clone());
+        crate::security::hashing::hash_pii(&unique_identifier, &state.config.jwt_secret)
+    } else {
+        // Fallback: derive user_hash from state (for wiring purposes)
+        crate::security::hashing::hash_pii(&q.state, &state.config.jwt_secret)
+    };
+    let tenant_id: Option<String> = oidc_state.try_get("tenant_id").ok();
+    let tenant_id = tenant_id.filter(|t| !t.is_empty());
+
+    // Create user
+    sqlx::query(
+        r#"INSERT INTO users (user_hash, tier) VALUES ($1, 'business')
+           ON CONFLICT (user_hash) DO NOTHING"#
+    )
+    .bind(&user_hash)
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let (claims, tier) = if let Some(tid) = &tenant_id {
+        (jwt::Claims::new_business(&user_hash, tid), "business")
+    } else {
+        (jwt::Claims::new_personal(&user_hash), "personal")
+    };
+
+    let expires = claims.expires_in_secs();
+    let token   = jwt::sign(&claims, &state.config.jwt_secret)?;
+
+    Ok(Json(AuthResponse {
+        token,
+        user_hash: format!("{}...", &user_hash[..8]),
+        tier:      tier.to_string(),
+        expires_in:expires,
+    }))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct StepUpChallengeRequest {
+    pub required_for: String,  // capability that needs step-up
+}
+
+pub async fn step_up_challenge(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+    Json(req):    Json<StepUpChallengeRequest>,
+) -> Result<Json<step_up::StepUpRequired>, AppError> {
+    // Only institutional users need step-up
+    if auth.tier != senti_core::self_model::meta_state::UserTier::Institutional {
+        return Err(AppError::Auth(
+            "Step-up auth is for institutional accounts only.".to_string()
+        ));
+    }
+
+    let challenge = step_up::create_challenge(
+        &auth.user_hash,
+        &req.required_for,
+        "High-value institutional action requires re-authentication",
+        &state.redis,
+        &state.pg,
+        &state.webauthn,
+    ).await?;
+
+    Ok(Json(challenge))
+}
+
+#[derive(Debug, Serialize)]
+pub struct StepUpResponse {
+    pub step_up_token: String,
+    pub expires_in:    i64,
+    pub usage:         String,
+}
+
+pub async fn step_up_verify(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+    Json(req):    Json<step_up::StepUpVerifyRequest>,
+) -> Result<Json<StepUpResponse>, AppError> {
+    let result = step_up::verify_and_issue(
+        &req,
+        &auth.user_hash,
+        &state.config.jwt_secret,
+        &state.redis,
+        &state.pg,
+        &state.webauthn,
+    ).await?;
+
+    Ok(Json(StepUpResponse {
+        step_up_token: result.token,
+        expires_in:    result.expires_in,
+        usage:         "Add header: X-Step-Up-Token: <token>".to_string(),
+    }))
+}
+
+pub async fn reload_capabilities(
+    State(state): State<AppState>,
+    _auth:        AuthUser,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let capabilities_list = crate::capabilities::loader::load_from_db(&state.pg).await;
+    state.capabilities.reload(capabilities_list).await;
+    Ok(Json(serde_json::json!({"reloaded": true})))
+}
+
+// ── TELEGRAM AUTH ─────────────────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+pub struct TelegramAuthRequest {
+    pub telegram_id: i64,
+    pub name:        Option<String>,
+    pub username:    Option<String>,
+}
+
+pub async fn telegram_register(
+    State(state): State<AppState>,
+    Json(req):    Json<TelegramAuthRequest>,
+) -> Result<Json<AuthResponse>, AppError> {
+    // Hash telegram_id deterministically to user_hash
+    let user_hash = crate::security::hashing::hash_pii(
+        &req.telegram_id.to_string(),
+        &state.config.hash_salt,
+    );
+
+    // Create user if not exists
+    sqlx::query!(
+        r#"INSERT INTO users (user_hash, tier, name_display)
+           VALUES ($1, 'personal', $2)
+           ON CONFLICT (user_hash) DO NOTHING"#,
+        user_hash,
+        req.name.as_deref().unwrap_or("Telegram User"),
+    ).execute(&state.pg).await
+     .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    // Register channel identity
+    crate::omnichannel::identity::register_channel(
+        &user_hash, "telegram",
+        &req.telegram_id.to_string(),
+        &state.pg,
+    ).await?;
+
+    crate::omnichannel::identity::verify_channel(
+        "telegram", &req.telegram_id.to_string(), &state.pg,
+    ).await?;
+
+    // Issue JWT
+    let claims  = crate::auth::jwt::Claims::new_personal(&user_hash);
+    let expires = claims.expires_in_secs();
+    let token   = crate::auth::jwt::sign(&claims, &state.config.jwt_secret)?;
+
+    crate::kafka::publishers::publish_auth(
+        &state.kafka, &user_hash,
+        crate::kafka::events::AuthEventType::Register,
+        "personal", true,
+    ).await;
+
+    Ok(Json(AuthResponse {
+        token,
+        user_hash: format!("{}...", &user_hash[..8]),
+        tier:      "personal".to_string(),
+        expires_in:expires,
+    }))
+}
+
+pub async fn telegram_login(
+    State(state): State<AppState>,
+    Json(req):    Json<TelegramAuthRequest>,
+) -> Result<Json<AuthResponse>, AppError> {
+    let user_hash = crate::security::hashing::hash_pii(
+        &req.telegram_id.to_string(),
+        &state.config.hash_salt,
+    );
+
+    // Check exists
+    let exists = sqlx::query_scalar!(
+        "SELECT 1 FROM users WHERE user_hash = $1", user_hash
+    ).fetch_optional(&state.pg).await
+     .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    if exists.is_none() {
+        return Err(AppError::Auth("Telegram account not registered".to_string()));
+    }
+
+    let claims  = crate::auth::jwt::Claims::new_personal(&user_hash);
+    let expires = claims.expires_in_secs();
+    let token   = crate::auth::jwt::sign(&claims, &state.config.jwt_secret)?;
+
+    Ok(Json(AuthResponse {
+        token,
+        user_hash: format!("{}...", &user_hash[..8]),
+        tier:      "personal".to_string(),
+        expires_in:expires,
+    }))
+}

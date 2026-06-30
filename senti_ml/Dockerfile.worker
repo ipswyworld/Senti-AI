@@ -1,0 +1,45 @@
+# Generic Python worker - used by ALL microservices except fee_engine
+# ENTRYPOINT_MODULE env var determines which service starts
+
+FROM python:3.11-slim-bookworm AS builder
+WORKDIR /build
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc g++ libpq-dev pkg-config \
+    tesseract-ocr tesseract-ocr-eng \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir --target=/install -r requirements.txt
+
+# -- Runtime stage -------------------------------------------------
+FROM python:3.11-slim-bookworm AS runtime
+
+# Tesseract runtime for OCR worker
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 curl tesseract-ocr tesseract-ocr-eng \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd -r worker --gid=1002 \
+    && useradd -r -g worker --uid=1002 --no-create-home --shell=/sbin/nologin worker
+
+COPY --from=builder /install /usr/local/lib/python3.11/site-packages/
+
+WORKDIR /app
+COPY senti_ml/ ./senti_ml/
+
+RUN chown -R worker:worker /app && chmod -R 550 /app
+USER worker
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/app \
+    PORT=8301 \
+    ENTRYPOINT_MODULE=senti_ml.ml_worker.main
+
+HEALTHCHECK --interval=20s --timeout=5s --start-period=20s --retries=3 \
+    CMD curl -sf http://localhost:${PORT}/health || exit 1
+
+# Dynamic entrypoint: reads ENTRYPOINT_MODULE from environment
+EXPOSE ${PORT}
+CMD ["sh", "-c", "python -m uvicorn ${ENTRYPOINT_MODULE}:app --host 0.0.0.0 --port ${PORT} --workers 1"]

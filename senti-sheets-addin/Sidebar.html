@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <base target="_top">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Google Sans", "Segoe UI", sans-serif; font-size: 13px; background: #050810; color: #A8C8E0; height: 100vh; display: flex; flex-direction: column; }
+    .header { padding: 12px 14px; background: #09101E; border-bottom: 1px solid #162238; display: flex; align-items: center; gap: 8px; }
+    .logo { width: 20px; height: 20px; background: #C8A000; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 800; color: #050810; }
+    .title { font-weight: 700; color: #D0E8FF; }
+    .tools { padding: 10px; }
+    .tool-btn { width: 100%; padding: 8px 10px; border-radius: 5px; border: 1px solid #162238; background: #0E1830; color: #A8C8E0; font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer; text-align: left; margin-bottom: 5px; }
+    .tool-btn:hover { border-color: #C8A000; color: #D0E8FF; }
+    .divider { height: 1px; background: #162238; margin: 10px; }
+    .chat-section { padding: 10px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    textarea { width: 100%; background: #0E1830; border: 1px solid #162238; border-radius: 5px; color: #D0E8FF; font-family: inherit; font-size: 12px; padding: 8px; outline: none; resize: vertical; min-height: 60px; }
+    textarea:focus { border-color: #C8A000; }
+    .btn { padding: 8px; border-radius: 5px; border: none; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 700; width: 100%; }
+    .btn-gold { background: #C8A000; color: #050810; }
+    .result { font-size: 11px; line-height: 1.6; color: #A8C8E0; background: #0E1830; border: 1px solid #162238; border-radius: 5px; padding: 10px; display: none; max-height: 200px; overflow-y: auto; }
+    .loading { color: #4A6178; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <div class="header"><div class="logo">S</div><span class="title">Senti AI</span></div>
+  <div class="tools">
+    <div style="font-size:9px;color:#4A6178;text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;">Quick tools</div>
+    <button class="tool-btn" onclick="runCalc('paye')">PAYE on selected cells</button>
+    <button class="tool-btn" onclick="runCalc('vat')">VAT on selected cells</button>
+    <button class="tool-btn" onclick="runCalc('convert')">Convert currency</button>
+  </div>
+  <div class="divider"></div>
+  <div class="chat-section">
+    <div style="font-size:9px;color:#4A6178;text-transform:uppercase;letter-spacing:.1em;">Ask Senti about your data</div>
+    <textarea id="query" placeholder="What does this data tell me?&#10;Summarize these figures.&#10;Calculate PAYE for column B."></textarea>
+    <button class="btn btn-gold" onclick="ask()">Ask Senti</button>
+    <div id="result" class="result"></div>
+  </div>
+  <script>
+    function runCalc(type) {
+      if (type === "paye")    google.script.run.calcPayeSelection();
+      if (type === "vat")     google.script.run.calcVatSelection();
+      if (type === "convert") google.script.run.convertCurrencySelection();
+    }
+
+    function ask() {
+      const query = document.getElementById("query").value.trim();
+      if (!query) return;
+      const resultDiv = document.getElementById("result");
+      resultDiv.style.display = "block";
+      resultDiv.innerHTML = '<span class="loading">Asking Senti...</span>';
+
+      google.script.run
+        .withSuccessHandler(resp => {
+          if (resp.success) {
+            resultDiv.innerHTML = resp.response;
+          } else {
+            resultDiv.innerHTML = "Error: " + resp.error;
+          }
+        })
+        .withFailureHandler(err => {
+          resultDiv.innerHTML = "Failed: " + err.message;
+        })
+        .askSentiFromSidebar(query);
+    }
+  </script>
+</body>
+</html>

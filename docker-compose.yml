@@ -1,0 +1,499 @@
+version: "3.9"
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-restart: &default-restart
+  restart: unless-stopped
+
+x-healthcheck-defaults: &hc-defaults
+  interval: 15s
+  timeout:  5s
+  retries:  3
+  start_period: 20s
+
+networks:
+  senti-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  postgres-data:
+  redis-data:
+  kafka-data:
+  qdrant-data:
+  clickhouse-data:
+
+services:
+
+  # -- DATABASE ---------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    <<: *default-restart
+    environment:
+      POSTGRES_USER:     ${POSTGRES_USER:-senti}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-senti_dev_pass}
+      POSTGRES_DB:       ${POSTGRES_DB:-senti_v2}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
+    networks:
+      - senti-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-senti} -d ${POSTGRES_DB:-senti_v2}"]
+      <<: *hc-defaults
+    logging: *default-logging
+
+  redis:
+    image: redis:7-alpine
+    <<: *default-restart
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD:-senti_redis_pass}
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+      --loglevel warning
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - senti-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-senti_redis_pass}", "ping"]
+      <<: *hc-defaults
+    logging: *default-logging
+
+  # -- KAFKA (KRaft - no ZooKeeper) ------------------------------
+  kafka:
+    image: confluentinc/cp-kafka:7.6.0
+    <<: *default-restart
+    environment:
+      KAFKA_NODE_ID:                         1
+      KAFKA_PROCESS_ROLES:                   "broker,controller"
+      KAFKA_LISTENERS:                       "PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093,EXTERNAL://0.0.0.0:29092"
+      # FIX D/E: Use internal container hostname, not 127.0.0.1
+      KAFKA_ADVERTISED_LISTENERS:            "PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092"
+      KAFKA_CONTROLLER_LISTENER_NAMES:       "CONTROLLER"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT"
+      KAFKA_CONTROLLER_QUORUM_VOTERS:        "1@kafka:9093"
+      KAFKA_INTER_BROKER_LISTENER_NAME:      "PLAINTEXT"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR:    1
+      KAFKA_LOG_RETENTION_HOURS:             168
+      KAFKA_LOG_SEGMENT_BYTES:               1073741824
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE:       "true"
+      CLUSTER_ID:                            "senti-kafka-cluster-v2"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    ports:
+      # FIX C: Kafka internal port 9093 (controller) NOT exposed on host
+      # External access via port 29092 only
+      - "9092:9092"
+      - "29092:29092"
+    networks:
+      - senti-net
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092 || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+
+  # -- VECTOR DB -------------------------------------------------
+  qdrant:
+    image: qdrant/qdrant:v1.9.0
+    <<: *default-restart
+    volumes:
+      - qdrant-data:/qdrant/storage
+    ports:
+      - "6333:6333"
+    networks:
+      - senti-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:6333/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+
+  # -- CLICKHOUSE (Analytics OLAP) -------------------------------
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.3-alpine
+    <<: *default-restart
+    environment:
+      CLICKHOUSE_USER:     ${CLICKHOUSE_USER:-senti}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-senti_ch_pass}
+      CLICKHOUSE_DB:       senti_analytics
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    networks:
+      - senti-net
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --query 'SELECT 1' || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+
+  # -- RUST CONTROL PLANE ----------------------------------------
+  control_plane:
+    build:
+      context:    ./backend
+      dockerfile: Dockerfile
+    <<: *default-restart
+    env_file: .env
+    environment:
+      DATABASE_URL:   "postgresql://${POSTGRES_USER:-senti}:${POSTGRES_PASSWORD:-senti_dev_pass}@postgres:5432/${POSTGRES_DB:-senti_v2}"
+      REDIS_URL:      "redis://:${REDIS_PASSWORD:-senti_redis_pass}@redis:6379"
+      KAFKA_BROKERS:  "kafka:9092"
+    ports:
+      - "8000:8000"
+    networks:
+      - senti-net
+    depends_on:
+      postgres:  { condition: service_healthy }
+      redis:     { condition: service_healthy }
+      kafka:     { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8000/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:   { memory: 1g,    cpus: "1.0" }
+        reservations: { memory: 256m, cpus: "0.25" }
+
+  # -- FEE ENGINE (port 8300) ------------------------------------
+  # FIX A/B: Correct build context AND a Dockerfile is now provided
+  fee_engine:
+    build:
+      context:    ./senti_ml           # correct - top-level senti_ml
+      dockerfile: Dockerfile.fee       # distinct Dockerfile for fee engine
+    <<: *default-restart
+    env_file: .env
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-senti}:${POSTGRES_PASSWORD:-senti_dev_pass}@postgres:5432/${POSTGRES_DB:-senti_v2}"
+      PORT:         "8300"
+      SERVICE_NAME: "fee_engine"
+    ports:
+      - "8300:8300"
+    networks:
+      - senti-net
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8300/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:       { memory: 512m, cpus: "0.5" }
+        reservations: { memory: 128m, cpus: "0.1" }
+
+  # -- ML WORKER (port 8301+) ------------------------------------
+  # FIX A: Dockerfile.worker now provided (see below)
+  ml_worker:
+    build:
+      context:    ./senti_ml
+      dockerfile: Dockerfile.worker    # was missing - now exists
+    <<: *default-restart
+    env_file: .env
+    environment:
+      DATABASE_URL:  "postgresql://${POSTGRES_USER:-senti}:${POSTGRES_PASSWORD:-senti_dev_pass}@postgres:5432/${POSTGRES_DB:-senti_v2}"
+      REDIS_URL:     "redis://:${REDIS_PASSWORD:-senti_redis_pass}@redis:6379"
+      KAFKA_BROKERS: "kafka:9092"
+      QDRANT_URL:    "http://qdrant:6333"
+      PORT:          "8301"
+      SERVICE_NAME:  "ml_worker"
+    ports:
+      - "8301:8301"
+    networks:
+      - senti-net
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis:    { condition: service_healthy }
+      kafka:    { condition: service_healthy }
+      qdrant:   { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8301/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:       { memory: 2g,    cpus: "2.0" }
+        reservations: { memory: 512m,  cpus: "0.5" }
+
+  # -- CURRENCY WORKER (port 8311) -------------------------------
+  currency_worker:
+    build:
+      context:    ./senti_ml
+      dockerfile: Dockerfile.worker
+    <<: *default-restart
+    env_file: .env
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-senti}:${POSTGRES_PASSWORD:-senti_dev_pass}@postgres:5432/${POSTGRES_DB:-senti_v2}"
+      REDIS_URL:    "redis://:${REDIS_PASSWORD:-senti_redis_pass}@redis:6379"
+      PORT:         "8311"
+      SERVICE_NAME: "currency"
+      ENTRYPOINT_MODULE: "senti_ml.currency.main"
+    ports:
+      - "8311:8311"
+    networks:
+      - senti-net
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis:    { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8311/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+
+  # -- MPESA WORKER (port 8312) ----------------------------------
+  mpesa_worker:
+    build:
+      context:    ./senti_ml
+      dockerfile: Dockerfile.worker
+    <<: *default-restart
+    env_file: .env
+    environment:
+      DATABASE_URL:  "postgresql://${POSTGRES_USER:-senti}:${POSTGRES_PASSWORD:-senti_dev_pass}@postgres:5432/${POSTGRES_DB:-senti_v2}"
+      KAFKA_BROKERS: "kafka:9092"
+      PORT:          "8312"
+      SERVICE_NAME:  "mpesa"
+      ENTRYPOINT_MODULE: "senti_ml.mpesa.main"
+    ports:
+      - "8312:8312"
+    networks:
+      - senti-net
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka:    { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8312/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+
+  # -- SUBSCRIPTIONS WORKER (port 8313) --------------------------
+  subscriptions_worker:
+    build:
+      context:    ./senti_ml
+      dockerfile: Dockerfile.worker
+    <<: *default-restart
+    env_file: .env
+    environment:
+      DATABASE_URL:  "postgresql://${POSTGRES_USER:-senti}:${POSTGRES_PASSWORD:-senti_dev_pass}@postgres:5432/${POSTGRES_DB:-senti_v2}"
+      KAFKA_BROKERS: "kafka:9092"
+      PORT:          "8313"
+      SERVICE_NAME:  "subscriptions"
+      ENTRYPOINT_MODULE: "senti_ml.subscriptions.main"
+    ports:
+      - "8313:8313"
+    networks:
+      - senti-net
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8313/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+
+  # -- SCHEDULED JOBS (port 8314) --------------------------------
+  scheduled_jobs:
+    build:
+      context:    ./senti_ml
+      dockerfile: Dockerfile.worker
+    <<: *default-restart
+    env_file: .env
+    environment:
+      DATABASE_URL:  "postgresql://${POSTGRES_USER:-senti}:${POSTGRES_PASSWORD:-senti_dev_pass}@postgres:5432/${POSTGRES_DB:-senti_v2}"
+      REDIS_URL:     "redis://:${REDIS_PASSWORD:-senti_redis_pass}@redis:6379"
+      KAFKA_BROKERS: "kafka:9092"
+      PORT:          "8314"
+      SERVICE_NAME:  "scheduled_jobs"
+      ENTRYPOINT_MODULE: "senti_ml.scheduled_jobs.main"
+    ports:
+      - "8314:8314"
+    networks:
+      - senti-net
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis:    { condition: service_healthy }
+      kafka:    { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8314/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+
+  # -- MARKETS WORKER (port 8315) --------------------------------
+  markets_worker:
+    build:
+      context:    ./senti_ml
+      dockerfile: Dockerfile.worker
+    <<: *default-restart
+    env_file: .env
+    environment:
+      DATABASE_URL:  "postgresql://${POSTGRES_USER:-senti}:${POSTGRES_PASSWORD:-senti_dev_pass}@postgres:5432/${POSTGRES_DB:-senti_v2}"
+      REDIS_URL:     "redis://:${REDIS_PASSWORD:-senti_redis_pass}@redis:6379"
+      KAFKA_BROKERS: "kafka:9092"
+      PORT:          "8315"
+      SERVICE_NAME:  "markets"
+      ENTRYPOINT_MODULE: "senti_ml.markets.markets_main"
+    ports:
+      - "8315:8315"
+    networks:
+      - senti-net
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis:    { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8315/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+
+  # -- BANK IMPORT (port 8317) -----------------------------------
+  bank_import:
+    build:
+      context:    ./senti_ml
+      dockerfile: Dockerfile.worker
+    <<: *default-restart
+    env_file: .env
+    environment:
+      DATABASE_URL:  "postgresql://${POSTGRES_USER:-senti}:${POSTGRES_PASSWORD:-senti_dev_pass}@postgres:5432/${POSTGRES_DB:-senti_v2}"
+      KAFKA_BROKERS: "kafka:9092"
+      PORT:          "8317"
+      SERVICE_NAME:  "bank_import"
+      ENTRYPOINT_MODULE: "senti_ml.bank_import.main"
+    ports:
+      - "8317:8317"
+    networks:
+      - senti-net
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8317/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+
+  # -- ERP ENGINE (port 8318) ------------------------------------
+  erp_engine:
+    build:
+      context:    ./senti_ml
+      dockerfile: Dockerfile.worker
+    <<: *default-restart
+    env_file: .env
+    environment:
+      DATABASE_URL:  "postgresql://${POSTGRES_USER:-senti}:${POSTGRES_PASSWORD:-senti_dev_pass}@postgres:5432/${POSTGRES_DB:-senti_v2}"
+      KAFKA_BROKERS: "kafka:9092"
+      PORT:          "8318"
+      SERVICE_NAME:  "erp_engine"
+      ENTRYPOINT_MODULE: "senti_ml.erp.main"
+    ports:
+      - "8318:8318"
+    networks:
+      - senti-net
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka:    { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8318/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+
+  # -- DOCGEN (port 8319) ----------------------------------------
+  docgen:
+    build:
+      context:    ./senti_ml
+      dockerfile: Dockerfile.worker
+    <<: *default-restart
+    env_file: .env
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-senti}:${POSTGRES_PASSWORD:-senti_dev_pass}@postgres:5432/${POSTGRES_DB:-senti_v2}"
+      PORT:         "8319"
+      SERVICE_NAME: "docgen"
+      ENTRYPOINT_MODULE: "senti_ml.docgen.main"
+    ports:
+      - "8319:8319"
+    networks:
+      - senti-net
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8319/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+
+  # -- BUSINESS ENGINE (port 8320) -------------------------------
+  business_engine:
+    build:
+      context:    ./senti_ml
+      dockerfile: Dockerfile.worker
+    <<: *default-restart
+    env_file: .env
+    environment:
+      DATABASE_URL:  "postgresql://${POSTGRES_USER:-senti}:${POSTGRES_PASSWORD:-senti_dev_pass}@postgres:5432/${POSTGRES_DB:-senti_v2}"
+      KAFKA_BROKERS: "kafka:9092"
+      PORT:          "8320"
+      SERVICE_NAME:  "business_engine"
+      ENTRYPOINT_MODULE: "senti_ml.business.main"
+    ports:
+      - "8320:8320"
+    networks:
+      - senti-net
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka:    { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8320/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+
+  # -- JAVA OWASP VALIDATION (port 8321) ------------------------
+  validation_svc:
+    build:
+      context:    ./senti_validation
+      dockerfile: Dockerfile
+    <<: *default-restart
+    env_file: .env
+    environment:
+      PORT: "8321"
+    ports:
+      - "8321:8321"
+    networks:
+      - senti-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8321/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+
+  # -- NGINX REVERSE PROXY ---------------------------------------
+  nginx:
+    image: nginx:1.25-alpine
+    <<: *default-restart
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+    ports:
+      - "80:80"
+      - "443:443"
+      # FIX C: Removed 9093 - nginx no longer exposes Kafka port on host
+      # Kafka controller port 9093 is internal-only between broker replicas
+    networks:
+      - senti-net
+    depends_on:
+      control_plane:     { condition: service_healthy }
+      fee_engine:        { condition: service_healthy }
+      ml_worker:         { condition: service_healthy }
+      currency_worker:   { condition: service_healthy }
+      mpesa_worker:      { condition: service_healthy }
+      markets_worker:    { condition: service_healthy }
+      business_engine:   { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "nginx -t && curl -sf http://localhost/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging

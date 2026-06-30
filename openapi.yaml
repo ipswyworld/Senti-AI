@@ -1,0 +1,364 @@
+openapi: 3.1.0
+info:
+  title: Senti AI API
+  version: "2.0.0"
+  description: |
+    Kenya's financial intelligence API. Covers tax calculations, loan analysis,
+    SACCO compliance, currency conversion, and AI-powered financial queries.
+    All monetary values are in KES unless stated otherwise.
+  contact:
+    name: Senti Developer Support
+    url: https://developers.senti.ai
+    email: api@senti.ai
+  license:
+    name: Proprietary
+    url: https://senti.ai/terms
+
+servers:
+  - url: https://api.senti.ai/v2
+    description: Production
+  - url: https://sandbox.api.senti.ai/v2
+    description: Sandbox
+
+security:
+  - BearerAuth: []
+  - ApiKeyAuth: []
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Senti-Key
+
+  schemas:
+    PAYEResult:
+      type: object
+      properties:
+        gross_salary:   { type: number, example: 75000 }
+        taxable_income: { type: number, example: 72450 }
+        paye_tax:       { type: number, example: 12850 }
+        nssf:           { type: number, example: 2160 }
+        sha:            { type: number, example: 1050 }
+        housing_levy:   { type: number, example: 1125 }
+        net_salary:     { type: number, example: 57815 }
+        effective_rate: { type: number, example: 17.13 }
+        tax_band:       { type: string, example: "25% band (KES 32,333 – KES 500,000)" }
+
+    EMIResult:
+      type: object
+      properties:
+        principal:      { type: number }
+        monthly_rate:   { type: number }
+        emi:            { type: number }
+        total_payment:  { type: number }
+        total_interest: { type: number }
+        schedule:
+          type: array
+          items:
+            type: object
+            properties:
+              month:     { type: integer }
+              emi:       { type: number }
+              principal: { type: number }
+              interest:  { type: number }
+              balance:   { type: number }
+
+    PARResult:
+      type: object
+      properties:
+        par_30:      { type: number }
+        par_60:      { type: number }
+        par_90:      { type: number }
+        sasra_limit: { type: number, example: 5.0 }
+        status:      { type: string, enum: [compliant, at_risk, breach] }
+        remediation: { type: string }
+
+    CurrencyResult:
+      type: object
+      properties:
+        from:      { type: string }
+        to:        { type: string }
+        amount:    { type: number }
+        converted: { type: number }
+        rate:      { type: number }
+        source:    { type: string }
+        timestamp: { type: string, format: date-time }
+
+    Error:
+      type: object
+      properties:
+        code:    { type: string }
+        message: { type: string }
+        details: { type: object }
+
+paths:
+  /financial/paye:
+    post:
+      summary: Calculate PAYE tax
+      tags: [Financial]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [gross_salary]
+              properties:
+                gross_salary: { type: number, example: 75000 }
+                period:       { type: string, enum: [monthly, annual], default: monthly }
+      responses:
+        "200":
+          description: PAYE breakdown
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:    { $ref: "#/components/schemas/PAYEResult" }
+                  success: { type: boolean }
+
+  /financial/emi:
+    post:
+      summary: Calculate loan EMI
+      tags: [Financial]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [principal, annual_rate, months]
+              properties:
+                principal:   { type: number, example: 500000 }
+                annual_rate: { type: number, example: 14 }
+                months:      { type: integer, example: 36 }
+                include_schedule: { type: boolean, default: false }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:    { $ref: "#/components/schemas/EMIResult" }
+                  success: { type: boolean }
+
+  /financial/par:
+    post:
+      summary: Calculate Portfolio at Risk (SASRA)
+      tags: [Financial]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [overdue_amount, total_portfolio]
+              properties:
+                overdue_amount:  { type: number }
+                total_portfolio: { type: number }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:    { $ref: "#/components/schemas/PARResult" }
+                  success: { type: boolean }
+
+  /financial/vat:
+    post:
+      summary: Calculate VAT (16%)
+      tags: [Financial]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount:    { type: number }
+                inclusive: { type: boolean, default: false }
+      responses:
+        "200": { description: VAT breakdown }
+
+  /financial/tot:
+    post:
+      summary: Calculate Turnover Tax
+      tags: [Financial]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [annual_revenue]
+              properties:
+                annual_revenue: { type: number }
+      responses:
+        "200": { description: TOT calculation }
+
+  /currency/convert:
+    post:
+      summary: Convert between currencies (180 ISO 4217)
+      tags: [Currency]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, from_ccy, to_ccy]
+              properties:
+                amount:   { type: number }
+                from_ccy: { type: string, example: USD }
+                to_ccy:   { type: string, example: KES }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:    { $ref: "#/components/schemas/CurrencyResult" }
+                  success: { type: boolean }
+
+  /currency/rates:
+    get:
+      summary: Get all exchange rates
+      tags: [Currency]
+      parameters:
+        - name: base
+          in: query
+          schema: { type: string, default: KES }
+      responses:
+        "200": { description: Rate map }
+
+  /personal/process:
+    post:
+      summary: Send a financial query to the AI pipeline
+      tags: [AI]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query:           { type: string }
+                conversation_id: { type: string, format: uuid }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      response:     { type: string }
+                      fee_used:     { type: boolean }
+                      confidence:   { type: number }
+                      sources:      { type: array, items: { type: string } }
+
+  /payments/stk_push:
+    post:
+      summary: Initiate M-Pesa STK Push
+      tags: [Payments]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone_number, amount, account_ref]
+              properties:
+                phone_number: { type: string, example: "0712345678" }
+                amount:       { type: integer, example: 1000 }
+                account_ref:  { type: string }
+                description:  { type: string }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:      { type: boolean }
+                  checkout_id:  { type: string }
+                  customer_msg: { type: string }
+
+  /developer/keys:
+    get:
+      summary: List API keys
+      tags: [Developer]
+      responses:
+        "200": { description: List of API keys }
+    post:
+      summary: Create API key
+      tags: [Developer]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:            { type: string }
+                environment:     { type: string, enum: [production, sandbox] }
+                permissions:     { type: array, items: { type: string } }
+                rate_limit_rpm:  { type: integer }
+                expires_in_days: { type: integer }
+      responses:
+        "200": { description: Created key — secret shown once }
+
+  /developer/keys/{key_id}:
+    delete:
+      summary: Revoke API key
+      tags: [Developer]
+      parameters:
+        - name: key_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Revoked }
+
+  /developer/webhooks:
+    get:
+      summary: List webhook endpoints
+      tags: [Developer]
+      responses:
+        "200": { description: Webhook list }
+    post:
+      summary: Register webhook endpoint
+      tags: [Developer]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url, events]
+              properties:
+                url:    { type: string, format: uri }
+                events: { type: array, items: { type: string } }
+      responses:
+        "200": { description: Webhook registered — secret shown once }
+
+  /developer/usage:
+    get:
+      summary: API usage statistics
+      tags: [Developer]
+      responses:
+        "200": { description: Usage stats for last 30 days }

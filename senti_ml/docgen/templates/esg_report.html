@@ -1,0 +1,142 @@
+{# senti_ml/docgen/templates/esg_report.html #}
+{% extends "base.html" %}
+{% block content %}
+
+<div class="doc-header">
+  <div>
+    <div class="org-name">{{ tenant.name }}</div>
+    <div class="doc-type">ESG REPORT {{ esg.period_year }} — {{ esg.period_type | upper }}</div>
+    {% if tenant.kra_pin %}<div class="doc-type">KRA PIN: {{ tenant.kra_pin }}</div>{% endif %}
+  </div>
+  <div class="doc-meta">
+    <div class="doc-number">{{ esg.period_year }}</div>
+    <div>{{ esg.period_type | title }}</div>
+    {% if esg.assurance_provider %}
+    <div>Assured by: {{ esg.assurance_provider }}</div>
+    {% endif %}
+    {% if esg.status == 'published' %}
+    <div style="margin-top:4pt"><span class="badge badge-paid">Published</span></div>
+    {% else %}
+    <div style="margin-top:4pt"><span class="badge badge-draft">Draft</span></div>
+    {% endif %}
+  </div>
+</div>
+
+{% if esg.narrative.ceo_message %}
+<div class="section-heading">Message from Leadership</div>
+<div class="narrative">{{ esg.narrative.ceo_message }}</div>
+{% endif %}
+
+<!-- ── ENVIRONMENTAL ─────────────────────────────────────── -->
+<div class="section-heading">Environmental Performance</div>
+<div class="kpi-grid">
+  <div class="kpi-box">
+    <div class="kpi-label">Energy Consumption</div>
+    <div class="kpi-value">{{ "{:,.0f}".format(esg.energy_kwh | float) }}</div>
+    <div class="kpi-sub">kWh | {{ "{:.1f}".format(esg.renewable_pct | float) }}% renewable</div>
+  </div>
+  <div class="kpi-box">
+    <div class="kpi-label">Carbon Emissions</div>
+    <div class="kpi-value">{{ "{:,.1f}".format(esg.carbon_tonnes | float) }}</div>
+    <div class="kpi-sub">tCO2 equivalent</div>
+  </div>
+  <div class="kpi-box">
+    <div class="kpi-label">Water Consumption</div>
+    <div class="kpi-value">{{ "{:,.0f}".format(esg.water_m3 | float) }}</div>
+    <div class="kpi-sub">m3 | {{ "{:.1f}".format(esg.recycled_pct | float) }}% waste recycled</div>
+  </div>
+  <div class="kpi-box">
+    <div class="kpi-label">Waste Generated</div>
+    <div class="kpi-value">{{ "{:,.1f}".format(esg.waste_tonnes | float) }}</div>
+    <div class="kpi-sub">tonnes</div>
+  </div>
+</div>
+{% if esg.narrative.environmental %}
+<div class="narrative">{{ esg.narrative.environmental }}</div>
+{% endif %}
+
+<!-- ── SOCIAL ─────────────────────────────────────────────── -->
+<div class="section-heading">Social Performance</div>
+<div class="kpi-grid">
+  <div class="kpi-box">
+    <div class="kpi-label">Total Employees</div>
+    <div class="kpi-value">{{ esg.total_employees }}</div>
+    <div class="kpi-sub">{{ "{:.1f}".format(esg.female_pct | float) }}% female | {{ "{:.1f}".format(esg.local_hire_pct | float) }}% local</div>
+  </div>
+  <div class="kpi-box">
+    <div class="kpi-label">Training Hours</div>
+    <div class="kpi-value">{{ "{:,.0f}".format(esg.training_hrs | float) }}</div>
+    <div class="kpi-sub">total hours delivered</div>
+  </div>
+  <div class="kpi-box">
+    <div class="kpi-label">Community Investment</div>
+    <div class="kpi-value" style="font-size:13pt">KES {{ "{:,.0f}".format(esg.community_kes | float) }}</div>
+    <div class="kpi-sub">social spend</div>
+  </div>
+  <div class="kpi-box">
+    <div class="kpi-label">Lost Time Injuries</div>
+    <div class="kpi-value {% if esg.lost_time_injuries == 0 %}kpi-positive{% else %}kpi-negative{% endif %}">
+      {{ esg.lost_time_injuries }}
+    </div>
+    <div class="kpi-sub">incidents reported</div>
+  </div>
+</div>
+{% if esg.narrative.social %}
+<div class="narrative">{{ esg.narrative.social }}</div>
+{% endif %}
+
+<!-- ── GOVERNANCE ─────────────────────────────────────────── -->
+<div class="section-heading">Governance</div>
+<table>
+  <thead>
+    <tr><th>Indicator</th><th>Status</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Board Size</td><td>{{ esg.board_size }} members</td></tr>
+    <tr><td>Independent Directors</td><td>{{ "{:.1f}".format(esg.independent_directors_pct | float) }}%</td></tr>
+    <tr><td>Female Board Representation</td><td>{{ "{:.1f}".format(esg.female_board_pct | float) }}%</td></tr>
+    <tr><td>Audit Committee</td><td>{% if esg.audit_committee %}<span class="badge badge-paid">Yes</span>{% else %}<span class="badge badge-overdue">No</span>{% endif %}</td></tr>
+    <tr><td>Whistleblower Policy</td><td>{% if esg.whistleblower %}<span class="badge badge-paid">Yes</span>{% else %}<span class="badge badge-overdue">No</span>{% endif %}</td></tr>
+    <tr><td>Anti-Corruption Policy</td><td>{% if esg.anti_corruption %}<span class="badge badge-paid">Yes</span>{% else %}<span class="badge badge-overdue">No</span>{% endif %}</td></tr>
+    {% if esg.iso_certifications %}
+    <tr><td>ISO Certifications</td><td>{{ esg.iso_certifications | join(", ") }}</td></tr>
+    {% endif %}
+  </tbody>
+</table>
+{% if esg.narrative.governance %}
+<div class="narrative">{{ esg.narrative.governance }}</div>
+{% endif %}
+
+<!-- ── UN SDG + GRI ───────────────────────────────────────── -->
+{% if esg.sdg_alignment or esg.gri_standards %}
+<div class="section-heading">Frameworks and Standards</div>
+<table>
+  <tbody>
+    {% if esg.sdg_alignment %}
+    <tr>
+      <td style="width:40%;font-weight:700">UN Sustainable Development Goals</td>
+      <td>SDG {{ esg.sdg_alignment | join(", SDG ") }}</td>
+    </tr>
+    {% endif %}
+    {% if esg.gri_standards %}
+    <tr>
+      <td style="font-weight:700">GRI Standards Applied</td>
+      <td>{{ esg.gri_standards | join(" | ") }}</td>
+    </tr>
+    {% endif %}
+    {% if esg.assurance_provider %}
+    <tr>
+      <td style="font-weight:700">Independent Assurance</td>
+      <td>{{ esg.assurance_provider }}</td>
+    </tr>
+    {% endif %}
+  </tbody>
+</table>
+{% endif %}
+
+<div class="doc-footer">
+  <span>{{ tenant.name }} | ESG Report {{ esg.period_year }}</span>
+  <span>Generated by Senti AI | {{ now }}</span>
+</div>
+
+{% endblock %}

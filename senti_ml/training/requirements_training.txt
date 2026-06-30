@@ -1,0 +1,15 @@
+datasets==2.19.0
+pandas==2.2.2
+tqdm==4.66.4
+jsonlines==4.0.0
+scikit-learn==1.5.0
+torch==2.3.0
+numpy==1.26.4
+tiktoken==0.7.0
+mmh3==4.1.0
+orjson==3.10.3
+kaggle==1.6.12
+python-dotenv==1.0.1
+yake==0.4.8
+langdetect==1.0.9
+rich==13.7.1

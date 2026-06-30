@@ -1,0 +1,88 @@
+# ============================================================
+# Senti AI — .gitignore
+# ============================================================
+
+# --- Secrets ---
+.env
+.env.production
+!.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.egg-info/
+dist/
+build/
+*.egg
+
+# --- Virtual environments ---
+.venv/
+venv/
+env/
+
+# --- Database artifacts ---
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+
+# --- Binary artifacts (do not commit large files) ---
+*.zip
+
+# --- Rust build artifacts ---
+senti/senti_calc/target/
+
+# --- IDE ---
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+
+# --- Node ---
+node_modules/
+frontend/dist/
+
+# --- Pytest ---
+.pytest_cache/
+htmlcov/
+.coverage
+
+# --- Generated outputs ---
+senti_outputs/
+storage/
+
+# --- Local Logs, Credentials and Agent Caches ---
+logs/
+.gemini/
+.agents/
+.impeccable/
+.claude/
+kaggle_creds_tmp*.json
+kaggle_training_data.jsonl
+*.log
+
+# --- Heavy Build and Model Weight Artifacts ---
+*.safetensors
+*.gguf
+*.bin
+*.pt
+*.pth
+pgsql/
+**/node_modules/
+**/build/
+**/.gradle/
+**/android/app/build/
+**/ios/build/
+**/.cxx/
+senti_markets/data_lake/
+senti_markets/knowledge/academic_papers/
+
+
+
+

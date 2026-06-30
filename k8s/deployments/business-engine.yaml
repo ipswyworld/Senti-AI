@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: business-engine
+  namespace: senti
+  labels:
+    app: business-engine
+    tier: worker
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: business-engine
+  template:
+    metadata:
+      labels:
+        app: business-engine
+    spec:
+      containers:
+        - name: business-engine
+          image: gcr.io/senti-prod/business-engine:latest
+          ports:
+            - containerPort: 8320
+          envFrom:
+            - configMapRef:
+                name: senti-config
+            - secretRef:
+                name: senti-secrets
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8320
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8320
+            initialDelaySeconds: 5
+            periodSeconds: 5

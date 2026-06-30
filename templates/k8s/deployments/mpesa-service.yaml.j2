@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mpesa-service
+  namespace: {{ namespace }}
+  labels:
+    app: mpesa-service
+    tier: critical
+spec:
+  replicas: {{ mpesa_service_replicas }}
+  selector:
+    matchLabels:
+      app: mpesa-service
+  template:
+    metadata:
+      labels:
+        app: mpesa-service
+    spec:
+      containers:
+        - name: mpesa-service
+          image: {{ image_registry }}/mpesa-service:{{ image_tag }}
+          ports:
+            - containerPort: 8312
+          envFrom:
+            - configMapRef:
+                name: senti-config
+            - secretRef:
+                name: senti-secrets
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "500m"
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8312
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8312
+            initialDelaySeconds: 5
+            periodSeconds: 5

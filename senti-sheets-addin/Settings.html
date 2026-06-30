@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <base target="_top">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Segoe UI", sans-serif; font-size: 13px; background: #050810; color: #A8C8E0; padding: 16px; }
+    .label { font-size: 10px; color: #4A6178; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+    .input { width: 100%; background: #0E1830; border: 1px solid #162238; border-radius: 6px; color: #D0E8FF; padding: 8px 10px; outline: none; margin-bottom: 12px; font-family: inherit; font-size: 12px; }
+    .input:focus { border-color: #C8A000; }
+    .btn { width: 100%; padding: 9px; border-radius: 6px; border: none; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 700; background: #C8A000; color: #050810; }
+    .btn:hover { background: #E5B800; }
+    .status { font-size: 11px; margin-top: 8px; text-align: center; color: #00C896; display: none; }
+  </style>
+</head>
+<body>
+  <div class="label">Senti API Key</div>
+  <input type="password" id="api-key" class="input" placeholder="sk_live_xxxxxxxxxxxx" />
+  <button class="btn" onclick="save()">Save Settings</button>
+  <div id="status" class="status">Settings saved successfully!</div>
+
+  <script>
+    // Load existing key
+    window.onload = function() {
+      google.script.run.withSuccessHandler(function(key) {
+        if (key) {
+          document.getElementById("api-key").value = key;
+        }
+      }).getApiKey();
+    };
+
+    function save() {
+      const key = document.getElementById("api-key").value.trim();
+      google.script.run.withSuccessHandler(function() {
+        document.getElementById("status").style.display = "block";
+        setTimeout(function() {
+          google.script.host.close();
+        }, 1000);
+      }).saveApiKey(key);
+    }
+  </script>
+</body>
+</html>

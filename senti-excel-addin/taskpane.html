@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Senti AI</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Segoe UI", sans-serif; font-size: 13px; background: #050810; color: #A8C8E0; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+    .header { padding: 14px 16px; background: #09101E; border-bottom: 1px solid #162238; display: flex; align-items: center; gap: 10px; }
+    .logo { width: 22px; height: 22px; background: #C8A000; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: #050810; flex-shrink: 0; }
+    .title { font-weight: 700; color: #D0E8FF; font-size: 14px; }
+    .auth-section { padding: 16px; }
+    .input { width: 100%; background: #0E1830; border: 1px solid #162238; border-radius: 6px; color: #D0E8FF; font-family: inherit; font-size: 12px; padding: 8px 10px; outline: none; margin-bottom: 8px; }
+    .input:focus { border-color: #C8A000; }
+    .btn { width: 100%; padding: 9px; border-radius: 6px; border: none; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 700; }
+    .btn-primary { background: #C8A000; color: #050810; }
+    .btn-ghost { background: transparent; color: #4A6178; border: 1px solid #162238; margin-top: 6px; }
+    .section { padding: 12px 16px; border-bottom: 1px solid #162238; }
+    .section-title { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #4A6178; margin-bottom: 10px; }
+    .tool-btn { width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #162238; background: #0E1830; color: #A8C8E0; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; text-align: left; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; transition: all 0.12s; }
+    .tool-btn:hover { border-color: #C8A000; color: #D0E8FF; }
+    .tool-icon { width: 20px; height: 20px; border-radius: 4px; background: rgba(200,160,0,0.12); border: 1px solid rgba(200,160,0,0.2); display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 800; color: #C8A000; flex-shrink: 0; }
+    .result { padding: 12px 16px; font-size: 11px; color: #A8C8E0; line-height: 1.6; }
+    .result-val { font-family: "Courier New", monospace; font-size: 12px; color: #C8A000; font-weight: 700; }
+    .status { padding: 8px 16px; font-size: 10px; color: #4A6178; background: #09101E; border-top: 1px solid #162238; margin-top: auto; }
+    .status.connected { color: #00C896; }
+    .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+    .label { font-size: 10px; color: #4A6178; margin-bottom: 3px; }
+    #chat-input { resize: none; min-height: 60px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">S</div>
+    <span class="title">Senti AI</span>
+  </div>
+
+  <div id="auth-view">
+    <div class="auth-section">
+      <div class="label">API Key</div>
+      <input id="api-key-input" class="input" type="password" placeholder="sk_live_xxxxxxxxxxxx" />
+      <button class="btn btn-primary" onclick="connect()">Connect to Senti</button>
+      <button class="btn btn-ghost" onclick="openPortal()">Get API key</button>
+    </div>
+  </div>
+
+  <div id="main-view" style="display:none; flex:1; overflow-y:auto; display:none; flex-direction:column;">
+    <div class="section">
+      <div class="section-title">Financial calculations</div>
+      <button class="tool-btn" onclick="runTool('paye')"><div class="tool-icon">P</div>PAYE from selected cell</button>
+      <button class="tool-btn" onclick="runTool('emi')"><div class="tool-icon">E</div>EMI from selected cells</button>
+      <button class="tool-btn" onclick="runTool('vat')"><div class="tool-icon">V</div>VAT on selected cell</button>
+      <button class="tool-btn" onclick="runTool('par')"><div class="tool-icon">R</div>PAR check (overdue, total)</button>
+    </div>
+    <div class="section">
+      <div class="section-title">Currency</div>
+      <div class="input-row">
+        <div>
+          <div class="label">From</div>
+          <input id="fx-from" class="input" value="USD" style="margin-bottom:0" />
+        </div>
+        <div>
+          <div class="label">To</div>
+          <input id="fx-to" class="input" value="KES" style="margin-bottom:0" />
+        </div>
+      </div>
+      <button class="tool-btn" onclick="runTool('convert')"><div class="tool-icon">F</div>Convert selected cell value</button>
+    </div>
+    <div class="section">
+      <div class="section-title">Ask Senti</div>
+      <textarea id="chat-input" class="input" placeholder="Ask anything about the selected data..."></textarea>
+      <button class="btn btn-primary" onclick="askSenti()" style="margin-bottom:6px">Ask</button>
+    </div>
+    <div id="result" class="result" style="display:none;"></div>
+  </div>
+
+  <div id="status" class="status">Not connected</div>
+
+  <script>
+    let apiKey = "";
+    let baseUrl = "https://api.senti.ai/v2";
+
+    Office.onReady(() => {
+      const saved = localStorage.getItem("senti_api_key");
+      if (saved) { apiKey = saved; showMain(); }
+    });
+
+    function connect() {
+      const key = document.getElementById("api-key-input").value.trim();
+      if (!key) return;
+      apiKey = key;
+      localStorage.setItem("senti_api_key", key);
+      showMain();
+    }
+
+    function showMain() {
+      document.getElementById("auth-view").style.display = "none";
+      document.getElementById("main-view").style.display = "flex";
+      document.getElementById("status").textContent = "Connected to Senti AI";
+      document.getElementById("status").className = "status connected";
+    }
+
+    function openPortal() {
+      window.open("https://developers.senti.ai", "_blank");
+    }
+
+    async function getSelectedValue() {
+      return new Promise((resolve) => {
+        Excel.run(async (ctx) => {
+          const range = ctx.workbook.getSelectedRange();
+          range.load("values");
+          await ctx.sync();
+          const vals = range.values;
+          if (vals && vals.length > 0 && vals[0].length > 0) resolve(vals[0][0]);
+          else resolve(null);
+        });
+      });
+    }
+
+    async function writeToCell(value, offset = 1) {
+      return Excel.run(async (ctx) => {
+        const range = ctx.workbook.getSelectedRange();
+        range.load("rowIndex,columnIndex");
+        await ctx.sync();
+        const targetCell = ctx.workbook.worksheets.getActiveWorksheet()
+          .getCell(range.rowIndex, range.columnIndex + offset);
+        targetCell.values = [[value]];
+        await ctx.sync();
+      });
+    }
+
+    async function apiCall(endpoint, body) {
+      const resp = await fetch(`${baseUrl}${endpoint}`, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await resp.json();
+      return data.data || data;
+    }
+
+    async function runTool(tool) {
+      const resultDiv = document.getElementById("result");
+      resultDiv.style.display = "block";
+      resultDiv.innerHTML = "Calculating...";
+
+      try {
+        const val = await getSelectedValue();
+        if (val === null) { resultDiv.innerHTML = "Select a cell first."; return; }
+
+        let result, insertVal;
+        if (tool === "paye") {
+          result    = await apiCall("/financial/paye", { gross_salary: parseFloat(val) });
+          insertVal = result.net_salary;
+          resultDiv.innerHTML = `<b>PAYE Result:</b><br>
+            Gross: KES ${parseFloat(val).toLocaleString()}<br>
+            PAYE: <span class="result-val">KES ${result.paye_tax?.toLocaleString()}</span><br>
+            Net: <span class="result-val">KES ${result.net_salary?.toLocaleString()}</span><br>
+            Rate: ${result.effective_rate}%`;
+          await writeToCell(result.net_salary);
+
+        } else if (tool === "vat") {
+          result    = await apiCall("/financial/vat", { amount: parseFloat(val), inclusive: false });
+          insertVal = result.vat;
+          resultDiv.innerHTML = `VAT: <span class="result-val">KES ${result.vat?.toLocaleString()}</span><br>
+            Gross: KES ${result.gross?.toLocaleString()}`;
+          await writeToCell(result.vat);
+
+        } else if (tool === "convert") {
+          const from = document.getElementById("fx-from").value.toUpperCase();
+          const to   = document.getElementById("fx-to").value.toUpperCase();
+          result     = await apiCall("/currency/convert", { amount: parseFloat(val), from_ccy: from, to_ccy: to });
+          resultVal  = result.converted;
+          resultDiv.innerHTML = `${val} ${from} = <span class="result-val">${result.converted?.toLocaleString()} ${to}</span><br>
+            Rate: ${result.rate} | Source: ${result.source}`;
+          await writeToCell(result.converted);
+        }
+      } catch (e) {
+        resultDiv.innerHTML = `Error: ${e.message}`;
+      }
+    }
+
+    async function askSenti() {
+      const query = document.getElementById("chat-input").value.trim();
+      if (!query) return;
+      const resultDiv = document.getElementById("result");
+      resultDiv.style.display = "block";
+      resultDiv.innerHTML = "Asking Senti...";
+      try {
+        const result = await apiCall("/personal/process", { query });
+        resultDiv.innerHTML = result.response || "No response.";
+      } catch (e) {
+        resultDiv.innerHTML = `Error: ${e.message}`;
+      }
+    }
+  </script>
+</body>
+</html>

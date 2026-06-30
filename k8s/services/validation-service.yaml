@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: validation-service-svc
+  namespace: senti
+spec:
+  selector:
+    app: validation-service
+  ports:
+    - name: https
+      port: 8321
+      targetPort: 8321
+      protocol: TCP
+  type: ClusterIP

@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bank-import
+  namespace: senti
+  labels:
+    app: bank-import
+    tier: worker
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: bank-import
+  template:
+    metadata:
+      labels:
+        app: bank-import
+    spec:
+      containers:
+        - name: bank-import
+          image: gcr.io/senti-prod/bank-import:latest
+          ports:
+            - containerPort: 8317
+          envFrom:
+            - configMapRef:
+                name: senti-config
+            - secretRef:
+                name: senti-secrets
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8317
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8317
+            initialDelaySeconds: 5
+            periodSeconds: 5

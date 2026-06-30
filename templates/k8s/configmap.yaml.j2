@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: senti-config
+  namespace: {{ namespace }}
+data:
+  KAFKA_BROKERS:    "{{ kafka_brokers }}"
+  FEE_ENGINE_URL:   "{{ fee_engine_url }}"
+  SENTI_API_URL:    "{{ senti_api_url }}"
+  QDRANT_URL:       "{{ qdrant_url }}"
+  MTLS_CA_PATH:     "{{ mtls_ca_path }}"
+  LOG_LEVEL:        "{{ log_level }}"
+  ENVIRONMENT:      "{{ environment }}"

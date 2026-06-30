@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: senti-config
+  namespace: senti
+data:
+  KAFKA_BROKERS:    "kafka-service:9093"
+  FEE_ENGINE_URL:   "http://fee-engine-svc:8300"
+  SENTI_API_URL:    "http://control-plane-svc:8000"
+  QDRANT_URL:       "http://qdrant-svc:6333"
+  MTLS_CA_PATH:     "/etc/senti/pki/ca/ca.crt"
+  LOG_LEVEL:        "info"
+  ENVIRONMENT:      "production"

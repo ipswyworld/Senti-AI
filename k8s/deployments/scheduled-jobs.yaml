@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scheduled-jobs
+  namespace: senti
+  labels:
+    app: scheduled-jobs
+    tier: stateless
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: scheduled-jobs
+  template:
+    metadata:
+      labels:
+        app: scheduled-jobs
+    spec:
+      containers:
+        - name: scheduled-jobs
+          image: gcr.io/senti-prod/scheduled-jobs:latest
+          ports:
+            - containerPort: 8314
+          envFrom:
+            - configMapRef:
+                name: senti-config
+            - secretRef:
+                name: senti-secrets
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: "250m"
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8314
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8314
+            initialDelaySeconds: 5
+            periodSeconds: 5

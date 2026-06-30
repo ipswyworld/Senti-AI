@@ -1,0 +1,155 @@
+mod config;
+mod error;
+mod context_loader;
+mod middleware;
+
+mod api;
+mod auth;
+mod adapters;
+mod db;
+mod security;
+mod observability;
+mod fault_tolerance;
+mod cache;
+mod capabilities;
+mod policy;
+mod kafka;
+mod omnichannel;
+mod notifications;
+mod webhooks;
+mod enterprise;
+mod compliance;
+mod marketplace;
+mod institutional;
+mod mcp_client;
+mod integrations;
+
+
+
+use std::sync::Arc;
+use std::net::SocketAddr;
+use sqlx::postgres::PgPoolOptions;
+use tokio::net::TcpListener;
+
+pub use config::Config;
+
+#[derive(Clone)]
+pub struct AppState {
+    pub config:    Arc<Config>,
+    pub pg:        sqlx::PgPool,
+    pub redis:     Arc<deadpool_redis::Pool>,
+    pub cache:     Arc<cache::redis_cache::RedisCache>,
+    pub inference: Arc<dyn senti_core::ports::inference_client::InferenceClient + Send + Sync>,
+    pub webauthn:  Arc<webauthn_rs::Webauthn>,
+    pub capabilities: Arc<capabilities::registry::InMemoryCapabilityRegistry>,
+    pub kafka:     Arc<kafka::KafkaProducer>,
+    pub secrets:   integrations::secrets::SecretsManager,
+    pub storage:   integrations::storage::StorageClient,
+    pub encryption: crate::security::envelope_encryption::EncryptionState,
+    pub agent_registry: crate::api::agent::RegistryState,
+}
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Load config
+    let config = Arc::new(Config::from_env());
+
+    // Initialize logging
+    observability::tracing_setup::init(&config.env);
+
+    let database_url = std::env::var("DATABASE_URL")
+        .unwrap_or_else(|_| "postgres://senti:senti_dev_password@localhost:5432/senti_db".to_string());
+    tracing::info!("Using DATABASE_URL: {}", database_url);
+
+    // Connect lazily so compilation check works even if DB is offline
+    let pg = PgPoolOptions::new()
+        .max_connections(5)
+        .acquire_timeout(std::time::Duration::from_millis(5000))
+        .connect_lazy(&database_url)?;
+
+    let redis_url = std::env::var("REDIS_URL")
+        .unwrap_or_else(|_| "redis://:senti_redis_dev@localhost:6379/".to_string());
+    tracing::info!("Using REDIS_URL: {}", redis_url);
+    
+    let mut redis_config = deadpool_redis::Config::from_url(redis_url);
+    let mut pool_config = deadpool_redis::PoolConfig::default();
+    pool_config.max_size = 5;
+    pool_config.timeouts = deadpool_redis::Timeouts {
+        wait: Some(std::time::Duration::from_millis(500)),
+        create: Some(std::time::Duration::from_millis(500)),
+        recycle: Some(std::time::Duration::from_millis(500)),
+    };
+    redis_config.pool = Some(pool_config);
+    let redis_pool = redis_config.create_pool(Some(deadpool_redis::Runtime::Tokio1))?;
+    let redis = Arc::new(redis_pool);
+
+    let cache = Arc::new(cache::redis_cache::RedisCache::new(Arc::clone(&redis)));
+
+    let use_ml = std::env::var("USE_ML_WORKERS")
+        .map(|v| v.to_lowercase() == "true")
+        .unwrap_or(false);
+
+    let inference: Arc<dyn senti_core::ports::inference_client::InferenceClient + Send + Sync> = if use_ml {
+        Arc::new(adapters::HttpInferenceClient::from_env())
+    } else {
+        Arc::new(adapters::StubInferenceClient)
+    };
+
+    let webauthn = Arc::new(
+        crate::auth::passkeys::build_webauthn(
+            &config.webauthn_rp_id,
+            &config.webauthn_origin,
+        )?
+    );
+
+    // Load capabilities registry from DB
+    let capabilities_list = capabilities::loader::load_from_db(&pg).await;
+    let capabilities = Arc::new(capabilities::registry::InMemoryCapabilityRegistry::new(capabilities_list));
+
+    let kafka = Arc::new(
+        kafka::KafkaProducer::new(&config.kafka_brokers)
+            .unwrap_or_else(|e| {
+                tracing::warn!("Kafka unavailable: {} — events will be skipped", e);
+                kafka::KafkaProducer::new("localhost:9092")
+                    .expect("Kafka producer failed")
+            })
+    );
+
+    let secrets = integrations::secrets::SecretsManager::from_env();
+    let storage = integrations::storage::StorageClient::from_env();
+    let encryption = crate::security::envelope_encryption::init_encryption()
+        .expect("Failed to initialize envelope encryption");
+    let agent_registry = Arc::new(crate::api::agent::NodeRegistry::new());
+
+    let state = AppState {
+        config: config.clone(),
+        pg,
+        redis,
+        cache,
+        inference,
+        webauthn,
+        capabilities,
+        kafka,
+        secrets,
+        storage,
+        encryption,
+        agent_registry,
+    };
+
+
+    // Build routes using api::routes::build
+    let app = api::routes::build(state);
+
+    let port = std::env::var("PORT")
+        .unwrap_or_else(|_| "8000".to_string())
+        .parse::<u16>()
+        .unwrap_or(8000);
+
+    let addr = SocketAddr::from(([0, 0, 0, 0], port));
+    tracing::info!("Senti AI V2 backend server listening on {}", addr);
+    
+    let listener = TcpListener::bind(addr).await?;
+    axum::serve(listener, app).await?;
+
+    Ok(())
+}

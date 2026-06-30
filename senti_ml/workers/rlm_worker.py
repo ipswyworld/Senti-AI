@@ -1,0 +1,140 @@
+"""
+RLM Worker — port 8102
+Structured analysis drafts via LLM.
+All output schema-validated before returning.
+Rust treats this as hostile input until validated.
+"""
+import os
+import httpx
+import json
+import logging
+from fastapi import FastAPI, HTTPException
+from contracts import RlmRequest, AnalysisDraftResponse, VALID_DOMAINS
+from dotenv import load_dotenv
+
+load_dotenv()
+
+OLLAMA_URL  = os.getenv("OLLAMA_URL", "http://localhost:11434")
+SENTI_MODEL = os.getenv("SENTI_MODEL", "senti-shujaa")
+RLM_TIMEOUT = 30.0
+
+logger = logging.getLogger("rlm_worker")
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "info").upper())
+
+app = FastAPI(title="Senti RLM Worker", version="2.0.0")
+
+RLM_SYSTEM = """You are a specialist analysis engine for Senti AI.
+You produce structured analysis in strict JSON format.
+You NEVER produce free-form text — only valid JSON.
+
+Your output MUST be exactly this JSON structure, nothing else:
+{
+  "decision_draft": "<clear decision or recommendation>",
+  "justification": "<specific reasoning with facts>",
+  "confidence": <float 0.0 to 1.0>,
+  "evidence": ["<fact 1>", "<fact 2>"]
+}
+
+Rules:
+- confidence 0.9+ only when you have specific verified data
+- confidence 0.5-0.7 for reasonable inference
+- confidence below 0.5: say so in decision_draft
+- Never hallucinate numbers you were not given
+- If you cannot analyze: return confidence 0.3 and explain why"""
+
+
+def build_rlm_prompt(req: RlmRequest) -> str:
+    return (
+        f"Domain: {req.domain}\n"
+        f"Context: {req.context}\n\n"
+        f"Query: {req.query}\n\n"
+        f"Produce structured analysis JSON:"
+    )
+
+
+@app.get("/health")
+async def health():
+    return {"status": "ok", "model": SENTI_MODEL}
+
+
+@app.post("/analyze", response_model=AnalysisDraftResponse)
+async def analyze(req: RlmRequest) -> AnalysisDraftResponse:
+    if req.domain not in VALID_DOMAINS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid domain '{req.domain}'. Valid: {sorted(VALID_DOMAINS)}"
+        )
+
+    payload = {
+        "model":   SENTI_MODEL,
+        "prompt":  build_rlm_prompt(req),
+        "system":  RLM_SYSTEM,
+        "stream":  False,
+        "format":  "json",          # Ollama JSON mode
+        "options": {
+            "temperature": 0.05,    # very low — want structured output
+            "num_predict": 300,
+        },
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=RLM_TIMEOUT) as client:
+            r = await client.post(
+                f"{OLLAMA_URL}/api/generate",
+                json=payload,
+            )
+            r.raise_for_status()
+            data = r.json()
+
+        raw_text = data.get("response", "").strip()
+
+        # Parse JSON from response
+        try:
+            parsed = json.loads(raw_text)
+        except json.JSONDecodeError:
+            # Try to extract JSON from response
+            import re
+            match = re.search(r'\{.*\}', raw_text, re.DOTALL)
+            if match:
+                parsed = json.loads(match.group())
+            else:
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"RLM worker returned non-JSON: {raw_text[:100]}"
+                )
+
+        # Schema-validate and clamp
+        decision  = str(parsed.get("decision_draft", "")).strip()
+        justif    = str(parsed.get("justification", "")).strip()
+        confidence = float(parsed.get("confidence", 0.5))
+        evidence   = [str(e) for e in parsed.get("evidence", []) if e]
+
+        # Hard validation — Rust rejects if these fail
+        if not decision:
+            raise HTTPException(status_code=502, detail="Empty decision_draft from RLM")
+        if not justif:
+            raise HTTPException(status_code=502, detail="Empty justification from RLM")
+
+        # Clamp confidence to valid range
+        confidence = max(0.0, min(1.0, confidence))
+
+        return AnalysisDraftResponse(
+            decision_draft=decision,
+            justification=justif,
+            confidence=confidence,
+            evidence=evidence[:5],   # max 5 evidence items
+            model_version=SENTI_MODEL,
+        )
+
+    except httpx.TimeoutException:
+        raise HTTPException(status_code=504, detail="RLM timeout")
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error("RLM error: %s", e)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8102, log_level="info")

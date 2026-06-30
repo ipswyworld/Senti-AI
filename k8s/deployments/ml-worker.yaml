@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ml-worker
+  namespace: senti
+  labels:
+    app: ml-worker
+    tier: worker
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ml-worker
+  template:
+    metadata:
+      labels:
+        app: ml-worker
+    spec:
+      containers:
+        - name: ml-worker
+          image: gcr.io/senti-prod/ml-worker:latest
+          envFrom:
+            - configMapRef:
+                name: senti-config
+            - secretRef:
+                name: senti-secrets
+          env:
+            - name: MTLS_CERT_PATH
+              value: /etc/senti/pki/certs/senti-ml-worker/tls.crt
+            - name: MTLS_KEY_PATH
+              value: /etc/senti/pki/certs/senti-ml-worker/tls.key
+          volumeMounts:
+            - name: pki
+              mountPath: /etc/senti/pki
+              readOnly: true
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+            limits:
+              cpu: "8"
+              memory: 16Gi
+      volumes:
+        - name: pki
+          secret:
+            secretName: senti-pki-certs

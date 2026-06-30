@@ -1,0 +1,49 @@
+use axum::{
+    http::StatusCode,
+    response::{IntoResponse, Response},
+    Json,
+};
+use thiserror::Error;
+use serde_json::json;
+
+#[derive(Debug, Error)]
+pub enum AppError {
+    #[error("Core error: {0}")]
+    Core(#[from] senti_core::error::CoreError),
+
+    #[error("Authentication error: {0}")]
+    Auth(String),
+
+    #[error("Validation error: {0}")]
+    Validation(String),
+
+    #[error("Not found: {0}")]
+    NotFound(String),
+
+    #[error("Internal error: {0}")]
+    Internal(String),
+}
+
+impl IntoResponse for AppError {
+    fn into_response(self) -> Response {
+        let (status, error_code, msg) = match self {
+            AppError::Core(senti_core::error::CoreError::SafetyViolation { reason }) => {
+                (StatusCode::BAD_REQUEST, "SAFETY_VIOLATION", reason)
+            }
+            AppError::Core(e) => (StatusCode::BAD_REQUEST, "CORE_ERROR", e.to_string()),
+            AppError::Auth(s) => (StatusCode::UNAUTHORIZED, "UNAUTHORIZED", s),
+            AppError::Validation(s) => (StatusCode::BAD_REQUEST, "VALIDATION_ERROR", s),
+            AppError::NotFound(s) => (StatusCode::NOT_FOUND, "NOT_FOUND", s),
+            AppError::Internal(s) => (StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", s),
+        };
+
+        let body = Json(json!({
+            "error": {
+                "code": error_code,
+                "message": msg,
+            }
+        }));
+
+        (status, body).into_response()
+    }
+}

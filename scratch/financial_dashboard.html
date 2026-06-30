@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Financial Dashboard — Acme Africa Limited — 2026-01-01 to 2026-06-30</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:"Inter","Segoe UI",sans-serif;background:#030810;color:#B0C8E0;min-height:100vh;padding:24px}
+    .container{max-width:1200px;margin:0 auto}
+    .header{display:flex;justify-content:space-between;align-items:flex-start;
+             border-bottom:2px solid #00C896;padding-bottom:16px;margin-bottom:24px}
+    .header .org{font-size:22px;font-weight:700;color:#D0E8FF}
+    .header .meta{text-align:right;font-size:12px;color:#4A6178;line-height:1.8}
+    .report-title{font-size:14px;color:#00C896;margin-top:4px}
+    .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:24px}
+    .kpi-card{background:#070D1E;border:1px solid #112030;border-radius:10px;padding:16px 18px}
+    .kpi-label{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#4A6178;margin-bottom:6px}
+    .kpi-value{font-size:24px;font-weight:700;color:#D0E8FF;font-family:"Courier New",monospace}
+    .kpi-sub{font-size:10px;color:#4A6178;margin-top:4px}
+    .kpi-positive{color:#00C896}
+    .kpi-negative{color:#FF3858}
+    .chart-section{background:#070D1E;border:1px solid #112030;border-radius:10px;
+                    padding:20px;margin-bottom:20px}
+    .chart-title{font-size:13px;font-weight:700;color:#D0E8FF;margin-bottom:16px;
+                  padding-bottom:8px;border-bottom:1px solid #112030}
+    .chart-container{position:relative;height:280px}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+    .section-heading{font-size:10px;font-weight:700;text-transform:uppercase;
+                      letter-spacing:.1em;color:#4A6178;margin:20px 0 12px;
+                      padding-bottom:4px;border-bottom:1px solid #112030}
+    table{width:100%;border-collapse:collapse;margin-bottom:16px}
+    th{background:#030810;color:#00C896;font-size:9px;font-weight:700;
+        text-transform:uppercase;letter-spacing:.06em;padding:8px 10px;text-align:left}
+    td{padding:8px 10px;font-size:11px;border-bottom:1px solid rgba(17,32,48,.6);color:#B0C8E0}
+    tr:nth-child(even) td{background:rgba(7,13,30,.5)}
+    .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:8px;font-weight:700;text-transform:uppercase}
+    .badge-good{background:rgba(0,200,150,.15);color:#00C896;border:1px solid rgba(0,200,150,.3)}
+    .badge-warn{background:rgba(245,160,0,.15);color:#F5A000;border:1px solid rgba(245,160,0,.3)}
+    .badge-bad{background:rgba(255,56,88,.15);color:#FF3858;border:1px solid rgba(255,56,88,.3)}
+    .footer{margin-top:24px;padding-top:12px;border-top:1px solid #112030;
+             font-size:10px;color:#4A6178;display:flex;justify-content:space-between}
+    @media print{body{background:white;color:#1a2332}
+      .kpi-card,.chart-section{border:1px solid #ccc;background:white}
+      .kpi-value,.kpi-label,.chart-title{color:#1a2332}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    
+<div class="header">
+  <div>
+    <div class="org">Acme Africa Limited</div>
+    <div class="report-title">Financial Dashboard — 2026-01-01 to 2026-06-30</div>
+  </div>
+  <div class="meta">
+    <div>Period: 2026-01-01 to 2026-06-30</div>
+    <div>Currency: KES</div>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Revenue</div>
+    <div class="kpi-value">KES 12,000,000</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Gross Profit</div>
+    <div class="kpi-value kpi-positive">KES 7,000,000</div>
+    <div class="kpi-sub">Margin: 58.3%</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Net Profit</div>
+    <div class="kpi-value kpi-positive">KES 4,000,000</div>
+    <div class="kpi-sub">Margin: 33.3%</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Total Assets</div>
+    <div class="kpi-value">KES 15,000,000</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Total Cash</div>
+    <div class="kpi-value kpi-positive">KES 4,500,000</div>
+    <div class="kpi-sub">M-Pesa: KES 1,500,000</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Equity</div>
+    <div class="kpi-value">KES 10,000,000</div>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="chart-section">
+    <div class="chart-title">Revenue Breakdown</div>
+    <div class="chart-container"><canvas id="revenueChart"></canvas></div>
+  </div>
+  <div class="chart-section">
+    <div class="chart-title">Operating Expenses</div>
+    <div class="chart-container"><canvas id="opexChart"></canvas></div>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="chart-section">
+    <div class="chart-title">P&L Waterfall</div>
+    <div class="chart-container"><canvas id="waterfallChart"></canvas></div>
+  </div>
+  <div class="chart-section">
+    <div class="chart-title">Cash Position by Account</div>
+    <div class="chart-container"><canvas id="cashChart"></canvas></div>
+  </div>
+</div>
+
+<div class="section-heading">Balance Sheet Summary</div>
+<table>
+  <thead><tr><th>Item</th><th>Amount (KES)</th></tr></thead>
+  <tbody>
+    <tr><td>Total Assets</td><td>15,000,000.00</td></tr>
+    <tr><td>Total Liabilities</td><td>5,000,000.00</td></tr>
+    <tr><td>Total Equity</td><td>10,000,000.00</td></tr>
+    <tr><td>Balanced</td><td>Yes</td></tr>
+  </tbody>
+</table>
+
+    <div class="footer">
+      <span>Generated by Senti AI</span>
+      <span>23 Jun 2026 21:50</span>
+    </div>
+  </div>
+  <script>
+    Chart.defaults.color = '#4A6178';
+    Chart.defaults.borderColor = '#112030';
+    Chart.defaults.backgroundColor = 'rgba(59,127,255,0.1)';
+    
+// Revenue breakdown
+new Chart(document.getElementById('revenueChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ["Pharmacy Sales", "Clinic Consultation"],
+    datasets: [{
+      data: [8000000.0, 4000000.0],
+      backgroundColor: ['#00C896','#3B7FFF','#F5A000','#A855F7','#FF3858'],
+      borderWidth: 0,
+    }]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins: { legend: { position:'bottom', labels: { padding:12, font:{size:10} } } } }
+});
+
+// OPEX breakdown
+new Chart(document.getElementById('opexChart'), {
+  type: 'bar',
+  data: {
+    labels: ["Salaries & Wages", "Rent", "Utilities"],
+    datasets: [{
+      label: 'KES',
+      data: [1500000.0, 800000.0, 700000.0],
+      backgroundColor: 'rgba(59,127,255,0.7)',
+      borderRadius: 4,
+    }]
+  },
+  options: { responsive:true, maintainAspectRatio:false, indexAxis:'y',
+    plugins: { legend: { display:false } },
+    scales: { x: { grid: { color:'#112030' } }, y: { grid: { display:false } } } }
+});
+
+// P&L Waterfall
+new Chart(document.getElementById('waterfallChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Revenue','Gross Profit','EBIT','Net Profit'],
+    datasets: [{
+      label: 'KES',
+      data: [12000000,7000000,4500000,4000000],
+      backgroundColor: [
+        '#3B7FFF',
+        "#00C896",
+        "#00C896",
+        "#00C896",
+      ],
+      borderRadius: 4,
+    }]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins: { legend: { display:false } },
+    scales: { y: { grid: { color:'#112030' } }, x: { grid: { display:false } } } }
+});
+
+// Cash position
+new Chart(document.getElementById('cashChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ["KCB Operating Acc", "Equity Business Acc", "M-Pesa Till"],
+    datasets: [{
+      data: [2000000.0, 1000000.0, 1500000.0],
+      backgroundColor: ['#00C896','#3B7FFF','#F5A000','#A855F7'],
+      borderWidth: 0,
+    }]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins: { legend: { position:'bottom', labels: { padding:12, font:{size:10} } } } }
+});
+
+  </script>
+</body>
+</html>

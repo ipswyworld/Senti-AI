@@ -1,0 +1,72 @@
+"""
+Derivatives and Options Pricing (Black-Scholes & Greeks)
+"""
+import math
+from scipy.stats import norm
+
+def _d1_d2(S: float, K: float, T: float, r: float, sigma: float):
+    if T <= 0 or sigma <= 0: return 0, 0
+    d1 = (math.log(S / K) + (r + (sigma ** 2) / 2) * T) / (sigma * math.sqrt(T))
+    d2 = d1 - sigma * math.sqrt(T)
+    return d1, d2
+
+def black_scholes_call(S: float, K: float, T: float, r: float, sigma: float) -> dict:
+    """S: Spot, K: Strike, T: Time to mat (years), r: Risk-free rate, sigma: Volatility"""
+    if T <= 0: return {"call_price": max(0, S - K)}
+    d1, d2 = _d1_d2(S, K, T, r, sigma)
+    price = S * norm.cdf(d1) - K * math.exp(-r * T) * norm.cdf(d2)
+    return {"call_price": round(price, 4), "formatted": f" BS Call Price: {price:.4f}"}
+
+def black_scholes_put(S: float, K: float, T: float, r: float, sigma: float) -> dict:
+    if T <= 0: return {"put_price": max(0, K - S)}
+    d1, d2 = _d1_d2(S, K, T, r, sigma)
+    price = K * math.exp(-r * T) * norm.cdf(-d2) - S * norm.cdf(-d1)
+    return {"put_price": round(price, 4), "formatted": f" BS Put Price: {price:.4f}"}
+
+def option_delta_call(S: float, K: float, T: float, r: float, sigma: float) -> dict:
+    if T <= 0: return {"delta_call": 1.0 if S > K else 0.0}
+    d1, _ = _d1_d2(S, K, T, r, sigma)
+    delta = norm.cdf(d1)
+    return {"delta_call": round(delta, 4), "formatted": f" Call Delta: {delta:.4f}"}
+
+def option_delta_put(S: float, K: float, T: float, r: float, sigma: float) -> dict:
+    if T <= 0: return {"delta_put": -1.0 if S < K else 0.0}
+    d1, _ = _d1_d2(S, K, T, r, sigma)
+    delta = norm.cdf(d1) - 1
+    return {"delta_put": round(delta, 4), "formatted": f" Put Delta: {delta:.4f}"}
+
+def option_gamma(S: float, K: float, T: float, r: float, sigma: float) -> dict:
+    if T <= 0 or S <= 0: return {"gamma": 0}
+    d1, _ = _d1_d2(S, K, T, r, sigma)
+    gamma = norm.pdf(d1) / (S * sigma * math.sqrt(T))
+    return {"gamma": round(gamma, 4), "formatted": f" Gamma: {gamma:.4f}"}
+
+def option_vega(S: float, K: float, T: float, r: float, sigma: float) -> dict:
+    if T <= 0: return {"vega": 0}
+    d1, _ = _d1_d2(S, K, T, r, sigma)
+    vega = S * norm.pdf(d1) * math.sqrt(T) * 0.01 # 1% change
+    return {"vega": round(vega, 4), "formatted": f" Vega: {vega:.4f}"}
+
+def option_theta_call(S: float, K: float, T: float, r: float, sigma: float) -> dict:
+    if T <= 0: return {"theta_call": 0}
+    d1, d2 = _d1_d2(S, K, T, r, sigma)
+    term1 = -(S * norm.pdf(d1) * sigma) / (2 * math.sqrt(T))
+    term2 = r * K * math.exp(-r * T) * norm.cdf(d2)
+    theta = (term1 - term2) / 365
+    return {"theta_call": round(theta, 4), "formatted": f" Call Theta (Daily): {theta:.4f}"}
+
+def option_theta_put(S: float, K: float, T: float, r: float, sigma: float) -> dict:
+    if T <= 0: return {"theta_put": 0}
+    d1, d2 = _d1_d2(S, K, T, r, sigma)
+    term1 = -(S * norm.pdf(d1) * sigma) / (2 * math.sqrt(T))
+    term2 = r * K * math.exp(-r * T) * norm.cdf(-d2)
+    theta = (term1 + term2) / 365
+    return {"theta_put": round(theta, 4), "formatted": f" Put Theta (Daily): {theta:.4f}"}
+
+def put_call_parity_put_price(call_price: float, S: float, K: float, r: float, T: float) -> dict:
+    put_price = call_price + K * math.exp(-r * T) - S
+    return {"implied_put_price": round(put_price, 4), "formatted": f" Implied Put Price: {put_price:.4f}"}
+
+def put_call_parity_call_price(put_price: float, S: float, K: float, r: float, T: float) -> dict:
+    call_price = put_price + S - K * math.exp(-r * T)
+    return {"implied_call_price": round(call_price, 4), "formatted": f" Implied Call Price: {call_price:.4f}"}

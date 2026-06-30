@@ -1,0 +1,32 @@
+# docker/security-policy.yaml
+# Docker security constraints — applies to all Senti containers
+
+# Seccomp profile restricts dangerous syscalls
+seccompProfile:
+  type: RuntimeDefault
+
+# AppArmor profile
+appArmorProfile:
+  type: RuntimeDefault
+
+# No new privileges after startup
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem:    true
+  runAsNonRoot:              true
+  runAsUser:                 1001
+  runAsGroup:                1001
+  capabilities:
+    drop:
+      - ALL         # Drop all Linux capabilities
+    add:
+      - NET_BIND_SERVICE  # Only if binding to port < 1024
+
+# Resource limits — prevent noisy-neighbour and OOM bomb
+resources:
+  requests:
+    memory: "256Mi"
+    cpu:    "100m"
+  limits:
+    memory: "1Gi"
+    cpu:    "1000m"

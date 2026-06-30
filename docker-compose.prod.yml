@@ -1,0 +1,66 @@
+version: "3.9"
+
+services:
+  control_plane:
+    deploy:
+      replicas: 3
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+      resources:
+        limits:
+          cpus: "4.0"
+          memory: 2G
+
+  fee_engine:
+    deploy:
+      replicas: 3
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1G
+
+  mpesa_service:
+    deploy:
+      replicas: 3
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+
+  ml_worker:
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: "8.0"
+          memory: 16G
+
+  erp_engine:
+    deploy:
+      replicas: 2
+
+  business_engine:
+    deploy:
+      replicas: 2
+
+  markets_service:
+    deploy:
+      replicas: 2
+
+  docgen_service:
+    deploy:
+      replicas: 2
+
+  bank_import:
+    deploy:
+      replicas: 2
+
+  nginx:
+    deploy:
+      replicas: 2

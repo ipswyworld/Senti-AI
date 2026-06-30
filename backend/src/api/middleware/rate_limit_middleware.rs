@@ -1,0 +1,59 @@
+use axum::{
+    extract::{Request, State},
+    http::StatusCode,
+    middleware::Next,
+    response::{IntoResponse, Response},
+    Json,
+};
+use serde_json::json;
+use crate::AppState;
+use crate::auth::rate_limit;
+
+pub async fn apply(
+    State(state): State<AppState>,
+    req:          Request,
+    next:         Next,
+) -> Response {
+    // Extract user identity from extensions (set by JWT middleware if present)
+    // For unauth requests (auth endpoints), skip rate limiting
+    let (user_hash, tier) = match req.extensions().get::<crate::auth::extractor::AuthUser>() {
+        Some(user) => (user.user_hash.clone(), user.claims.tier.clone()),
+        None       => {
+            // Unauthenticated — apply strict global limit
+            ("anonymous".to_string(), "personal".to_string())
+        }
+    };
+
+    let result = rate_limit::check(&user_hash, &tier, &state.redis).await;
+
+    match result {
+        rate_limit::RateLimitResult::Allowed { remaining } => {
+            let mut response = next.run(req).await;
+            response.headers_mut().insert(
+                "X-RateLimit-Remaining",
+                remaining.to_string().parse().unwrap(),
+            );
+            response
+        }
+        rate_limit::RateLimitResult::Exceeded { limit, retry_after_secs } => {
+            tracing::warn!("Rate limit exceeded: {}... ({})", &user_hash[..8usize.min(user_hash.len())], tier);
+            (
+                StatusCode::TOO_MANY_REQUESTS,
+                [
+                    ("X-RateLimit-Limit", limit.to_string()),
+                    ("Retry-After", retry_after_secs.to_string()),
+                ],
+                Json(json!({
+                    "error": {
+                        "code": "RATE_LIMIT_EXCEEDED",
+                        "message": format!(
+                            "Too many requests. Limit: {} per minute. \
+                             Retry after {} seconds.",
+                            limit, retry_after_secs
+                        )
+                    }
+                })),
+            ).into_response()
+        }
+    }
+}

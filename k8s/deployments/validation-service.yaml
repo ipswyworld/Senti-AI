@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: validation-service
+  namespace: senti
+  labels:
+    app: validation-service
+    tier: stateless
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: validation-service
+  template:
+    metadata:
+      labels:
+        app: validation-service
+    spec:
+      containers:
+        - name: validation-service
+          image: gcr.io/senti-prod/validation-service:latest
+          ports:
+            - containerPort: 8321
+          envFrom:
+            - secretRef:
+                name: senti-secrets
+          env:
+            - name: VALIDATION_KEYSTORE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: senti-secrets
+                  key: VALIDATION_KEYSTORE_PASSWORD
+            - name: VALIDATION_TRUSTSTORE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: senti-secrets
+                  key: VALIDATION_TRUSTSTORE_PASSWORD
+          volumeMounts:
+            - name: pki
+              mountPath: /etc/senti/pki
+              readOnly: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /sanitize/health
+              port: 8321
+              scheme: HTTPS
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /sanitize/health
+              port: 8321
+              scheme: HTTPS
+            initialDelaySeconds: 10
+            periodSeconds: 10
+      volumes:
+        - name: pki
+          secret:
+            secretName: senti-pki-certs

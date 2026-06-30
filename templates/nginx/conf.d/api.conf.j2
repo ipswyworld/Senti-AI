@@ -1,0 +1,47 @@
+# Main API Virtual Host Config Template
+
+server {
+    listen 80;
+    server_name {{ server_name }} {{ base_domain }};
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name {{ server_name }};
+
+    include {{ nginx_conf_dir }}/ssl.conf;
+    include {{ nginx_conf_dir }}/modsecurity.conf;
+
+    # DDoS & agent checking
+    if ($bad_agent)   { return 403; }
+    if ($bad_method)  { return 405; }
+
+    # Connection limits
+    limit_conn conn_per_ip     50;
+    limit_conn conn_per_tenant 200;
+
+    # Service routing blocks
+    include {{ nginx_conf_dir }}/services/control_plane.conf;
+    include {{ nginx_conf_dir }}/services/mpesa_service.conf;
+    include {{ nginx_conf_dir }}/services/erp_engine.conf;
+    include {{ nginx_conf_dir }}/services/docgen_service.conf;
+    include {{ nginx_conf_dir }}/services/markets_service.conf;
+
+    # Default fallback
+    location / {
+        return 404 '{"error":"not_found"}';
+        add_header Content-Type application/json;
+    }
+
+    # Error handling pages
+    error_page 429 /errors/429.json;
+    error_page 403 /errors/403.json;
+    error_page 502 /errors/502.json;
+    error_page 503 /errors/503.json;
+
+    location /errors/ {
+        internal;
+        root {{ nginx_root_dir }};
+    }
+}

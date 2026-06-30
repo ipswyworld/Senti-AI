@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OfficeApp
+  xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:type="TaskPaneApp">
+
+  <Id>senti-ai-excel-addin-v2</Id>
+  <Version>2.0.0</Version>
+  <ProviderName>Senti AI</ProviderName>
+  <DefaultLocale>en-KE</DefaultLocale>
+  <DisplayName DefaultValue="Senti AI" />
+  <Description DefaultValue="Africa's financial intelligence platform — PAYE, EMI, PAR, currency, and live market data directly in Excel." />
+
+  <Hosts>
+    <Host Name="Workbook" />
+  </Hosts>
+
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://developers.senti.ai/excel/taskpane.html" />
+  </DefaultSettings>
+
+  <Permissions>ReadWriteDocument</Permissions>
+</OfficeApp>

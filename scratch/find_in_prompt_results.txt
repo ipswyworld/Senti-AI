@@ -1,0 +1,1149 @@
+Match: UPDATE CARGO.TOML at position 346
+UPDATE CARGO.TOML
+═══════════════════════════════════════════
+
+Update backend\Cargo.toml — add:
+
+sha2          = { version = "0.10" }
+hex           = { version = "0.4" }
+tower         = { version = "0.4", features = ["util"] }
+dashmap       = { version = "6" }
+axum-extra    = { version = "0.9", features = ["typed-header"] }
+headers       = { version = "0.4" }
+base64        = { version = "0.22" }
+
+═══════════════════════════════════════════
+STEP 2 — SECURITY: PHONE HASHING
+═══════════════════════════════════════════
+
+Create backend\src\security\hashing.rs:
+
+use sha2::{Sha256, Digest};
+
+/// Hash a phone number into a user_hash.
+/// Deterministic: same phone + salt always → same hash.
+/// PII never stored — only the hash.
+pub fn hash_phone(phone: &str, salt: &str) -> String {
+    let normaliz
+--------------------------------------------------
+Match: Update backend\Cargo.toml at position 409
+Update backend\Cargo.toml — add:
+
+sha2          = { version = "0.10" }
+hex           = { version = "0.4" }
+tower         = { version = "0.4", features = ["util"] }
+dashmap       = { version = "6" }
+axum-extra    = { version = "0.9", features = ["typed-header"] }
+headers       = { version = "0.4" }
+base64        = { version = "0.22" }
+
+═══════════════════════════════════════════
+STEP 2 — SECURITY: PHONE HASHING
+═══════════════════════════════════════════
+
+Create backend\src\security\hashing.rs:
+
+use sha2::{Sha256, Digest};
+
+/// Hash a phone number into a user_hash.
+/// Deterministic: same phone + salt always → same hash.
+/// PII never stored — only the hash.
+pub fn hash_phone(phone: &str, salt: &str) -> String {
+    let normalized = normalize_phone(phone);
+    let input      = format!("{}{}
+--------------------------------------------------
+Match: Create backend\src\security\hashing.rs at position 868
+Create backend\src\security\hashing.rs:
+
+use sha2::{Sha256, Digest};
+
+/// Hash a phone number into a user_hash.
+/// Deterministic: same phone + salt always → same hash.
+/// PII never stored — only the hash.
+pub fn hash_phone(phone: &str, salt: &str) -> String {
+    let normalized = normalize_phone(phone);
+    let input      = format!("{}{}", normalized, salt);
+    let mut hasher = Sha256::new();
+    hasher.update(input.as_bytes());
+    hex::encode(hasher.finalize())
+}
+
+/// Hash any PII field for storage.
+pub fn hash_pii(value: &str, salt: &str) -> String {
+    let input      = format!("{}{}", value, salt);
+    let mut hasher = Sha256::new();
+    hasher.update(input.as_bytes());
+    hex::encode(hasher.finalize())
+}
+
+/// Normalize phone to E.164 format (Kenya: +254xxxxxxxxx)
+fn normalize_pho
+--------------------------------------------------
+Match: Update backend\src\security\mod.rs at position 2186
+Update backend\src\security\mod.rs:
+
+pub mod hashing;
+pub mod sanitizer;
+
+═══════════════════════════════════════════
+STEP 3 — JWT: SIGN AND VERIFY
+═══════════════════════════════════════════
+
+Replace backend\src\auth\jwt.rs:
+
+use jsonwebtoken::{encode, decode, Header, Validation, EncodingKey, DecodingKey, errors::Error as JwtError};
+use serde::{Deserialize, Serialize};
+use chrono::Utc;
+use crate::error::AppError;
+
+/// Expiry by tier
+const PERSONAL_EXPIRY_SECS:      i64 = 86_400;    // 24h
+const BUSINESS_EXPIRY_SECS:      i64 = 28_800;    // 8h
+const INSTITUTIONAL_EXPIRY_SECS: i64 = 14_400;    // 4h
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Claims {
+    pub sub:        String,          // user_hash
+    pub tier:       String,          // personal | business | institutiona
+--------------------------------------------------
+Match: Replace backend\src\auth\jwt.rs at position 2379
+Replace backend\src\auth\jwt.rs:
+
+use jsonwebtoken::{encode, decode, Header, Validation, EncodingKey, DecodingKey, errors::Error as JwtError};
+use serde::{Deserialize, Serialize};
+use chrono::Utc;
+use crate::error::AppError;
+
+/// Expiry by tier
+const PERSONAL_EXPIRY_SECS:      i64 = 86_400;    // 24h
+const BUSINESS_EXPIRY_SECS:      i64 = 28_800;    // 8h
+const INSTITUTIONAL_EXPIRY_SECS: i64 = 14_400;    // 4h
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Claims {
+    pub sub:        String,          // user_hash
+    pub tier:       String,          // personal | business | institutional
+    pub mode:       String,          // same as tier unless elevated
+    pub tenant_id:  Option<String>,
+    pub exp:        i64,
+    pub iat:        i64,
+    pub jti:        String,         
+--------------------------------------------------
+Match: Create backend\src\auth\extractor.rs at position 6071
+Create backend\src\auth\extractor.rs:
+
+use axum::{
+    async_trait,
+    extract::FromRequestParts,
+    http::request::Parts,
+};
+use core::self_model::{
+    meta_state::UserTier,
+    operating_mode::OperatingMode,
+};
+use crate::{AppState, error::AppError};
+use crate::auth::jwt;
+
+/// Injected into protected route handlers.
+/// Extracting this automatically validates the JWT.
+#[derive(Debug, Clone)]
+pub struct AuthUser {
+    pub user_hash:  String,
+    pub tier:       UserTier,
+    pub mode:       OperatingMode,
+    pub tenant_id:  Option<String>,
+    pub claims:     jwt::Claims,
+}
+
+impl AuthUser {
+    pub fn user_hash(&self) -> &str { &self.user_hash }
+    pub fn is_personal(&self)      -> bool { self.tier == UserTier::Personal }
+    pub fn is_business(&self)      -> bool { self.tier == User
+--------------------------------------------------
+Match: Create backend\src\auth\rate_limit.rs at position 9408
+Create backend\src\auth\rate_limit.rs:
+
+use dashmap::DashMap;
+use once_cell::sync::Lazy;
+use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+/// Limits per tier (requests per minute)
+const PERSONAL_LIMIT:      u32 = 30;
+const BUSINESS_LIMIT:      u32 = 100;
+const INSTITUTIONAL_LIMIT: u32 = 200;
+const WINDOW_SECS:         u64 = 60;
+const REDIS_TTL_SECS:      u64 = 70;  // slightly longer than window
+
+/// In-process fallback when Redis is unavailable
+static FALLBACK: Lazy<DashMap<String, (u32, u64)>> = Lazy::new(DashMap::new);
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum RateLimitResult {
+    Allowed { remaining: u32 },
+    Exceeded { limit: u32, retry_after_secs: u64 },
+}
+
+pub async fn check(
+    user_hash: &str,
+    tier:      &str,
+    redis:     &Arc<deadpool_redis::Pool>,
+) ->
+--------------------------------------------------
+Match: Create backend\src\auth\mode_guard.rs at position 12511
+Create backend\src\auth\mode_guard.rs:
+
+use crate::error::AppError;
+use core::self_model::meta_state::UserTier;
+
+/// Check that the user's tier allows access to the requested mode.
+/// Called in each route handler before processing.
+pub fn check_mode_access(
+    user_tier:      &UserTier,
+    required_mode:  &str,
+) -> Result<(), AppError> {
+    let allowed = match required_mode {
+        "personal" => {
+            // Personal endpoints: all tiers allowed
+            // (business users can use personal features)
+            true
+        }
+        "business" => {
+            // Business endpoints: business + institutional only
+            matches!(user_tier, UserTier::Business | UserTier::Institutional)
+        }
+        "institutional" => {
+            // Institutional endpoints: institut
+--------------------------------------------------
+Match: Create backend\src\auth\passkeys.rs at position 13891
+Create backend\src\auth\passkeys.rs:
+
+use serde::{Deserialize, Serialize};
+use crate::error::AppError;
+
+/// WebAuthn/FIDO2 registration challenge request
+#[derive(Debug, Serialize)]
+pub struct ChallengeResponse {
+    pub challenge:   String,  // base64url encoded random bytes
+    pub rp_id:       String,
+    pub rp_name:     String,
+    pub user_id:     String,
+    pub user_name:   String,
+    pub timeout_ms:  u32,
+}
+
+/// WebAuthn registration completion
+#[derive(Debug, Deserialize)]
+pub struct RegistrationCompletion {
+    pub credential_id: String,
+    pub public_key:    String,  // COSE encoded
+    pub client_data:   String,  // base64
+    pub attestation:   String,  // base64
+}
+
+/// WebAuthn authentication assertion
+#[derive(Debug, Deserialize)]
+pub struct AuthenticationAssertion {
+    
+--------------------------------------------------
+Match: Replace with at position 15710
+Replace with full ring-based ECDSA/ES256 verification.
+/// For Phase 5: validates structure, returns Ok for wired testing.
+pub fn verify_assertion(
+    assertion: &AuthenticationAssertion,
+    _stored_public_key: &str,
+    _expected_challenge: &str,
+) -> Result<(), AppError> {
+    // Structural validation
+    if assertion.credential_id.is_empty() {
+        return Err(AppError::Auth("Empty credential_id".to_string()));
+    }
+    if assertion.signature.is_empty() {
+        return Err(AppError::Auth("Empty signature".to_string()));
+    }
+    if assertion.client_data.is_empty() {
+        return Err(AppError::Auth("Empty client_data".to_string()));
+    }
+
+    // TODO Phase 6: Full ECDSA-P256 / RS256 verification
+    // - Parse client_data JSON
+    // - Verify challenge matches
+    // - Verify o
+--------------------------------------------------
+Match: Create backend\src\auth\oidc.rs at position 16906
+Create backend\src\auth\oidc.rs:
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Serialize)]
+pub struct OidcAuthUrl {
+    pub url:   String,
+    pub state: String,  // CSRF token
+}
+
+#[derive(Debug, Deserialize)]
+pub struct OidcCallback {
+    pub code:  String,
+    pub state: String,
+}
+
+/// Generate OIDC authorization URL.
+/// TODO Phase 6: Wire to actual Google/Microsoft/IdP.
+pub fn get_auth_url(
+    provider:    &str,
+    tenant_id:   &str,
+    redirect_uri:&str,
+) -> OidcAuthUrl {
+    let state = uuid::Uuid::new_v4().to_string();
+
+    // Placeholder URL structure
+    let url = format!(
+        "https://{}.auth.example.com/oauth2/authorize?\
+         client_id=senti_ai&\
+         redirect_uri={}&\
+         response_type=code&\
+         scope=openid+email+profile&\
+         state={}
+--------------------------------------------------
+Match: Create backend\src\auth\scim.rs at position 18395
+Create backend\src\auth\scim.rs:
+
+// SCIM 2.0 user provisioning stub
+// Full implementation: Phase 6
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Deserialize)]
+pub struct ScimUser {
+    pub user_name:  String,
+    pub name:       ScimName,
+    pub emails:     Vec<ScimEmail>,
+    pub active:     Option<bool>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ScimName {
+    pub formatted: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ScimEmail {
+    pub value:   String,
+    pub primary: Option<bool>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ScimResponse {
+    pub id:       String,
+    pub active:   bool,
+    pub status:   u16,
+}
+
+═══════════════════════════════════════════
+STEP 10 — AUTH MODULE ROOT
+═══════════════════════════════════════════
+
+Replace backend\src\auth\mod.
+--------------------------------------------------
+Match: Replace backend\src\auth\mod.rs at position 19166
+Replace backend\src\auth\mod.rs:
+
+pub mod jwt;
+pub mod extractor;
+pub mod rate_limit;
+pub mod mode_guard;
+pub mod passkeys;
+pub mod oidc;
+pub mod scim;
+pub mod session_auth;
+
+pub use extractor::{AuthUser, OptionalAuthUser};
+pub use jwt::{Claims, sign as sign_token, verify as verify_token};
+
+─────────────────────────────────────────
+Create backend\src\auth\session_auth.rs:
+
+use crate::error::AppError;
+
+/// Session revocation check.
+/// TODO Phase 6: check jti against Redis revocation list.
+pub async fn is_revoked(
+    jti:   &str,
+    redis: &Arc<deadpool_redis::Pool>,
+) -> bool {
+    // Phase 5 stub — no revocation list yet
+    // Phase 6: SRANDMEMBER check against revoked_tokens set
+    false
+}
+
+/// Add token to revocation list (logout).
+pub async fn revoke(
+    jti:     &str,
+    exp:   
+--------------------------------------------------
+Match: Create backend\src\auth\session_auth.rs at position 19500
+Create backend\src\auth\session_auth.rs:
+
+use crate::error::AppError;
+
+/// Session revocation check.
+/// TODO Phase 6: check jti against Redis revocation list.
+pub async fn is_revoked(
+    jti:   &str,
+    redis: &Arc<deadpool_redis::Pool>,
+) -> bool {
+    // Phase 5 stub — no revocation list yet
+    // Phase 6: SRANDMEMBER check against revoked_tokens set
+    false
+}
+
+/// Add token to revocation list (logout).
+pub async fn revoke(
+    jti:     &str,
+    exp:     i64,
+    redis:   &Arc<deadpool_redis::Pool>,
+) -> Result<(), AppError> {
+    // Phase 5 stub
+    // Phase 6: SETEX revoked:{jti} "" (exp - now) seconds
+    Ok(())
+}
+
+use std::sync::Arc;
+
+═══════════════════════════════════════════
+STEP 11 — MIGRATION: USERS TABLE UPDATE
+═══════════════════════════════════════════
+
+Create backend\
+--------------------------------------------------
+Match: Create backend\migrations\20250101000002_auth.sql at position 20285
+Create backend\migrations\20250101000002_auth.sql:
+
+-- Users table already exists from init migration.
+-- Add auth-specific columns.
+
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS name_display   TEXT,
+    ADD COLUMN IF NOT EXISTS last_login_at  TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS login_count    INT NOT NULL DEFAULT 0;
+
+-- Passkey credentials (one user can have multiple devices)
+CREATE TABLE IF NOT EXISTS passkey_credentials (
+    credential_id   TEXT        PRIMARY KEY,
+    user_hash       TEXT        NOT NULL REFERENCES users(user_hash) ON DELETE CASCADE,
+    public_key      TEXT        NOT NULL,
+    sign_count      BIGINT      NOT NULL DEFAULT 0,
+    device_name     TEXT,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_used_at    TIMESTAMPTZ
+);
+CREATE INDEX IF NOT
+--------------------------------------------------
+Match: CREATE TABLE at position 20673
+CREATE TABLE IF NOT EXISTS passkey_credentials (
+    credential_id   TEXT        PRIMARY KEY,
+    user_hash       TEXT        NOT NULL REFERENCES users(user_hash) ON DELETE CASCADE,
+    public_key      TEXT        NOT NULL,
+    sign_count      BIGINT      NOT NULL DEFAULT 0,
+    device_name     TEXT,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_used_at    TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_passkey_user
+    ON passkey_credentials(user_hash);
+
+-- Pending passkey challenges (short TTL — cleaned up by cron)
+CREATE TABLE IF NOT EXISTS passkey_challenges (
+    challenge   TEXT        PRIMARY KEY,
+    user_hash   TEXT,
+    purpose     TEXT        NOT NULL,  -- register | authenticate
+    expires_at  TIMESTAMPTZ NOT NULL DEFAULT NOW() + INTERVAL '5 minutes',
+    crea
+--------------------------------------------------
+Match: CREATE INDEX at position 21066
+CREATE INDEX IF NOT EXISTS idx_passkey_user
+    ON passkey_credentials(user_hash);
+
+-- Pending passkey challenges (short TTL — cleaned up by cron)
+CREATE TABLE IF NOT EXISTS passkey_challenges (
+    challenge   TEXT        PRIMARY KEY,
+    user_hash   TEXT,
+    purpose     TEXT        NOT NULL,  -- register | authenticate
+    expires_at  TIMESTAMPTZ NOT NULL DEFAULT NOW() + INTERVAL '5 minutes',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- OIDC sessions (for business SSO flows)
+CREATE TABLE IF NOT EXISTS oidc_states (
+    state       TEXT        PRIMARY KEY,
+    tenant_id   TEXT        NOT NULL,
+    provider    TEXT        NOT NULL,
+    redirect_uri TEXT       NOT NULL,
+    expires_at  TIMESTAMPTZ NOT NULL DEFAULT NOW() + INTERVAL '10 minutes',
+    created_at  TIMESTAMPTZ NOT 
+--------------------------------------------------
+Match: CREATE TABLE at position 21213
+CREATE TABLE IF NOT EXISTS passkey_challenges (
+    challenge   TEXT        PRIMARY KEY,
+    user_hash   TEXT,
+    purpose     TEXT        NOT NULL,  -- register | authenticate
+    expires_at  TIMESTAMPTZ NOT NULL DEFAULT NOW() + INTERVAL '5 minutes',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- OIDC sessions (for business SSO flows)
+CREATE TABLE IF NOT EXISTS oidc_states (
+    state       TEXT        PRIMARY KEY,
+    tenant_id   TEXT        NOT NULL,
+    provider    TEXT        NOT NULL,
+    redirect_uri TEXT       NOT NULL,
+    expires_at  TIMESTAMPTZ NOT NULL DEFAULT NOW() + INTERVAL '10 minutes',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Tenants table (for business + institutional)
+CREATE TABLE IF NOT EXISTS tenants (
+    tenant_id       TEXT        PRIMARY
+--------------------------------------------------
+Match: CREATE TABLE at position 21562
+CREATE TABLE IF NOT EXISTS oidc_states (
+    state       TEXT        PRIMARY KEY,
+    tenant_id   TEXT        NOT NULL,
+    provider    TEXT        NOT NULL,
+    redirect_uri TEXT       NOT NULL,
+    expires_at  TIMESTAMPTZ NOT NULL DEFAULT NOW() + INTERVAL '10 minutes',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Tenants table (for business + institutional)
+CREATE TABLE IF NOT EXISTS tenants (
+    tenant_id       TEXT        PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+    name            TEXT        NOT NULL,
+    tier            TEXT        NOT NULL DEFAULT 'business',
+    product_name    TEXT        NOT NULL DEFAULT 'Senti AI',
+    is_active       BOOLEAN     NOT NULL DEFAULT TRUE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Tenant members
+CREATE TABLE IF
+--------------------------------------------------
+Match: CREATE TABLE at position 21937
+CREATE TABLE IF NOT EXISTS tenants (
+    tenant_id       TEXT        PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+    name            TEXT        NOT NULL,
+    tier            TEXT        NOT NULL DEFAULT 'business',
+    product_name    TEXT        NOT NULL DEFAULT 'Senti AI',
+    is_active       BOOLEAN     NOT NULL DEFAULT TRUE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Tenant members
+CREATE TABLE IF NOT EXISTS tenant_members (
+    user_hash   TEXT        NOT NULL REFERENCES users(user_hash),
+    tenant_id   TEXT        NOT NULL REFERENCES tenants(tenant_id),
+    role        TEXT        NOT NULL DEFAULT 'member',
+    joined_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_hash, tenant_id)
+);
+
+═══════════════════════════════════════════
+STEP 12 — AUTH HAN
+--------------------------------------------------
+Match: CREATE TABLE at position 22347
+CREATE TABLE IF NOT EXISTS tenant_members (
+    user_hash   TEXT        NOT NULL REFERENCES users(user_hash),
+    tenant_id   TEXT        NOT NULL REFERENCES tenants(tenant_id),
+    role        TEXT        NOT NULL DEFAULT 'member',
+    joined_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_hash, tenant_id)
+);
+
+═══════════════════════════════════════════
+STEP 12 — AUTH HANDLERS
+Registration. Login. Token refresh. Logout.
+═══════════════════════════════════════════
+
+Create backend\src\api\handlers\auth.rs:
+
+use axum::{Json, extract::State, http::StatusCode};
+use serde::{Deserialize, Serialize};
+use crate::{AppState, error::AppError};
+use crate::auth::{jwt, extractor::AuthUser};
+use crate::security::hashing;
+
+// ── REQUEST / RESPONSE TYPES ────────────────────────────────
+
+#[d
+--------------------------------------------------
+Match: Create backend\src\api\handlers\auth.rs at position 22832
+Create backend\src\api\handlers\auth.rs:
+
+use axum::{Json, extract::State, http::StatusCode};
+use serde::{Deserialize, Serialize};
+use crate::{AppState, error::AppError};
+use crate::auth::{jwt, extractor::AuthUser};
+use crate::security::hashing;
+
+// ── REQUEST / RESPONSE TYPES ────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+pub struct PersonalRegisterRequest {
+    pub phone: String,
+    pub name:  Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PersonalLoginRequest {
+    pub phone: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct AuthResponse {
+    pub token:      String,
+    pub user_hash:  String,
+    pub tier:       String,
+    pub expires_in: i64,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BusinessRegisterRequest {
+    pub org_name: String,
+    pub name:  
+--------------------------------------------------
+Match: Create new at position 24945
+Create new user
+        sqlx::query!(
+            r#"INSERT INTO users (user_hash, tier, name_display)
+               VALUES ($1, 'personal', $2)"#,
+            user_hash,
+            req.name.as_deref().unwrap_or(""),
+        )
+        .execute(&state.pg)
+        .await
+        .map_err(|e| AppError::Internal(format!("Registration failed: {}", e)))?;
+
+        tracing::info!("New personal user registered: {}...", &user_hash[..8]);
+    }
+
+    // Issue JWT
+    let claims  = jwt::Claims::new_personal(&user_hash);
+    let expires = claims.expires_in_secs();
+    let token   = jwt::sign(&claims, &state.config.jwt_secret)?;
+
+    // Update last login
+    let _ = sqlx::query!(
+        "UPDATE users SET last_login_at = NOW(), login_count = login_count + 1 \
+         WHERE user_hash = $1",
+        us
+--------------------------------------------------
+Match: Update last at position 25578
+Update last login
+    let _ = sqlx::query!(
+        "UPDATE users SET last_login_at = NOW(), login_count = login_count + 1 \
+         WHERE user_hash = $1",
+        user_hash,
+    )
+    .execute(&state.pg)
+    .await;
+
+    Ok(Json(AuthResponse {
+        token,
+        user_hash: format!("{}...", &user_hash[..8]),  // Never return full hash
+        tier:      "personal".to_string(),
+        expires_in:expires,
+    }))
+}
+
+// ── PERSONAL LOGIN ──────────────────────────────────────────
+
+pub async fn personal_login(
+    State(state): State<AppState>,
+    Json(req):    Json<PersonalLoginRequest>,
+) -> Result<Json<AuthResponse>, AppError> {
+    let user_hash = hashing::hash_phone(&req.phone, &state.config.jwt_secret);
+
+    let row = sqlx::query!(
+        "SELECT user_hash, is_active FROM users W
+--------------------------------------------------
+Match: UPDATE users at position 25631
+UPDATE users SET last_login_at = NOW(), login_count = login_count + 1 \
+         WHERE user_hash = $1",
+        user_hash,
+    )
+    .execute(&state.pg)
+    .await;
+
+    Ok(Json(AuthResponse {
+        token,
+        user_hash: format!("{}...", &user_hash[..8]),  // Never return full hash
+        tier:      "personal".to_string(),
+        expires_in:expires,
+    }))
+}
+
+// ── PERSONAL LOGIN ──────────────────────────────────────────
+
+pub async fn personal_login(
+    State(state): State<AppState>,
+    Json(req):    Json<PersonalLoginRequest>,
+) -> Result<Json<AuthResponse>, AppError> {
+    let user_hash = hashing::hash_phone(&req.phone, &state.config.jwt_secret);
+
+    let row = sqlx::query!(
+        "SELECT user_hash, is_active FROM users WHERE user_hash = $1",
+        user_hash
+    )
+    .fe
+--------------------------------------------------
+Match: UPDATE users at position 26904
+UPDATE users SET last_login_at = NOW(), login_count = login_count + 1 \
+         WHERE user_hash = $1",
+        user_hash,
+    )
+    .execute(&state.pg)
+    .await;
+
+    Ok(Json(AuthResponse {
+        token,
+        user_hash: format!("{}...", &user_hash[..8]),
+        tier:      "personal".to_string(),
+        expires_in:expires,
+    }))
+}
+
+// ── BUSINESS REGISTRATION ────────────────────────────────────
+
+pub async fn business_register(
+    State(state): State<AppState>,
+    Json(req):    Json<BusinessRegisterRequest>,
+) -> Result<Json<AuthResponse>, AppError> {
+    let user_hash = hashing::hash_pii(&req.email, &state.config.jwt_secret);
+
+    // Create tenant
+    let tenant_id: String = sqlx::query_scalar!(
+        r#"INSERT INTO tenants (name, tier, product_name)
+           VALUES ($1, '
+--------------------------------------------------
+Match: Create tenant at position 27559
+Create tenant
+    let tenant_id: String = sqlx::query_scalar!(
+        r#"INSERT INTO tenants (name, tier, product_name)
+           VALUES ($1, 'business', 'Senti Business')
+           RETURNING tenant_id"#,
+        req.org_name,
+    )
+    .fetch_one(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    // Create user
+    sqlx::query!(
+        r#"INSERT INTO users (user_hash, tier, name_display)
+           VALUES ($1, 'business', $2)
+           ON CONFLICT (user_hash) DO NOTHING"#,
+        user_hash,
+        req.name,
+    )
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    // Link user to tenant as admin
+    sqlx::query!(
+        r#"INSERT INTO tenant_members (user_hash, tenant_id, role)
+           VALUES ($1, $2, 'org_
+--------------------------------------------------
+Match: Create user at position 27894
+Create user
+    sqlx::query!(
+        r#"INSERT INTO users (user_hash, tier, name_display)
+           VALUES ($1, 'business', $2)
+           ON CONFLICT (user_hash) DO NOTHING"#,
+        user_hash,
+        req.name,
+    )
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    // Link user to tenant as admin
+    sqlx::query!(
+        r#"INSERT INTO tenant_members (user_hash, tenant_id, role)
+           VALUES ($1, $2, 'org_admin')
+           ON CONFLICT DO NOTHING"#,
+        user_hash,
+        tenant_id,
+    )
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let claims  = jwt::Claims::new_business(&user_hash, &tenant_id);
+    let expires = claims.expires_in_secs();
+    let token   = jwt::sign(&claims, &state
+--------------------------------------------------
+Match: Create user at position 30591
+Create user if not exists
+    sqlx::query!(
+        r#"INSERT INTO users (user_hash, tier)
+           VALUES ($1, 'personal')
+           ON CONFLICT (user_hash) DO NOTHING"#,
+        user_hash,
+    )
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    // Store credential
+    sqlx::query!(
+        r#"INSERT INTO passkey_credentials (credential_id, user_hash, public_key)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (credential_id) DO UPDATE SET public_key = $3"#,
+        req.credential_id,
+        user_hash,
+        req.public_key,
+    )
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let claims  = jwt::Claims::new_personal(&user_hash);
+    let expires = claims.expires_in_secs();
+    let token   
+--------------------------------------------------
+Match: UPDATE SET at position 31078
+UPDATE SET public_key = $3"#,
+        req.credential_id,
+        user_hash,
+        req.public_key,
+    )
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let claims  = jwt::Claims::new_personal(&user_hash);
+    let expires = claims.expires_in_secs();
+    let token   = jwt::sign(&claims, &state.config.jwt_secret)?;
+
+    Ok(Json(AuthResponse {
+        token,
+        user_hash: format!("{}...", &user_hash[..8]),
+        tier:      "personal".to_string(),
+        expires_in:expires,
+    }))
+}
+
+// ── TOKEN REFRESH ─────────────────────────────────────────────
+
+pub async fn refresh_token(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+) -> Result<Json<AuthResponse>, AppError> {
+    // Only allow refresh if token expires in < 1 hour
+  
+--------------------------------------------------
+Match: Create backend\src\api\middleware\rate_limit_middleware.rs at position 35054
+Create backend\src\api\middleware\rate_limit_middleware.rs:
+
+use axum::{
+    extract::{Request, State},
+    http::StatusCode,
+    middleware::Next,
+    response::{IntoResponse, Response},
+    Json,
+};
+use serde_json::json;
+use crate::AppState;
+use crate::auth::rate_limit;
+
+pub async fn apply(
+    State(state): State<AppState>,
+    req:          Request,
+    next:         Next,
+) -> Response {
+    // Extract user identity from extensions (set by JWT middleware if present)
+    // For unauth requests (auth endpoints), skip rate limiting
+    let (user_hash, tier) = match req.extensions().get::<crate::auth::extractor::AuthUser>() {
+        Some(user) => (user.user_hash.clone(), user.claims.tier.clone()),
+        None       => {
+            // Unauthenticated — apply strict global limit
+        
+--------------------------------------------------
+Match: Create backend\src\api\middleware\mod.rs at position 37234
+Create backend\src\api\middleware\mod.rs:
+
+pub mod rate_limit_middleware;
+
+═══════════════════════════════════════════
+STEP 14 — UPDATE ROUTES
+Protected routes use AuthUser.
+Auth routes are public.
+═══════════════════════════════════════════
+
+Replace backend\src\api\routes.rs:
+
+use axum::{Router, routing::{get, post}};
+use axum::middleware as axum_middleware;
+use crate::AppState;
+use super::handlers::{health, query, auth};
+
+pub fn build(state: AppState) -> Router {
+    // Public routes — no auth required
+    let public = Router::new()
+        .route("/health", get(health::health_check))
+        // Personal auth
+        .route("/api/v2/auth/register",  post(auth::personal_register))
+        .route("/api/v2/auth/login",     post(auth::personal_login))
+        // Business auth
+        .route(
+--------------------------------------------------
+Match: UPDATE ROUTES at position 37363
+UPDATE ROUTES
+Protected routes use AuthUser.
+Auth routes are public.
+═══════════════════════════════════════════
+
+Replace backend\src\api\routes.rs:
+
+use axum::{Router, routing::{get, post}};
+use axum::middleware as axum_middleware;
+use crate::AppState;
+use super::handlers::{health, query, auth};
+
+pub fn build(state: AppState) -> Router {
+    // Public routes — no auth required
+    let public = Router::new()
+        .route("/health", get(health::health_check))
+        // Personal auth
+        .route("/api/v2/auth/register",  post(auth::personal_register))
+        .route("/api/v2/auth/login",     post(auth::personal_login))
+        // Business auth
+        .route("/api/v2/auth/business/register", post(auth::business_register))
+        // Passkeys
+        .route("/api/v2/auth/passkey/registe
+--------------------------------------------------
+Match: Replace backend\src\api\routes.rs at position 37477
+Replace backend\src\api\routes.rs:
+
+use axum::{Router, routing::{get, post}};
+use axum::middleware as axum_middleware;
+use crate::AppState;
+use super::handlers::{health, query, auth};
+
+pub fn build(state: AppState) -> Router {
+    // Public routes — no auth required
+    let public = Router::new()
+        .route("/health", get(health::health_check))
+        // Personal auth
+        .route("/api/v2/auth/register",  post(auth::personal_register))
+        .route("/api/v2/auth/login",     post(auth::personal_login))
+        // Business auth
+        .route("/api/v2/auth/business/register", post(auth::business_register))
+        // Passkeys
+        .route("/api/v2/auth/passkey/register/start",    post(auth::passkey_register_start))
+        .route("/api/v2/auth/passkey/register/complete", post(aut
+--------------------------------------------------
+Match: Update backend\src\api\mod.rs at position 39401
+Update backend\src\api\mod.rs:
+
+pub mod handlers;
+pub mod middleware;
+
+═══════════════════════════════════════════
+STEP 15 — UPDATE QUERY HANDLER
+Now extracts user from JWT (not request body).
+user_hash comes from verified JWT, not client.
+═══════════════════════════════════════════
+
+Replace backend\src\api\handlers\query.rs:
+
+use axum::{Json, extract::State};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+use std::sync::Arc;
+use core::self_model::{
+    meta_state::{MetaState, ExecutionContext},
+    operating_mode::OperatingMode,
+};
+use core::brain::pipeline;
+use crate::{AppState, error::AppError};
+use crate::auth::extractor::AuthUser;
+use crate::auth::mode_guard;
+use crate::adapters::{
+    PostgresRedisMemoryStore,
+    PostgresAuditSink,
+};
+
+#[derive(Debug, Deserialize)]
+pub struct 
+--------------------------------------------------
+Match: UPDATE QUERY at position 39526
+UPDATE QUERY HANDLER
+Now extracts user from JWT (not request body).
+user_hash comes from verified JWT, not client.
+═══════════════════════════════════════════
+
+Replace backend\src\api\handlers\query.rs:
+
+use axum::{Json, extract::State};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+use std::sync::Arc;
+use core::self_model::{
+    meta_state::{MetaState, ExecutionContext},
+    operating_mode::OperatingMode,
+};
+use core::brain::pipeline;
+use crate::{AppState, error::AppError};
+use crate::auth::extractor::AuthUser;
+use crate::auth::mode_guard;
+use crate::adapters::{
+    PostgresRedisMemoryStore,
+    PostgresAuditSink,
+};
+
+#[derive(Debug, Deserialize)]
+pub struct QueryRequest {
+    pub query:     String,
+    pub thread_id: Option<Uuid>,  // user_hash now from JWT, not request body
+}
+
+#[
+--------------------------------------------------
+Match: Replace backend\src\api\handlers\query.rs at position 39686
+Replace backend\src\api\handlers\query.rs:
+
+use axum::{Json, extract::State};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+use std::sync::Arc;
+use core::self_model::{
+    meta_state::{MetaState, ExecutionContext},
+    operating_mode::OperatingMode,
+};
+use core::brain::pipeline;
+use crate::{AppState, error::AppError};
+use crate::auth::extractor::AuthUser;
+use crate::auth::mode_guard;
+use crate::adapters::{
+    PostgresRedisMemoryStore,
+    PostgresAuditSink,
+};
+
+#[derive(Debug, Deserialize)]
+pub struct QueryRequest {
+    pub query:     String,
+    pub thread_id: Option<Uuid>,  // user_hash now from JWT, not request body
+}
+
+#[derive(Debug, Serialize)]
+pub struct QueryResponse {
+    pub request_id:    Uuid,
+    pub response:      String,
+    pub response_type: String,
+    pub fee_used
+--------------------------------------------------
+Match: Update backend\src\api\handlers\mod.rs at position 44411
+Update backend\src\api\handlers\mod.rs:
+
+pub mod health;
+pub mod query;
+pub mod auth;
+
+═══════════════════════════════════════════
+STEP 16 — UPDATE MAIN.RS
+Use new routes builder. Add middleware imports.
+═══════════════════════════════════════════
+
+Replace backend\src\main.rs:
+
+mod config;
+mod error;
+mod context_loader;
+mod api;
+mod auth;
+mod adapters;
+mod db;
+mod security;
+mod observability;
+
+use std::sync::Arc;
+use tokio::net::TcpListener;
+use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
+
+pub use config::Config;
+
+#[derive(Clone)]
+pub struct AppState {
+    pub config:    Arc<Config>,
+    pub pg:        sqlx::PgPool,
+    pub redis:     Arc<deadpool_redis::Pool>,
+    pub inference: Arc<dyn core::ports::inference_client::InferenceClient + Send + Sync>,
+
+<truncated 672
+--------------------------------------------------
+Match: UPDATE MAIN.RS at position 44552
+UPDATE MAIN.RS
+Use new routes builder. Add middleware imports.
+═══════════════════════════════════════════
+
+Replace backend\src\main.rs:
+
+mod config;
+mod error;
+mod context_loader;
+mod api;
+mod auth;
+mod adapters;
+mod db;
+mod security;
+mod observability;
+
+use std::sync::Arc;
+use tokio::net::TcpListener;
+use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
+
+pub use config::Config;
+
+#[derive(Clone)]
+pub struct AppState {
+    pub config:    Arc<Config>,
+    pub pg:        sqlx::PgPool,
+    pub redis:     Arc<deadpool_redis::Pool>,
+    pub inference: Arc<dyn core::ports::inference_client::InferenceClient + Send + Sync>,
+
+<truncated 6725 bytes>
+
+NOTE: The output was truncated because it was too long. Use a more targeted query or a smaller range to get the information you nee
+--------------------------------------------------
+Match: Replace backend\src\main.rs at position 44660
+Replace backend\src\main.rs:
+
+mod config;
+mod error;
+mod context_loader;
+mod api;
+mod auth;
+mod adapters;
+mod db;
+mod security;
+mod observability;
+
+use std::sync::Arc;
+use tokio::net::TcpListener;
+use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
+
+pub use config::Config;
+
+#[derive(Clone)]
+pub struct AppState {
+    pub config:    Arc<Config>,
+    pub pg:        sqlx::PgPool,
+    pub redis:     Arc<deadpool_redis::Pool>,
+    pub inference: Arc<dyn core::ports::inference_client::InferenceClient + Send + Sync>,
+
+<truncated 6725 bytes>
+
+NOTE: The output was truncated because it was too long. Use a more targeted query or a smaller range to get the information you need.
+--------------------------------------------------

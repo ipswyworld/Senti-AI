@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mpesa-service-svc
+  namespace: senti
+spec:
+  selector:
+    app: mpesa-service
+  ports:
+    - name: http
+      port: 8312
+      targetPort: 8312
+      protocol: TCP
+  type: ClusterIP

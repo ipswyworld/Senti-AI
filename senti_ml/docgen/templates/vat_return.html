@@ -1,0 +1,144 @@
+{# senti_ml/docgen/templates/vat_return.html #}
+{% extends "base.html" %}
+{% block content %}
+
+<div class="doc-header" style="border-bottom: 2pt solid #00AA5B; margin-bottom: 12pt;">
+  <div>
+    <div class="org-name" style="color: #00AA5B;">{{ tenant.name }}</div>
+    <div class="doc-type" style="font-weight: 700; font-size: 11pt; color: #030810;">VAT RETURN SUMMARY — iTAX FILING REFERENCE</div>
+    {% if tenant.kra_pin %}<div class="doc-type">KRA PIN: <strong>{{ tenant.kra_pin }}</strong></div>{% endif %}
+  </div>
+  <div class="doc-meta">
+    <div>Tax Period: <strong>{{ period }}</strong></div>
+    <div>Date Generated: {{ now }}</div>
+  </div>
+</div>
+
+{% set output_vat = vat_summary.output_vat | default(0.0) | float %}
+{% set input_vat = vat_summary.input_vat | default(0.0) | float %}
+{% set net_vat = vat_summary.net_vat | default(output_vat - input_vat) | float %}
+
+<div class="kpi-grid">
+  <div class="kpi-box">
+    <div class="kpi-label">Output Tax (Sales VAT)</div>
+    <div class="kpi-value">KES {{ "{:,.2f}".format(output_vat) }}</div>
+    <div class="kpi-sub">VAT Collected</div>
+  </div>
+  <div class="kpi-box">
+    <div class="kpi-label">Input Tax (Purchases VAT)</div>
+    <div class="kpi-value">KES {{ "{:,.2f}".format(input_vat) }}</div>
+    <div class="kpi-sub">VAT Paid / Claimable</div>
+  </div>
+  <div class="kpi-box" style="border-color: {% if net_vat >= 0 %}#F5A000{% else %}#00C896{% endif %};">
+    <div class="kpi-label">{% if net_vat >= 0 %}Net VAT Payable{% else %}Net VAT Credit{% endif %}</div>
+    <div class="kpi-value" style="color: {% if net_vat >= 0 %}#FF3858{% else %}#00AA5B{% endif %};">
+      KES {{ "{:,.2f}".format(net_vat | abs) }}
+    </div>
+    <div class="kpi-sub">{% if net_vat >= 0 %}Due to KRA{% else %}Carry Forward Credit{% endif %}</div>
+  </div>
+</div>
+
+<div class="section-heading" style="color: #00AA5B; border-bottom: 1px solid #d3e6d3;">1. Output Tax Details (Sales & Supplies)</div>
+<table>
+  <thead>
+    <tr style="background: #00AA5B; color: white;">
+      <th style="color: white; width: 50%;">Transaction Category</th>
+      <th style="color: white; text-align: right; width: 25%;">Taxable Value (KES)</th>
+      <th style="color: white; text-align: right; width: 25%;">VAT Amount (KES)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Standard Rated Supplies (16% VAT)</td>
+      <td style="text-align: right;">{{ "{:,.2f}".format(vat_summary.sales_taxable | default(0.0) | float) }}</td>
+      <td style="text-align: right; font-weight: bold;">{{ "{:,.2f}".format(output_vat) }}</td>
+    </tr>
+    <tr>
+      <td>Zero Rated Supplies (0% VAT)</td>
+      <td style="text-align: right;">{{ "{:,.2f}".format(vat_summary.sales_zero_rated | default(0.0) | float) }}</td>
+      <td style="text-align: right;">0.00</td>
+    </tr>
+    <tr>
+      <td>Exempt Supplies</td>
+      <td style="text-align: right;">{{ "{:,.2f}".format(vat_summary.sales_exempt | default(0.0) | float) }}</td>
+      <td style="text-align: right;">0.00</td>
+    </tr>
+  </tbody>
+  <tfoot>
+    <tr style="font-weight: bold; background: #f0fdf4;">
+      <td>Total Sales / Output Supplies</td>
+      <td style="text-align: right;">{{ "{:,.2f}".format(vat_summary.total_sales | default(0.0) | float) }}</td>
+      <td style="text-align: right; color: #00AA5B;">{{ "{:,.2f}".format(output_vat) }}</td>
+    </tr>
+  </tfoot>
+</table>
+
+<div class="section-heading" style="color: #00AA5B; border-bottom: 1px solid #d3e6d3;">2. Input Tax Details (Purchases & Expenses)</div>
+<table>
+  <thead>
+    <tr style="background: #00AA5B; color: white;">
+      <th style="color: white; width: 50%;">Transaction Category</th>
+      <th style="color: white; text-align: right; width: 25%;">Taxable Value (KES)</th>
+      <th style="color: white; text-align: right; width: 25%;">VAT Amount (KES)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Standard Rated Purchases (Local / Import)</td>
+      <td style="text-align: right;">{{ "{:,.2f}".format(vat_summary.purchases_taxable | default(0.0) | float) }}</td>
+      <td style="text-align: right; font-weight: bold;">{{ "{:,.2f}".format(input_vat) }}</td>
+    </tr>
+    <tr>
+      <td>Exempt Purchases</td>
+      <td style="text-align: right;">{{ "{:,.2f}".format(vat_summary.purchases_exempt | default(0.0) | float) }}</td>
+      <td style="text-align: right;">0.00</td>
+    </tr>
+  </tbody>
+  <tfoot>
+    <tr style="font-weight: bold; background: #f0fdf4;">
+      <td>Total Purchases / Input Supplies</td>
+      <td style="text-align: right;">{{ "{:,.2f}".format(vat_summary.total_purchases | default(0.0) | float) }}</td>
+      <td style="text-align: right; color: #00AA5B;">{{ "{:,.2f}".format(input_vat) }}</td>
+    </tr>
+  </tfoot>
+</table>
+
+<div class="section-heading" style="color: #00AA5B; border-bottom: 1px solid #d3e6d3;">3. Tax Liability Reconciliation</div>
+<table class="totals-table" style="width: 50%; margin-left: auto;">
+  <tr>
+    <td>Total Output Tax (A)</td>
+    <td style="text-align: right; font-family: 'JetBrains Mono', monospace;">{{ "{:,.2f}".format(output_vat) }}</td>
+  </tr>
+  <tr>
+    <td>Total Input Tax Claimable (B)</td>
+    <td style="text-align: right; font-family: 'JetBrains Mono', monospace; color: #FF3858;">({{ "{:,.2f}".format(input_vat) }})</td>
+  </tr>
+  {% if vat_summary.withholding_vat and vat_summary.withholding_vat > 0 %}
+  <tr>
+    <td>Withholding VAT Credits (C)</td>
+    <td style="text-align: right; font-family: 'JetBrains Mono', monospace; color: #FF3858;">({{ "{:,.2f}".format(vat_summary.withholding_vat | float) }})</td>
+  </tr>
+  {% endif %}
+  <tr class="total-row">
+    <td><strong>Net Payable / (Credit)</strong></td>
+    <td style="text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 11pt; font-weight: bold; color: {% if net_vat >= 0 %}#FF3858{% else %}#00AA5B{% endif %};">
+      <strong>{{ "{:,.2f}".format(net_vat) }}</strong>
+    </td>
+  </tr>
+</table>
+
+<div style="font-size: 8pt; background: #f9fbf9; border: 1px solid #d3e6d3; border-radius: 4px; padding: 6pt; margin-top: 12pt; line-height: 1.6; color: #4A6178;">
+  <strong>iTax filing notice:</strong> This report is a draft compilation representing the ledger records for standard, zero-rated and exempt transactions recorded in the Senti system for {{ period }}. Under the VAT Act, returns must be filed on or before the 20th of the following month via the KRA iTax portal.
+</div>
+
+<div class="sig-block" style="margin-top: 24pt;">
+  <div class="sig-line">Prepared By (Finance Officer)</div>
+  <div class="sig-line">Approved By (Director)</div>
+</div>
+
+<div class="doc-footer">
+  <span>iTax VAT Return Reference Form</span>
+  <span>Senti Tax & Compliance Engine v2.0</span>
+</div>
+
+{% endblock %}

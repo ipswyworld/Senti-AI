@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fee-engine
+  namespace: senti
+  labels:
+    app: fee-engine
+    tier: critical
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: fee-engine
+  template:
+    metadata:
+      labels:
+        app: fee-engine
+    spec:
+      containers:
+        - name: fee-engine
+          image: gcr.io/senti-prod/fee-engine:latest
+          ports:
+            - containerPort: 8300
+          envFrom:
+            - configMapRef:
+                name: senti-config
+            - secretRef:
+                name: senti-secrets
+          env:
+            - name: MTLS_CERT_PATH
+              value: /etc/senti/pki/certs/senti-fee-engine/tls.crt
+            - name: MTLS_KEY_PATH
+              value: /etc/senti/pki/certs/senti-fee-engine/tls.key
+          volumeMounts:
+            - name: pki
+              mountPath: /etc/senti/pki
+              readOnly: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8300
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8300
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: pki
+          secret:
+            secretName: senti-pki-certs

@@ -1,0 +1,156 @@
+{# senti_ml/docgen/templates/p9_certificate.html #}
+{% extends "base.html" %}
+{% block content %}
+
+{% set slips = slip_summary.slips if slip_summary is mapping and 'slips' in slip_summary else (slip_summary if slip_summary is iterable else []) %}
+
+<div class="doc-header" style="border-bottom: 2pt solid #00AA5B; margin-bottom: 12pt;">
+  <div>
+    <div class="org-name" style="color: #00AA5B;">KENYA REVENUE AUTHORITY</div>
+    <div class="doc-type" style="font-weight: 700; font-size: 11pt; color: #030810;">INCOME TAX DEPARTMENT — P9A CERTIFICATE</div>
+    <div class="doc-type">Year of Income: <strong>{{ year }}</strong></div>
+  </div>
+  <div class="doc-meta">
+    <div style="font-weight: 700; color: #00AA5B; font-size: 12pt;">FORM P.9A</div>
+    <div>Generated on: {{ now }}</div>
+  </div>
+</div>
+
+<div class="address-row" style="margin-bottom: 10pt; font-size: 8.5pt; gap: 10pt;">
+  <div class="address-box" style="border: 1px solid #e0e8f0; padding: 6pt; border-radius: 4px;">
+    <div class="label" style="color: #00AA5B;">Employer Information</div>
+    <div class="name" style="font-size: 9.5pt;">{{ tenant.name }}</div>
+    <div class="detail">
+      Employer's PIN: <strong>{{ tenant.kra_pin or "Not Provided" }}</strong><br>
+      {% if tenant.email %}Email: {{ tenant.email }}<br>{% endif %}
+      {% if tenant.phone %}Phone: {{ tenant.phone }}{% endif %}
+    </div>
+  </div>
+  <div class="address-box" style="border: 1px solid #e0e8f0; padding: 6pt; border-radius: 4px;">
+    <div class="label" style="color: #00AA5B;">Employee Information</div>
+    <div class="name" style="font-size: 9.5pt;">{{ employee.first_name }} {{ employee.last_name }}</div>
+    <div class="detail">
+      Employee's PIN: <strong>{{ employee.kra_pin or "Not Provided" }}</strong><br>
+      Employee No: <strong>{{ employee.employee_number or "N/A" }}</strong><br>
+      {% if employee.job_title %}Designation: {{ employee.job_title }}<br>{% endif %}
+      {% if employee.department %}Dept: {{ employee.department }}{% endif %}
+    </div>
+  </div>
+</div>
+
+<table style="font-size: 8pt; margin-bottom: 10pt;">
+  <thead>
+    <tr style="background: #00AA5B; color: white;">
+      <th style="color: white; padding: 4pt; font-size: 7.5pt;">Month</th>
+      <th style="color: white; padding: 4pt; font-size: 7.5pt; text-align: right;">Basic Pay (A)</th>
+      <th style="color: white; padding: 4pt; font-size: 7.5pt; text-align: right;">Benefits (B)</th>
+      <th style="color: white; padding: 4pt; font-size: 7.5pt; text-align: right;">Value of Quarters (C)</th>
+      <th style="color: white; padding: 4pt; font-size: 7.5pt; text-align: right;">Gross Pay (D)</th>
+      <th style="color: white; padding: 4pt; font-size: 7.5pt; text-align: right;">Defined Ret. Contrib. (E)</th>
+      <th style="color: white; padding: 4pt; font-size: 7.5pt; text-align: right;">Ret. Actual (F)</th>
+      <th style="color: white; padding: 4pt; font-size: 7.5pt; text-align: right;">Owner Occupied Int. (G)</th>
+      <th style="color: white; padding: 4pt; font-size: 7.5pt; text-align: right;">Taxable Pay (H)</th>
+      <th style="color: white; padding: 4pt; font-size: 7.5pt; text-align: right;">Tax Charged (I)</th>
+      <th style="color: white; padding: 4pt; font-size: 7.5pt; text-align: right;">Personal Relief (J)</th>
+      <th style="color: white; padding: 4pt; font-size: 7.5pt; text-align: right;">Ins. Relief (K)</th>
+      <th style="color: white; padding: 4pt; font-size: 7.5pt; text-align: right;">PAYE Paid (L)</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% set ns = namespace(
+      tot_basic=0.0, tot_benefits=0.0, tot_quarters=0.0, tot_gross=0.0,
+      tot_ret_limit=0.0, tot_ret_actual=0.0, tot_interest=0.0, tot_taxable=0.0,
+      tot_charged=0.0, tot_personal_relief=0.0, tot_ins_relief=0.0, tot_paye=0.0
+    ) %}
+    
+    {% for s in slips %}
+      {% set basic = s.basic_salary | default(0.0) | float %}
+      {% set benefits = s.benefits | default(0.0) | float %}
+      {% set quarters = s.quarters | default(0.0) | float %}
+      {% set gross = s.gross_pay | default(basic + benefits + quarters) | float %}
+      
+      {# Under KRA, retirement contribution limit is generally 20,000 KES monthly #}
+      {% set ret_limit = s.retirement_limit | default(20000.0) | float %}
+      {% set ret_actual = s.nssf_employee | default(0.0) | float + s.pension_employee | default(0.0) | float %}
+      {% set interest = s.owner_occupied_interest | default(0.0) | float %}
+      
+      {% set taxable = s.taxable_pay | default(gross - ret_actual) | float %}
+      {% set personal_rel = s.personal_relief | default(2400.0) | float %}
+      {% set ins_rel = s.insurance_relief | default(0.0) | float %}
+      {% set paye = s.paye | default(0.0) | float %}
+      
+      {# Approximate gross tax charged #}
+      {% set charged = s.tax_charged | default(paye + personal_rel + ins_rel) | float %}
+
+      {% set ns.tot_basic = ns.tot_basic + basic %}
+      {% set ns.tot_benefits = ns.tot_benefits + benefits %}
+      {% set ns.tot_quarters = ns.tot_quarters + quarters %}
+      {% set ns.tot_gross = ns.tot_gross + gross %}
+      {% set ns.tot_ret_limit = ns.tot_ret_limit + ret_limit %}
+      {% set ns.tot_ret_actual = ns.tot_ret_actual + ret_actual %}
+      {% set ns.tot_interest = ns.tot_interest + interest %}
+      {% set ns.tot_taxable = ns.tot_taxable + taxable %}
+      {% set ns.tot_charged = ns.tot_charged + charged %}
+      {% set ns.tot_personal_relief = ns.tot_personal_relief + personal_rel %}
+      {% set ns.tot_ins_relief = ns.tot_ins_relief + ins_rel %}
+      {% set ns.tot_paye = ns.tot_paye + paye %}
+
+      <tr>
+        <td style="font-weight: bold; font-size: 8.5pt;">{{ s.period or s.month }}</td>
+        <td style="text-align: right;">{{ "{:,.2f}".format(basic) }}</td>
+        <td style="text-align: right;">{{ "{:,.2f}".format(benefits) }}</td>
+        <td style="text-align: right;">{{ "{:,.2f}".format(quarters) }}</td>
+        <td style="text-align: right; font-weight: bold;">{{ "{:,.2f}".format(gross) }}</td>
+        <td style="text-align: right;">{{ "{:,.2f}".format(ret_limit) }}</td>
+        <td style="text-align: right;">{{ "{:,.2f}".format(ret_actual) }}</td>
+        <td style="text-align: right;">{{ "{:,.2f}".format(interest) }}</td>
+        <td style="text-align: right; font-weight: bold;">{{ "{:,.2f}".format(taxable) }}</td>
+        <td style="text-align: right;">{{ "{:,.2f}".format(charged) }}</td>
+        <td style="text-align: right; color: #4A6178;">{{ "{:,.2f}".format(personal_rel) }}</td>
+        <td style="text-align: right; color: #4A6178;">{{ "{:,.2f}".format(ins_rel) }}</td>
+        <td style="text-align: right; font-weight: bold; color: #00AA5B;">{{ "{:,.2f}".format(paye) }}</td>
+      </tr>
+    {% else %}
+      <tr>
+        <td colspan="13" style="text-align: center; color: #4A6178; padding: 12pt;">
+          No annual payslip records found for {{ year }}.
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+  {% if slips %}
+  <tfoot>
+    <tr style="background: #e8f6ef; font-weight: bold;">
+      <td>Total (KES)</td>
+      <td style="text-align: right;">{{ "{:,.2f}".format(ns.tot_basic) }}</td>
+      <td style="text-align: right;">{{ "{:,.2f}".format(ns.tot_benefits) }}</td>
+      <td style="text-align: right;">{{ "{:,.2f}".format(ns.tot_quarters) }}</td>
+      <td style="text-align: right;">{{ "{:,.2f}".format(ns.tot_gross) }}</td>
+      <td style="text-align: right;">{{ "{:,.2f}".format(ns.tot_ret_limit) }}</td>
+      <td style="text-align: right;">{{ "{:,.2f}".format(ns.tot_ret_actual) }}</td>
+      <td style="text-align: right;">{{ "{:,.2f}".format(ns.tot_interest) }}</td>
+      <td style="text-align: right;">{{ "{:,.2f}".format(ns.tot_taxable) }}</td>
+      <td style="text-align: right;">{{ "{:,.2f}".format(ns.tot_charged) }}</td>
+      <td style="text-align: right;">{{ "{:,.2f}".format(ns.tot_personal_relief) }}</td>
+      <td style="text-align: right;">{{ "{:,.2f}".format(ns.tot_ins_relief) }}</td>
+      <td style="text-align: right; color: #00AA5B;">{{ "{:,.2f}".format(ns.tot_paye) }}</td>
+    </tr>
+  </tfoot>
+  {% endif %}
+</table>
+
+<div style="font-size: 8pt; background: #f9fbf9; border: 1px solid #d3e6d3; border-radius: 4px; padding: 6pt; margin-top: 12pt; line-height: 1.6;">
+  <strong>Employer Certificate:</strong> We certify that the details shown on this certificate are correct and represent the actual earnings, deductions and statutory pay-as-you-earn taxes remitted on behalf of the employee to the Kenya Revenue Authority for the year {{ year }}.
+</div>
+
+<div class="sig-block" style="margin-top: 24pt;">
+  <div class="sig-line">Employer's Signature & Stamp</div>
+  <div class="sig-line">Date</div>
+</div>
+
+<div class="doc-footer">
+  <span>Confidential | KRA P9A Reference</span>
+  <span>Senti Tax Intelligence Portal v2.0</span>
+</div>
+
+{% endblock %}

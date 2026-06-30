@@ -1,0 +1,154 @@
+[
+  {
+    "domain": "tax",
+    "status": "trained",
+    "examples": 158,
+    "val_accuracy": 96.9,
+    "model_path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_ml\\superpacks\\tax\\weights\\tax_model.pt",
+    "input_dim": 8
+  },
+  {
+    "domain": "credit",
+    "status": "trained",
+    "examples": 196,
+    "val_accuracy": 85.0,
+    "model_path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_ml\\superpacks\\credit\\weights\\credit_model.pt",
+    "input_dim": 8
+  },
+  {
+    "domain": "risk",
+    "status": "trained",
+    "examples": 224,
+    "val_accuracy": 48.9,
+    "model_path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_ml\\superpacks\\risk\\weights\\risk_model.pt",
+    "input_dim": 8
+  },
+  {
+    "domain": "law",
+    "status": "trained",
+    "examples": 188,
+    "val_accuracy": 76.3,
+    "model_path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_ml\\superpacks\\law\\weights\\law_model.pt",
+    "input_dim": 8
+  },
+  {
+    "domain": "markets",
+    "status": "trained",
+    "examples": 180,
+    "val_accuracy": 97.2,
+    "model_path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_ml\\superpacks\\markets\\weights\\markets_model.pt",
+    "input_dim": 8
+  },
+  {
+    "domain": "planning",
+    "status": "trained",
+    "examples": 20,
+    "val_accuracy": 100.0,
+    "model_path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_ml\\superpacks\\planning\\weights\\planning_model.pt",
+    "input_dim": 8
+  },
+  {
+    "domain": "banking",
+    "status": "trained",
+    "examples": 170,
+    "val_accuracy": 76.5,
+    "model_path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_ml\\superpacks\\banking\\weights\\banking_model.pt",
+    "input_dim": 8
+  },
+  {
+    "domain": "insurance",
+    "status": "trained",
+    "examples": 212,
+    "val_accuracy": 100.0,
+    "model_path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_ml\\superpacks\\insurance\\weights\\insurance_model.pt",
+    "input_dim": 8
+  },
+  {
+    "domain": "pensions",
+    "status": "trained",
+    "examples": 20,
+    "val_accuracy": 100.0,
+    "model_path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_ml\\superpacks\\pensions\\weights\\pensions_model.pt",
+    "input_dim": 8
+  },
+  {
+    "domain": "remittances",
+    "status": "trained",
+    "examples": 20,
+    "val_accuracy": 75.0,
+    "model_path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_ml\\superpacks\\remittances\\weights\\remittances_model.pt",
+    "input_dim": 7
+  },
+  {
+    "domain": "islamic",
+    "status": "trained",
+    "examples": 20,
+    "val_accuracy": 100.0,
+    "model_path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_ml\\superpacks\\islamic\\weights\\islamic_model.pt",
+    "input_dim": 8
+  },
+  {
+    "domain": "accounting",
+    "status": "trained",
+    "examples": 20,
+    "val_accuracy": 75.0,
+    "model_path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_ml\\superpacks\\accounting\\weights\\accounting_model.pt",
+    "input_dim": 8
+  },
+  {
+    "domain": "analysis",
+    "status": "trained",
+    "examples": 24,
+    "val_accuracy": 100.0,
+    "model_path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_ml\\superpacks\\analysis\\weights\\analysis_model.pt",
+    "input_dim": 8
+  },
+  {
+    "domain": "wealth",
+    "status": "trained",
+    "examples": 20,
+    "val_accuracy": 75.0,
+    "model_path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_ml\\superpacks\\wealth\\weights\\wealth_model.pt",
+    "input_dim": 8
+  },
+  {
+    "domain": "biz",
+    "status": "trained",
+    "examples": 20,
+    "val_accuracy": 100.0,
+    "model_path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_ml\\superpacks\\biz\\weights\\biz_model.pt",
+    "input_dim": 8
+  },
+  {
+    "domain": "corporate",
+    "status": "trained",
+    "examples": 206,
+    "val_accuracy": 71.4,
+    "model_path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_ml\\superpacks\\corporate\\weights\\corporate_model.pt",
+    "input_dim": 7
+  },
+  {
+    "domain": "global",
+    "status": "trained",
+    "examples": 20,
+    "val_accuracy": 75.0,
+    "model_path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_ml\\superpacks\\global\\weights\\global_model.pt",
+    "input_dim": 8
+  },
+  {
+    "domain": "community",
+    "status": "trained",
+    "examples": 20,
+    "val_accuracy": 25.0,
+    "model_path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_ml\\superpacks\\community\\weights\\community_model.pt",
+    "input_dim": 8
+  },
+  {
+    "domain": "coach",
+    "status": "trained",
+    "examples": 20,
+    "val_accuracy": 100.0,
+    "model_path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_ml\\superpacks\\coach\\weights\\coach_model.pt",
+    "input_dim": 8
+  }
+]

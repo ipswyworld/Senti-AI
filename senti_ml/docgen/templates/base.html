@@ -1,0 +1,131 @@
+# senti_ml/docgen/templates/base.html
+# (Jinja2 base template for all PDF/HTML documents)<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ document_title }}</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      font-family: "Inter", sans-serif;
+      font-size: 10pt;
+      color: #1a2332;
+      background: white;
+      line-height: 1.5;
+    }
+
+    .page {
+      width: 210mm;
+      min-height: 297mm;
+      padding: 20mm 18mm;
+      margin: 0 auto;
+      background: white;
+    }
+
+    /* Header */
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding-bottom: 12pt;
+      border-bottom: 2pt solid #00C896;
+      margin-bottom: 18pt;
+    }
+    .doc-header .org-name  { font-size:16pt; font-weight:700; color:#030810; }
+    .doc-header .doc-type  { font-size:9pt;  color:#4A6178; margin-top:3pt; }
+    .doc-header .doc-meta  { text-align:right; font-size:8pt; color:#4A6178; line-height:1.8; }
+    .doc-header .doc-number{ font-size:12pt; font-weight:700; color:#3B7FFF; }
+
+    /* Section heading */
+    .section-heading {
+      font-size:10pt; font-weight:700; text-transform:uppercase;
+      letter-spacing:0.06em; color:#4A6178;
+      border-bottom:1pt solid #e0e8f0;
+      padding-bottom:4pt; margin:16pt 0 8pt;
+    }
+
+    /* Tables */
+    table { width:100%; border-collapse:collapse; margin-bottom:12pt; }
+    thead th {
+      background:#030810; color:#00C896;
+      font-size:8pt; font-weight:700; text-transform:uppercase; letter-spacing:0.05em;
+      padding:6pt 8pt; text-align:left;
+    }
+    tbody tr:nth-child(even) { background:#f7fafd; }
+    tbody td { padding:5pt 8pt; font-size:9pt; border-bottom:0.5pt solid #e8eff6; }
+    tfoot td {
+      font-weight:700; font-size:9pt;
+      border-top:1.5pt solid #030810;
+      padding:6pt 8pt;
+    }
+
+    /* KPI boxes */
+    .kpi-grid { display:flex; gap:10pt; margin-bottom:16pt; flex-wrap:wrap; }
+    .kpi-box {
+      flex:1; min-width:100pt;
+      border:1pt solid #e0e8f0; border-radius:6pt;
+      padding:10pt 12pt;
+    }
+    .kpi-label { font-size:7pt; text-transform:uppercase; letter-spacing:0.06em; color:#4A6178; margin-bottom:3pt; }
+    .kpi-value { font-size:16pt; font-weight:700; color:#030810; font-family:"JetBrains Mono",monospace; }
+    .kpi-sub   { font-size:8pt; color:#4A6178; margin-top:3pt; }
+    .kpi-positive { color:#00C896; }
+    .kpi-negative { color:#FF3858; }
+
+    /* Bill-to / Ship-to panels */
+    .address-row { display:flex; gap:20pt; margin-bottom:14pt; }
+    .address-box { flex:1; }
+    .address-box .label { font-size:7pt; text-transform:uppercase; letter-spacing:0.06em; color:#4A6178; margin-bottom:4pt; }
+    .address-box .name  { font-size:11pt; font-weight:700; color:#030810; }
+    .address-box .detail{ font-size:9pt; color:#4A6178; line-height:1.7; }
+
+    /* Status badge */
+    .badge { display:inline-block; padding:2pt 8pt; border-radius:20pt; font-size:7.5pt; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; }
+    .badge-paid     { background:#e6faf5; color:#00C896; }
+    .badge-pending  { background:#fff4e0; color:#F5A000; }
+    .badge-overdue  { background:#ffe8ec; color:#FF3858; }
+    .badge-draft    { background:#f0f4f8; color:#4A6178; }
+
+    /* Footer */
+    .doc-footer {
+      margin-top:20pt;
+      padding-top:8pt;
+      border-top:0.5pt solid #e0e8f0;
+      font-size:7.5pt;
+      color:#4A6178;
+      display:flex;
+      justify-content:space-between;
+    }
+
+    /* Page break */
+    .page-break { page-break-before:always; }
+
+    /* Totals section */
+    .totals-table { width:40%; margin-left:auto; }
+    .totals-table td { padding:4pt 8pt; font-size:9pt; }
+    .totals-table .total-row td { font-size:11pt; font-weight:700; border-top:1.5pt solid #030810; color:#030810; }
+
+    /* Narrative text */
+    .narrative { font-size:9pt; color:#2a3a4a; line-height:1.7; margin-bottom:12pt; }
+
+    /* Payslip */
+    .payslip-employee  { background:#030810; color:#D0E8FF; padding:12pt 14pt; border-radius:6pt; margin-bottom:14pt; }
+    .payslip-employee .name { font-size:14pt; font-weight:700; }
+    .payslip-employee .meta { font-size:8.5pt; color:#4A6178; margin-top:4pt; }
+    .earnings-col, .deductions-col { width:48%; vertical-align:top; }
+
+    /* Signature block */
+    .sig-block { display:flex; gap:30pt; margin-top:24pt; }
+    .sig-line  { flex:1; border-top:1pt solid #1a2332; padding-top:6pt; font-size:8pt; color:#4A6178; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    {% block content %}{% endblock %}
+  </div>
+</body>
+</html>

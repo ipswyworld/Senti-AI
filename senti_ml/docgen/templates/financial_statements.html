@@ -1,0 +1,229 @@
+{# senti_ml/docgen/templates/financial_statements.html #}
+{% extends "base.html" %}
+{% block content %}
+
+<div class="doc-header">
+  <div>
+    <div class="org-name">{{ tenant.name }}</div>
+    <div class="doc-type">FINANCIAL STATEMENTS PACK</div>
+    {% if tenant.kra_pin %}<div class="doc-type">KRA PIN: {{ tenant.kra_pin }}</div>{% endif %}
+  </div>
+  <div class="doc-meta">
+    <div>Reporting Period: {{ period_from }} to {{ period_to }}</div>
+    <div>Generated: {{ now }}</div>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-box">
+    <div class="kpi-label">Total Revenue</div>
+    <div class="kpi-value">KES {{ "{:,.2f}".format(income_statement.total_revenue | float) }}</div>
+  </div>
+  <div class="kpi-box">
+    <div class="kpi-label">Net Profit</div>
+    <div class="kpi-value">KES {{ "{:,.2f}".format(income_statement.net_profit | float) }}</div>
+  </div>
+  <div class="kpi-box">
+    <div class="kpi-label">Net Margin</div>
+    <div class="kpi-value">{{ "{:.1f}".format(income_statement.net_margin | float) }}%</div>
+  </div>
+</div>
+
+<div class="section-heading">1. Income Statement (Profit & Loss)</div>
+<table>
+  <thead>
+    <tr>
+      <th style="width:70%">Financial Line Item</th>
+      <th style="text-align:right; width:30%">Amount (KES)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Revenue (Gross Sales)</strong></td>
+      <td style="text-align:right; font-weight:700;">{{ "{:,.2f}".format(income_statement.total_revenue | float) }}</td>
+    </tr>
+    {% if income_statement.revenue_breakdown %}
+      {% for name, val in income_statement.revenue_breakdown.items() %}
+      <tr>
+        <td style="padding-left: 20px; font-style: italic;">{{ name }}</td>
+        <td style="text-align:right; font-style: italic;">{{ "{:,.2f}".format(val | float) }}</td>
+      </tr>
+      {% endfor %}
+    {% endif %}
+    <tr>
+      <td>Cost of Goods Sold (COGS)</td>
+      <td style="text-align:right; color:#FF3858;">({{ "{:,.2f}".format(income_statement.total_cogs | float) }})</td>
+    </tr>
+    <tr style="background:#f7fafd;">
+      <td><strong>Gross Profit</strong></td>
+      <td style="text-align:right; font-weight:700;">{{ "{:,.2f}".format(income_statement.gross_profit | float) }}</td>
+    </tr>
+    <tr>
+      <td>Operating Expenses (OPEX)</td>
+      <td style="text-align:right; color:#FF3858;">({{ "{:,.2f}".format(income_statement.total_opex | float) }})</td>
+    </tr>
+    {% if income_statement.opex_breakdown %}
+      {% for name, val in income_statement.opex_breakdown.items() %}
+      <tr>
+        <td style="padding-left: 20px; font-style: italic;">{{ name }}</td>
+        <td style="text-align:right; font-style: italic;">({{ "{:,.2f}".format(val | float) }})</td>
+      </tr>
+      {% endfor %}
+    {% endif %}
+    <tr style="background:#f7fafd;">
+      <td><strong>Operating Profit (EBIT)</strong></td>
+      <td style="text-align:right; font-weight:700;">{{ "{:,.2f}".format(income_statement.ebit | float) }}</td>
+    </tr>
+    <tr style="background:#030810; color:#00C896;">
+      <td><strong style="color:#00C896;">Net Profit / Loss</strong></td>
+      <td style="text-align:right; font-weight:700;">{{ "{:,.2f}".format(income_statement.net_profit | float) }}</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="page-break"></div>
+
+<div class="doc-header">
+  <div>
+    <div class="org-name">{{ tenant.name }}</div>
+    <div class="doc-type">FINANCIAL STATEMENTS PACK — BALANCE SHEET</div>
+  </div>
+  <div class="doc-meta">
+    <div>Reporting Period: {{ period_from }} to {{ period_to }}</div>
+  </div>
+</div>
+
+<div class="section-heading">2. Balance Sheet</div>
+<table>
+  <thead>
+    <tr>
+      <th style="width:70%">Classification</th>
+      <th style="text-align:right; width:30%">Amount (KES)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr style="background:#f7fafd;">
+      <td><strong>ASSETS</strong></td>
+      <td></td>
+    </tr>
+    {% if balance_sheet.asset_details %}
+      {% for name, val in balance_sheet.asset_details.items() %}
+      <tr>
+        <td style="padding-left: 20px;">{{ name }}</td>
+        <td style="text-align:right;">{{ "{:,.2f}".format(val | float) }}</td>
+      </tr>
+      {% endfor %}
+    {% endif %}
+    <tr style="background:#f7fafd;">
+      <td><strong>Total Assets</strong></td>
+      <td style="text-align:right; font-weight:700;">{{ "{:,.2f}".format(balance_sheet.total_assets | float) }}</td>
+    </tr>
+    
+    <tr style="background:#f7fafd;">
+      <td><strong>LIABILITIES</strong></td>
+      <td></td>
+    </tr>
+    {% if balance_sheet.liability_details %}
+      {% for name, val in balance_sheet.liability_details.items() %}
+      <tr>
+        <td style="padding-left: 20px;">{{ name }}</td>
+        <td style="text-align:right;">{{ "{:,.2f}".format(val | float) }}</td>
+      </tr>
+      {% endfor %}
+    {% endif %}
+    <tr style="background:#f7fafd;">
+      <td><strong>Total Liabilities</strong></td>
+      <td style="text-align:right; font-weight:700;">{{ "{:,.2f}".format(balance_sheet.total_liabilities | float) }}</td>
+    </tr>
+    
+    <tr style="background:#f7fafd;">
+      <td><strong>EQUITY</strong></td>
+      <td></td>
+    </tr>
+    {% if balance_sheet.equity_details %}
+      {% for name, val in balance_sheet.equity_details.items() %}
+      <tr>
+        <td style="padding-left: 20px;">{{ name }}</td>
+        <td style="text-align:right;">{{ "{:,.2f}".format(val | float) }}</td>
+      </tr>
+      {% endfor %}
+    {% endif %}
+    <tr style="background:#f7fafd;">
+      <td><strong>Total Equity</strong></td>
+      <td style="text-align:right; font-weight:700;">{{ "{:,.2f}".format(balance_sheet.total_equity | float) }}</td>
+    </tr>
+    
+    <tr style="background:#030810; color:#00C896;">
+      <td><strong style="color:#00C896;">Total Liabilities & Equity</strong></td>
+      <td style="text-align:right; font-weight:700;">{{ "{:,.2f}".format((balance_sheet.total_liabilities | float) + (balance_sheet.total_equity | float)) }}</td>
+    </tr>
+  </tbody>
+</table>
+
+<div style="margin-top: 10pt; font-size: 9pt;">
+  Status: {% if balance_sheet.balanced %}<span style="color:#00C896; font-weight:700;">BALANCED</span>{% else %}<span style="color:#FF3858; font-weight:700;">UNBALANCED</span>{% endif %}
+</div>
+
+<div class="page-break"></div>
+
+<div class="doc-header">
+  <div>
+    <div class="org-name">{{ tenant.name }}</div>
+    <div class="doc-type">FINANCIAL STATEMENTS PACK — CASH POSITION</div>
+  </div>
+  <div class="doc-meta">
+    <div>Reporting Period: {{ period_from }} to {{ period_to }}</div>
+  </div>
+</div>
+
+<div class="section-heading">3. Cash & Liquidity Position</div>
+<div class="kpi-grid">
+  <div class="kpi-box">
+    <div class="kpi-label">Total Liquid Cash</div>
+    <div class="kpi-value">KES {{ "{:,.2f}".format(cash_position.total_kes | float) }}</div>
+  </div>
+  <div class="kpi-box">
+    <div class="kpi-label">Bank Accounts Total</div>
+    <div class="kpi-value">KES {{ "{:,.2f}".format(cash_position.bank_total | float) }}</div>
+  </div>
+  <div class="kpi-box">
+    <div class="kpi-label">M-Pesa Float</div>
+    <div class="kpi-value">KES {{ "{:,.2f}".format(cash_position.mpesa_float | float) }}</div>
+  </div>
+</div>
+
+<div class="section-heading">Cash Account Registry</div>
+<table>
+  <thead>
+    <tr>
+      <th>Account Name</th>
+      <th>Account Type</th>
+      <th style="text-align:right">Current Balance (KES)</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for acc in cash_position.accounts %}
+    <tr>
+      <td>{{ acc.name }}</td>
+      <td>{{ acc.account_type | upper }}</td>
+      <td style="text-align:right; font-family:'JetBrains Mono',monospace;">{{ "{:,.2f}".format(acc.current_balance | float) }}</td>
+    </tr>
+    {% else %}
+    <tr>
+      <td colspan="3" style="text-align:center; color:#4A6178;">No active cash accounts found for this period.</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<div class="sig-block" style="margin-top: 50pt;">
+  <div class="sig-line">Prepared By (Finance Lead)</div>
+  <div class="sig-line">Approved By (CEO / Director)</div>
+</div>
+
+<div class="doc-footer">
+  <span>{{ tenant.name }} | Confidential</span>
+  <span>Generated by Senti AI | {{ now }}</span>
+</div>
+
+{% endblock %}

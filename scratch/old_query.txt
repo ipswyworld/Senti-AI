@@ -1,0 +1,58 @@
+Created At: 2026-06-15T05:29:05Z
+Completed At: 2026-06-15T05:29:05Z
+File Path: `file:///C:/Users/LENOVO/Desktop/senti_v2/backend/src/adapters/memory_store.rs`
+Total Lines: 195
+Total Bytes: 7478
+Showing lines 1 to 50
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: use async_trait::async_trait;
+2: use senti_core::ports::memory_store::{MemoryStore, SessionData, UserProfile, ValidatedFacts, DecisionRecord};
+3: use senti_core::error::MemoryError;
+4: use sqlx::{PgPool, Row};
+5: use std::sync::Arc;
+6: use deadpool_redis::Pool;
+7: 
+8: pub struct PostgresRedisMemoryStore {
+9:     pub pg:    PgPool,
+10:     pub redis: Arc<Pool>,
+11: }
+12: 
+13: #[async_trait]
+14: impl MemoryStore for PostgresRedisMemoryStore {
+15:     async fn read_session(&self, user_hash: &str) -> Result<Option<SessionData>, MemoryError> {
+16:         let mut conn = self.redis.get().await.map_err(|e| MemoryError::ReadError(e.to_string()))?;
+17:         let key = format!("session:{}", user_hash);
+18:         let val: Option<String> = deadpool_redis::redis::cmd("GET")
+19:             .arg(&key)
+20:             .query_async(&mut conn)
+21:             .await
+22:             .map_err(|e| MemoryError::ReadError(e.to_string()))?;
+23: 
+24:         match val {
+25:             Some(s) => {
+26:                 let data: SessionData = serde_json::from_str(&s)
+27:                     .map_err(|e| MemoryError::ReadError(e.to_string()))?;
+28:                 Ok(Some(data))
+29:             }
+30:             None => Ok(None),
+31:         }
+32:     }
+33: 
+34:     async fn write_session(&self, user_hash: &str, data: &SessionData) -> Result<(), MemoryError> {
+35:         let mut conn = self.redis.get().await.map_err(|e| MemoryError::WriteError(e.to_string()))?;
+36:         let key = format!("session:{}", user_hash);
+37:         let val = serde_json::to_string(data)
+38:             .map_err(|e| MemoryError::WriteError(e.to_string()))?;
+39:         deadpool_redis::redis::cmd("SET")
+40:             .arg(&key)
+41:             .arg(&val)
+42:             .query_async::<_, ()>(&mut conn)
+43:             .await
+44:             .map_err(|e| MemoryError::WriteError(e.to_string()))?;
+45:         Ok(())
+46:     }
+47: 
+48:     async fn read_profile(&self, user_hash: &str) -> Result<Option<UserProfile>, MemoryError> {
+49:         let row = sqlx::query("SELECT core_facts, updated_at FROM user_memory WHERE user_hash = $1")
+50:             .bind(user_hash)
+The above content does NOT show the entire file contents. If you need to view any lines of the file which were not shown to complete your task, call this tool again to view those lines.

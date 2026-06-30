@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: control-plane
+  namespace: {{ namespace }}
+  labels:
+    app: control-plane
+    tier: critical
+spec:
+  replicas: {{ control_plane_replicas }}
+  selector:
+    matchLabels:
+      app: control-plane
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: control-plane
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port:   "8000"
+        prometheus.io/path:   "/metrics"
+    spec:
+      terminationGracePeriodSeconds: 30
+      {% if environment == 'production' %}
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchExpressions:
+                  - key: app
+                    operator: In
+                    values: [control-plane]
+              topologyKey: kubernetes.io/hostname
+      {% endif %}
+      containers:
+        - name: control-plane
+          image: {{ image_registry }}/control-plane:{{ image_tag }}
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: senti-config
+            - secretRef:
+                name: senti-secrets
+          env:
+            - name: MTLS_CERT_PATH
+              value: /etc/senti/pki/certs/senti-control-plane/tls.crt
+            - name: MTLS_KEY_PATH
+              value: /etc/senti/pki/certs/senti-control-plane/tls.key
+          volumeMounts:
+            - name: pki
+              mountPath: /etc/senti/pki
+              readOnly: true
+          resources:
+            requests:
+              cpu: {{ control_plane_cpu_request }}
+              memory: {{ control_plane_memory_request }}
+            limits:
+              cpu: {{ control_plane_cpu_limit }}
+              memory: {{ control_plane_memory_limit }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 3
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            failureThreshold: 12
+            periodSeconds: 5
+      volumes:
+        - name: pki
+          secret:
+            secretName: senti-pki-certs

@@ -1,0 +1,34 @@
+{
+  "total": 12015,
+  "train": 11295,
+  "eval": 720,
+  "synthetic": 79,
+  "from_scrape": 39000,
+  "domains": {
+    "credit": 3000,
+    "banking": 3000,
+    "general": 3000,
+    "tax": 3000,
+    "planning": 9,
+    "risk": 2,
+    "markets": 2,
+    "law": 2
+  },
+  "languages": {
+    "en": 11705,
+    "sheng": 31,
+    "sw": 279
+  },
+  "sources": {
+    "cbk": 3000,
+    "sasra": 2990,
+    "kra": 2949,
+    "international": 318,
+    "ira": 316,
+    "kenya_law": 310,
+    "knbs": 308,
+    "swahili": 303,
+    "news": 300,
+    "parliament": 297
+  }
+}

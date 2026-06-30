@@ -1,0 +1,19 @@
+server:
+  port: 8321
+  ssl:
+    enabled: true
+    key-store:           /etc/senti/pki/certs/senti-validation-service/keystore.p12
+    key-store-password:  ${VALIDATION_KEYSTORE_PASSWORD}
+    key-store-type:      PKCS12
+    trust-store:         /etc/senti/pki/ca/truststore.p12
+    trust-store-password:${VALIDATION_TRUSTSTORE_PASSWORD}
+    client-auth:         need
+
+spring:
+  application:
+    name: senti-validation-service
+
+logging:
+  level:
+    ai.senti: INFO
+    org.springframework.security: WARN

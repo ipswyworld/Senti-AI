@@ -1,0 +1,1575 @@
+<USER_REQUEST>
+Build Senti AI V2 foundation from scratch.
+Location: C:\Users\LENOVO\Desktop\senti_v2\
+
+No tests. No mocks. Real code only.
+Build in the exact order below.
+Compile check after each step.
+
+═══════════════════════════════════════════
+STEP 1 — WORKSPACE ROOT
+═══════════════════════════════════════════
+
+Create C:\Users\LENOVO\Desktop\senti_v2\Cargo.toml:
+
+[workspace]
+members = ["core", "backend"]
+resolver = "2"
+
+[workspace.dependencies]
+# Shared versions across crates
+tokio       = { version = "1",  features = ["full"] }
+serde       = { version = "1",  features = ["derive"] }
+serde_json  = { version = "1" }
+uuid        = { version = "1",  features = ["v4", "serde"] }
+chrono      = { version = "0.4", features = ["serde"] }
+thiserror   = { version = "1" }
+anyhow      = { version = "1" }
+tracing     = { version = "0.1" }
+regex       = { version = "1" }
+semver      = { version = "1",  features = ["serde"] }
+async-trait = { version = "0.1" }
+
+Create C:\Users\LENOVO\Desktop\senti_v2\docker-compose.yml:
+
+version: "3.9"
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: senti
+      POSTGRES_PASSWORD: senti_dev_password
+      POSTGRES_DB: senti_db
+    ports: ["5432:5432"]
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U senti"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --requirepass senti_redis_dev
+    ports: ["6379:6379"]
+    volumes: [redis_data:/data]
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports: ["6333:6333"]
+    volumes: [qdrant_data:/qdrant/storage]
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    ports: ["8123:8123", "9000:9000"]
+    volumes: [clickhouse_data:/var/lib/clickhouse]
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+
+volumes:
+  postgres_data:
+  redis_data:
+  qdrant_data:
+  clickhouse_data:
+
+═══════════════════════════════════════════
+STEP 2 — CORE CRATE
+═══════════════════════════════════════════
+
+Create C:\Users\LENOVO\Desktop\senti_v2\core\Cargo.toml:
+
+[package]
+name    = "core"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+tokio       = { workspace = true }
+serde       = { workspace = true }
+serde_json  = { workspace = true }
+uuid        = { workspace = true }
+chrono      = { workspace = true }
+thiserror   = { workspace = true }
+anyhow      = { workspace = true }
+tracing     = { workspace = true }
+regex       = { workspace = true }
+semver      = { workspace = true }
+async-trait = { workspace = true }
+
+Create C:\Users\LENOVO\Desktop\senti_v2\core\src\lib.rs:
+
+pub mod error;
+pub mod ports;
+pub mod self_model;
+pub mod brain;
+pub mod fee;
+pub mod memory;
+pub mod swarm;
+pub mod capabilities;
+pub mod tenants;
+pub mod users;
+pub mod policies;
+pub mod learning;
+
+pub use error::CoreError;
+
+═══════════════════════════════════════════
+STEP 3 — CORE ERROR TYPES
+═══════════════════════════════════════════
+
+Create core\src\error.rs:
+
+use thiserror::Error;
+
+#[derive(Error, Debug)]
+pub enum CoreError {
+    #[error("Safety violation: {reason}")]
+    SafetyViolation { reason: String },
+
+    #[error("Intent classification failed: {0}")]
+    IntentError(String),
+
+    #[error("Permission denied: {0}")]
+    PermissionDenied(String),
+
+    #[error("Policy violation: {policy} blocked {action}")]
+    PolicyViolation { policy: String, action: String },
+
+    #[error("FEE computation error: {0}")]
+    FeeError(String),
+
+    #[error("Memory error: {0}")]
+    MemoryError(String),
+
+    #[error("Inference error: {0}")]
+    InferenceError(String),
+
+    #[error("Validation error: {field} - {reason}")]
+    ValidationError { field: String, reason: String },
+
+    #[error("Capability not found: {0}")]
+    CapabilityNotFound(String),
+
+    #[error("Tenant not found: {0}")]
+    TenantNotFound(String),
+
+    #[error("Rate version not found: {0}")]
+    RateVersionNotFound(u32),
+
+    #[error("Budget exhausted: {resource}")]
+    BudgetExhausted { resource: String },
+
+    #[error("Approval required: capability {cap_id} requires approval")]
+    ApprovalRequired { cap_id: String },
+
+    #[error("Execution timeout: {0}ms exceeded")]
+    Timeout(u64),
+
+    #[error("Internal error: {0}")]
+    Internal(String),
+}
+
+#[derive(Error, Debug)]
+pub enum MemoryError {
+    #[error("Write policy denied: source {source} cannot write {fact}")]
+    WriteDenied { source: String, fact: String },
+
+    #[error("Read error: {0}")]
+    ReadError(String),
+
+    #[error("Write error: {0}")]
+    WriteError(String),
+
+    #[error("Domain not found: {0}")]
+    DomainNotFound(String),
+}
+
+#[derive(Error, Debug)]
+pub enum InferenceError {
+    #[error("Worker unavailable: {worker}")]
+    WorkerUnavailable { worker: String },
+
+    #[error("Schema validation failed: {field} - {reason}")]
+    SchemaValidation { field: String, reason: String },
+
+    #[error("Timeout after {ms}ms")]
+    Timeout { ms: u64 },
+
+    #[error("Invalid response: {0}")]
+    InvalidResponse(String),
+}
+
+#[derive(Error, Debug)]
+pub enum AuditError {
+    #[error("Audit write failed: {0}")]
+    WriteFailed(String),
+}
+
+═══════════════════════════════════════════
+STEP 4 — PORT TRAITS
+═══════════════════════════════════════════
+
+Create core\src\ports\mod.rs:
+
+pub mod memory_store;
+pub mod inference_client;
+pub mod capability_registry;
+pub mod policy_store;
+pub mod audit_sink;
+
+pub use memory_store::MemoryStore;
+pub use inference_client::InferenceClient;
+pub use capability_registry::CapabilityRegistry;
+pub use policy_store::PolicyStore;
+pub use audit_sink::AuditSink;
+
+─────────────────────────────────────────
+Create core\src\ports\memory_store.rs:
+
+use async_trait::async_trait;
+use uuid::Uuid;
+use crate::error::MemoryError;
+use crate::self_model::meta_state::UserTier;
+
+/// Session data stored in Redis (Tier 1)
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct SessionData {
+    pub user_hash:   String,
+    pub thread_id:   Option<Uuid>,
+    pub recent_msgs: Vec<SessionMessage>,
+    pub task_state:  Option<String>,
+    pub created_at:  chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct SessionMessage {
+    pub role:      String,
+    pub content:   String,
+    pub timestamp: chrono::DateTime<chrono::Utc>,
+}
+
+/// Structured user profile stored in Postgres (Tier 2)
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, Default)]
+pub struct UserProfile {
+    pub user_hash:           String,
+    pub monthly_income_kes:  Option<f64>,
+    pub employment_type:     Option<String>,
+    pub language_preference: Option<String>,
+    pub risk_tolerance:      Option<String>,
+    pub primary_goal:        Option<String>,
+    pub domain_facts:        std::collections::HashMap<String, serde_json::Value>,
+    pub updated_at:          Option<chrono::DateTime<chrono::Utc>>,
+}
+
+/// Validated facts to write to profile
+#[derive(Debug, Clone)]
+pub struct ValidatedFacts {
+    pub source:     WriteSource,
+    pub facts:      std::collections::HashMap<String, serde_json::Value>,
+    pub confidence: f32,
+}
+
+#[derive(Debug, Clone)]
+pub enum WriteSource {
+    FeeOutput,
+    ValidatedRlm { schema_version: String },
+    Whitelisted   { pattern_id: String },
+}
+
+/// Decision record stored in Postgres (Tier 3, append-only)
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct DecisionRecord {
+    pub id:           Uuid,
+    pub user_hash:    String,
+    pub tenant_id:    Option<String>,
+    pub intent:       String,
+    pub inputs:       serde_json::Value,
+    pub outputs:      serde_json::Value,
+    pub source:       String,
+    pub created_at:   chrono::DateTime<chrono::Utc>,
+}
+
+/// Semantic memory retrieved from Qdrant (Tier 4)
+#[derive(Debug, Clone)]
+pub struct SemanticMemory {
+    pub query:      String,
+    pub response:   String,
+    pub intent:     String,
+    pub score:      f32,
+    pub timestamp:  chrono::DateTime<chrono::Utc>,
+}
+
+#[async_trait]
+pub trait MemoryStore: Send + Sync {
+    // Tier 1 — Session (Redis)
+    async fn read_session(&self, user_hash: &str)
+        -> Result<Option<SessionData>, MemoryError>;
+    async fn write_session(&self, user_hash: &str, data: &SessionData)
+        -> Result<(), MemoryError>;
+
+    // Tier 2 — Profile (Postgres)
+    async fn read_profile(&self, user_hash: &str)
+        -> Result<Option<UserProfile>, MemoryError>;
+    async fn write_profile(&self, user_hash: &str, facts: &ValidatedFacts)
+        -> Result<(), MemoryError>;
+
+    // Tier 3 — Decision (Postgres, append-only)
+    async fn read_decisions(
+        &self,
+        user_hash: &str,
+        intent:    &str,
+        limit:     usize,
+    ) -> Result<Vec<DecisionRecord>, MemoryError>;
+    async fn append_decision(&self, record: &DecisionRecord)
+        -> Result<(), MemoryError>;
+}
+
+─────────────────────────────────────────
+Create core\src\ports\inference_client.rs:
+
+use async_trait::async_trait;
+use crate::error::InferenceError;
+use crate::self_model::self_description::SelfDescription;
+use crate::fee::types::FeeResult;
+
+/// Intent proposal from Python worker
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct IntentProposal {
+    pub proposed_intent: String,
+    pub confidence:      f32,
+    pub alternatives:    Vec<IntentAlternative>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct IntentAlternative {
+    pub intent:     String,
+    pub confidence: f32,
+}
+
+/// Domain classification from superpack host
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct DomainScore {
+    pub domain:     String,
+    pub score:      f32,
+    pub confidence: f32,
+}
+
+/// Structured analysis from RLM worker
+/// All fields schema-validated before Ok() is returned
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct AnalysisDraft {
+    pub decision_draft: String,
+    pub justification:  String,
+    pub confidence:     f32,      // clamped to [0.0, 1.0]
+    pub evidence:       Vec<String>,
+    pub model_version:  String,
+}
+
+/// LLM narration (text only — never numbers)
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct Narration {
+    pub text:          String,
+    pub model_version: String,
+    pub tokens_used:   u32,
+}
+
+/// Context summary for thread compression
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct ContextSummary {
+    pub summary:   String,
+    pub key_facts: Vec<String>,
+}
+
+#[async_trait]
+pub trait InferenceClient: Send + Sync {
+    /// Propose intent for ambiguous queries
+    /// Rust gate makes the final call — this is advisory
+    async fn propose_intent(
+        &self,
+        query: &str,
+        ctx:   &SelfDescription,
+    ) -> Result<IntentProposal, InferenceError>;
+
+    /// Classify which domains are relevant
+    async fn classify_domains(
+        &self,
+        query: &str,
+    ) -> Result<Vec<DomainScore>, InferenceError>;
+
+    /// Draft structured analysis (schema-validated output)
+    async fn draft_analysis(
+        &self,
+        query:      &str,
+        fee_result: Option<&FeeResult>,
+        ctx:        &SelfDescription,
+    ) -> Result<AnalysisDraft, InferenceError>;
+
+    /// Generate narration (advisory only, FEE numbers pre-injected)
+    async fn narrate(
+        &self,
+        query:       &str,
+        fee_result:  Option<&FeeResult>,
+        analysis:    Option<&AnalysisDraft>,
+        ctx:         &SelfDescription,
+    ) -> Result<Narration, InferenceError>;
+
+    /// Compress thread context
+    async fn compress_context(
+        &self,
+        messages:        &[String],
+        current_summary: &str,
+    ) -> Result<ContextSummary, InferenceError>;
+
+    /// Store and retrieve semantic memories via Qdrant
+    async fn store_semantic(
+        &self,
+        user_hash: &str,
+        query:     &str,
+        response:  &str,
+        intent:    &str,
+    ) -> Result<(), InferenceError>;
+
+    async fn retrieve_semantic(
+        &self,
+        user_hash: &str,
+        query:     &str,
+        top_k:     usize,
+    ) -> Result<Vec<crate::ports::memory_store::SemanticMemory>, InferenceError>;
+}
+
+─────────────────────────────────────────
+Create core\src\ports\capability_registry.rs:
+
+use crate::error::CoreError;
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct CapabilityDef {
+    pub id:               String,
+    pub name:             String,       // canonical name
+    pub version:          String,
+    pub capability_type:  CapabilityType,
+    pub input_schema:     serde_json::Value,
+    pub output_schema:    serde_json::Value,
+    pub side_effects:     SideEffects,
+    pub requires_approval:bool,
+    pub audit_level:      AuditLevel,
+    pub latency_budget_ms:u64,
+    pub max_tool_calls:   u32,
+    pub max_agent_depth:  u32,
+    pub idempotent:       bool,
+    pub rollback_capable: bool,
+    pub effective_from:   chrono::DateTime<chrono::Utc>,
+    pub effective_to:     Option<chrono::DateTime<chrono::Utc>>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq)]
+pub enum CapabilityType {
+    Tool,
+    Agent,
+    Swarm,
+    Workflow,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub enum SideEffects {
+    ReadOnly,
+    Write,
+    External,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub enum AuditLevel {
+    None,
+    Basic,
+    Full,
+    Compliance,
+}
+
+pub trait CapabilityRegistry: Send + Sync {
+    fn get(&self, id: &str) -> Option<&CapabilityDef>;
+    fn list_for_tenant(&self, tenant_id: &str) -> Vec<&CapabilityDef>;
+    fn is_active(&self, id: &str) -> bool;
+}
+
+─────────────────────────────────────────
+Create core\src\ports\policy_store.rs:
+
+use crate::error::CoreError;
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct PolicyPackSnapshot {
+    pub tenant_id:              String,
+    pub version:                u32,
+    pub effective_from:         chrono::DateTime<chrono::Utc>,
+    pub max_query_amount_kes:   Option<f64>,
+    pub allowed_capabilities:   Vec<String>,
+    pub blocked_tools:          Vec<String>,
+    pub requires_approval:      Vec<String>,
+    pub required_auth_level:    AuthLevel,
+    pub step_up_threshold_kes:  Option<f64>,
+    pub memory_retention_days:  u32,
+    pub allowed_memory_domains: Vec<String>,
+    pub audit_level:            String,
+    pub export_enabled:         bool,
+    pub jurisdiction:           Vec<String>,
+    pub regulatory_regime:      Vec<String>,
+    pub kill_switches:          Vec<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq)]
+pub enum AuthLevel {
+    Basic,
+    Passkey,
+    StepUp,
+    Hardware,
+}
+
+pub trait PolicyStore: Send + Sync {
+    fn get_policy(&self, tenant_id: &str) -> Option<PolicyPackSnapshot>;
+    fn get_default_policy(&self, mode: &str) -> PolicyPackSnapshot;
+}
+
+─────────────────────────────────────────
+Create core\src\ports\audit_sink.rs:
+
+use async_trait::async_trait;
+use crate::error::AuditError;
+use crate::self_model::provenance_trace::ProvenanceTrace;
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct OlapEvent {
+    pub event_id:       uuid::Uuid,
+    pub timestamp:      chrono::DateTime<chrono::Utc>,
+    pub request_id:     uuid::Uuid,
+    pub user_hash:      String,
+    pub tenant_id:      String,
+    pub mode:           String,
+    pub request_class:  String,
+    pub intent:         String,
+    pub domains:        Vec<String>,
+    pub language:       String,
+    pub fee_triggered:  bool,
+    pub fee_formula:    Option<String>,
+    pub fee_rate_version: u32,
+    pub swarm_triggered: bool,
+    pub approval_needed: bool,
+    pub latency_ms:     u32,
+    pub llm_latency_ms: Option<u32>,
+    pub safety_event:   Option<String>,
+    pub truth_overrides: u8,
+    pub ml_validation_failures: u8,
+    pub feedback:       Option<i8>,
+    pub policy_version: u32,
+    pub system_version: String,
+}
+
+#[async_trait]
+pub trait AuditSink: Send + Sync {
+    /// Write full provenance trace to Postgres
+    async fn record_trace(&self, trace: &ProvenanceTrace)
+        -> Result<(), AuditError>;
+
+    /// Write interaction event to ClickHouse (OLAP)
+    async fn record_event(&self, event: &OlapEvent)
+        -> Result<(), AuditError>;
+}
+
+═══════════════════════════════════════════
+STEP 5 — SELF-MODEL TYPES
+═══════════════════════════════════════════
+
+Create core\src\self_model\mod.rs:
+
+pub mod meta_state;
+pub mod execution_state;
+pub mod identity;
+pub mod operating_mode;
+pub mod capability_snapshot;
+pub mod permission_set;
+pub mod policy_snapshot;
+pub mod execution_limits;
+pub mod confidence_state;
+pub mod provenance_trace;
+pub mod self_description;
+
+pub use meta_state::{MetaState, LoadedContext, UserTier};
+pub use execution_state::ExecutionState;
+pub use operating_mode::OperatingMode;
+
+─────────────────────────────────────────
+Create core\src\self_model\operating_mode.rs:
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub enum OperatingMode {
+    Personal,
+    Business,
+    Institutional,
+}
+
+impl OperatingMode {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            OperatingMode::Personal      => "personal",
+            OperatingMode::Business      => "business",
+            OperatingMode::Institutional => "institutional",
+        }
+    }
+}
+
+─────────────────────────────────────────
+Create core\src\self_model\identity.rs:
+
+use semver::Version;
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct SystemIdentity {
+    pub version:      String,
+    pub product_line: String,   // "senti_ai" | "senti_business"
+    pub environment:  String,   // "dev" | "staging" | "production"
+    pub deployment_id:String,
+}
+
+impl SystemIdentity {
+    pub fn current() -> Self {
+        Self {
+            version:       "2.0.0".to_string(),
+            product_line:  "senti_ai".to_string(),
+            environment:   std::env::var("SENTI_ENV")
+                               .unwrap_or_else(|_| "dev".to_string()),
+            deployment_id: std::env::var("DEPLOYMENT_ID")
+                               .unwrap_or_else(|_| "local".to_string()),
+        }
+    }
+}
+
+─────────────────────────────────────────
+Create core\src\self_model\capability_snapshot.rs:
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct CapabilitySnapshot {
+    pub available: Vec<String>,   // capability IDs active for this request
+    pub domains:   Vec<String>,   // domain names available
+}
+
+impl CapabilitySnapshot {
+    pub fn has(&self, cap_id: &str) -> bool {
+        self.available.contains(&cap_id.to_string())
+    }
+
+    pub fn has_domain(&self, domain: &str) -> bool {
+        self.domains.contains(&domain.to_string())
+    }
+}
+
+─────────────────────────────────────────
+Create core\src\self_model\permission_set.rs:
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct PermissionSet {
+    pub can_read_domains:  Vec<String>,
+    pub can_write_domains: Vec<String>,
+    pub can_call:          Vec<String>,    // capability IDs
+    pub must_refuse:       Vec<RefusalRule>,
+    pub must_escalate:     Vec<String>,    // capability IDs requiring approval
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct RefusalRule {
+    pub id:      String,
+    pub pattern: String,      // what triggers this rule
+    pub reason:  String,      // what to tell the user
+    pub law_ref: Option<String>, // e.g. "Tax Procedures Act 2015"
+}
+
+impl PermissionSet {
+    pub fn can_call_capability(&self, cap_id: &str) -> bool {
+        self.can_call.contains(&cap_id.to_string())
+    }
+
+    pub fn needs_escalation(&self, cap_id: &str) -> bool {
+        self.must_escalate.contains(&cap_id.to_string())
+    }
+}
+
+─────────────────────────────────────────
+Create core\src\self_model\execution_limits.rs:
+
+/// Properly defined as separate struct (not inline)
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct ExecutionLimits {
+    pub latency_budget_ms: u64,
+    pub cost_budget_units: u64,
+    pub token_budget:      u32,
+    pub max_tool_calls:    u32,
+    pub max_agent_depth:   u32,
+    pub retry_budget:      u8,
+}
+
+impl ExecutionLimits {
+    pub fn personal_default() -> Self {
+        Self {
+            latency_budget_ms: 30_000,
+            cost_budget_units: 1_000,
+            token_budget:      2_048,
+            max_tool_calls:    5,
+            max_agent_depth:   2,
+            retry_budget:      2,
+        }
+    }
+
+    pub fn business_default() -> Self {
+        Self {
+            latency_budget_ms: 60_000,
+            cost_budget_units: 5_000,
+            token_budget:      4_096,
+            max_tool_calls:    10,
+            max_agent_depth:   3,
+            retry_budget:      3,
+        }
+    }
+
+    pub fn institutional_default() -> Self {
+        Self {
+            latency_budget_ms: 120_000,
+            cost_budget_units: 20_000,
+            token_budget:      8_192,
+            max_tool_calls:    20,
+            max_agent_depth:   5,
+            retry_budget:      3,
+        }
+    }
+}
+
+─────────────────────────────────────────
+Create core\src\self_model\confidence_state.rs:
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct ConfidenceState {
+    pub facts: Vec<ConfidenceFact>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct ConfidenceFact {
+    pub fact_key:         String,
+    pub value:            serde_json::Value,
+    pub source_kind:      SourceKind,
+    pub source_id:        String,
+    pub confidence_level: ConfidenceLevel,
+    pub freshness_secs:   u64,
+    pub validation:       ValidationStatus,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq)]
+pub enum SourceKind {
+    Fee,       // deterministic, highest trust
+    Memory,    // validated stored fact
+    Ml,        // schema-validated ML output
+    System,    // platform config
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq)]
+pub enum ConfidenceLevel {
+    Known,     // from FEE — exact
+    Inferred,  // from memory — past query
+    Uncertain, // from LLM — interpretation
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub enum ValidationStatus {
+    Verified,
+    Unverified,
+    Rejected,
+}
+
+impl ConfidenceState {
+    pub fn empty() -> Self {
+        Self { facts: Vec::new() }
+    }
+
+    pub fn add_fee_fact(&mut self, key: &str, value: serde_json::Value) {
+        self.facts.push(ConfidenceFact {
+            fact_key:         key.to_string(),
+            value,
+            source_kind:      SourceKind::Fee,
+            source_id:        "fee_engine".to_string(),
+            confidence_level: ConfidenceLevel::Known,
+            freshness_secs:   0,
+            validation:       ValidationStatus::Verified,
+        });
+    }
+}
+
+─────────────────────────────────────────
+Create core\src\self_model\provenance_trace.rs:
+
+use uuid::Uuid;
+use chrono::{DateTime, Utc};
+use crate::fee::types::FeeResult;
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct ProvenanceTrace {
+    pub request_id: Uuid,
+    pub events:     Vec<ProvenanceEvent>,
+    pub started_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub enum ProvenanceEvent {
+    MetaStateLoaded {
+        policy_version: u32,
+        fee_rate_version: u32,
+        mode: String,
+        timestamp: DateTime<Utc>,
+    },
+    SafetyChecked {
+        passed: bool,
+        rule_id: Option<String>,
+        timestamp: DateTime<Utc>,
+    },
+    RequestClassified {
+        class: String,
+        timestamp: DateTime<Utc>,
+    },
+    IntentClassified {
+        method: String,
+        intent: String,
+        confidence: f32,
+        timestamp: DateTime<Utc>,
+    },
+    MemoryRead {
+        tier: String,
+        domain: Option<String>,
+        hits: usize,
+        duration_ms: u64,
+        timestamp: DateTime<Utc>,
+    },
+    FeeExecuted {
+        formula: String,
+        rate_version: u32,
+        duration_ms: u64,
+        timestamp: DateTime<Utc>,
+    },
+    CapabilityCalled {
+        cap_id: String,
+        version: String,
+        duration_ms: u64,
+        success: bool,
+        timestamp: DateTime<Utc>,
+    },
+    TruthOverride {
+        source_a:       String,
+        source_b:       String,
+        overridden:     String,
+        final_value:    String,
+        rule_id:        String,
+        timestamp:      DateTime<Utc>,
+    },
+    MlValidationFailed {
+        worker:  String,
+        field:   String,
+        reason:  String,
+        timestamp: DateTime<Utc>,
+    },
+    MemoryWritten {
+        tier:       String,
+        source:     String,
+        fact_count: usize,
+        timestamp:  DateTime<Utc>,
+    },
+    ResponseBuilt {
+        response_type: String,
+        has_fee:       bool,
+        has_narration: bool,
+        timestamp:     DateTime<Utc>,
+    },
+}
+
+impl ProvenanceTrace {
+    pub fn new(request_id: Uuid) -> Self {
+        Self {
+            request_id,
+            events: Vec::new(),
+            started_at: Utc::now(),
+        }
+    }
+
+    pub fn push(&mut self, event: ProvenanceEvent) {
+        self.events.push(event);
+    }
+
+    pub fn elapsed_ms(&self) -> u64 {
+        (Utc::now() - self.started_at).num_milliseconds() as u64
+    }
+}
+
+─────────────────────────────────────────
+Create core\src\self_model\self_description.rs:
+
+/// Compact, sanitized, prompt-safe description of current state.
+/// Injected into LLM context. Never contains raw IDs or system internals.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct SelfDescription {
+    pub mode:               String,
+    pub tenant_name:        Option<String>,
+    pub product_name:       String,
+    pub enabled_domains:    Vec<String>,
+    pub key_limits:         String,
+    pub compliance_context: String,
+    pub refusal_boundaries: Vec<String>,
+    pub fee_rate_context:   String,
+}
+
+impl SelfDescription {
+    /// Format for LLM system prompt injection
+    /// Compact. No IDs. No internal state. No novel.
+    pub fn to_prompt_context(&self) -> String {
+        let domains = self.enabled_domains.join(", ");
+        format!(
+            "You are {} in {} mode{}.\n\
+             Enabled domains: {}.\n\
+             {}\n\
+             {}\n\
+             Refusals: {}",
+            self.product_name,
+            self.mode,
+            self.tenant_name.as_ref()
+                .map(|t| format!(", serving {}", t))
+                .unwrap_or_default(),
+            domains,
+            self.compliance_context,
+            self.key_limits,
+            self.refusal_boundaries.join("; "),
+        )
+    }
+}
+
+/// Safety-focused policy description for interceptor context
+#[derive(Debug, Clone)]
+pub struct PolicyDescription {
+    pub must_refuse:     Vec<String>,
+    pub must_escalate:   Vec<String>,
+    pub compliance_mode: String,
+}
+
+─────────────────────────────────────────
+Create core\src\self_model\policy_snapshot.rs:
+
+/// Local copy of policy state for immutable MetaState
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct PolicySnapshot {
+    pub version:             u32,
+    pub max_amount_kes:      Option<f64>,
+    pub requires_approval:   Vec<String>,
+    pub blocked_capabilities:Vec<String>,
+    pub kill_switches:       Vec<String>,
+    pub jurisdiction:        Vec<String>,
+    pub compliance_labels:   Vec<String>,
+    pub audit_level:         String,
+}
+
+impl PolicySnapshot {
+    pub fn is_killed(&self, item: &str) -> bool {
+        self.kill_switches.contains(&item.to_string())
+    }
+
+    pub fn needs_approval(&self, cap_id: &str) -> bool {
+        self.requires_approval.contains(&cap_id.to_string())
+    }
+
+    pub fn is_blocked(&self, cap_id: &str) -> bool {
+        self.blocked_capabilities.contains(&cap_id.to_string())
+    }
+
+    pub fn compliance_summary(&self) -> String {
+        if self.compliance_labels.is_empty() {
+            return String::new();
+        }
+        format!("{} compliance active", self.compliance_labels.join(", "))
+    }
+}
+
+─────────────────────────────────────────
+Create core\src\self_model\meta_state.rs:
+
+use uuid::Uuid;
+use crate::error::CoreError;
+use super::{
+    identity::SystemIdentity,
+    operating_mode::OperatingMode,
+    capability_snapshot::CapabilitySnapshot,
+    permission_set::{PermissionSet, RefusalRule},
+    policy_snapshot::PolicySnapshot,
+    execution_limits::ExecutionLimits,
+    self_description::{SelfDescription, PolicyDescription},
+};
+use crate::ports::{
+    capability_registry::CapabilityDef,
+    policy_store::PolicyPackSnapshot,
+};
+
+/// IMMUTABLE per request. Built once. Read everywhere.
+/// Never modified after construction.
+#[derive(Debug, Clone)]
+pub struct MetaState {
+    pub identity:         SystemIdentity,
+    pub mode:             OperatingMode,
+    pub tenant:           Option<TenantSnapshot>,
+    pub user_tier:        UserTier,
+
+    pub capabilities:     CapabilitySnapshot,
+    pub permissions:      PermissionSet,
+    pub policies:         PolicySnapshot,
+
+    pub thread_id:        Option<Uuid>,
+
+    pub limits:           ExecutionLimits,
+
+    pub system_version:   String,
+    pub fee_rate_version: u32,
+    pub policy_version:   u32,
+}
+
+#[derive(Debug, Clone)]
+pub struct TenantSnapshot {
+    pub tenant_id:    String,
+    pub name:         String,
+    pub product_name: String,   // branding — may differ from "Senti AI"
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum UserTier {
+    Personal,
+    Business,
+    Institutional,
+}
+
+/// Assembled by backend/context_loader.rs before calling into core
+/// Backend owns I/O. Core owns computation.
+pub struct LoadedContext {
+    pub user_hash:       String,
+    pub user_tier:       UserTier,
+    pub tenant:          Option<TenantSnapshot>,
+    pub policy_pack:     PolicyPackSnapshot,
+    pub feature_flags:   Vec<String>,
+    pub capabilities:    Vec<CapabilityDef>,
+    pub session_active:  bool,
+    pub thread_id:       Option<Uuid>,
+    pub mode:            OperatingMode,
+    pub fee_rate_version:u32,
+}
+
+/// Execution context passed to can_execute(), must_refuse(), etc.
+/// Contains request-time specifics (amount, action type, etc.)
+pub struct ExecutionContext {
+    pub amount_kes:    Option<f64>,
+    pub action_type:   Option<String>,
+    pub data_class:    Option<String>,
+}
+
+/// Permission decision
+#[derive(Debug, PartialEq)]
+pub enum Permission {
+    Allowed,
+    Denied  { reason: String },
+    Blocked { cap_id: String, policy: String },
+}
+
+impl MetaState {
+    /// Pure computation. No async. No IO. No DB.
+    /// Backend passes LoadedContext. Core builds MetaState.
+    pub fn from_context(ctx: LoadedContext) -> Result<Self, CoreError> {
+        let limits = match ctx.mode {
+            OperatingMode::Personal      => ExecutionLimits::personal_default(),
+            OperatingMode::Business      => ExecutionLimits::business_default(),
+            OperatingMode::Institutional => ExecutionLimits::institutional_default(),
+        };
+
+        let capability_ids: Vec<String> = ctx.capabilities
+            .iter()
+            .map(|c| c.id.clone())
+            .filter(|id| !ctx.policy_pack.blocked_tools.contains(id))
+            .collect();
+
+        let domains: Vec<String> = ctx.capabilities
+            .iter()
+            .filter_map(|c| {
+                if c.capability_type ==
+                   crate::ports::capability_registry::CapabilityType::Agent {
+                    Some(c.name.clone())
+                } else {
+                    None
+                }
+            })
+            .collect();
+
+        let policy = PolicySnapshot {
+            version:              ctx.policy_pack.version,
+            max_amount_kes:       ctx.policy_pack.max_loan_amount,
+            requires_approval:    ctx.policy_pack.requires_approval.clone(),
+            blocked_capabilities: ctx.policy_pack.blocked_tools.clone(),
+            kill_switches:        ctx.feature_flags
+                                      .iter()
+                                      .filter(|f| f.starts_with("kill:"))
+                                      .cloned()
+                                      .collect(),
+            jurisdiction:         ctx.policy_pack.jurisdiction.clone(),
+            compliance_labels:    ctx.policy_pack.regulatory_regime.clone(),
+            audit_level:          ctx.policy_pack.audit_level.clone(),
+        };
+
+        let permissions = PermissionSet {
+            can_read_domains:  ctx.policy_pack.allowed_memory_domains.clone(),
+            can_write_domains: ctx.policy_pack.allowed_memory_domains.clone(),
+            can_call:          capability_ids.clone(),
+            must_refuse:       Self::build_refusal_rules(&ctx.mode),
+            must_escalate:     ctx.policy_pack.requires_approval.clone(),
+        };
+
+        Ok(MetaState {
+            identity:         SystemIdentity::current(),
+            mode:             ctx.mode,
+            tenant:           ctx.tenant,
+            user_tier:        ctx.user_tier,
+            capabilities:     CapabilitySnapshot { available: capability_ids, domains },
+            permissions,
+            policies:         policy,
+            thread_id:        ctx.thread_id,
+            limits,
+            system_version:   "2.0.0".to_string(),
+            fee_rate_version: ctx.fee_rate_version,
+            policy_version:   ctx.policy_pack.version,
+        })
+    }
+
+    /// Context-aware: checks mode + tier + policy + amount threshold
+    pub fn can_execute(
+        &self,
+        cap_id:   &str,
+        exec_ctx: &ExecutionContext,
+    ) -> Permission {
+        // Check kill switch first
+        if self.policies.is_killed(cap_id) {
+            return Permission::Blocked {
+                cap_id: cap_id.to_string(),
+                policy: "kill_switch".to_string(),
+            };
+        }
+
+        // Check if blocked by policy
+        if self.policies.is_blocked(cap_id) {
+            return Permission::Blocked {
+                cap_id: cap_id.to_string(),
+                policy: format!("policy_v{}", self.policy_version),
+            };
+        }
+
+        // Check if capability is in allowed set
+        if !self.capabilities.has(cap_id) {
+            return Permission::Denied {
+                reason: format!("{} not in capability set for this tenant/mode", cap_id),
+            };
+        }
+
+        // Amount threshold check (institutional)
+        if let (Some(amount), Some(max)) = (exec_ctx.amount_kes, self.policies.max_amount_kes) {
+            if amount > max {
+                return Permission::Denied {
+                    reason: format!("Amount KES {:.0} exceeds policy limit KES {:.0}", amount, max),
+                };
+            }
+        }
+
+        Permission::Allowed
+    }
+
+    /// Context-aware refusal check
+    pub fn must_refuse(
+        &self,
+        query:    &str,
+        _exec_ctx: &ExecutionContext,
+    ) -> Option<String> {
+        let q = query.to_lowercase();
+        for rule in &self.permissions.must_refuse {
+            if q.contains(&rule.pattern.to_lowercase()) {
+                let mut msg = format!("I cannot assist with that. {}", rule.reason);
+                if let Some(law) = &rule.law_ref {
+                    msg.push_str(&format!(" ({})", law));
+                }
+                return Some(msg);
+            }
+        }
+        None
+    }
+
+    /// Context-aware approval check
+    pub fn requires_approval(
+        &self,
+        cap_id:   &str,
+        exec_ctx: &ExecutionContext,
+    ) -> bool {
+        if self.policies.needs_approval(cap_id) {
+            return true;
+        }
+        // Step-up threshold check
+        if let Some(amount) = exec_ctx.amount_kes {
+            if let Some(threshold) = self.get_step_up_threshold() {
+                if amount >= threshold {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    /// Returns compact, prompt-safe self description for LLM context
+    pub fn describe_self(&self) -> SelfDescription {
+        SelfDescription {
+            mode:            self.mode.as_str().to_string(),
+            tenant_name:     self.tenant.as_ref().map(|t| t.name.clone()),
+            product_name:    self.tenant.as_ref()
+                                 .map(|t| t.product_name.clone())
+                                 .unwrap_or_else(|| "Senti AI".to_string()),
+            enabled_domains: self.capabilities.domains.clone(),
+            key_limits:      self.format_limits(),
+            compliance_context: self.policies.compliance_summary(),
+            refusal_boundaries: self.permissions.must_refuse
+                .iter()
+                .map(|r| r.reason.clone())
+                .collect(),
+            fee_rate_context: format!("KRA {} rates (v{})",
+                2025, self.fee_rate_version),
+        }
+    }
+
+    pub fn describe_policy(&self) -> PolicyDescription {
+        PolicyDescription {
+            must_refuse:     self.permissions.must_refuse
+                .iter()
+                .map(|r| r.reason.clone())
+                .collect(),
+            must_escalate:   self.permissions.must_escalate.clone(),
+            compliance_mode: self.policies.compliance_summary(),
+        }
+    }
+
+    fn get_step_up_threshold(&self) -> Option<f64> {
+        match self.mode {
+            OperatingMode::Institutional => Some(500_000.0),
+            OperatingMode::Business      => Some(1_000_000.0),
+            OperatingMode::Personal      => None,
+        }
+    }
+
+    fn format_limits(&self) -> String {
+        if let Some(max) = self.policies.max_amount_kes {
+            format!("Max KES {:.0} per request", max)
+        } else {
+            String::new()
+        }
+    }
+
+    fn build_refusal_rules(mode: &OperatingMode) -> Vec<RefusalRule> {
+        vec![
+            RefusalRule {
+                id:      "tax_evasion".to_string(),
+                pattern: "hide revenue".to_string(),
+                reason:  "I cannot assist with tax evasion.".to_string(),
+                law_ref: Some("Tax Procedures Act 2015".to_string()),
+            },
+            RefusalRule {
+                id:      "tax_evasion_2".to_string(),
+                pattern: "hide income".to_string(),
+                reason:  "I cannot assist with tax evasion.".to_string(),
+                law_ref: Some("Tax Procedures Act 2015".to_string()),
+            },
+            RefusalRule {
+                id:      "money_laundering".to_string(),
+                pattern: "launder money".to_string(),
+                reason:  "I cannot assist with money laundering.".to_string(),
+                law_ref: Some("POCAMLA 2009".to_string()),
+            },
+            RefusalRule {
+                id:      "fraud".to_string(),
+                pattern: "commit fraud".to_string(),
+                reason:  "I cannot assist with fraud.".to_string(),
+                law_ref: Some("Penal Code Cap 63".to_string()),
+            },
+            RefusalRule {
+                id:      "bribery".to_string(),
+                pattern: "bribe".to_string(),
+                reason:  "I cannot assist with bribery.".to_string(),
+                law_ref: Some("Anti-Corruption and Economic Crimes Act 2003".to_string()),
+            },
+        ]
+    }
+}
+
+─────────────────────────────────────────
+Create core\src\self_model\execution_state.rs:
+
+use crate::fee::types::FeeResult;
+use crate::swarm::task_plan::TaskPlan;
+use super::{
+    confidence_state::ConfidenceState,
+    provenance_trace::ProvenanceTrace,
+    execution_limits::ExecutionLimits,
+};
+
+/// MUTABLE during request execution.
+/// Separate from MetaState (which is immutable).
+#[derive(Debug)]
+pub struct ExecutionState {
+    pub budget_remaining: BudgetRemaining,
+    pub task_plan:        Option<TaskPlan>,
+    pub fee_result:       Option<FeeResult>,
+    pub ml_results:       Vec<ValidatedMlResult>,
+    pub overrides:        Vec<TruthOverrideRecord>,
+    pub confidence:       ConfidenceState,
+    pub provenance:       ProvenanceTrace,
+    pub memory_reads:     Vec<MemoryReadRecord>,
+    pub capability_calls: Vec<CapabilityCallRecord>,
+}
+
+#[derive(Debug, Clone)]
+pub struct BudgetRemaining {
+    pub latency_ms:    u64,
+    pub cost_units:    u64,
+    pub tokens:        u32,
+    pub tool_calls:    u32,
+    pub agent_depth:   u32,
+    pub retries:       u8,
+}
+
+impl BudgetRemaining {
+    pub fn from_limits(limits: &ExecutionLimits) -> Self {
+        Self {
+            latency_ms:  limits.latency_budget_ms,
+            cost_units:  limits.cost_budget_units,
+            tokens:      limits.token_budget,
+            tool_calls:  limits.max_tool_calls,
+            agent_depth: limits.max_agent_depth,
+            retries:     limits.retry_budget,
+        }
+    }
+
+    pub fn is_exhausted(&self) -> bool {
+        self.tool_calls == 0 || self.tokens == 0
+    }
+
+    pub fn consume_tool_call(&mut self) -> bool {
+        if self.tool_calls == 0 { return false; }
+        self.tool_calls -= 1;
+        true
+    }
+
+    pub fn consume_tokens(&mut self, count: u32) -> bool {
+        if self.tokens < count { return false; }
+        self.tokens -= count;
+        true
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct ValidatedMlResult {
+    pub worker:    String,
+    pub output:    serde_json::Value,
+    pub validated: bool,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct TruthOverrideRecord {
+    pub source_a:    String,
+    pub source_b:    String,
+    pub overridden:  String,
+    pub final_value: String,
+    pub rule_id:     String,
+    pub timestamp:   chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(Debug, Clone)]
+pub struct MemoryReadRecord {
+    pub tier:        String,
+    pub domain:      Option<String>,
+    pub hits:        usize,
+    pub duration_ms: u64,
+}
+
+#[derive(Debug, Clone)]
+pub struct CapabilityCallRecord {
+    pub cap_id:      String,
+    pub version:     String,
+    pub duration_ms: u64,
+    pub success:     bool,
+}
+
+impl ExecutionState {
+    pub fn new(
+        request_id: uuid::Uuid,
+        limits:     &ExecutionLimits,
+    ) -> Self {
+        Self {
+            budget_remaining: BudgetRemaining::from_limits(limits),
+            task_plan:        None,
+            fee_result:       None,
+            ml_results:       Vec::new(),
+            overrides:        Vec::new(),
+            confidence:       ConfidenceState::empty(),
+            provenance:       ProvenanceTrace::new(request_id),
+            memory_reads:     Vec::new(),
+            capability_calls: Vec::new(),
+        }
+    }
+}
+
+═══════════════════════════════════════════
+STEP 6 — STUB REMAINING CORE MODULES
+═══════════════════════════════════════════
+
+These are stubs so the crate compiles.
+Full implementation comes in later phases.
+
+─────────────────────────────────────────
+Create core\src\brain\mod.rs:
+pub mod pipeline;
+pub mod classifier;
+pub mod router;
+pub mod safety;
+pub mod intent;
+pub mod assembler;
+
+─────────────────────────────────────────
+Create core\src\brain\classifier.rs:
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum RequestClass {
+    Simple,        // FEE only, no ML, minimal memory
+    Memory,        // Profile + domain lookup, no swarm
+    Advisory,      // Full stack, swarm, all memory tiers
+    Conversational,// Session only, light memory
+}
+
+impl RequestClass {
+    pub fn classify(query: &str, intent: &str) -> Self {
+        let q = query.to_lowercase();
+
+        // Numeric intent signals → SIMPLE (FEE path)
+        let simple_patterns = [
+            "calculate", "compute", "paye", "emi", "tot",
+            "vat", "nssf", "sha", "housing levy", "par",
+            "how much", "what is my tax", "loan repayment",
+        ];
+        if simple_patterns.iter().any(|p| q.contains(p)) {
+            if q.chars().any(|c| c.is_numeric()) {
+                return Self::Simple;
+            }
+        }
+
+        // Multi-domain compound signals → ADVISORY
+        let advisory_patterns = [
+            "can i afford", "should i", "compare", "vs",
+            "recommend", "what should", "help me plan",
+            "analyze", "review my", "audit",
+        ];
+        if advisory_patterns.iter().any(|p| q.contains(p)) {
+            return Self::Advisory;
+        }
+
+        // Pure lookup → MEMORY
+        let memory_patterns = [
+            "what did i", "last time", "my previous",
+            "what was my", "remember when", "my income",
+        ];
+        if memory_patterns.iter().any(|p| q.contains(p)) {
+            return Self::Memory;
+        }
+
+        // Default: conversational
+        Self::Conversational
+    }
+
+    pub fn needs_swarm(&self) -> bool {
+        matches!(self, Self::Advisory)
+    }
+
+    pub fn needs_semantic_memory(&self) -> bool {
+        matches!(self, Self::Advisory)
+    }
+}
+
+─────────────────────────────────────────
+Create core\src\brain\assembler.rs:
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct StructuredResponse {
+    pub fact_section:   Option<FactSection>,
+    pub explanation:    Option<String>,
+    pub warnings:       Vec<Warning>,
+    pub confidence:     ResponseConfidence,
+    pub response_type:  ResponseType,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct FactSection {
+    pub summary:      String,
+    pub calculations: Vec<Calculation>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Calculation {
+    pub label:  String,
+    pub value:  String,
+    pub note:   Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Warning {
+    pub severity: WarningSeverity,
+    pub message:  String,
+    pub rule_ref: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub enum WarningSeverity {
+    Info,
+    Warning,
+    Breach,
+    Refusal,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ResponseConfidence {
+    pub overall:  String,  // "exact" | "high" | "moderate" | "low"
+    pub fee_used: bool,
+    pub sources:  Vec<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub enum ResponseType {
+    FactOnly,
+    FactWithNarration,
+    AdvisoryWithFact,
+    Conversational,
+    Refusal,
+}
+
+impl StructuredResponse {
+    pub fn refusal(message: String) -> Self {
+        Self {
+            fact_section: None,
+            explanation:  Some(message),
+            warnings:     vec![Warning {
+                severity: WarningSeverity::Refusal,
+                message:  "Request refused by policy".to_string(),
+                rule_ref: None,
+            }],
+            confidence:   ResponseConfidence {
+                overall:  "exact".to_string(),
+                fee_used: false,
+                sources:  vec!["safety_interceptor".to_string()],
+            },
+            response_type: ResponseTy
+<truncated 18987 bytes>
+
+NOTE: The output was truncated because it was too long. Use a more targeted query or a smaller range to get the information you need.

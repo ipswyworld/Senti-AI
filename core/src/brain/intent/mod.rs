@@ -1,0 +1,20 @@
+pub mod patterns;
+pub mod keywords;
+pub mod language;
+pub mod gate;
+
+// Re-export Intent from types module
+// so existing code using brain::intent::Intent still works
+pub use crate::types::Intent;
+
+pub fn classify(query: &str) -> Intent {
+    let q = query.to_lowercase();
+    for (phrases, intent, _) in &*patterns::EXACT_PATTERNS {
+        for phrase in phrases {
+            if q.contains(&phrase.to_lowercase()) {
+                return intent.clone();
+            }
+        }
+    }
+    keywords::classify(query)
+}

@@ -1,0 +1,58 @@
+{
+  "title": "Senti AI Overview",
+  "uid": "senti-overview",
+  "panels": [
+    {
+      "title": "Requests per minute",
+      "type": "timeseries",
+      "targets": [{
+        "expr": "rate(senti_requests_total[1m]) * 60",
+        "legendFormat": "{{mode}}"
+      }],
+      "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8}
+    },
+    {
+      "title": "P95 Latency (ms)",
+      "type": "timeseries",
+      "targets": [{
+        "expr": "histogram_quantile(0.95, rate(senti_request_duration_ms_bucket[5m]))",
+        "legendFormat": "P95 {{mode}}"
+      }],
+      "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8}
+    },
+    {
+      "title": "FEE Hit Rate",
+      "type": "stat",
+      "targets": [{
+        "expr": "sum(rate(senti_fee_executions_total[5m])) / sum(rate(senti_requests_total[5m])) * 100"
+      }],
+      "gridPos": {"x": 0, "y": 8, "w": 6, "h": 4}
+    },
+    {
+      "title": "Safety Events",
+      "type": "stat",
+      "targets": [{
+        "expr": "sum(increase(senti_safety_events_total[1h]))"
+      }],
+      "gridPos": {"x": 6, "y": 8, "w": 6, "h": 4}
+    },
+    {
+      "title": "Active WebSocket Connections",
+      "type": "stat",
+      "targets": [{
+        "expr": "senti_websocket_connections_active"
+      }],
+      "gridPos": {"x": 12, "y": 8, "w": 6, "h": 4}
+    },
+    {
+      "title": "ML Worker Health",
+      "type": "table",
+      "targets": [{
+        "expr": "up{job=~'senti_ml_workers'}",
+        "legendFormat": "{{instance}}"
+      }],
+      "gridPos": {"x": 18, "y": 8, "w": 6, "h": 4}
+    }
+  ],
+  "refresh": "30s"
+}
