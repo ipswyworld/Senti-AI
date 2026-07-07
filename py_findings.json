@@ -1,0 +1,373 @@
+[
+  {
+    "file": "connectors/ml_integrations/erp/base_connector.py",
+    "line": 111,
+    "content": "async def push_journal_entry(self, entry: dict) -> dict:",
+    "category": "Ledger",
+    "pattern": "journal_entry"
+  },
+  {
+    "file": "connectors/ml_integrations/erp/erp_main.py",
+    "line": 122,
+    "content": "auth_code:        Optional[str]    = None   # OAuth code",
+    "category": "Authentication",
+    "pattern": "oauth"
+  },
+  {
+    "file": "connectors/ml_integrations/erp/erp_main.py",
+    "line": 136,
+    "content": "Called from the no-code wizard after OAuth or API key entry.",
+    "category": "Authentication",
+    "pattern": "oauth"
+  },
+  {
+    "file": "connectors/ml_integrations/erp/erp_main.py",
+    "line": 142,
+    "content": "auth_type         = \"oauth2\" if req.auth_code else \"api_key\",",
+    "category": "Authentication",
+    "pattern": "oauth"
+  },
+  {
+    "file": "connectors/ml_integrations/erp/erp_main.py",
+    "line": 155,
+    "content": "# Exchange OAuth code if present",
+    "category": "Authentication",
+    "pattern": "oauth"
+  },
+  {
+    "file": "connectors/ml_integrations/erp/erp_main.py",
+    "line": 159,
+    "content": "raise HTTPException(400, f\"OAuth token exchange failed: {tokens}\")",
+    "category": "Authentication",
+    "pattern": "oauth"
+  },
+  {
+    "file": "connectors/ml_integrations/erp/connectors/zoho_books.py",
+    "line": 30,
+    "content": "\"Authorization\": f\"Zoho-oauthtoken {self.config.access_token}\",",
+    "category": "Authentication",
+    "pattern": "oauth"
+  },
+  {
+    "file": "connectors/ml_integrations/erp/connectors/zoho_books.py",
+    "line": 44,
+    "content": "return f\"{ZOHO_ACCOUNTS_URL}/oauth/v2/auth?{params}\"",
+    "category": "Authentication",
+    "pattern": "oauth"
+  },
+  {
+    "file": "connectors/ml_integrations/erp/connectors/zoho_books.py",
+    "line": 51,
+    "content": "f\"{ZOHO_ACCOUNTS_URL}/oauth/v2/token\",",
+    "category": "Authentication",
+    "pattern": "oauth"
+  },
+  {
+    "file": "connectors/ml_integrations/erp/connectors/zoho_books.py",
+    "line": 65,
+    "content": "f\"{ZOHO_ACCOUNTS_URL}/oauth/v2/token\",",
+    "category": "Authentication",
+    "pattern": "oauth"
+  },
+  {
+    "file": "connectors/ml_integrations/erp/connectors/zoho_books.py",
+    "line": 341,
+    "content": "async def push_journal_entry(self, entry: dict) -> dict:",
+    "category": "Ledger",
+    "pattern": "journal_entry"
+  },
+  {
+    "file": "models/senti_ml/bots/telegram_bot.py",
+    "line": 24,
+    "content": "Get JWT for Telegram user.",
+    "category": "Authentication",
+    "pattern": "jwt"
+  },
+  {
+    "file": "models/senti_ml/business/business_main.py",
+    "line": 111,
+    "content": "journal_id = await _gl.post_journal_entry(",
+    "category": "Ledger",
+    "pattern": "journal_entry"
+  },
+  {
+    "file": "models/senti_ml/business/gl/engine.py",
+    "line": 92,
+    "content": "async def post_journal_entry(",
+    "category": "Ledger",
+    "pattern": "journal_entry"
+  },
+  {
+    "file": "models/senti_ml/business/gl/engine.py",
+    "line": 161,
+    "content": "async def reverse_journal_entry(self, journal_id: str, reason: str, created_by: str = None) -> str:",
+    "category": "Ledger",
+    "pattern": "journal_entry"
+  },
+  {
+    "file": "models/senti_ml/business/gl/engine.py",
+    "line": 189,
+    "content": "reversal_id = await self.post_journal_entry(",
+    "category": "Ledger",
+    "pattern": "journal_entry"
+  },
+  {
+    "file": "models/senti_ml/business/payroll/engine.py",
+    "line": 246,
+    "content": "journal_id = await self.gl.post_journal_entry(",
+    "category": "Ledger",
+    "pattern": "journal_entry"
+  },
+  {
+    "file": "models/senti_ml/business/pos/clinic.py",
+    "line": 422,
+    "content": "journal_id = await self.gl.post_journal_entry(",
+    "category": "Ledger",
+    "pattern": "journal_entry"
+  },
+  {
+    "file": "models/senti_ml/business/pos/engine.py",
+    "line": 534,
+    "content": "return await self.gl.post_journal_entry(",
+    "category": "Ledger",
+    "pattern": "journal_entry"
+  },
+  {
+    "file": "models/senti_ml/business/pos/engine.py",
+    "line": 569,
+    "content": "return await self.gl.post_journal_entry(",
+    "category": "Ledger",
+    "pattern": "journal_entry"
+  },
+  {
+    "file": "models/senti_ml/business/pos/pharmacy.py",
+    "line": 403,
+    "content": "return await self.gl.post_journal_entry(",
+    "category": "Ledger",
+    "pattern": "journal_entry"
+  },
+  {
+    "file": "models/senti_ml/business/pos/test_pos_verticals.py",
+    "line": 18,
+    "content": "DATABASE_URL = os.getenv(\"DATABASE_URL\", \"postgres://senti:senti_dev_password@127.0.0.1:5432/senti_db?sslmode=disable\")",
+    "category": "Authentication",
+    "pattern": "password"
+  },
+  {
+    "file": "models/senti_ml/payments/mpesa.py",
+    "line": 55,
+    "content": "f\"{BASE_URL}/oauth/v1/generate?grant_type=client_credentials\",",
+    "category": "Authentication",
+    "pattern": "oauth"
+  },
+  {
+    "file": "models/senti_ml/payments/mpesa.py",
+    "line": 65,
+    "content": "def get_password() -> tuple[str, str]:",
+    "category": "Authentication",
+    "pattern": "password"
+  },
+  {
+    "file": "models/senti_ml/payments/mpesa.py",
+    "line": 81,
+    "content": "@app.post(\"/mpesa/stk_push\")",
+    "category": "Payments",
+    "pattern": "mpesa.*stk"
+  },
+  {
+    "file": "models/senti_ml/payments/mpesa.py",
+    "line": 89,
+    "content": "password, ts = get_password()",
+    "category": "Authentication",
+    "pattern": "password"
+  },
+  {
+    "file": "models/senti_ml/payments/mpesa.py",
+    "line": 98,
+    "content": "\"Password\":          password,",
+    "category": "Authentication",
+    "pattern": "password"
+  },
+  {
+    "file": "models/senti_ml/payments/mpesa.py",
+    "line": 112,
+    "content": "f\"{BASE_URL}/mpesa/stkpush/v1/processrequest\",",
+    "category": "Payments",
+    "pattern": "mpesa.*stk"
+  },
+  {
+    "file": "models/senti_ml/payments/mpesa.py",
+    "line": 194,
+    "content": "password, ts = get_password()",
+    "category": "Authentication",
+    "pattern": "password"
+  },
+  {
+    "file": "scratch/inspect_columns.py",
+    "line": 4,
+    "content": "conn_str = \"postgres://senti:senti_dev_password@127.0.0.1:54321/senti_db\"",
+    "category": "Authentication",
+    "pattern": "password"
+  },
+  {
+    "file": "scratch/inspect_payment_columns.py",
+    "line": 4,
+    "content": "conn_str = \"postgres://senti:senti_dev_password@127.0.0.1:54321/senti_db\"",
+    "category": "Authentication",
+    "pattern": "password"
+  },
+  {
+    "file": "scratch/inspect_tables.py",
+    "line": 4,
+    "content": "conn_str = \"postgres://senti:senti_dev_password@127.0.0.1:54321/senti_db\"",
+    "category": "Authentication",
+    "pattern": "password"
+  },
+  {
+    "file": "scratch/merge_ui.py",
+    "line": 172,
+    "content": "<td>Rotate JWT Secret key under high load</td>",
+    "category": "Authentication",
+    "pattern": "jwt"
+  },
+  {
+    "file": "scratch/merge_ui.py",
+    "line": 233,
+    "content": "{/* \u2550\u2550 RBAC \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */}",
+    "category": "Permissions",
+    "pattern": "rbac"
+  },
+  {
+    "file": "scratch/merge_ui.py",
+    "line": 234,
+    "content": "{view === \"rbac\" && (",
+    "category": "Permissions",
+    "pattern": "rbac"
+  },
+  {
+    "file": "scratch/merge_ui.py",
+    "line": 236,
+    "content": "<div className=\"page-title\">RBAC / Access Control</div>",
+    "category": "Permissions",
+    "pattern": "rbac"
+  },
+  {
+    "file": "scratch/merge_ui.py",
+    "line": 266,
+    "content": "{key:\"jwt\", label:\"JWT Secret Token\", desc:\"Authenticates sessions. Rotating will log out all administrators and users.\"},",
+    "category": "Authentication",
+    "pattern": "jwt"
+  },
+  {
+    "file": "scratch/run_migrations.py",
+    "line": 5,
+    "content": "conn_str = \"postgres://senti:senti_dev_password@127.0.0.1:54321/senti_db\"",
+    "category": "Authentication",
+    "pattern": "password"
+  },
+  {
+    "file": "scratch/verify_developer.py",
+    "line": 38,
+    "content": "print(\"TEST 1: Register User & Obtain JWT\")",
+    "category": "Authentication",
+    "pattern": "jwt"
+  },
+  {
+    "file": "scratch/verify_developer.py",
+    "line": 49,
+    "content": "jwt_headers = {\"Authorization\": f\"Bearer {token}\"}",
+    "category": "Authentication",
+    "pattern": "jwt"
+  },
+  {
+    "file": "scratch/verify_developer.py",
+    "line": 50,
+    "content": "print(\"Obtained JWT successfully.\")",
+    "category": "Authentication",
+    "pattern": "jwt"
+  },
+  {
+    "file": "scratch/verify_developer.py",
+    "line": 62,
+    "content": "status, key_body = request(\"/api/v2/developer/keys\", payload=key_payload, headers=jwt_headers)",
+    "category": "Authentication",
+    "pattern": "jwt"
+  },
+  {
+    "file": "scratch/verify_developer.py",
+    "line": 77,
+    "content": "status, list_body = request(\"/api/v2/developer/keys\", method=\"GET\", headers=jwt_headers)",
+    "category": "Authentication",
+    "pattern": "jwt"
+  },
+  {
+    "file": "scratch/verify_developer.py",
+    "line": 114,
+    "content": "status, webhook_body = request(\"/api/v2/developer/webhooks\", payload=webhook_payload, headers=jwt_headers)",
+    "category": "Authentication",
+    "pattern": "jwt"
+  },
+  {
+    "file": "scratch/verify_developer.py",
+    "line": 124,
+    "content": "status, webhooks_list = request(\"/api/v2/developer/webhooks\", method=\"GET\", headers=jwt_headers)",
+    "category": "Authentication",
+    "pattern": "jwt"
+  },
+  {
+    "file": "scratch/verify_developer.py",
+    "line": 134,
+    "content": "status, revoke_body = request(f\"/api/v2/developer/keys/{key_id}\", method=\"DELETE\", headers=jwt_headers)",
+    "category": "Authentication",
+    "pattern": "jwt"
+  },
+  {
+    "file": "scratch/verify_developer.py",
+    "line": 154,
+    "content": "status, usage_body = request(\"/api/v2/developer/usage\", method=\"GET\", headers=jwt_headers)",
+    "category": "Authentication",
+    "pattern": "jwt"
+  },
+  {
+    "file": "scratch/verify_extended.py",
+    "line": 29,
+    "content": "conn_str = \"postgres://senti:senti_dev_password@127.0.0.1:54321/senti_db\"",
+    "category": "Authentication",
+    "pattern": "password"
+  },
+  {
+    "file": "scripts/security/ssdf/secret_scan.py",
+    "line": 13,
+    "content": "(r'(?i)(password|passwd|pwd)\\s*=\\s*[\"\\'][^\"\\']{6,}[\"\\']',          \"hardcoded_password\"),",
+    "category": "Authentication",
+    "pattern": "password"
+  },
+  {
+    "file": "tests/chaos/chaos_runner.py",
+    "line": 124,
+    "content": "user=\"app_user\", password=\"CHANGE_ME\",",
+    "category": "Authentication",
+    "pattern": "password"
+  },
+  {
+    "file": "tests/chaos/chaos_runner.py",
+    "line": 141,
+    "content": "\"\"\"Rotate JWT secret while load test is running - verify zero auth failures.\"\"\"",
+    "category": "Authentication",
+    "pattern": "jwt"
+  },
+  {
+    "file": "tests/chaos/chaos_runner.py",
+    "line": 142,
+    "content": "logger.info(\"CHAOS: Rotating JWT secret under load\")",
+    "category": "Authentication",
+    "pattern": "jwt"
+  },
+  {
+    "file": "tests/chaos/chaos_runner.py",
+    "line": 155,
+    "content": "json={\"key_type\": \"jwt\"},",
+    "category": "Authentication",
+    "pattern": "jwt"
+  }
+]

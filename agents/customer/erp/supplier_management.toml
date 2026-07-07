@@ -1,0 +1,28 @@
+key            = "erp.supplier_management"
+display_name   = "Supplier Management Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "erp"
+purpose        = "Provide supplier management capabilities within the erp domain."
+responsibilities = [
+    "Execute supplier management tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["erp.supplier_management"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/erp_supplier_management.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "erp_memory"
+read_scopes   = ["erp"]
+write_scopes  = ["erp"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_erp"]
+tier_required     = "business"
+requires_approval = false

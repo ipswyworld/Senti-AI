@@ -1,0 +1,28 @@
+key            = "team.model_training"
+display_name   = "Model Training Agent"
+category       = "Team"
+template       = "Specialist"
+lifecycle      = "Persistent"
+department     = "ai_research"
+purpose        = "Provide model training capabilities within the ai_research domain."
+responsibilities = [
+    "Execute model training tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["ai_research.model_training"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/ai_research_model_training.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "ai_research_memory"
+read_scopes   = ["ai_research"]
+write_scopes  = ["ai_research"]
+retention_days = 365
+
+[permissions]
+scopes            = ["internal"]
+tier_required     = "internal"
+requires_approval = false

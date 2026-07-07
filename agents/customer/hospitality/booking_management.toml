@@ -1,0 +1,28 @@
+key            = "hospitality.booking_management"
+display_name   = "Booking Management Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "hospitality"
+purpose        = "Provide booking management capabilities within the hospitality domain."
+responsibilities = [
+    "Execute booking management tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["hospitality.booking_management"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/hospitality_booking_management.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "hospitality_memory"
+read_scopes   = ["hospitality"]
+write_scopes  = ["hospitality"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_hospitality"]
+tier_required     = "personal"
+requires_approval = false

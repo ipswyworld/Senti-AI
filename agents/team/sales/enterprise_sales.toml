@@ -1,0 +1,28 @@
+key            = "team.enterprise_sales"
+display_name   = "Enterprise Sales Agent"
+category       = "Team"
+template       = "Specialist"
+lifecycle      = "Persistent"
+department     = "sales"
+purpose        = "Provide enterprise sales capabilities within the sales domain."
+responsibilities = [
+    "Execute enterprise sales tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["sales.enterprise_sales"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/sales_enterprise_sales.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "sales_memory"
+read_scopes   = ["sales"]
+write_scopes  = ["sales"]
+retention_days = 365
+
+[permissions]
+scopes            = ["internal"]
+tier_required     = "internal"
+requires_approval = false

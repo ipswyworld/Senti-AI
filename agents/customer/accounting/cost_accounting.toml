@@ -1,0 +1,28 @@
+key            = "accounting.cost_accounting"
+display_name   = "Cost Accounting Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "accounting"
+purpose        = "Provide cost accounting capabilities within the accounting domain."
+responsibilities = [
+    "Execute cost accounting tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["accounting.cost_accounting"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/accounting_cost_accounting.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "accounting_memory"
+read_scopes   = ["accounting"]
+write_scopes  = ["accounting"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_accounting"]
+tier_required     = "personal"
+requires_approval = false

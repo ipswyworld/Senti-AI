@@ -1,0 +1,28 @@
+key            = "markets.etf"
+display_name   = "ETF Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "markets"
+purpose        = "Provide etf capabilities within the markets domain."
+responsibilities = [
+    "Execute etf tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["markets.etf"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/markets_etf.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "markets_memory"
+read_scopes   = ["markets"]
+write_scopes  = ["markets"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_markets"]
+tier_required     = "personal"
+requires_approval = false

@@ -1,0 +1,15 @@
+[package]
+name = "senti-sdk"
+version = "2.0.0"
+edition = "2021"
+
+[dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+hmac = { version = "0.12" }
+sha2 = { version = "0.10" }
+hex = { version = "0.4" }
+subtle = { version = "2.5" }
+thiserror = { workspace = true }
+tokio = { workspace = true }

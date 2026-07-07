@@ -1,0 +1,28 @@
+key            = "platform.runtime_scheduler"
+display_name   = "Runtime Scheduler Agent"
+category       = "Platform"
+template       = "Specialist"
+lifecycle      = "Persistent"
+department     = "runtime"
+purpose        = "Provide runtime scheduler capabilities within the runtime domain."
+responsibilities = [
+    "Execute runtime scheduler tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["runtime.runtime_scheduler"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/runtime_runtime_scheduler.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "runtime_memory"
+read_scopes   = ["runtime"]
+write_scopes  = ["runtime"]
+retention_days = 365
+
+[permissions]
+scopes            = ["internal"]
+tier_required     = "internal"
+requires_approval = false

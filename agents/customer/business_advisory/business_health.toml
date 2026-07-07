@@ -1,0 +1,28 @@
+key            = "business_advisory.business_health"
+display_name   = "Business Health Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "business_advisory"
+purpose        = "Provide business health capabilities within the business_advisory domain."
+responsibilities = [
+    "Execute business health tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["business_advisory.business_health"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/business_advisory_business_health.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "business_advisory_memory"
+read_scopes   = ["business_advisory"]
+write_scopes  = ["business_advisory"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_business_advisory"]
+tier_required     = "personal"
+requires_approval = false

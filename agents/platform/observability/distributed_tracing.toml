@@ -1,0 +1,28 @@
+key            = "platform.distributed_tracing"
+display_name   = "Distributed Tracing Agent"
+category       = "Platform"
+template       = "Specialist"
+lifecycle      = "Persistent"
+department     = "observability"
+purpose        = "Provide distributed tracing capabilities within the observability domain."
+responsibilities = [
+    "Execute distributed tracing tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["observability.distributed_tracing"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/observability_distributed_tracing.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "observability_memory"
+read_scopes   = ["observability"]
+write_scopes  = ["observability"]
+retention_days = 365
+
+[permissions]
+scopes            = ["internal"]
+tier_required     = "internal"
+requires_approval = false

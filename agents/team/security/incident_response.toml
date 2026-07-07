@@ -1,0 +1,28 @@
+key            = "team.incident_response"
+display_name   = "Incident Response Agent"
+category       = "Team"
+template       = "Specialist"
+lifecycle      = "Persistent"
+department     = "security"
+purpose        = "Provide incident response capabilities within the security domain."
+responsibilities = [
+    "Execute incident response tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["security.incident_response"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/security_incident_response.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "security_memory"
+read_scopes   = ["security"]
+write_scopes  = ["security"]
+retention_days = 365
+
+[permissions]
+scopes            = ["internal"]
+tier_required     = "internal"
+requires_approval = false

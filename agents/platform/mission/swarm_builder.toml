@@ -1,0 +1,28 @@
+key            = "platform.swarm_builder"
+display_name   = "Swarm Builder Agent"
+category       = "Platform"
+template       = "Specialist"
+lifecycle      = "Persistent"
+department     = "mission"
+purpose        = "Provide swarm builder capabilities within the mission domain."
+responsibilities = [
+    "Execute swarm builder tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["mission.swarm_builder"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/mission_swarm_builder.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "mission_memory"
+read_scopes   = ["mission"]
+write_scopes  = ["mission"]
+retention_days = 365
+
+[permissions]
+scopes            = ["internal"]
+tier_required     = "internal"
+requires_approval = false

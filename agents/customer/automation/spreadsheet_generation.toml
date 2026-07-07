@@ -1,0 +1,28 @@
+key            = "automation.spreadsheet_generation"
+display_name   = "Spreadsheet Generation Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "automation"
+purpose        = "Provide spreadsheet generation capabilities within the automation domain."
+responsibilities = [
+    "Execute spreadsheet generation tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["automation.spreadsheet_generation"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/automation_spreadsheet_generation.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "automation_memory"
+read_scopes   = ["automation"]
+write_scopes  = ["automation"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_automation"]
+tier_required     = "personal"
+requires_approval = false

@@ -1,0 +1,209 @@
+---
+type: community
+members: 133
+---
+
+# Community 3
+
+**Members:** 133 nodes
+
+## Members
+- [[AmbiguityAversionInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[AmbiguityAversionOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[AnchoringBiasInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[AnchoringBiasOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[AvailabilityHeuristicInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[AvailabilityHeuristicOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BandwagonEffectInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BandwagonEffectOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt10Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt10Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt11Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt11Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt12Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt12Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt13Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt13Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt14Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt14Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt15Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt15Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt16Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt16Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt17Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt17Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt18Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt18Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt19Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt19Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt1Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt1Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt20Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt20Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt21Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt21Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt22Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt22Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt23Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt23Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt24Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt24Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt25Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt25Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt2Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt2Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt3Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt3Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt4Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt4Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt5Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt5Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt6Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt6Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt7Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt7Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt8Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt8Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt9Input]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BehavioralFinanceExt9Output]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BudgetVarianceInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[BudgetVarianceOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[CertaintyEquivalentInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[CertaintyEquivalentOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[ChoiceOverloadUtilityInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[ChoiceOverloadUtilityOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[ConfirmationBiasInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[ConfirmationBiasOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[DispositionEffectInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[DispositionEffectOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[DunningKrugerInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[DunningKrugerOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[EndowmentEffectInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[EndowmentEffectOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[EscalationOfCommitmentInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[EscalationOfCommitmentOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[ExponentialVsHyperbolicInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[ExponentialVsHyperbolicOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[FramingEffectInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[FramingEffectOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[GamblersFallacyInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[GamblersFallacyOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[HedonicEditingInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[HedonicEditingOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[HerdingIntensityInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[HerdingIntensityOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[HindsightBiasInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[HindsightBiasOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[HotHandBeliefInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[HotHandBeliefOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[HyperbolicDiscountingInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[HyperbolicDiscountingOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[InformationOverloadInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[InformationOverloadOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[LossAversionIndexInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[LossAversionIndexOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[LsvHerdingInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[LsvHerdingOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[MentalAccountingCategoryInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[MentalAccountingCategoryOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[MentalTransferInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[MentalTransferOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[MyopicLossAversionInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[MyopicLossAversionOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[OptimismBiasInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[OptimismBiasOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[OverconfidenceInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[OverconfidenceOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[ProbabilityWeightInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[ProbabilityWeightOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[ProspectUtilityInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[ProspectUtilityOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[ProspectValueInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[ProspectValueOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[RegretAversionDecisionsInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[RegretAversionDecisionsOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[RegretAversionInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[RegretAversionOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[RepresentativenessBiasInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[RepresentativenessBiasOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[SelfServingBiasInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[SelfServingBiasOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[SocialProofImpactInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[SocialProofImpactOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[StatusQuoBiasInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[StatusQuoBiasOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[SunkCostInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[SunkCostOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[SunkCostProjectEscalationInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[SunkCostProjectEscalationOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[TransactionUtilityInput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[TransactionUtilityOutput]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[gain_u_placeholder()]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[loss_u_placeholder()]] - code - fee/formulas/behavioral_finance/mod.rs
+- [[mod.rs_45]] - code - fee/formulas/behavioral_finance/mod.rs
+
+## Live Query (requires Dataview plugin)
+
+```dataview
+TABLE source_file, type FROM #community/Community_3
+SORT file.name ASC
+```
+
+## Connections to other communities
+- 7 edges to [[_COMMUNITY_Community 36]]
+- 7 edges to [[_COMMUNITY_Community 80]]
+- 3 edges to [[_COMMUNITY_Community 365]]
+- 1 edge to [[_COMMUNITY_Community 792]]
+- 1 edge to [[_COMMUNITY_Community 779]]
+- 1 edge to [[_COMMUNITY_Community 756]]
+- 1 edge to [[_COMMUNITY_Community 755]]
+- 1 edge to [[_COMMUNITY_Community 785]]
+- 1 edge to [[_COMMUNITY_Community 796]]
+- 1 edge to [[_COMMUNITY_Community 797]]
+- 1 edge to [[_COMMUNITY_Community 781]]
+- 1 edge to [[_COMMUNITY_Community 771]]
+- 1 edge to [[_COMMUNITY_Community 776]]
+- 1 edge to [[_COMMUNITY_Community 761]]
+- 1 edge to [[_COMMUNITY_Community 788]]
+- 1 edge to [[_COMMUNITY_Community 800]]
+- 1 edge to [[_COMMUNITY_Community 780]]
+- 1 edge to [[_COMMUNITY_Community 693]]
+- 1 edge to [[_COMMUNITY_Community 789]]
+- 1 edge to [[_COMMUNITY_Community 790]]
+- 1 edge to [[_COMMUNITY_Community 769]]
+- 1 edge to [[_COMMUNITY_Community 786]]
+- 1 edge to [[_COMMUNITY_Community 757]]
+- 1 edge to [[_COMMUNITY_Community 775]]
+- 1 edge to [[_COMMUNITY_Community 773]]
+- 1 edge to [[_COMMUNITY_Community 777]]
+- 1 edge to [[_COMMUNITY_Community 711]]
+- 1 edge to [[_COMMUNITY_Community 736]]
+- 1 edge to [[_COMMUNITY_Community 787]]
+- 1 edge to [[_COMMUNITY_Community 791]]
+- 1 edge to [[_COMMUNITY_Community 770]]
+- 1 edge to [[_COMMUNITY_Community 720]]
+- 1 edge to [[_COMMUNITY_Community 795]]
+- 1 edge to [[_COMMUNITY_Community 707]]
+- 1 edge to [[_COMMUNITY_Community 766]]
+- 1 edge to [[_COMMUNITY_Community 764]]
+- 1 edge to [[_COMMUNITY_Community 799]]
+- 1 edge to [[_COMMUNITY_Community 765]]
+- 1 edge to [[_COMMUNITY_Community 758]]
+- 1 edge to [[_COMMUNITY_Community 784]]
+- 1 edge to [[_COMMUNITY_Community 760]]
+- 1 edge to [[_COMMUNITY_Community 782]]
+- 1 edge to [[_COMMUNITY_Community 778]]
+- 1 edge to [[_COMMUNITY_Community 762]]
+- 1 edge to [[_COMMUNITY_Community 767]]
+- 1 edge to [[_COMMUNITY_Community 768]]
+- 1 edge to [[_COMMUNITY_Community 772]]
+- 1 edge to [[_COMMUNITY_Community 798]]
+- 1 edge to [[_COMMUNITY_Community 793]]
+- 1 edge to [[_COMMUNITY_Community 783]]
+- 1 edge to [[_COMMUNITY_Community 759]]
+- 1 edge to [[_COMMUNITY_Community 763]]
+- 1 edge to [[_COMMUNITY_Community 774]]
+- 1 edge to [[_COMMUNITY_Community 794]]
+
+## Top bridge nodes
+- [[mod.rs_45]] - degree 200, connects to 54 communities

@@ -1,0 +1,33 @@
+---
+type: community
+members: 5
+---
+
+# Community 1772
+
+**Members:** 5 nodes
+
+## Members
+- [[.compute()_1682]] - code - fee/formulas/pe_vc/mod.rs
+- [[.explain()_1682]] - code - fee/formulas/pe_vc/mod.rs
+- [[.metadata()_1683]] - code - fee/formulas/pe_vc/mod.rs
+- [[.validate()_1683]] - code - fee/formulas/pe_vc/mod.rs
+- [[PeVcExt3Formula]] - code - fee/formulas/pe_vc/mod.rs
+
+## Live Query (requires Dataview plugin)
+
+```dataview
+TABLE source_file, type FROM #community/Community_1772
+SORT file.name ASC
+```
+
+## Connections to other communities
+- 1 edge to [[_COMMUNITY_Community 9]]
+- 1 edge to [[_COMMUNITY_Community 105]]
+- 1 edge to [[_COMMUNITY_Community 54]]
+- 1 edge to [[_COMMUNITY_Community 107]]
+
+## Top bridge nodes
+- [[.validate()_1683]] - degree 3, connects to 2 communities
+- [[PeVcExt3Formula]] - degree 5, connects to 1 community
+- [[.compute()_1682]] - degree 2, connects to 1 community

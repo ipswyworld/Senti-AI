@@ -1,0 +1,198 @@
+---
+type: community
+members: 148
+---
+
+# Community 2
+
+**Members:** 148 nodes
+
+## Members
+- [[.compute()_2021]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2022]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2026]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2027]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2028]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2029]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2031]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2032]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2038]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2041]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2043]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2045]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2046]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2047]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2049]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2053]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2054]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2055]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2058]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2062]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2063]] - code - fee/formulas/taxation/mod.rs
+- [[.compute()_2064]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2021]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2022]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2026]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2027]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2028]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2029]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2031]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2032]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2038]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2041]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2043]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2045]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2046]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2047]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2049]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2053]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2054]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2055]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2058]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2062]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2063]] - code - fee/formulas/taxation/mod.rs
+- [[.explain()_2064]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2022]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2023]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2027]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2028]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2029]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2030]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2032]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2033]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2039]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2042]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2044]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2046]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2047]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2048]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2050]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2054]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2055]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2056]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2059]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2063]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2064]] - code - fee/formulas/taxation/mod.rs
+- [[.metadata()_2065]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2022]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2023]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2027]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2028]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2029]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2030]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2032]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2033]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2039]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2042]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2044]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2046]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2047]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2048]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2050]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2054]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2055]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2056]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2059]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2063]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2064]] - code - fee/formulas/taxation/mod.rs
+- [[.validate()_2065]] - code - fee/formulas/taxation/mod.rs
+- [[AMTInput]] - code - fee/formulas/taxation/mod.rs
+- [[AccumEarningsInput]] - code - fee/formulas/taxation/mod.rs
+- [[CGTInput]] - code - fee/formulas/taxation/mod.rs
+- [[CapitalGainsTaxFormula]] - code - fee/formulas/taxation/mod.rs
+- [[CarbonTaxInput_1]] - code - fee/formulas/taxation/mod.rs
+- [[CorporateTaxInput]] - code - fee/formulas/taxation/mod.rs
+- [[CustomsDutyFormula]] - code - fee/formulas/taxation/mod.rs
+- [[DividendWithholdingTaxFormula]] - code - fee/formulas/taxation/mod.rs
+- [[DoubleTaxInput]] - code - fee/formulas/taxation/mod.rs
+- [[DoubleTaxationReliefCreditFormula]] - code - fee/formulas/taxation/mod.rs
+- [[EnvironmentalLevyFormula]] - code - fee/formulas/taxation/mod.rs
+- [[ExciseDutyFormula]] - code - fee/formulas/taxation/mod.rs
+- [[GiftTaxFormula]] - code - fee/formulas/taxation/mod.rs
+- [[GiftTaxInput]] - code - fee/formulas/taxation/mod.rs
+- [[GrossReceiptsTaxFormula]] - code - fee/formulas/taxation/mod.rs
+- [[InheritanceTaxFormula]] - code - fee/formulas/taxation/mod.rs
+- [[LossCarryforwardInput]] - code - fee/formulas/taxation/mod.rs
+- [[PropertyTaxAnnualFormula]] - code - fee/formulas/taxation/mod.rs
+- [[SocialSecurityTaxEmployeeFormula]] - code - fee/formulas/taxation/mod.rs
+- [[TaxLossCarryforwardValuationFormula]] - code - fee/formulas/taxation/mod.rs
+- [[TaxShieldInput]] - code - fee/formulas/taxation/mod.rs
+- [[TaxShieldNpvFormula]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt10Formula]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt10Input]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt10Output]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt11Input]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt11Output]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt12Input]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt12Output]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt1Formula]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt1Input]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt1Output]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt2Input]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt2Output]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt3Input]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt3Output]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt4Formula]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt4Input]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt4Output]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt5Input]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt5Output]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt6Input]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt6Output]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt7Input]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt7Output]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt8Formula]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt8Input]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt8Output]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt9Formula]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt9Input]] - code - fee/formulas/taxation/mod.rs
+- [[TaxationExt9Output]] - code - fee/formulas/taxation/mod.rs
+- [[ThinCapInput]] - code - fee/formulas/taxation/mod.rs
+- [[ThinCapitalizationInterestDisallowanceFormula]] - code - fee/formulas/taxation/mod.rs
+- [[TransferPricingInput]] - code - fee/formulas/taxation/mod.rs
+- [[UnemploymentTaxFederalFormula]] - code - fee/formulas/taxation/mod.rs
+- [[UnemploymentTaxStateFormula]] - code - fee/formulas/taxation/mod.rs
+- [[ValueAddedTaxStandardFormula]] - code - fee/formulas/taxation/mod.rs
+- [[ValueOutput_30]] - code - fee/formulas/taxation/mod.rs
+- [[mod.rs_81]] - code - fee/formulas/taxation/mod.rs
+- [[round_2()_43]] - code - fee/formulas/taxation/mod.rs
+
+## Live Query (requires Dataview plugin)
+
+```dataview
+TABLE source_file, type FROM #community/Community_2
+SORT file.name ASC
+```
+
+## Connections to other communities
+- 24 edges to [[_COMMUNITY_Community 54]]
+- 7 edges to [[_COMMUNITY_Community 107]]
+- 4 edges to [[_COMMUNITY_Community 284]]
+- 2 edges to [[_COMMUNITY_Community 2073]]
+- 2 edges to [[_COMMUNITY_Community 2082]]
+- 2 edges to [[_COMMUNITY_Community 2090]]
+- 2 edges to [[_COMMUNITY_Community 2097]]
+- 2 edges to [[_COMMUNITY_Community 2071]]
+- 2 edges to [[_COMMUNITY_Community 2115]]
+- 2 edges to [[_COMMUNITY_Community 2080]]
+- 2 edges to [[_COMMUNITY_Community 2113]]
+- 2 edges to [[_COMMUNITY_Community 2103]]
+- 2 edges to [[_COMMUNITY_Community 2108]]
+- 2 edges to [[_COMMUNITY_Community 2081]]
+- 2 edges to [[_COMMUNITY_Community 2116]]
+- 2 edges to [[_COMMUNITY_Community 2074]]
+- 2 edges to [[_COMMUNITY_Community 2106]]
+- 2 edges to [[_COMMUNITY_Community 2096]]
+- 2 edges to [[_COMMUNITY_Community 2092]]
+- 2 edges to [[_COMMUNITY_Community 2078]]
+- 2 edges to [[_COMMUNITY_Community 2083]]
+- 2 edges to [[_COMMUNITY_Community 2104]]
+- 2 edges to [[_COMMUNITY_Community 2079]]
+- 2 edges to [[_COMMUNITY_Community 2070]]
+
+## Top bridge nodes
+- [[mod.rs_81]] - degree 84, connects to 23 communities
+- [[round_2()_43]] - degree 46, connects to 22 communities
+- [[.validate()_2054]] - degree 3, connects to 2 communities
+- [[.validate()_2055]] - degree 3, connects to 2 communities
+- [[.validate()_2056]] - degree 3, connects to 2 communities

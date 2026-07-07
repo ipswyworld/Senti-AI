@@ -1,0 +1,28 @@
+key            = "platform.alerting"
+display_name   = "Alerting Agent"
+category       = "Platform"
+template       = "Specialist"
+lifecycle      = "Persistent"
+department     = "observability"
+purpose        = "Provide alerting capabilities within the observability domain."
+responsibilities = [
+    "Execute alerting tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["observability.alerting"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/observability_alerting.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "observability_memory"
+read_scopes   = ["observability"]
+write_scopes  = ["observability"]
+retention_days = 365
+
+[permissions]
+scopes            = ["internal"]
+tier_required     = "internal"
+requires_approval = false

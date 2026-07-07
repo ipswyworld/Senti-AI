@@ -1,0 +1,86 @@
+id: monthly_budget
+category: accounting
+jurisdiction: Global
+version: 1.0.0
+effective_date: null
+deterministic: true
+input_units:
+  - KES
+  - map
+output_unit: KES
+requires: []
+struct_prefix: MonthlyBudget
+
+doc:
+  summary: "Monthly budget calculates total expenses and remaining disposable income."
+  mathematical_specification: |
+    For monthly income $I$ and expenses map $E$:
+    $$E_{\text{total}} = \sum E_i$$
+    $$\text{Remaining} = I - E_{\text{total}}$$
+  regulatory_basis: "Standard accounting practice."
+  precision_rounding: "Computed in f64. Output rounded to 2 decimal places using standard half-up rounding."
+  currency_handling: "Currency-agnostic. Caller is responsible for matching currencies."
+  edge_cases:
+    - "Income < 0: Rejected by validation."
+    - "Expenses > Income: Valid, raises warning validation note."
+  why_correct: "Solves standard budgeting summation and remaining calculations, checking consistency."
+
+inputs:
+  income:
+    type: f64
+    unit: KES
+    validators:
+      - non_negative
+  expenses:
+    type: "HashMap<String, f64>"
+    unit: map
+    validators: []
+
+custom_validation:
+  - |
+    for (name, &amount) in &input.expenses {
+        senti_fee_validators::require_non_negative(amount, name)?;
+    }
+
+outputs:
+  - name: income
+    type: f64
+    expr: "input.income"
+  - name: expenses
+    type: "HashMap<String, f64>"
+    expr: "input.expenses.clone()"
+  - name: total_expenses
+    type: f64
+    expr: "input.expenses.values().sum::<f64>()"
+    round: 2
+  - name: remaining
+    type: f64
+    expr: "input.income - total_expenses"
+    round: 2
+  - name: is_consistent
+    type: bool
+    expr: "(input.income - total_expenses - remaining).abs() < 0.01"
+  - name: validation_notes
+    type: "Vec<String>"
+    expr: |
+      {
+          let mut notes = Vec::new();
+          if total_expenses > input.income {
+              notes.push(format!("Warning: expenses (KES {:.2}) exceed income (KES {:.2})", total_expenses, input.income));
+          }
+          notes
+      }
+
+explanation:
+  description: "Monthly budget calculates total expenses and remaining disposable income."
+  formula: "Remaining = Income - Sum(Expenses)"
+  basis: "Basic budgeting bookkeeping"
+  steps:
+    - name: "Total expenses"
+      formula: "Sum(Expenses)"
+      value_expr: "format!(\"{}\", output.total_expenses)"
+      info_expr: "format!(\"count = {}\", input.expenses.len())"
+    - name: "Disposable income remaining"
+      formula: "Income - Total Expenses"
+      value_expr: "format!(\"{}\", output.remaining)"
+      info_expr: "format!(\"income = {}, expenses = {}\", input.income, output.total_expenses)"

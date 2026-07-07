@@ -1,0 +1,28 @@
+key            = "healthcare_finance.hospital_revenue_cycle"
+display_name   = "Hospital Revenue Cycle Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "healthcare_finance"
+purpose        = "Provide hospital revenue cycle capabilities within the healthcare_finance domain."
+responsibilities = [
+    "Execute hospital revenue cycle tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["healthcare_finance.hospital_revenue_cycle"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/healthcare_finance_hospital_revenue_cycle.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "healthcare_finance_memory"
+read_scopes   = ["healthcare_finance"]
+write_scopes  = ["healthcare_finance"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_healthcare_finance"]
+tier_required     = "personal"
+requires_approval = false

@@ -1,0 +1,28 @@
+key            = "team.typescript_engineering"
+display_name   = "TypeScript Engineering Agent"
+category       = "Team"
+template       = "Specialist"
+lifecycle      = "Persistent"
+department     = "engineering"
+purpose        = "Provide typescript engineering capabilities within the engineering domain."
+responsibilities = [
+    "Execute typescript engineering tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["engineering.typescript_engineering"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/engineering_typescript_engineering.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "engineering_memory"
+read_scopes   = ["engineering"]
+write_scopes  = ["engineering"]
+retention_days = 365
+
+[permissions]
+scopes            = ["internal"]
+tier_required     = "internal"
+requires_approval = false

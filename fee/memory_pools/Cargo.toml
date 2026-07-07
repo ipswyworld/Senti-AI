@@ -1,0 +1,7 @@
+[package]
+name = "senti-fee-pools"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+once_cell = "1"

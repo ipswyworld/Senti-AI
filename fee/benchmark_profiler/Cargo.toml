@@ -1,0 +1,8 @@
+[package]
+name = "senti-fee-benchmark"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+senti-fee-engine = { path = "../engine" }
+serde_json = "1"

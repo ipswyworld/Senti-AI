@@ -1,0 +1,212 @@
+---
+type: community
+members: 131
+---
+
+# Community 4
+
+**Members:** 131 nodes
+
+## Members
+- [[AgriCarbonSequestrationCreditInput]] - code - fee/formulas/agriculture/mod.rs
+- [[AgriCarbonSequestrationCreditOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[AgriHedgeProfitabilityInput]] - code - fee/formulas/agriculture/mod.rs
+- [[AgriHedgeProfitabilityOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[AgriMachineryDepreciationInput]] - code - fee/formulas/agriculture/mod.rs
+- [[AgriMachineryDepreciationOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt10Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt10Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt11Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt11Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt12Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt12Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt13Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt13Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt14Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt14Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt15Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt15Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt16Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt16Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt17Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt17Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt18Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt18Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt19Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt19Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt1Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt1Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt20Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt20Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt21Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt21Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt22Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt22Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt23Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt23Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt24Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt24Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt25Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt25Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt2Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt2Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt3Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt3Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt4Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt4Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt5Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt5Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt6Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt6Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt7Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt7Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt8Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt8Output]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt9Input]] - code - fee/formulas/agriculture/mod.rs
+- [[AgricultureExt9Output]] - code - fee/formulas/agriculture/mod.rs
+- [[CoopDividendInput]] - code - fee/formulas/agriculture/mod.rs
+- [[CoopDividendOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[CostOfProductionInput]] - code - fee/formulas/agriculture/mod.rs
+- [[CostOfProductionOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[CropAcreageProductivityInput]] - code - fee/formulas/agriculture/mod.rs
+- [[CropAcreageProductivityOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[CropHarvestLossInput]] - code - fee/formulas/agriculture/mod.rs
+- [[CropHarvestLossOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[CropInsuranceInput]] - code - fee/formulas/agriculture/mod.rs
+- [[CropInsuranceOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[CropRotationInput]] - code - fee/formulas/agriculture/mod.rs
+- [[CropRotationOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[CropYieldRiskInput]] - code - fee/formulas/agriculture/mod.rs
+- [[CropYieldRiskOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[FarmAssetLeaseVsBuyInput]] - code - fee/formulas/agriculture/mod.rs
+- [[FarmAssetLeaseVsBuyOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[FarmAssetTurnoverInput]] - code - fee/formulas/agriculture/mod.rs
+- [[FarmAssetTurnoverOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[FarmDebtCoverageRatioInput]] - code - fee/formulas/agriculture/mod.rs
+- [[FarmDebtCoverageRatioOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[FarmGrossMarginInput]] - code - fee/formulas/agriculture/mod.rs
+- [[FarmGrossMarginOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[FarmLaborProductivityInput]] - code - fee/formulas/agriculture/mod.rs
+- [[FarmLaborProductivityOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[FarmNetWorthInput]] - code - fee/formulas/agriculture/mod.rs
+- [[FarmNetWorthOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[FarmOperatingExpenseRatioInput]] - code - fee/formulas/agriculture/mod.rs
+- [[FarmOperatingExpenseRatioOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[FarrowingIndexInput]] - code - fee/formulas/agriculture/mod.rs
+- [[FarrowingIndexOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[FeedConversionInput]] - code - fee/formulas/agriculture/mod.rs
+- [[FeedConversionOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[FertilizerApplicationCostInput]] - code - fee/formulas/agriculture/mod.rs
+- [[FertilizerApplicationCostOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[GrainDryingCostInput]] - code - fee/formulas/agriculture/mod.rs
+- [[GrainDryingCostOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[GreenhouseEnergyCostInput]] - code - fee/formulas/agriculture/mod.rs
+- [[GreenhouseEnergyCostOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[InputRoiInput]] - code - fee/formulas/agriculture/mod.rs
+- [[InputRoiOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[IrrigationPaybackInput]] - code - fee/formulas/agriculture/mod.rs
+- [[IrrigationPaybackOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[LandLeaseNpvInput]] - code - fee/formulas/agriculture/mod.rs
+- [[LandLeaseNpvOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[LandRentCapRateInput]] - code - fee/formulas/agriculture/mod.rs
+- [[LandRentCapRateOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[LivestockAverageDailyGainInput]] - code - fee/formulas/agriculture/mod.rs
+- [[LivestockAverageDailyGainOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[LivestockMortalityRiskInput]] - code - fee/formulas/agriculture/mod.rs
+- [[LivestockMortalityRiskOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[LivestockStockingRateInput]] - code - fee/formulas/agriculture/mod.rs
+- [[LivestockStockingRateOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[LivestockValuationInput]] - code - fee/formulas/agriculture/mod.rs
+- [[LivestockValuationOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[MilkYieldProfitabilityInput]] - code - fee/formulas/agriculture/mod.rs
+- [[MilkYieldProfitabilityOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[PestControlCostBenefitInput]] - code - fee/formulas/agriculture/mod.rs
+- [[PestControlCostBenefitOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[PoultryFeedEfficiencyInput]] - code - fee/formulas/agriculture/mod.rs
+- [[PoultryFeedEfficiencyOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[SeasonalLoanRateInput]] - code - fee/formulas/agriculture/mod.rs
+- [[SeasonalLoanRateOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[SilageDryMatterCostInput]] - code - fee/formulas/agriculture/mod.rs
+- [[SilageDryMatterCostOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[SoilOrganicMatterRoiInput]] - code - fee/formulas/agriculture/mod.rs
+- [[SoilOrganicMatterRoiOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[StorageCostInput]] - code - fee/formulas/agriculture/mod.rs
+- [[StorageCostOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[WarehouseAdvanceInput]] - code - fee/formulas/agriculture/mod.rs
+- [[WarehouseAdvanceOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[WarehouseReceiptInput]] - code - fee/formulas/agriculture/mod.rs
+- [[WarehouseReceiptOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[WaterUseEfficiencyInput]] - code - fee/formulas/agriculture/mod.rs
+- [[WaterUseEfficiencyOutput]] - code - fee/formulas/agriculture/mod.rs
+- [[mod.rs_39]] - code - fee/formulas/agriculture/mod.rs
+
+## Live Query (requires Dataview plugin)
+
+```dataview
+TABLE source_file, type FROM #community/Community_4
+SORT file.name ASC
+```
+
+## Connections to other communities
+- 8 edges to [[_COMMUNITY_Community 66]]
+- 1 edge to [[_COMMUNITY_Community 500]]
+- 1 edge to [[_COMMUNITY_Community 471]]
+- 1 edge to [[_COMMUNITY_Community 507]]
+- 1 edge to [[_COMMUNITY_Community 521]]
+- 1 edge to [[_COMMUNITY_Community 492]]
+- 1 edge to [[_COMMUNITY_Community 524]]
+- 1 edge to [[_COMMUNITY_Community 522]]
+- 1 edge to [[_COMMUNITY_Community 516]]
+- 1 edge to [[_COMMUNITY_Community 482]]
+- 1 edge to [[_COMMUNITY_Community 517]]
+- 1 edge to [[_COMMUNITY_Community 504]]
+- 1 edge to [[_COMMUNITY_Community 493]]
+- 1 edge to [[_COMMUNITY_Community 474]]
+- 1 edge to [[_COMMUNITY_Community 505]]
+- 1 edge to [[_COMMUNITY_Community 479]]
+- 1 edge to [[_COMMUNITY_Community 486]]
+- 1 edge to [[_COMMUNITY_Community 523]]
+- 1 edge to [[_COMMUNITY_Community 501]]
+- 1 edge to [[_COMMUNITY_Community 487]]
+- 1 edge to [[_COMMUNITY_Community 36]]
+- 1 edge to [[_COMMUNITY_Community 499]]
+- 1 edge to [[_COMMUNITY_Community 478]]
+- 1 edge to [[_COMMUNITY_Community 754]]
+- 1 edge to [[_COMMUNITY_Community 508]]
+- 1 edge to [[_COMMUNITY_Community 519]]
+- 1 edge to [[_COMMUNITY_Community 494]]
+- 1 edge to [[_COMMUNITY_Community 518]]
+- 1 edge to [[_COMMUNITY_Community 473]]
+- 1 edge to [[_COMMUNITY_Community 475]]
+- 1 edge to [[_COMMUNITY_Community 502]]
+- 1 edge to [[_COMMUNITY_Community 703]]
+- 1 edge to [[_COMMUNITY_Community 497]]
+- 1 edge to [[_COMMUNITY_Community 737]]
+- 1 edge to [[_COMMUNITY_Community 496]]
+- 1 edge to [[_COMMUNITY_Community 484]]
+- 1 edge to [[_COMMUNITY_Community 476]]
+- 1 edge to [[_COMMUNITY_Community 491]]
+- 1 edge to [[_COMMUNITY_Community 472]]
+- 1 edge to [[_COMMUNITY_Community 512]]
+- 1 edge to [[_COMMUNITY_Community 481]]
+- 1 edge to [[_COMMUNITY_Community 511]]
+- 1 edge to [[_COMMUNITY_Community 503]]
+- 1 edge to [[_COMMUNITY_Community 514]]
+- 1 edge to [[_COMMUNITY_Community 480]]
+- 1 edge to [[_COMMUNITY_Community 506]]
+- 1 edge to [[_COMMUNITY_Community 483]]
+- 1 edge to [[_COMMUNITY_Community 520]]
+- 1 edge to [[_COMMUNITY_Community 495]]
+- 1 edge to [[_COMMUNITY_Community 488]]
+- 1 edge to [[_COMMUNITY_Community 489]]
+- 1 edge to [[_COMMUNITY_Community 498]]
+- 1 edge to [[_COMMUNITY_Community 513]]
+- 1 edge to [[_COMMUNITY_Community 510]]
+- 1 edge to [[_COMMUNITY_Community 477]]
+- 1 edge to [[_COMMUNITY_Community 515]]
+- 1 edge to [[_COMMUNITY_Community 485]]
+- 1 edge to [[_COMMUNITY_Community 490]]
+- 1 edge to [[_COMMUNITY_Community 509]]
+
+## Top bridge nodes
+- [[mod.rs_39]] - degree 196, connects to 59 communities

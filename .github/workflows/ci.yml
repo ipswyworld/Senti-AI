@@ -32,13 +32,13 @@ jobs:
       - name: Dependency scan — Rust
         run: |
           cargo install cargo-audit --quiet
-          cargo audit --file backend/Cargo.toml --json > /tmp/rust-audit.json
+          cargo audit --file core/api/Cargo.toml --json > /tmp/rust-audit.json
           python scripts/security/ssdf/dependency_scan.py
 
       - name: Dependency scan — Python
         run: |
           pip install pip-audit --quiet
-          pip-audit -r senti_ml/requirements.txt --format json > /tmp/pip-audit.json
+          pip-audit -r models/senti_ml/requirements.txt --format json > /tmp/pip-audit.json
 
       - name: Dependency scan — Node
         run: |
@@ -164,15 +164,15 @@ jobs:
 
       - name: Rust tests
         run: |
-          cd backend
+          cd core/api
           DATABASE_URL=postgresql://test_user:test_pass@localhost/senti_test \
           cargo test --all-features 2>&1 | tee /tmp/rust-test.log
 
       - name: Python tests
         run: |
-          pip install -r senti_ml/requirements.txt pytest pytest-asyncio
+          pip install -r models/senti_ml/requirements.txt pytest pytest-asyncio
           DATABASE_URL=postgresql://test_user:test_pass@localhost/senti_test \
-          pytest senti_ml/tests/ -v --tb=short 2>&1 | tee /tmp/python-test.log
+          pytest models/senti_ml/ -v --tb=short 2>&1 | tee /tmp/python-test.log
 
       - name: Integration smoke tests
         run: |

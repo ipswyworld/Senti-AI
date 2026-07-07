@@ -1,0 +1,15 @@
+[package]
+name = "senti-agent"
+version = "2.0.0"
+edition = "2021"
+
+[dependencies]
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+reqwest = { version = "0.12", features = ["json"] }
+axum = { version = "0.7" }
+chrono = { workspace = true }
+senti-chronos = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }

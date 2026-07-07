@@ -1,0 +1,21 @@
+[package]
+name = "senti-agent-runtime"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+async-trait = { workspace = true }
+senti-chronos = { workspace = true }
+
+[dev-dependencies]
+senti-swarm-communication = { path = "../../swarms/communication" }
+senti-swarm-governance = { path = "../../swarms/governance" }
+senti-swarm-missions = { path = "../../swarms/missions" }

@@ -1,0 +1,2396 @@
+[
+  {
+    "id": "monthly_budget",
+    "struct": "BudgetFormula",
+    "category": "accounting",
+    "path": "fee/formulas/accounting/budget.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "crop_yield_risk_premium",
+    "struct": "CropYieldRiskFormula",
+    "category": "agriculture",
+    "path": "fee/formulas/agriculture/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "seasonal_crop_loan_rate",
+    "struct": "SeasonalLoanRateFormula",
+    "category": "agriculture",
+    "path": "fee/formulas/agriculture/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "crop_revenue_insurance_payout",
+    "struct": "CropInsuranceFormula",
+    "category": "agriculture",
+    "path": "fee/formulas/agriculture/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "grain_warehouse_receipt_valuation",
+    "struct": "WarehouseReceiptFormula",
+    "category": "agriculture",
+    "path": "fee/formulas/agriculture/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "warehouse_receipt_loan_advance",
+    "struct": "WarehouseAdvanceFormula",
+    "category": "agriculture",
+    "path": "fee/formulas/agriculture/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "crop_storage_cost_accrual",
+    "struct": "StorageCostFormula",
+    "category": "agriculture",
+    "path": "fee/formulas/agriculture/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "crop_cost_of_production_margin",
+    "struct": "CostOfProductionFormula",
+    "category": "agriculture",
+    "path": "fee/formulas/agriculture/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "agricultural_land_lease_npv",
+    "struct": "LandLeaseNpvFormula",
+    "category": "agriculture",
+    "path": "fee/formulas/agriculture/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "agricultural_input_fertilizer_roi",
+    "struct": "InputRoiFormula",
+    "category": "agriculture",
+    "path": "fee/formulas/agriculture/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "irrigation_capital_payback_period",
+    "struct": "IrrigationPaybackFormula",
+    "category": "agriculture",
+    "path": "fee/formulas/agriculture/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "livestock_herd_valuation",
+    "struct": "LivestockValuationFormula",
+    "category": "agriculture",
+    "path": "fee/formulas/agriculture/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "livestock_feed_conversion_ratio",
+    "struct": "FeedConversionFormula",
+    "category": "agriculture",
+    "path": "fee/formulas/agriculture/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "crop_rotation_profitability_boost",
+    "struct": "CropRotationFormula",
+    "category": "agriculture",
+    "path": "fee/formulas/agriculture/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "farm_asset_lease_vs_buy_comparison",
+    "struct": "FarmAssetLeaseVsBuyFormula",
+    "category": "agriculture",
+    "path": "fee/formulas/agriculture/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "cooperative_patronage_dividend_split",
+    "struct": "CoopDividendFormula",
+    "category": "agriculture",
+    "path": "fee/formulas/agriculture/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "portfolio_rebalancer",
+    "struct": "RebalancerFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "concentration_hhi",
+    "struct": "HhiFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "calmar_ratio",
+    "struct": "CalmarRatioFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "sterling_ratio",
+    "struct": "SterlingRatioFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "jensens_alpha",
+    "struct": "JensensAlphaFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "m2_performance",
+    "struct": "M2MeasureFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "omega_ratio",
+    "struct": "OmegaRatioFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "average_drawdown",
+    "struct": "AverageDrawdownFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "drawdown_duration",
+    "struct": "DrawdownDurationFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "ulcer_index",
+    "struct": "UlcerIndexFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "tracking_error",
+    "struct": "TrackingErrorFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "information_ratio",
+    "struct": "InfoRatioFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "active_share",
+    "struct": "ActiveShareFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "appraisal_ratio",
+    "struct": "AppraisalRatioFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "aum_roll_forward",
+    "struct": "AumRollForwardFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "management_fee",
+    "struct": "ManagementFeeFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "performance_fee",
+    "struct": "PerformanceFeeFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "total_expense_ratio",
+    "struct": "TerFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "portfolio_turnover_rate",
+    "struct": "PtrFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "portfolio_expected_return",
+    "struct": "PortfolioReturnFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "portfolio_variance",
+    "struct": "PortfolioVarianceFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "portfolio_volatility",
+    "struct": "PortfolioVolatilityFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "asset_sharpe_ratio",
+    "struct": "AssetSharpeFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "asset_sortino_ratio",
+    "struct": "AssetSortinoFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "m2_sharpe_comparison",
+    "struct": "M2SharpeFormula",
+    "category": "asset_management",
+    "path": "fee/formulas/asset_management/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "par_ratio",
+    "struct": "ParFormula",
+    "category": "banking",
+    "path": "fee/formulas/banking/par.rs",
+    "jurisdiction": "Kenya",
+    "version": "2025",
+    "registered": "Yes"
+  },
+  {
+    "id": "expected_credit_loss",
+    "struct": "EclFormula",
+    "category": "banking_risk",
+    "path": "fee/formulas/banking_risk/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "loss_given_default",
+    "struct": "LgdFormula",
+    "category": "banking_risk",
+    "path": "fee/formulas/banking_risk/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "exposure_at_default",
+    "struct": "EadFormula",
+    "category": "banking_risk",
+    "path": "fee/formulas/banking_risk/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "risk_adjusted_return_on_capital",
+    "struct": "RarocFormula",
+    "category": "banking_risk",
+    "path": "fee/formulas/banking_risk/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "probability_of_default_proxy",
+    "struct": "PdProxyFormula",
+    "category": "banking_risk",
+    "path": "fee/formulas/banking_risk/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "cet1_capital_ratio",
+    "struct": "Cet1RatioFormula",
+    "category": "banking_risk",
+    "path": "fee/formulas/banking_risk/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "tier1_capital_ratio",
+    "struct": "Tier1RatioFormula",
+    "category": "banking_risk",
+    "path": "fee/formulas/banking_risk/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "capital_adequacy_ratio",
+    "struct": "CapitalAdequacyFormula",
+    "category": "banking_risk",
+    "path": "fee/formulas/banking_risk/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "leverage_ratio",
+    "struct": "LeverageRatioFormula",
+    "category": "banking_risk",
+    "path": "fee/formulas/banking_risk/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "liquidity_coverage_ratio",
+    "struct": "LcrFormula",
+    "category": "banking_risk",
+    "path": "fee/formulas/banking_risk/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "net_stable_funding_ratio",
+    "struct": "NsfrFormula",
+    "category": "banking_risk",
+    "path": "fee/formulas/banking_risk/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "loan_to_deposit_ratio",
+    "struct": "LdrFormula",
+    "category": "banking_risk",
+    "path": "fee/formulas/banking_risk/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "liquid_assets_to_total_assets",
+    "struct": "LiquidAssetsRatioFormula",
+    "category": "banking_risk",
+    "path": "fee/formulas/banking_risk/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "core_funding_ratio",
+    "struct": "CoreFundingFormula",
+    "category": "banking_risk",
+    "path": "fee/formulas/banking_risk/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "credit_risk_weighted_assets",
+    "struct": "CreditRwaFormula",
+    "category": "banking_risk",
+    "path": "fee/formulas/banking_risk/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "prospect_theory_value_function",
+    "struct": "ProspectValueFormula",
+    "category": "behavioral_finance",
+    "path": "fee/formulas/behavioral_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "prospect_theory_probability_weighting",
+    "struct": "ProbabilityWeightFormula",
+    "category": "behavioral_finance",
+    "path": "fee/formulas/behavioral_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "loss_aversion_index",
+    "struct": "LossAversionIndexFormula",
+    "category": "behavioral_finance",
+    "path": "fee/formulas/behavioral_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "prospect_theory_utility",
+    "struct": "ProspectUtilityFormula",
+    "category": "behavioral_finance",
+    "path": "fee/formulas/behavioral_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "certainty_equivalent_premium",
+    "struct": "CertaintyEquivalentFormula",
+    "category": "behavioral_finance",
+    "path": "fee/formulas/behavioral_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "mental_accounting_transfer_penalty",
+    "struct": "MentalTransferFormula",
+    "category": "behavioral_finance",
+    "path": "fee/formulas/behavioral_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "mental_budget_variance",
+    "struct": "BudgetVarianceFormula",
+    "category": "behavioral_finance",
+    "path": "fee/formulas/behavioral_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "hedonic_editing_joint_outcomes",
+    "struct": "HedonicEditingFormula",
+    "category": "behavioral_finance",
+    "path": "fee/formulas/behavioral_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "sunk_cost_fallacy_impact",
+    "struct": "SunkCostFormula",
+    "category": "behavioral_finance",
+    "path": "fee/formulas/behavioral_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "transaction_utility_model",
+    "struct": "TransactionUtilityFormula",
+    "category": "behavioral_finance",
+    "path": "fee/formulas/behavioral_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "lsv_herding_metric",
+    "struct": "LsvHerdingFormula",
+    "category": "behavioral_finance",
+    "path": "fee/formulas/behavioral_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "overconfidence_index",
+    "struct": "OverconfidenceFormula",
+    "category": "behavioral_finance",
+    "path": "fee/formulas/behavioral_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "anchoring_bias_index",
+    "struct": "AnchoringBiasFormula",
+    "category": "behavioral_finance",
+    "path": "fee/formulas/behavioral_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "disposition_effect_index",
+    "struct": "DispositionEffectFormula",
+    "category": "behavioral_finance",
+    "path": "fee/formulas/behavioral_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "regret_aversion_penalty",
+    "struct": "RegretAversionFormula",
+    "category": "behavioral_finance",
+    "path": "fee/formulas/behavioral_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "scope1_emissions",
+    "struct": "Scope1Formula",
+    "category": "carbon_esg",
+    "path": "fee/formulas/carbon_esg/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "scope2_emissions",
+    "struct": "Scope2Formula",
+    "category": "carbon_esg",
+    "path": "fee/formulas/carbon_esg/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "scope3_emissions_spend_based",
+    "struct": "Scope3Formula",
+    "category": "carbon_esg",
+    "path": "fee/formulas/carbon_esg/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "carbon_tax_liability",
+    "struct": "CarbonTaxFormula",
+    "category": "carbon_esg",
+    "path": "fee/formulas/carbon_esg/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "carbon_offset_costing",
+    "struct": "CarbonOffsetFormula",
+    "category": "carbon_esg",
+    "path": "fee/formulas/carbon_esg/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "carbon_border_adjustment_tariff",
+    "struct": "CbamTariffFormula",
+    "category": "carbon_esg",
+    "path": "fee/formulas/carbon_esg/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "net_zero_target_deficit",
+    "struct": "NetZeroDeficitFormula",
+    "category": "carbon_esg",
+    "path": "fee/formulas/carbon_esg/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "environmental_score_aggregator",
+    "struct": "EnvironmentalScoreFormula",
+    "category": "carbon_esg",
+    "path": "fee/formulas/carbon_esg/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "social_score_aggregator",
+    "struct": "SocialScoreFormula",
+    "category": "carbon_esg",
+    "path": "fee/formulas/carbon_esg/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "governance_score_aggregator",
+    "struct": "GovernanceScoreFormula",
+    "category": "carbon_esg",
+    "path": "fee/formulas/carbon_esg/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "green_bond_premium_greenium",
+    "struct": "GreeniumFormula",
+    "category": "carbon_esg",
+    "path": "fee/formulas/carbon_esg/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "esg_loan_sustainability_discount",
+    "struct": "EsgLoanDiscountFormula",
+    "category": "carbon_esg",
+    "path": "fee/formulas/carbon_esg/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "avoided_emissions_financing_intensity",
+    "struct": "AvoidedEmissionsFormula",
+    "category": "carbon_esg",
+    "path": "fee/formulas/carbon_esg/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "sustainable_investment_ratio",
+    "struct": "SustainableInvestmentFormula",
+    "category": "carbon_esg",
+    "path": "fee/formulas/carbon_esg/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "integrated_esg_score_aggregator",
+    "struct": "IntegratedEsgScoreFormula",
+    "category": "carbon_esg",
+    "path": "fee/formulas/carbon_esg/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "amm_swap_output",
+    "struct": "AmmSwapFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "amm_impermanent_loss",
+    "struct": "ImpermanentLossFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "lp_yield_apr",
+    "struct": "LpAprFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "crypto_trade_slippage",
+    "struct": "SlippageFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "staking_net_yield_apr",
+    "struct": "StakingYieldFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "validator_slashing_penalty",
+    "struct": "SlashingPenaltyFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "lst_exchange_rate",
+    "struct": "LstRateFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "crypto_compounding_apy",
+    "struct": "CompoundingApyFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "unbonding_queue_discount",
+    "struct": "UnbondingDiscountFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "linear_vesting_release",
+    "struct": "LinearVestingFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "cliff_vesting_release",
+    "struct": "CliffVestingFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "token_inflation_rate",
+    "struct": "TokenInflationFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "token_market_cap_and_fdv",
+    "struct": "FdvFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "network_value_to_transactions_ratio",
+    "struct": "NvtRatioFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "crypto_mining_daily_profitability",
+    "struct": "MiningProfitabilityFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "mining_hashrate_share_expected_reward",
+    "struct": "HashrateShareFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "bitcoin_transaction_fee_density",
+    "struct": "FeeDensityFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "protocol_treasury_runway",
+    "struct": "TreasuryRunwayFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "yield_farm_leverage_liquidation_price",
+    "struct": "FarmLiquidationFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "amm_swap_slippage",
+    "struct": "AmmSlippageFormula",
+    "category": "crypto",
+    "path": "fee/formulas/crypto/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "hospital_drg_reimbursement_payment",
+    "struct": "DrgPaymentFormula",
+    "category": "healthcare",
+    "path": "fee/formulas/healthcare/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "capitation_pmpm_provider_payment",
+    "struct": "CapitationFormula",
+    "category": "healthcare",
+    "path": "fee/formulas/healthcare/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "medical_billing_patient_responsibility",
+    "struct": "PatientResponsibilityFormula",
+    "category": "healthcare",
+    "path": "fee/formulas/healthcare/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "hospital_cost_to_charge_valuation",
+    "struct": "HospitalCcrFormula",
+    "category": "healthcare",
+    "path": "fee/formulas/healthcare/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "hospital_bed_occupancy_rate",
+    "struct": "BedOccupancyFormula",
+    "category": "healthcare",
+    "path": "fee/formulas/healthcare/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "fee_for_service_allowed_amount",
+    "struct": "FfsAllowedAmountFormula",
+    "category": "healthcare",
+    "path": "fee/formulas/healthcare/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "health_insurance_medical_loss_ratio",
+    "struct": "MedicalLossRatioFormula",
+    "category": "healthcare",
+    "path": "fee/formulas/healthcare/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "premium_risk_adjustment_modifier",
+    "struct": "PremiumRiskAdjustmentFormula",
+    "category": "healthcare",
+    "path": "fee/formulas/healthcare/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "reinsurance_attachment_payout",
+    "struct": "ReinsurancePayoutFormula",
+    "category": "healthcare",
+    "path": "fee/formulas/healthcare/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "risk_corridor_payment_adjustment",
+    "struct": "RiskCorridorFormula",
+    "category": "healthcare",
+    "path": "fee/formulas/healthcare/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "hierarchical_condition_risk_score",
+    "struct": "RiskScoreFormula",
+    "category": "healthcare",
+    "path": "fee/formulas/healthcare/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "coinsurance_amount_billing",
+    "struct": "CoinsuranceAmountFormula",
+    "category": "healthcare",
+    "path": "fee/formulas/healthcare/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "deductible_remaining_calculation",
+    "struct": "DeductibleRemainingFormula",
+    "category": "healthcare",
+    "path": "fee/formulas/healthcare/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "medical_balance_billing",
+    "struct": "BalanceBillingFormula",
+    "category": "healthcare",
+    "path": "fee/formulas/healthcare/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "actuarial_metal_level_premium_pricing",
+    "struct": "MetalPremiumFormula",
+    "category": "healthcare",
+    "path": "fee/formulas/healthcare/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "loan_emi",
+    "struct": "EmiFormula",
+    "category": "lending",
+    "path": "fee/formulas/lending/emi.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "forex_conversion",
+    "struct": "ForexFormula",
+    "category": "markets",
+    "path": "fee/formulas/markets/forex.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "No"
+  },
+  {
+    "id": "interchange_fee",
+    "struct": "InterchangeFormula",
+    "category": "payment_systems",
+    "path": "fee/formulas/payment_systems/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "card_network_assessment_fee",
+    "struct": "AssessmentFormula",
+    "category": "payment_systems",
+    "path": "fee/formulas/payment_systems/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "interchange_plus_pricing",
+    "struct": "InterchangePlusFormula",
+    "category": "payment_systems",
+    "path": "fee/formulas/payment_systems/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "merchant_discount_rate",
+    "struct": "MdrFormula",
+    "category": "payment_systems",
+    "path": "fee/formulas/payment_systems/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "payment_routing_score",
+    "struct": "RoutingScoreFormula",
+    "category": "payment_systems",
+    "path": "fee/formulas/payment_systems/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "auth_success_rate",
+    "struct": "AuthSuccessFormula",
+    "category": "payment_systems",
+    "path": "fee/formulas/payment_systems/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "average_transaction_latency",
+    "struct": "LatencyAverageFormula",
+    "category": "payment_systems",
+    "path": "fee/formulas/payment_systems/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "declined_transaction_loss",
+    "struct": "DeclinedLossFormula",
+    "category": "payment_systems",
+    "path": "fee/formulas/payment_systems/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "settlement_delay_payout",
+    "struct": "SettlementDelayFormula",
+    "category": "payment_systems",
+    "path": "fee/formulas/payment_systems/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "chargeback_rate",
+    "struct": "ChargebackRateFormula",
+    "category": "payment_systems",
+    "path": "fee/formulas/payment_systems/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "chargeback_reserve_requirement",
+    "struct": "ChargebackReserveFormula",
+    "category": "payment_systems",
+    "path": "fee/formulas/payment_systems/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "payout_net_settlement",
+    "struct": "NetSettlementFormula",
+    "category": "payment_systems",
+    "path": "fee/formulas/payment_systems/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "pos_terminal_amortization",
+    "struct": "TerminalAmortizationFormula",
+    "category": "payment_systems",
+    "path": "fee/formulas/payment_systems/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "pos_route_markup_fee",
+    "struct": "PosRouteMarkupFormula",
+    "category": "payment_systems",
+    "path": "fee/formulas/payment_systems/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "mca_payback_withholding",
+    "struct": "McaPaybackFormula",
+    "category": "payment_systems",
+    "path": "fee/formulas/payment_systems/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "nssf_kenya",
+    "struct": "NssfFormula",
+    "category": "payroll",
+    "path": "fee/formulas/payroll/nssf.rs",
+    "jurisdiction": "Kenya",
+    "version": "2025",
+    "registered": "Yes"
+  },
+  {
+    "id": "sha_kenya",
+    "struct": "ShaFormula",
+    "category": "payroll",
+    "path": "fee/formulas/payroll/sha.rs",
+    "jurisdiction": "Kenya",
+    "version": "2025",
+    "registered": "Yes"
+  },
+  {
+    "id": "equity_pricing",
+    "struct": "EquityPricingFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "equity_dilution",
+    "struct": "DilutionFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "option_pool_sizing",
+    "struct": "OptionPoolFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "convertible_note_conversion",
+    "struct": "NoteConversionFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "safe_conversion",
+    "struct": "SafeConversionFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "portfolio_moic",
+    "struct": "MoicFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "fund_dpi",
+    "struct": "DpiFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "fund_rvpi",
+    "struct": "RvpiFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "fund_tvpi",
+    "struct": "TvpiFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "j_curve_tracker",
+    "struct": "JCurveFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "carried_interest",
+    "struct": "CarriedInterestFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "gp_catch_up",
+    "struct": "GpCatchUpFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "liquidation_waterfall",
+    "struct": "WaterfallFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "co_investment_allocator",
+    "struct": "CoInvestmentFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "warrant_valuation_cap",
+    "struct": "WarrantFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "pe_irr_solver",
+    "struct": "PeIrrFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "fully_diluted_share_price",
+    "struct": "FullyDilutedSharePriceFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "post_round_cap_table",
+    "struct": "PostRoundCapFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "gp_clawback",
+    "struct": "ClawbackFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "preferred_return_hurdle",
+    "struct": "PreferredReturnFormula",
+    "category": "pe_vc",
+    "path": "fee/formulas/pe_vc/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "chama_debt_minimization",
+    "struct": "DebtMinimizationFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/graph_flow.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "black_scholes_call",
+    "struct": "BsCallFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "black_scholes_put",
+    "struct": "BsPutFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "implied_volatility",
+    "struct": "ImpliedVolFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "put_call_parity",
+    "struct": "PutCallParityFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "binomial_option",
+    "struct": "BinomialOptionFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "parametric_var",
+    "struct": "ParametricVarFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "historical_var",
+    "struct": "HistoricalVarFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "expected_shortfall",
+    "struct": "ExpectedShortfallFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "sharpe_ratio",
+    "struct": "SharpeRatioFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "sortino_ratio",
+    "struct": "SortinoRatioFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "treynor_ratio",
+    "struct": "TreynorRatioFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "information_ratio",
+    "struct": "InformationRatioFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "asset_beta",
+    "struct": "AssetBetaFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "covariance_estimator",
+    "struct": "CovarianceFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "correlation_coefficient",
+    "struct": "CorrelationFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "semi_variance",
+    "struct": "SemiVarianceFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "max_drawdown",
+    "struct": "MaxDrawdownFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "realized_volatility",
+    "struct": "RealizedVolFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "ewma_volatility",
+    "struct": "EwmaVolFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "garch_volatility",
+    "struct": "GarchVolFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "forward_rate",
+    "struct": "ForwardRateFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "yield_to_maturity",
+    "struct": "YtmFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "bond_price_from_yield",
+    "struct": "BondPriceFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "credit_spread",
+    "struct": "CreditSpreadFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "gbm_simulation",
+    "struct": "GbmSimulationFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "vasicek_simulation",
+    "struct": "VasicekSimulationFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "cir_simulation",
+    "struct": "CirSimulationFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "ou_simulation",
+    "struct": "OuSimulationFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "cholesky_decomposition",
+    "struct": "CholeskyFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "bootstrap_curve",
+    "struct": "BootstrapCurveFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "cash_runway_monte_carlo",
+    "struct": "RunwayFormula",
+    "category": "quantitative_finance",
+    "path": "fee/formulas/quantitative_finance/monte_carlo.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "economic_order_quantity",
+    "struct": "EoqFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "safety_stock",
+    "struct": "SafetyStockFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "reorder_point",
+    "struct": "RopFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "average_inventory_level",
+    "struct": "AverageInventoryFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "inventory_carrying_cost",
+    "struct": "CarryingCostFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "inventory_turnover_ratio",
+    "struct": "InventoryTurnoverFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "days_sales_of_inventory",
+    "struct": "DsiFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "fill_rate",
+    "struct": "FillRateFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "backorder_rate",
+    "struct": "BackorderRateFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "cash_to_cash_cycle",
+    "struct": "CashToCashFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "total_cost_of_ownership",
+    "struct": "TcoFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "supplier_scorecard",
+    "struct": "SupplierScorecardFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "quality_defect_rate",
+    "struct": "DefectRateFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "on_time_in_full_rate",
+    "struct": "OtifFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "purchase_price_variance",
+    "struct": "PriceVarianceFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "procurement_cost_savings",
+    "struct": "CostSavingsFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "procurement_cost_avoidance",
+    "struct": "CostAvoidanceFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "spend_under_management",
+    "struct": "SpendUnderManagementFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "maverick_spend_rate",
+    "struct": "MaverickSpendFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "procurement_roi",
+    "struct": "ProcurementRoiFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "warehouse_capacity_utilization",
+    "struct": "WarehouseCapacityFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "order_picking_accuracy",
+    "struct": "PickingAccuracyFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "shipping_cost_per_unit",
+    "struct": "ShippingCostUnitFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "lead_time_demand",
+    "struct": "LeadTimeDemandFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "perfect_order_index",
+    "struct": "PerfectOrderIndexFormula",
+    "category": "supply_chain",
+    "path": "fee/formulas/supply_chain/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "paye_kenya",
+    "struct": "PayeFormula",
+    "category": "taxation",
+    "path": "fee/formulas/taxation/paye.rs",
+    "jurisdiction": "Kenya",
+    "version": "2025",
+    "registered": "Yes"
+  },
+  {
+    "id": "tot_kenya",
+    "struct": "TotFormula",
+    "category": "taxation",
+    "path": "fee/formulas/taxation/tot.rs",
+    "jurisdiction": "Kenya",
+    "version": "2025",
+    "registered": "Yes"
+  },
+  {
+    "id": "vat_kenya",
+    "struct": "VatFormula",
+    "category": "taxation",
+    "path": "fee/formulas/taxation/vat.rs",
+    "jurisdiction": "Kenya",
+    "version": "2025",
+    "registered": "Yes"
+  },
+  {
+    "id": "lc_issuance_fee",
+    "struct": "LcIssuanceFormula",
+    "category": "trade_finance",
+    "path": "fee/formulas/trade_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "lc_amendment_fee",
+    "struct": "LcAmendmentFormula",
+    "category": "trade_finance",
+    "path": "fee/formulas/trade_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "lc_confirmation_fee",
+    "struct": "LcConfirmationFormula",
+    "category": "trade_finance",
+    "path": "fee/formulas/trade_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "lc_negotiation_fee",
+    "struct": "LcNegotiationFormula",
+    "category": "trade_finance",
+    "path": "fee/formulas/trade_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "factoring_discount_fee",
+    "struct": "FactoringDiscountFormula",
+    "category": "trade_finance",
+    "path": "fee/formulas/trade_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "factoring_reserve",
+    "struct": "FactoringReserveFormula",
+    "category": "trade_finance",
+    "path": "fee/formulas/trade_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "factoring_net_proceeds",
+    "struct": "FactoringProceedsFormula",
+    "category": "trade_finance",
+    "path": "fee/formulas/trade_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "factoring_rebate",
+    "struct": "FactoringRebateFormula",
+    "category": "trade_finance",
+    "path": "fee/formulas/trade_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "forfaiting_discount",
+    "struct": "ForfaitingDiscountFormula",
+    "category": "trade_finance",
+    "path": "fee/formulas/trade_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "forfaiting_tenor",
+    "struct": "ForfaitingTenorFormula",
+    "category": "trade_finance",
+    "path": "fee/formulas/trade_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "forfaiting_net_proceeds",
+    "struct": "ForfaitingProceedsFormula",
+    "category": "trade_finance",
+    "path": "fee/formulas/trade_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "shipping_guarantee_fee",
+    "struct": "ShippingGuaranteeFormula",
+    "category": "trade_finance",
+    "path": "fee/formulas/trade_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "bank_guarantee_commission",
+    "struct": "BankGuaranteeFormula",
+    "category": "trade_finance",
+    "path": "fee/formulas/trade_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "trust_receipt_maturity",
+    "struct": "TrustReceiptFormula",
+    "category": "trade_finance",
+    "path": "fee/formulas/trade_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "documentary_collection_fee",
+    "struct": "DocumentaryCollectionFormula",
+    "category": "trade_finance",
+    "path": "fee/formulas/trade_finance/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "cash_position",
+    "struct": "CashPositionFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "net_funding_gap",
+    "struct": "NetFundingGapFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "days_sales_outstanding",
+    "struct": "DsoFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "days_payable_outstanding",
+    "struct": "DpoFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "days_inventory_outstanding",
+    "struct": "DioFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "cash_conversion_cycle",
+    "struct": "CccFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "working_capital_ratio",
+    "struct": "WorkingCapitalRatioFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "quick_ratio",
+    "struct": "QuickRatioFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "cash_ratio",
+    "struct": "CashRatioFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "operating_cash_flow_ratio",
+    "struct": "OcfRatioFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "free_cash_flow",
+    "struct": "FcfFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "free_cash_flow_to_equity",
+    "struct": "FcfeFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "free_cash_flow_to_firm",
+    "struct": "FcffFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "gross_burn_rate",
+    "struct": "GrossBurnRateFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "net_burn_rate",
+    "struct": "NetBurnRateFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "simple_runway",
+    "struct": "SimpleRunwayFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "wacc",
+    "struct": "WaccFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "cost_of_debt",
+    "struct": "CostOfDebtFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "cost_of_equity_capm",
+    "struct": "CostOfEquityCapmFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "weighted_average_maturity",
+    "struct": "WamFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "weighted_average_life",
+    "struct": "WalFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "macaulay_duration",
+    "struct": "MacaulayDurationFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "modified_duration",
+    "struct": "ModifiedDurationFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "bond_convexity",
+    "struct": "BondConvexityFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "tbill_discount_yield",
+    "struct": "TbillDiscountYieldFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "tbill_investment_yield",
+    "struct": "TbillInvestmentYieldFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "current_yield",
+    "struct": "CurrentYieldFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "portfolio_yield",
+    "struct": "PortfolioYieldFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "liquidity_coverage_ratio",
+    "struct": "LcrFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  },
+  {
+    "id": "net_stable_funding_ratio",
+    "struct": "NsfrFormula",
+    "category": "treasury",
+    "path": "fee/formulas/treasury/mod.rs",
+    "jurisdiction": "Global",
+    "version": "1.0.0",
+    "registered": "Yes"
+  }
+]

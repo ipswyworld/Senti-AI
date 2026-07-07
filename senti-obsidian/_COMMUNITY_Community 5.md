@@ -1,0 +1,208 @@
+---
+type: community
+members: 131
+---
+
+# Community 5
+
+**Members:** 131 nodes
+
+## Members
+- [[AltmanZScoreRiskInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[AltmanZScoreRiskOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[AssetConcentrationLimitInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[AssetConcentrationLimitOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[AssetCorrelationBaselInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[AssetCorrelationBaselOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt10Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt10Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt11Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt11Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt12Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt12Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt13Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt13Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt14Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt14Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt15Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt15Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt16Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt16Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt17Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt17Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt18Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt18Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt19Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt19Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt1Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt1Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt20Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt20Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt21Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt21Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt22Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt22Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt23Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt23Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt24Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt24Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt25Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt25Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt2Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt2Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt3Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt3Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt4Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt4Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt5Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt5Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt6Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt6Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt7Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt7Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt8Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt8Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt9Input]] - code - fee/formulas/banking_risk/mod.rs
+- [[BankingRiskExt9Output]] - code - fee/formulas/banking_risk/mod.rs
+- [[CapitalAdequacyInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[CapitalAdequacyOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[CapitalRequirementBaselInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[CapitalRequirementBaselOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[Cet1RatioInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[Cet1RatioOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[CoreFundingInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[CoreFundingOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[CounterpartyCreditRiskCvaInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[CounterpartyCreditRiskCvaOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[CreditDefaultSwapPremiumInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[CreditDefaultSwapPremiumOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[CreditMigrationProbabilityInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[CreditMigrationProbabilityOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[CreditRwaInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[CreditRwaOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[CreditVaRApproxInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[CreditVaRApproxOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[EadInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[EadOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[EclInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[EclOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[ExpectedShortfallParametricInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[ExpectedShortfallParametricOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[FundingCostSpreadInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[FundingCostSpreadOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[HerfindahlCreditPortfolioInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[HerfindahlCreditPortfolioOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[IncrementalRiskChargeInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[IncrementalRiskChargeOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[InterestRateRiskEarningsInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[InterestRateRiskEarningsOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[InterestRateRiskEconomicValueInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[InterestRateRiskEconomicValueOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[LcrInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[LcrOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[LdrInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[LdrOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[LeverageRatioInput_1]] - code - fee/formulas/banking_risk/mod.rs
+- [[LeverageRatioOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[LgdInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[LgdOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[LiquidAssetsRatioInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[LiquidAssetsRatioOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[LiquidityGapRunoffInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[LiquidityGapRunoffOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[LossReserveProvisionInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[LossReserveProvisionOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[MarketRiskVaRInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[MarketRiskVaROutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[MaturityAdjustmentCreditInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[MaturityAdjustmentCreditOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[NsfrInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[NsfrOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[OperationalLossRatioInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[OperationalLossRatioOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[OperationalRiskBasicIndicatorInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[OperationalRiskBasicIndicatorOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[OperationalRiskStandardisedInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[OperationalRiskStandardisedOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[PdProxyInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[PdProxyOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[RarocInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[RarocOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[RiskPremiumAdjustedDiscountInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[RiskPremiumAdjustedDiscountOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[RiskWeightedAssetsBaselInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[RiskWeightedAssetsBaselOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[StressLossScenarioInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[StressLossScenarioOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[SystemicRiskContributionCoVaRInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[SystemicRiskContributionCoVaROutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[Tier1RatioInput]] - code - fee/formulas/banking_risk/mod.rs
+- [[Tier1RatioOutput]] - code - fee/formulas/banking_risk/mod.rs
+- [[mod.rs_44]] - code - fee/formulas/banking_risk/mod.rs
+
+## Live Query (requires Dataview plugin)
+
+```dataview
+TABLE source_file, type FROM #community/Community_5
+SORT file.name ASC
+```
+
+## Connections to other communities
+- 10 edges to [[_COMMUNITY_Community 53]]
+- 3 edges to [[_COMMUNITY_Community 36]]
+- 1 edge to [[_COMMUNITY_Community 700]]
+- 1 edge to [[_COMMUNITY_Community 744]]
+- 1 edge to [[_COMMUNITY_Community 724]]
+- 1 edge to [[_COMMUNITY_Community 727]]
+- 1 edge to [[_COMMUNITY_Community 739]]
+- 1 edge to [[_COMMUNITY_Community 735]]
+- 1 edge to [[_COMMUNITY_Community 753]]
+- 1 edge to [[_COMMUNITY_Community 694]]
+- 1 edge to [[_COMMUNITY_Community 748]]
+- 1 edge to [[_COMMUNITY_Community 697]]
+- 1 edge to [[_COMMUNITY_Community 702]]
+- 1 edge to [[_COMMUNITY_Community 752]]
+- 1 edge to [[_COMMUNITY_Community 721]]
+- 1 edge to [[_COMMUNITY_Community 749]]
+- 1 edge to [[_COMMUNITY_Community 695]]
+- 1 edge to [[_COMMUNITY_Community 728]]
+- 1 edge to [[_COMMUNITY_Community 747]]
+- 1 edge to [[_COMMUNITY_Community 718]]
+- 1 edge to [[_COMMUNITY_Community 712]]
+- 1 edge to [[_COMMUNITY_Community 713]]
+- 1 edge to [[_COMMUNITY_Community 730]]
+- 1 edge to [[_COMMUNITY_Community 716]]
+- 1 edge to [[_COMMUNITY_Community 726]]
+- 1 edge to [[_COMMUNITY_Community 734]]
+- 1 edge to [[_COMMUNITY_Community 725]]
+- 1 edge to [[_COMMUNITY_Community 704]]
+- 1 edge to [[_COMMUNITY_Community 719]]
+- 1 edge to [[_COMMUNITY_Community 741]]
+- 1 edge to [[_COMMUNITY_Community 706]]
+- 1 edge to [[_COMMUNITY_Community 743]]
+- 1 edge to [[_COMMUNITY_Community 698]]
+- 1 edge to [[_COMMUNITY_Community 699]]
+- 1 edge to [[_COMMUNITY_Community 751]]
+- 1 edge to [[_COMMUNITY_Community 696]]
+- 1 edge to [[_COMMUNITY_Community 710]]
+- 1 edge to [[_COMMUNITY_Community 732]]
+- 1 edge to [[_COMMUNITY_Community 738]]
+- 1 edge to [[_COMMUNITY_Community 742]]
+- 1 edge to [[_COMMUNITY_Community 731]]
+- 1 edge to [[_COMMUNITY_Community 715]]
+- 1 edge to [[_COMMUNITY_Community 722]]
+- 1 edge to [[_COMMUNITY_Community 714]]
+- 1 edge to [[_COMMUNITY_Community 733]]
+- 1 edge to [[_COMMUNITY_Community 717]]
+- 1 edge to [[_COMMUNITY_Community 750]]
+- 1 edge to [[_COMMUNITY_Community 701]]
+- 1 edge to [[_COMMUNITY_Community 705]]
+- 1 edge to [[_COMMUNITY_Community 723]]
+- 1 edge to [[_COMMUNITY_Community 708]]
+- 1 edge to [[_COMMUNITY_Community 745]]
+- 1 edge to [[_COMMUNITY_Community 740]]
+- 1 edge to [[_COMMUNITY_Community 729]]
+- 1 edge to [[_COMMUNITY_Community 709]]
+
+## Top bridge nodes
+- [[mod.rs_44]] - degree 196, connects to 55 communities

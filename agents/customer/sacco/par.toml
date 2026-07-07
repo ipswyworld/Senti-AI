@@ -1,0 +1,28 @@
+key            = "sacco.par"
+display_name   = "PAR Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "sacco"
+purpose        = "Provide par capabilities within the sacco domain."
+responsibilities = [
+    "Execute par tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["sacco.par"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/sacco_par.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "sacco_memory"
+read_scopes   = ["sacco"]
+write_scopes  = ["sacco"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_sacco"]
+tier_required     = "institutional"
+requires_approval = false

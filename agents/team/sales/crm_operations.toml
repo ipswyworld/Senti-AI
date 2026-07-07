@@ -1,0 +1,28 @@
+key            = "team.crm_operations"
+display_name   = "CRM Operations Agent"
+category       = "Team"
+template       = "Specialist"
+lifecycle      = "Persistent"
+department     = "sales"
+purpose        = "Provide crm operations capabilities within the sales domain."
+responsibilities = [
+    "Execute crm operations tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["sales.crm_operations"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/sales_crm_operations.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "sales_memory"
+read_scopes   = ["sales"]
+write_scopes  = ["sales"]
+retention_days = 365
+
+[permissions]
+scopes            = ["internal"]
+tier_required     = "internal"
+requires_approval = false

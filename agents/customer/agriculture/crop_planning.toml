@@ -1,0 +1,28 @@
+key            = "agriculture.crop_planning"
+display_name   = "Crop Planning Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "agriculture"
+purpose        = "Provide crop planning capabilities within the agriculture domain."
+responsibilities = [
+    "Execute crop planning tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["agriculture.crop_planning"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/agriculture_crop_planning.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "agriculture_memory"
+read_scopes   = ["agriculture"]
+write_scopes  = ["agriculture"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_agriculture"]
+tier_required     = "personal"
+requires_approval = false

@@ -1,7 +1,45 @@
 [workspace]
-members = ["core", "backend", "senti_mcp"]
 resolver = "2"
 
+members = [
+    "core",
+    "core/api",
+    "fee",
+    "connectors/ai/mcp/client",
+    "sdk/rust",
+    "swarms/control_plane/agent",
+    "agents/runtime",
+    "agents/base",
+    "agents/registry",
+    "agents/lifecycle",
+    "agents/monitoring",
+    "agents/security",
+    "swarms/control_plane",
+    "swarms/communication",
+    "swarms/governance",
+    "swarms/missions",
+    "swarms/team_swarm",
+    "swarms/platform_swarm",
+    "swarms/customer_swarm",
+    "swarms/memory_sync",
+    "fee/wasm",
+    "fee/engine",
+    "fee/registry",
+    "fee/validators",
+    "fee/units_engine",
+    "fee/compute_graph_builder",
+    "fee/parallel_execution",
+    "fee/memory_pools",
+    "fee/cache",
+    "fee/version_manager",
+    "fee/explanation_layer",
+    "fee/audit_engine",
+    "fee/benchmark_profiler",
+    "fee/jurisdictions",
+    "fee/dsl",
+    "platform/chronos",
+    "platform/chronos/wasm",
+]
 
 [workspace.dependencies]
 # Shared versions across crates
@@ -19,3 +57,13 @@ async-trait = { version = "0.1" }
 once_cell   = { version = "1" }
 rand        = { version = "0.8" }
 deadpool-redis = "0.14"
+senti-chronos = { path = "platform/chronos" }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[profile.dev]
+opt-level = 0

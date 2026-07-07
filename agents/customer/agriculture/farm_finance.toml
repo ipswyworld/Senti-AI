@@ -1,0 +1,28 @@
+key            = "agriculture.farm_finance"
+display_name   = "Farm Finance Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "agriculture"
+purpose        = "Provide farm finance capabilities within the agriculture domain."
+responsibilities = [
+    "Execute farm finance tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["agriculture.farm_finance"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/agriculture_farm_finance.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "agriculture_memory"
+read_scopes   = ["agriculture"]
+write_scopes  = ["agriculture"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_agriculture"]
+tier_required     = "personal"
+requires_approval = false

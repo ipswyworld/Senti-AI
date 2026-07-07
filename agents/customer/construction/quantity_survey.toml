@@ -1,0 +1,28 @@
+key            = "construction.quantity_survey"
+display_name   = "Quantity Survey Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "construction"
+purpose        = "Provide quantity survey capabilities within the construction domain."
+responsibilities = [
+    "Execute quantity survey tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["construction.quantity_survey"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/construction_quantity_survey.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "construction_memory"
+read_scopes   = ["construction"]
+write_scopes  = ["construction"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_construction"]
+tier_required     = "personal"
+requires_approval = false

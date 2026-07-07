@@ -1,0 +1,210 @@
+---
+type: community
+members: 164
+---
+
+# Community 0
+
+**Members:** 164 nodes
+
+## Members
+- [[.compute()_540]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_541]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_542]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_543]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_544]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_545]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_546]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_547]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_549]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_550]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_552]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_553]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_554]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_557]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_560]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_561]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_562]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_564]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_568]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_569]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_571]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_575]] - code - fee/formulas/commodities/mod.rs
+- [[.compute()_584]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_540]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_541]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_542]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_543]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_544]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_545]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_546]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_547]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_549]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_550]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_552]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_553]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_554]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_557]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_560]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_561]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_562]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_564]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_568]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_569]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_571]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_575]] - code - fee/formulas/commodities/mod.rs
+- [[.explain()_584]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_541]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_542]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_543]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_544]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_545]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_546]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_547]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_548]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_550]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_551]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_553]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_554]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_555]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_558]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_561]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_562]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_563]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_565]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_569]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_570]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_572]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_576]] - code - fee/formulas/commodities/mod.rs
+- [[.metadata()_585]] - code - fee/formulas/commodities/mod.rs
+- [[.validate()_541]] - code - fee/formulas/commodities/mod.rs
+- [[.validate()_546]] - code - fee/formulas/commodities/mod.rs
+- [[.validate()_547]] - code - fee/formulas/commodities/mod.rs
+- [[.validate()_548]] - code - fee/formulas/commodities/mod.rs
+- [[.validate()_550]] - code - fee/formulas/commodities/mod.rs
+- [[.validate()_551]] - code - fee/formulas/commodities/mod.rs
+- [[.validate()_553]] - code - fee/formulas/commodities/mod.rs
+- [[.validate()_554]] - code - fee/formulas/commodities/mod.rs
+- [[.validate()_555]] - code - fee/formulas/commodities/mod.rs
+- [[.validate()_558]] - code - fee/formulas/commodities/mod.rs
+- [[.validate()_561]] - code - fee/formulas/commodities/mod.rs
+- [[.validate()_562]] - code - fee/formulas/commodities/mod.rs
+- [[.validate()_563]] - code - fee/formulas/commodities/mod.rs
+- [[.validate()_565]] - code - fee/formulas/commodities/mod.rs
+- [[.validate()_569]] - code - fee/formulas/commodities/mod.rs
+- [[.validate()_570]] - code - fee/formulas/commodities/mod.rs
+- [[.validate()_572]] - code - fee/formulas/commodities/mod.rs
+- [[.validate()_576]] - code - fee/formulas/commodities/mod.rs
+- [[.validate()_585]] - code - fee/formulas/commodities/mod.rs
+- [[CleanSparkInput]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt10Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt10Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt11Formula]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt11Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt11Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt12Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt12Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt13Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt13Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt14Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt14Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt15Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt15Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt16Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt16Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt17Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt17Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt18Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt18Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt19Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt19Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt1Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt1Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt20Formula]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt20Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt20Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt2Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt2Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt3Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt3Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt4Formula]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt4Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt4Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt5Formula]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt5Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt5Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt6Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt6Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt7Formula]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt7Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt7Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt8Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt8Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt9Input]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditiesExt9Output]] - code - fee/formulas/commodities/mod.rs
+- [[CommodityBackwardationIndicatorFormula]] - code - fee/formulas/commodities/mod.rs
+- [[CommodityBasisFormula]] - code - fee/formulas/commodities/mod.rs
+- [[CommodityCalendarSpreadFormula]] - code - fee/formulas/commodities/mod.rs
+- [[CommodityCleanSparkSpreadFormula]] - code - fee/formulas/commodities/mod.rs
+- [[CommodityContangoIndicatorFormula]] - code - fee/formulas/commodities/mod.rs
+- [[CommodityConvenienceYieldImpliedFormula]] - code - fee/formulas/commodities/mod.rs
+- [[CommodityCrushSpreadSoybeanFormula]] - code - fee/formulas/commodities/mod.rs
+- [[CommodityEnergyEquivalentYieldFormula]] - code - fee/formulas/commodities/mod.rs
+- [[CommodityForwardPriceLeaseRateFormula]] - code - fee/formulas/commodities/mod.rs
+- [[CommodityForwardPriceNoYieldFormula]] - code - fee/formulas/commodities/mod.rs
+- [[CommodityForwardPriceStorageCostAmountFormula]] - code - fee/formulas/commodities/mod.rs
+- [[CommodityForwardPriceStorageCostPctFormula]] - code - fee/formulas/commodities/mod.rs
+- [[CommodityHedgingPayoffLongFormula]] - code - fee/formulas/commodities/mod.rs
+- [[CommodityNetCostOfCarryFormula]] - code - fee/formulas/commodities/mod.rs
+- [[CommodityPricingInput]] - code - fee/formulas/commodities/mod.rs
+- [[CommodityRealPriceIndexFormula]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditySparkSpreadElectricityFormula]] - code - fee/formulas/commodities/mod.rs
+- [[CommoditySpotPriceFormula]] - code - fee/formulas/commodities/mod.rs
+- [[CommodityTotalCarryingCostFormula]] - code - fee/formulas/commodities/mod.rs
+- [[ConvenienceYieldInput]] - code - fee/formulas/commodities/mod.rs
+- [[CostOfCarryInput]] - code - fee/formulas/commodities/mod.rs
+- [[CrackSpreadInput]] - code - fee/formulas/commodities/mod.rs
+- [[CrushSpreadInput]] - code - fee/formulas/commodities/mod.rs
+- [[MarginCallInput]] - code - fee/formulas/commodities/mod.rs
+- [[SparkSpreadInput]] - code - fee/formulas/commodities/mod.rs
+- [[SpotInput]] - code - fee/formulas/commodities/mod.rs
+- [[SpreadBasisInput]] - code - fee/formulas/commodities/mod.rs
+- [[ValueOutput_5]] - code - fee/formulas/commodities/mod.rs
+- [[mod.rs_48]] - code - fee/formulas/commodities/mod.rs
+- [[round_2()_10]] - code - fee/formulas/commodities/mod.rs
+
+## Live Query (requires Dataview plugin)
+
+```dataview
+TABLE source_file, type FROM #community/Community_0
+SORT file.name ASC
+```
+
+## Connections to other communities
+- 20 edges to [[_COMMUNITY_Community 54]]
+- 13 edges to [[_COMMUNITY_Community 107]]
+- 6 edges to [[_COMMUNITY_Community 203]]
+- 2 edges to [[_COMMUNITY_Community 2085]]
+- 2 edges to [[_COMMUNITY_Community 2076]]
+- 2 edges to [[_COMMUNITY_Community 2095]]
+- 2 edges to [[_COMMUNITY_Community 2107]]
+- 2 edges to [[_COMMUNITY_Community 2084]]
+- 2 edges to [[_COMMUNITY_Community 2112]]
+- 2 edges to [[_COMMUNITY_Community 2086]]
+- 2 edges to [[_COMMUNITY_Community 2091]]
+- 2 edges to [[_COMMUNITY_Community 2099]]
+- 2 edges to [[_COMMUNITY_Community 2114]]
+- 2 edges to [[_COMMUNITY_Community 2075]]
+- 2 edges to [[_COMMUNITY_Community 2100]]
+- 2 edges to [[_COMMUNITY_Community 2072]]
+- 2 edges to [[_COMMUNITY_Community 2110]]
+- 2 edges to [[_COMMUNITY_Community 2098]]
+- 2 edges to [[_COMMUNITY_Community 2111]]
+- 2 edges to [[_COMMUNITY_Community 2101]]
+
+## Top bridge nodes
+- [[mod.rs_48]] - degree 98, connects to 19 communities
+- [[round_2()_10]] - degree 46, connects to 19 communities
+- [[.validate()_541]] - degree 3, connects to 2 communities
+- [[.validate()_554]] - degree 3, connects to 2 communities
+- [[.validate()_555]] - degree 3, connects to 2 communities

@@ -1,0 +1,44 @@
+# FEE Engine - deterministic financial calculations only
+# No ML dependencies, no GPU, minimal image
+
+FROM python:3.11-slim-bookworm AS builder
+WORKDIR /build
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY models/senti_ml/requirements-fee.txt .
+RUN pip install --no-cache-dir --target=/install -r requirements-fee.txt
+
+# -- Runtime stage -------------------------------------------------
+FROM python:3.11-slim-bookworm AS runtime
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 curl \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd -r fee --gid=1003 \
+    && useradd -r -g fee --uid=1003 --no-create-home --shell=/sbin/nologin fee
+
+COPY --from=builder /install /usr/local/lib/python3.11/site-packages/
+
+WORKDIR /app
+COPY models/senti_ml/fee_engine/      ./senti_ml/fee_engine/
+COPY models/senti_ml/tools/formulas/   ./senti_ml/core_formulas/
+COPY models/senti_ml/__init__.py      ./senti_ml/__init__.py
+
+RUN chown -R fee:fee /app && chmod -R 550 /app
+USER fee
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/app \
+    PORT=8300
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
+    CMD curl -sf http://localhost:${PORT}/health || exit 1
+
+EXPOSE 8300
+CMD ["python", "-m", "uvicorn", "senti_ml.fee_engine.main:app", \
+     "--host", "0.0.0.0", "--port", "8300", "--workers", "2"]

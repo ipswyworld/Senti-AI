@@ -1,0 +1,202 @@
+---
+type: community
+members: 163
+---
+
+# Community 1
+
+**Members:** 163 nodes
+
+## Members
+- [[.compute()_1520]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1525]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1531]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1532]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1533]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1534]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1536]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1537]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1538]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1540]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1541]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1542]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1543]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1545]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1549]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1550]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1551]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1554]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1555]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1556]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1557]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1558]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1559]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1561]] - code - fee/formulas/payroll/mod.rs
+- [[.compute()_1562]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1520]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1525]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1531]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1532]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1533]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1534]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1536]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1537]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1538]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1540]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1541]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1542]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1543]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1545]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1549]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1550]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1551]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1554]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1555]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1556]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1557]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1558]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1559]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1561]] - code - fee/formulas/payroll/mod.rs
+- [[.explain()_1562]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1521]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1526]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1532]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1533]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1534]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1535]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1537]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1538]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1539]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1541]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1542]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1543]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1544]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1546]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1550]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1551]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1552]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1555]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1556]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1557]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1558]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1559]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1560]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1562]] - code - fee/formulas/payroll/mod.rs
+- [[.metadata()_1563]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1521]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1526]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1532]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1533]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1534]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1535]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1537]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1538]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1539]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1541]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1542]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1543]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1544]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1546]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1550]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1551]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1552]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1555]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1556]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1557]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1558]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1559]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1560]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1562]] - code - fee/formulas/payroll/mod.rs
+- [[.validate()_1563]] - code - fee/formulas/payroll/mod.rs
+- [[CarAllowanceInput]] - code - fee/formulas/payroll/mod.rs
+- [[DedTotalInput]] - code - fee/formulas/payroll/mod.rs
+- [[EffectiveTaxInput]] - code - fee/formulas/payroll/mod.rs
+- [[EffectiveTaxRateEmployeeFormula]] - code - fee/formulas/payroll/mod.rs
+- [[EmployerCostInput]] - code - fee/formulas/payroll/mod.rs
+- [[GarnishmentDeductionFormula]] - code - fee/formulas/payroll/mod.rs
+- [[GratuityPayFormula]] - code - fee/formulas/payroll/mod.rs
+- [[GrossPayFormula]] - code - fee/formulas/payroll/mod.rs
+- [[GrossPayInput]] - code - fee/formulas/payroll/mod.rs
+- [[HealthInsuranceDeductionFormula]] - code - fee/formulas/payroll/mod.rs
+- [[LoanRepaymentDeductionFormula]] - code - fee/formulas/payroll/mod.rs
+- [[NetPayInput]] - code - fee/formulas/payroll/mod.rs
+- [[OvertimeInput]] - code - fee/formulas/payroll/mod.rs
+- [[PaternityPayFormula]] - code - fee/formulas/payroll/mod.rs
+- [[PayTermInput]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt10Formula]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt10Input]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt10Output]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt11Input]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt11Output]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt12Formula]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt12Input]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt12Output]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt13Formula]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt13Input]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt13Output]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt1Formula]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt1Input]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt1Output]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt2Formula]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt2Input]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt2Output]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt3Input]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt3Output]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt4Input]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt4Output]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt5Formula]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt5Input]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt5Output]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt6Formula]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt6Input]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt6Output]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt7Formula]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt7Input]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt7Output]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt8Formula]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt8Input]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt8Output]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt9Formula]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt9Input]] - code - fee/formulas/payroll/mod.rs
+- [[PayrollExt9Output]] - code - fee/formulas/payroll/mod.rs
+- [[PensionEmployeeContributionFormula]] - code - fee/formulas/payroll/mod.rs
+- [[PensionEmployerContributionFormula]] - code - fee/formulas/payroll/mod.rs
+- [[PieceRatePayFormula]] - code - fee/formulas/payroll/mod.rs
+- [[SeverancePayFormula]] - code - fee/formulas/payroll/mod.rs
+- [[SickLeavePayFormula]] - code - fee/formulas/payroll/mod.rs
+- [[SocialSecurityContributionFormula]] - code - fee/formulas/payroll/mod.rs
+- [[UnionDuesDeductionFormula]] - code - fee/formulas/payroll/mod.rs
+- [[VacationPayoutFormula]] - code - fee/formulas/payroll/mod.rs
+- [[ValueOutput_23]] - code - fee/formulas/payroll/mod.rs
+- [[VolDedInput]] - code - fee/formulas/payroll/mod.rs
+- [[mod.rs_70]] - code - fee/formulas/payroll/mod.rs
+- [[round_2()_32]] - code - fee/formulas/payroll/mod.rs
+
+## Live Query (requires Dataview plugin)
+
+```dataview
+TABLE source_file, type FROM #community/Community_1
+SORT file.name ASC
+```
+
+## Connections to other communities
+- 33 edges to [[_COMMUNITY_Community 54]]
+- 11 edges to [[_COMMUNITY_Community 107]]
+- 8 edges to [[_COMMUNITY_Community 145]]
+- 2 edges to [[_COMMUNITY_Community 2093]]
+- 2 edges to [[_COMMUNITY_Community 2087]]
+- 2 edges to [[_COMMUNITY_Community 2088]]
+- 2 edges to [[_COMMUNITY_Community 2077]]
+- 2 edges to [[_COMMUNITY_Community 2105]]
+- 2 edges to [[_COMMUNITY_Community 2089]]
+- 2 edges to [[_COMMUNITY_Community 2102]]
+- 2 edges to [[_COMMUNITY_Community 2117]]
+- 2 edges to [[_COMMUNITY_Community 2094]]
+- 2 edges to [[_COMMUNITY_Community 2109]]
+
+## Top bridge nodes
+- [[mod.rs_70]] - degree 80, connects to 12 communities
+- [[round_2()_32]] - degree 44, connects to 12 communities
+- [[.validate()_1550]] - degree 3, connects to 2 communities
+- [[.validate()_1551]] - degree 3, connects to 2 communities
+- [[.validate()_1552]] - degree 3, connects to 2 communities

@@ -1,0 +1,28 @@
+key            = "communication.sms"
+display_name   = "SMS Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "communication"
+purpose        = "Provide sms capabilities within the communication domain."
+responsibilities = [
+    "Execute sms tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["communication.sms"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/communication_sms.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "communication_memory"
+read_scopes   = ["communication"]
+write_scopes  = ["communication"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_communication"]
+tier_required     = "personal"
+requires_approval = false

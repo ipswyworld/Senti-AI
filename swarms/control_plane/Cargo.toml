@@ -1,0 +1,24 @@
+[package]
+name = "senti-swarm-control"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+tokio = { workspace = true }
+async-trait = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+tracing = { workspace = true }
+thiserror = { workspace = true }
+senti-chronos = { workspace = true }
+senti-agent-base = { path = "../../agents/base" }
+senti-swarm-communication = { path = "../communication" }
+senti-agent-registry = { path = "../../agents/registry" }
+senti-team-swarms = { path = "../team_swarm" }
+senti-platform-swarms = { path = "../platform_swarm" }
+senti-customer-swarms = { path = "../customer_swarm" }
+anyhow = { workspace = true }
+dashmap = "6.0"
+axum = { version = "0.7", features = ["ws", "multipart"] }

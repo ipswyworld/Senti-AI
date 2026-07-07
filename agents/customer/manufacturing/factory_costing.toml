@@ -1,0 +1,28 @@
+key            = "manufacturing.factory_costing"
+display_name   = "Factory Costing Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "manufacturing"
+purpose        = "Provide factory costing capabilities within the manufacturing domain."
+responsibilities = [
+    "Execute factory costing tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["manufacturing.factory_costing"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/manufacturing_factory_costing.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "manufacturing_memory"
+read_scopes   = ["manufacturing"]
+write_scopes  = ["manufacturing"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_manufacturing"]
+tier_required     = "personal"
+requires_approval = false

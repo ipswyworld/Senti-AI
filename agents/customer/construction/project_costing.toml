@@ -1,0 +1,28 @@
+key            = "construction.project_costing"
+display_name   = "Project Costing Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "construction"
+purpose        = "Provide project costing capabilities within the construction domain."
+responsibilities = [
+    "Execute project costing tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["construction.project_costing"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/construction_project_costing.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "construction_memory"
+read_scopes   = ["construction"]
+write_scopes  = ["construction"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_construction"]
+tier_required     = "personal"
+requires_approval = false

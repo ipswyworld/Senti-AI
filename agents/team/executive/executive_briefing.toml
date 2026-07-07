@@ -1,0 +1,28 @@
+key            = "team.executive_briefing"
+display_name   = "Executive Briefing Agent"
+category       = "Team"
+template       = "Specialist"
+lifecycle      = "Persistent"
+department     = "executive"
+purpose        = "Provide executive briefing capabilities within the executive domain."
+responsibilities = [
+    "Execute executive briefing tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["executive.executive_briefing"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/executive_executive_briefing.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "executive_memory"
+read_scopes   = ["executive"]
+write_scopes  = ["executive"]
+retention_days = 365
+
+[permissions]
+scopes            = ["internal"]
+tier_required     = "internal"
+requires_approval = false

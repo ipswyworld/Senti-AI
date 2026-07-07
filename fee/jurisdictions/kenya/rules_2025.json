@@ -1,0 +1,27 @@
+{
+  "jurisdiction": "Kenya",
+  "version": "2025",
+  "effective_from": "2025-01-01",
+  "currency": "KES",
+  "rules": {
+    "paye_bands": [
+      { "from": 0.0, "to": 24000.0, "rate": 0.10 },
+      { "from": 24000.01, "to": 32333.0, "rate": 0.25 },
+      { "from": 32333.01, "to": 500000.0, "rate": 0.30 },
+      { "from": 500000.01, "to": 800000.0, "rate": 0.325 },
+      { "from": 800000.01, "to": null, "rate": 0.35 }
+    ],
+    "personal_relief": 2400.0,
+    "nssf_tiers": [
+      { "from": 0.0, "to": 6000.0, "employee_rate": 0.06, "employer_rate": 0.06 },
+      { "from": 6000.01, "to": 18000.0, "employee_rate": 0.06, "employer_rate": 0.06 }
+    ],
+    "sha_rate": 0.0275,
+    "housing_levy_rate": 0.015,
+    "tot_rate": 0.03,
+    "vat_standard_rate": 0.16,
+    "par_30_limit": 0.05,
+    "par_90_limit": 0.03,
+    "sasra_core_capital_min": 10000000.0
+  }
+}

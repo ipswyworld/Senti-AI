@@ -1,0 +1,31 @@
+# File: platform/chronos/Cargo.toml
+#
+# Senti Chronos Engine — Time Intelligence
+# New first-class platform subsystem per the Chronos design discussion.
+# Owns: canonical UTC clock, timezone conversion, business day / holiday
+# calendars, market trading session calendars, fiscal period calculation,
+# and recurrence scheduling.
+#
+# This crate has NO dependency on tokio, sqlx, or any network stack —
+# it is pure deterministic time logic, callable from both the async
+# control plane and (eventually) compiled to WASM for client-side use,
+# the same way fee/ was cleaned of unnecessary dependencies in Phase 1.
+
+[package]
+name = "senti-chronos"
+version = "0.1.0"
+edition = "2021"
+description = "Senti's canonical time intelligence engine — UTC clock, timezone conversion, business/holiday calendars, market sessions, fiscal periods, recurrence."
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+chrono = { version = "0.4", features = ["serde"] }
+chrono-tz = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "1"
+
+[dev-dependencies]
+# none required beyond std test harness for the test suite in this crate

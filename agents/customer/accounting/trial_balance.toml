@@ -1,0 +1,28 @@
+key            = "accounting.trial_balance"
+display_name   = "Trial Balance Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "accounting"
+purpose        = "Provide trial balance capabilities within the accounting domain."
+responsibilities = [
+    "Execute trial balance tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["accounting.trial_balance"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/accounting_trial_balance.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "accounting_memory"
+read_scopes   = ["accounting"]
+write_scopes  = ["accounting"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_accounting"]
+tier_required     = "personal"
+requires_approval = false

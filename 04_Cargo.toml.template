@@ -1,0 +1,112 @@
+# Phase 0 — Step 3b
+# ROOT Cargo.toml WORKSPACE TEMPLATE
+#
+# HOW TO USE THIS FILE:
+#   This is NOT a drop-in replacement. It is a target shape.
+#   1. Run 03_audit_references.sh first and find where your real Cargo.toml
+#      files actually landed inside the _v2_* holding folders
+#      (e.g. core/api/_v2_backend_src/Cargo.toml or similar).
+#   2. Move/merge each existing crate's Cargo.toml to the path shown in the
+#      "ACTIVE NOW" section below — these are crates that already contain
+#      real V2 code after the migration and should build today.
+#   3. The "FUTURE PHASES" section lists crates that don't have code yet
+#      (Phase 2 onward). Leave them commented out until that phase's work
+#      actually creates a Cargo.toml + src/lib.rs there, otherwise
+#      `cargo build --workspace` fails on missing manifests.
+#   4. Run `cargo build --workspace` after every change. Fix path issues
+#      only — no logic changes should be required in Phase 0.
+
+[workspace]
+resolver = "2"
+
+members = [
+    # ──────────────────────────────────────────────────────────
+    # ACTIVE NOW — these contain real migrated V2 code.
+    # Verify each path against where the Cargo.toml actually landed
+    # after 02_migrate_code.sh, per PATH_AUDIT.md.
+    # ──────────────────────────────────────────────────────────
+
+    "core/api",                     # was backend/ — Axum/Tokio gateway, JWT/WebAuthn
+                                     # TODO: split out core/authentication once
+                                     # auth handlers are pulled from backend/src
+
+    "fee",                          # was core/fee/ — Financial Execution Engine
+                                     # TODO: split into fee/compute_engines/* per Phase 2
+
+    "connectors/ai/mcp/client",     # was senti_mcp/ — MCP JSON-RPC 2.0 client
+
+    "sdk/rust",                     # was senti-sdk-rs/ — canonical Rust SDK
+
+
+    # ──────────────────────────────────────────────────────────
+    # FUTURE PHASES — uncomment as each phase actually creates
+    # the crate. Do NOT uncomment ahead of the work; an empty
+    # directory with no Cargo.toml will fail the workspace build.
+    # ──────────────────────────────────────────────────────────
+
+    # --- Phase 3: Core formalization ---
+    # "core/authentication",
+    # "core/policy_engine",
+    # "core/ledger",
+    # "world_model",
+    # "memory",
+
+    # --- Phase 3B: Shujaa V3 cognitive core (Rust-side runtime only;
+    #     model weights and Python training stay in ai_lab/) ---
+    # "brain/shujaa/runtime",
+
+    # --- Phase 3C: Platform Integration Layer ---
+    # "connectors/ai/mcp/server/finance_mcp",
+    # "connectors/ai/mcp/server/markets_mcp",
+    # "connectors/ai/mcp/server/tax_mcp",
+    # "connectors/ai/mcp/server/accounting_mcp",
+    # "connectors/ai/mcp/server/payroll_mcp",
+    # "connectors/ai/mcp/server/documents_mcp",
+    # "connectors/ai/mcp/server/analytics_mcp",
+    # "connectors/ai/mcp/server/sentinel_mcp",
+    # "platform/api/gateway",
+    # "platform/authentication",
+    # "sdk/cli",
+    # "sdk/agent_sdk",
+    # "sdk/mcp_sdk",
+
+    # --- Phase 4: Swarm Architecture ---
+    # "swarms/control_plane",
+    # "agents/runtime",
+    # "agents/base",
+
+    # --- Phase 6: Sentinel Enhancement ---
+    # "sentinel",
+
+    # --- Phase 7: Markets Enhancement ---
+    # "markets/data_engine",
+    # "markets/technical",
+
+    # --- Phase 9: Advanced Platform ---
+    # "data/feature_store",
+    # "data/governance",
+]
+
+# ──────────────────────────────────────────────────────────
+# Shared workspace dependencies.
+# Move version pins here from each individual Cargo.toml so every
+# crate uses the same version of shared libraries (Axum, Tokio,
+# SQLx, Serde, etc). Populate this from whatever your V2
+# backend/Cargo.toml and core/fee/Cargo.toml already pinned —
+# do not guess version numbers; copy them from the real files.
+# ──────────────────────────────────────────────────────────
+[workspace.dependencies]
+# tokio = { version = "...", features = ["full"] }
+# axum = { version = "..." }
+# sqlx = { version = "...", features = ["postgres", "runtime-tokio-rustls"] }
+# serde = { version = "...", features = ["derive"] }
+# serde_json = { version = "..." }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[profile.dev]
+opt-level = 0

@@ -33,6 +33,8 @@ env/
 
 # --- Rust build artifacts ---
 senti/senti_calc/target/
+target/
+**/target/
 
 # --- IDE ---
 .idea/

@@ -1,0 +1,28 @@
+key            = "platform.safety"
+display_name   = "Safety Agent"
+category       = "Platform"
+template       = "Specialist"
+lifecycle      = "Persistent"
+department     = "governance"
+purpose        = "Provide safety capabilities within the governance domain."
+responsibilities = [
+    "Execute safety tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["governance.safety"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/governance_safety.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "governance_memory"
+read_scopes   = ["governance"]
+write_scopes  = ["governance"]
+retention_days = 365
+
+[permissions]
+scopes            = ["internal"]
+tier_required     = "internal"
+requires_approval = false

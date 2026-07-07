@@ -1,0 +1,28 @@
+key            = "team.proposal"
+display_name   = "Proposal Agent"
+category       = "Team"
+template       = "Specialist"
+lifecycle      = "Persistent"
+department     = "sales"
+purpose        = "Provide proposal capabilities within the sales domain."
+responsibilities = [
+    "Execute proposal tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["sales.proposal"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/sales_proposal.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "sales_memory"
+read_scopes   = ["sales"]
+write_scopes  = ["sales"]
+retention_days = 365
+
+[permissions]
+scopes            = ["internal"]
+tier_required     = "internal"
+requires_approval = false

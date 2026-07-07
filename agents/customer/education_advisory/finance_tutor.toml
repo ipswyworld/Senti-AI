@@ -1,0 +1,28 @@
+key            = "education_advisory.finance_tutor"
+display_name   = "Finance Tutor Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "education_advisory"
+purpose        = "Provide finance tutor capabilities within the education_advisory domain."
+responsibilities = [
+    "Execute finance tutor tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["education_advisory.finance_tutor"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/education_advisory_finance_tutor.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "education_advisory_memory"
+read_scopes   = ["education_advisory"]
+write_scopes  = ["education_advisory"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_education_advisory"]
+tier_required     = "personal"
+requires_approval = false

@@ -1,0 +1,37 @@
+[package]
+name    = "fee"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+serde       = { workspace = true }
+serde_json  = { workspace = true }
+uuid        = { workspace = true }
+chrono      = { workspace = true }
+thiserror   = { workspace = true }
+anyhow      = { workspace = true }
+tracing     = { workspace = true }
+regex       = { workspace = true }
+semver      = { workspace = true }
+once_cell   = { workspace = true }
+rand        = { workspace = true }
+senti-fee-engine = { path = "engine" }
+senti-fee-validators = { path = "validators" }
+senti-fee-jurisdiction = { path = "jurisdictions" }
+senti-fee-registry = { path = "registry" }
+senti-fee-version = { path = "version_manager" }
+senti-chronos = { workspace = true }
+
+[dev-dependencies]
+senti-fee-engine = { path = "engine" }
+senti-fee-registry = { path = "registry" }
+senti-fee-validators = { path = "validators" }
+senti-fee-units = { path = "units_engine" }
+senti-fee-graph = { path = "compute_graph_builder" }
+senti-fee-parallel = { path = "parallel_execution" }
+senti-fee-pools = { path = "memory_pools" }
+senti-fee-cache = { path = "cache" }
+senti-fee-version = { path = "version_manager" }
+senti-fee-explanation = { path = "explanation_layer" }
+senti-fee-audit = { path = "audit_engine" }
+senti-fee-benchmark = { path = "benchmark_profiler" }

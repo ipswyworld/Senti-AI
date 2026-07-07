@@ -1,0 +1,76 @@
+{
+  "_README": [
+    "Phase 0 — Step 3c",
+    "ROOT package.json WORKSPACE TEMPLATE — NOT a drop-in replacement.",
+    "",
+    "HOW TO USE THIS FILE:",
+    "1. Run 03_audit_references.sh first to find every existing package.json",
+    "   inside the _v2_* holding folders (e.g. apps/web/personal/_v2_source/package.json).",
+    "2. Move each app's package.json to the path shown in 'workspaces' below",
+    "   (the _v2_source suffix should not remain once the move is finalized —",
+    "   that suffix only exists to prevent silent overwrites during migration).",
+    "3. Only list workspaces that ACTUALLY contain a package.json right now.",
+    "   Commented-out entries below are future-phase apps that don't exist yet —",
+    "   adding them before they exist breaks `npm install`.",
+    "4. Run `npm install` (or pnpm/yarn equivalent) after every change.",
+    "   Fix path issues only — no logic changes should be required in Phase 0.",
+    "",
+    "Delete this _README key before using this file for real."
+  ],
+
+  "name": "senti",
+  "private": true,
+  "version": "2.0.0",
+
+  "workspaces": [
+    "apps/web/personal",
+    "apps/web/business",
+    "apps/web/institutional",
+    "apps/web/developer_portal",
+    "apps/web/marketplace",
+    "apps/web/landing",
+    "apps/web/shared",
+
+    "control_panel/superadmin",
+
+    "apps/mobile/personal",
+    "apps/mobile/business",
+    "apps/mobile/shared",
+
+    "connectors/productivity/excel",
+    "connectors/productivity/google_sheets",
+
+    "sdk/typescript"
+  ],
+
+  "_workspaces_future_phases_DO_NOT_ADD_UNTIL_THEY_EXIST": [
+    "apps/mobile/institutional        -- Phase 5+, once institutional mobile exists",
+    "apps/desktop                     -- if/when built",
+    "ai_studio/agent_builder          -- Phase 9, no-code agent UI",
+    "sdk/postman_collection           -- Phase 3C, generated artifact not hand-maintained"
+  ],
+
+  "scripts": {
+    "build:all": "npm run build --workspaces --if-present",
+    "test:all": "npm run test --workspaces --if-present",
+    "lint:all": "npm run lint --workspaces --if-present",
+
+    "build:personal": "npm run build --workspace=apps/web/personal",
+    "build:business": "npm run build --workspace=apps/web/business",
+    "build:institutional": "npm run build --workspace=apps/web/institutional",
+    "build:developer-portal": "npm run build --workspace=apps/web/developer_portal",
+    "build:marketplace": "npm run build --workspace=apps/web/marketplace",
+    "build:superadmin": "npm run build --workspace=control_panel/superadmin",
+
+    "_comment": "Copy actual scripts from each app's original package.json — do not invent build commands that didn't exist in V2."
+  },
+
+  "engines": {
+    "node": ">=COPY_FROM_V2_PACKAGE_JSON",
+    "npm": ">=COPY_FROM_V2_PACKAGE_JSON"
+  },
+
+  "devDependencies": {
+    "_comment": "Move shared dev dependencies here (TypeScript, ESLint, Prettier, Vite config base) from each app's original package.json, version-matched to what V2 actually used. Do not guess versions."
+  }
+}

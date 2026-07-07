@@ -1,0 +1,28 @@
+key            = "markets.position_sizing"
+display_name   = "Position Sizing Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "markets"
+purpose        = "Provide position sizing capabilities within the markets domain."
+responsibilities = [
+    "Execute position sizing tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["markets.position_sizing"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/markets_position_sizing.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "markets_memory"
+read_scopes   = ["markets"]
+write_scopes  = ["markets"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_markets"]
+tier_required     = "personal"
+requires_approval = false

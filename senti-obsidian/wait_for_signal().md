@@ -1,0 +1,17 @@
+---
+source_file: "core/api/src/fault_tolerance/graceful_shutdown.rs"
+type: "code"
+community: "Community 244"
+location: "L4"
+tags:
+  - graphify/code
+  - graphify/EXTRACTED
+  - community/Community_244
+---
+
+# wait_for_signal()
+
+## Connections
+- [[graceful_shutdown.rs]] - `contains` [EXTRACTED]
+
+#graphify/code #graphify/EXTRACTED #community/Community_244

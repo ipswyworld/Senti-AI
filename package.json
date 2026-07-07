@@ -1,0 +1,36 @@
+{
+  "name": "senti",
+  "private": true,
+  "version": "2.0.0",
+  "workspaces": [
+    "apps/web/personal",
+    "apps/web/business",
+    "apps/web/institutional",
+    "apps/web/developer_portal",
+    "apps/web/marketplace",
+    "apps/web/landing",
+    "apps/web/control_center",
+    "apps/web/hr",
+    "apps/web/shared",
+    "control_panel/superadmin",
+    "apps/mobile/personal",
+    "apps/mobile/business",
+    "apps/mobile/shared",
+    "connectors/productivity/excel",
+    "connectors/productivity/google_sheets",
+    "sdk/typescript"
+  ],
+  "scripts": {
+    "build:all": "npm run build --workspaces --if-present",
+    "test:all": "npm run test --workspaces --if-present",
+    "lint:all": "npm run lint --workspaces --if-present",
+    "build:personal": "npm run build --workspace=apps/web/personal",
+    "build:business": "npm run build --workspace=apps/web/business",
+    "build:institutional": "npm run build --workspace=apps/web/institutional",
+    "build:developer-portal": "npm run build --workspace=apps/web/developer_portal",
+    "build:marketplace": "npm run build --workspace=apps/web/marketplace",
+    "build:superadmin": "npm run build --workspace=control_panel/superadmin",
+    "build:control-center": "npm run build --workspace=apps/web/control_center",
+    "build:hr": "npm run build --workspace=apps/web/hr"
+  }
+}

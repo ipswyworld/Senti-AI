@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>WASM Fee Engine Test Harness</title>
+</head>
+<body>
+    <h1>Senti Fee WASM Test</h1>
+    <p>Check the developer console for results!</p>
+
+    <script type="module">
+        import init, { calculate_loan_emi } from "../../../experience/interactive_engine/wasm_dist/senti_fee_wasm.js";
+
+        async function run() {
+            console.log("Initializing WASM...");
+            await init();
+            console.log("WASM Initialized!");
+
+            // Test Case 1: Valid Loan
+            console.log("--- Test Case 1: Valid Loan ---");
+            const input1 = {
+                principal: 500000.0,
+                annual_rate_pct: 13.5,
+                term_months: 36
+            };
+            try {
+                const result1 = calculate_loan_emi(input1);
+                console.log("Input:", input1);
+                console.log("Result:", result1);
+            } catch (e) {
+                console.error("Test Case 1 Failed:", e);
+            }
+
+            // Test Case 2: Validation rejection (negative principal)
+            console.log("--- Test Case 2: Validation (Negative Principal) ---");
+            const input2 = {
+                principal: -100.0,
+                annual_rate_pct: 5.0,
+                term_months: 12
+            };
+            try {
+                const result2 = calculate_loan_emi(input2);
+                console.error("Test Case 2 Failed: Accepted invalid input", result2);
+            } catch (e) {
+                console.log("Input:", input2);
+                console.log("Correctly rejected with error:", e);
+            }
+        }
+
+        run();
+    </script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+key            = "team.internal_reporting"
+display_name   = "Internal Reporting Agent"
+category       = "Team"
+template       = "Specialist"
+lifecycle      = "Persistent"
+department     = "operations"
+purpose        = "Provide internal reporting capabilities within the operations domain."
+responsibilities = [
+    "Execute internal reporting tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["operations.internal_reporting"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/operations_internal_reporting.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "operations_memory"
+read_scopes   = ["operations"]
+write_scopes  = ["operations"]
+retention_days = 365
+
+[permissions]
+scopes            = ["internal"]
+tier_required     = "internal"
+requires_approval = false

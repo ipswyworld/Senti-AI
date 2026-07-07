@@ -1,0 +1,28 @@
+key            = "retail.loyalty"
+display_name   = "Loyalty Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "retail"
+purpose        = "Provide loyalty capabilities within the retail domain."
+responsibilities = [
+    "Execute loyalty tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["retail.loyalty"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/retail_loyalty.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "retail_memory"
+read_scopes   = ["retail"]
+write_scopes  = ["retail"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_retail"]
+tier_required     = "personal"
+requires_approval = false

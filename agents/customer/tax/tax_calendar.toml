@@ -1,0 +1,28 @@
+key            = "tax.tax_calendar"
+display_name   = "Tax Calendar Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "tax"
+purpose        = "Provide tax calendar capabilities within the tax domain."
+responsibilities = [
+    "Execute tax calendar tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["tax.tax_calendar"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/tax_tax_calendar.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "tax_memory"
+read_scopes   = ["tax"]
+write_scopes  = ["tax"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_tax"]
+tier_required     = "personal"
+requires_approval = false

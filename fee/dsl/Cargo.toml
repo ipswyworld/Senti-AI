@@ -1,0 +1,39 @@
+[package]
+name = "senti-fee-dsl"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "senti_fee_dsl"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_yaml = "0.9"
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde"] }
+thiserror = "1"
+anyhow = "1"
+heck = "0.4"
+regex = "1"
+semver = "1"
+
+senti-fee-engine = { path = "../engine" }
+senti-fee-validators = { path = "../validators" }
+senti-fee-jurisdiction = { path = "../jurisdictions" }
+senti-fee-registry = { path = "../registry" }
+senti-fee-version = { path = "../version_manager" }
+
+[build-dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_yaml = "0.9"
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde"] }
+thiserror = "1"
+anyhow = "1"
+heck = "0.4"
+regex = "1"
+semver = "1"
+senti-fee-engine = { path = "../engine" }
+
+

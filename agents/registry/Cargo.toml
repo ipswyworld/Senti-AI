@@ -1,0 +1,19 @@
+[package]
+name = "senti-agent-registry"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+dashmap = "6.0"
+async-trait = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+senti-chronos = { workspace = true }
+senti-agent-base = { path = "../base" }
+toml = "0.8"
+anyhow = { workspace = true }

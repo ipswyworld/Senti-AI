@@ -1,0 +1,28 @@
+key            = "investments.performance_analysis"
+display_name   = "Performance Analysis Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "investments"
+purpose        = "Provide performance analysis capabilities within the investments domain."
+responsibilities = [
+    "Execute performance analysis tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["investments.performance_analysis"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/investments_performance_analysis.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "investments_memory"
+read_scopes   = ["investments"]
+write_scopes  = ["investments"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_investments"]
+tier_required     = "personal"
+requires_approval = false

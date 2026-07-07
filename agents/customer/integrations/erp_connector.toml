@@ -1,0 +1,28 @@
+key            = "integrations.erp_connector"
+display_name   = "ERP Connector Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "integrations"
+purpose        = "Provide erp connector capabilities within the integrations domain."
+responsibilities = [
+    "Execute erp connector tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["integrations.erp_connector"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/integrations_erp_connector.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "integrations_memory"
+read_scopes   = ["integrations"]
+write_scopes  = ["integrations"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_integrations"]
+tier_required     = "personal"
+requires_approval = false

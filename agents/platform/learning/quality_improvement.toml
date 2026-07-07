@@ -1,0 +1,28 @@
+key            = "platform.quality_improvement"
+display_name   = "Quality Improvement Agent"
+category       = "Platform"
+template       = "Specialist"
+lifecycle      = "Persistent"
+department     = "learning"
+purpose        = "Provide quality improvement capabilities within the learning domain."
+responsibilities = [
+    "Execute quality improvement tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["learning.quality_improvement"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/learning_quality_improvement.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "learning_memory"
+read_scopes   = ["learning"]
+write_scopes  = ["learning"]
+retention_days = 365
+
+[permissions]
+scopes            = ["internal"]
+tier_required     = "internal"
+requires_approval = false

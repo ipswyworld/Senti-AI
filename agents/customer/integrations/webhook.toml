@@ -1,0 +1,28 @@
+key            = "integrations.webhook"
+display_name   = "Webhook Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "integrations"
+purpose        = "Provide webhook capabilities within the integrations domain."
+responsibilities = [
+    "Execute webhook tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["integrations.webhook"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/integrations_webhook.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "integrations_memory"
+read_scopes   = ["integrations"]
+write_scopes  = ["integrations"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_integrations"]
+tier_required     = "personal"
+requires_approval = false

@@ -1,0 +1,28 @@
+key            = "banking.fx"
+display_name   = "FX Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "banking"
+purpose        = "Provide fx capabilities within the banking domain."
+responsibilities = [
+    "Execute fx tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["banking.fx"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/banking_fx.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "banking_memory"
+read_scopes   = ["banking"]
+write_scopes  = ["banking"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_banking"]
+tier_required     = "personal"
+requires_approval = false

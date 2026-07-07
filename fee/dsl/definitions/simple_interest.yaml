@@ -1,0 +1,75 @@
+id: dsl_simple_interest
+category: banking
+jurisdiction: Global
+version: 1.0.0
+effective_date: "2026-01-01"
+deterministic: true
+input_units:
+  - KES
+  - percentage
+  - years
+output_unit: KES
+requires: []
+struct_prefix: DslSimpleInterest
+
+doc:
+  summary: "Calculates simple interest on a principal amount."
+  mathematical_specification: "I = P * R * T"
+  regulatory_basis: "Standard financial interest calculation."
+  precision_rounding: "Computed in f64. Output rounded to 2 decimal places."
+  currency_handling: "Currency-agnostic."
+  edge_cases:
+    - "Principal < 0: Rejected"
+    - "Rate < 0: Rejected"
+    - "Time < 0: Rejected"
+  why_correct: "Standard interest product formula."
+
+inputs:
+  principal:
+    type: f64
+    unit: KES
+    validators:
+      - non_negative
+  rate:
+    type: f64
+    unit: percentage
+    validators:
+      - non_negative
+  time:
+    type: f64
+    unit: years
+    validators:
+      - non_negative
+
+outputs:
+  - name: principal
+    type: f64
+    expr: "input.principal"
+  - name: rate
+    type: f64
+    expr: "input.rate"
+  - name: time
+    type: f64
+    expr: "input.time"
+  - name: interest
+    type: f64
+    expr: "input.principal * (input.rate / 100.0) * input.time"
+    round: 2
+  - name: total_payable
+    type: f64
+    expr: "input.principal + interest"
+    round: 2
+
+explanation:
+  description: "Simple interest calculates growth over time with a flat rate."
+  formula: "Interest = Principal * Rate * Time"
+  basis: "Flat rate interest"
+  steps:
+    - name: "Interest amount"
+      formula: "Principal * (Rate / 100) * Time"
+      value_expr: "format!(\"{}\", output.interest)"
+      info_expr: "format!(\"principal = {}, rate = {}%, time = {} years\", input.principal, input.rate, input.time)"
+    - name: "Total payable"
+      formula: "Principal + Interest"
+      value_expr: "format!(\"{}\", output.total_payable)"
+      info_expr: "format!(\"principal = {}, interest = {}\", input.principal, output.interest)"

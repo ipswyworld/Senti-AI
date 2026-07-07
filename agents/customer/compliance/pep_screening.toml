@@ -1,0 +1,28 @@
+key            = "compliance.pep_screening"
+display_name   = "PEP Screening Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "compliance"
+purpose        = "Provide pep screening capabilities within the compliance domain."
+responsibilities = [
+    "Execute pep screening tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["compliance.pep_screening"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/compliance_pep_screening.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "compliance_memory"
+read_scopes   = ["compliance"]
+write_scopes  = ["compliance"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_compliance"]
+tier_required     = "business"
+requires_approval = false

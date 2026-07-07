@@ -1,0 +1,28 @@
+key            = "team.employee_lifecycle"
+display_name   = "Employee Lifecycle Agent"
+category       = "Team"
+template       = "Specialist"
+lifecycle      = "Persistent"
+department     = "hr"
+purpose        = "Provide employee lifecycle capabilities within the hr domain."
+responsibilities = [
+    "Execute employee lifecycle tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["hr.employee_lifecycle"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/hr_employee_lifecycle.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "hr_memory"
+read_scopes   = ["hr"]
+write_scopes  = ["hr"]
+retention_days = 365
+
+[permissions]
+scopes            = ["internal"]
+tier_required     = "internal"
+requires_approval = false

@@ -1,0 +1,28 @@
+key            = "team.budget_planning"
+display_name   = "Budget Planning Agent"
+category       = "Team"
+template       = "Specialist"
+lifecycle      = "Persistent"
+department     = "finance"
+purpose        = "Provide budget planning capabilities within the finance domain."
+responsibilities = [
+    "Execute budget planning tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["finance.budget_planning"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/finance_budget_planning.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "finance_memory"
+read_scopes   = ["finance"]
+write_scopes  = ["finance"]
+retention_days = 365
+
+[permissions]
+scopes            = ["internal"]
+tier_required     = "internal"
+requires_approval = false

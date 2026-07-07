@@ -1,0 +1,8 @@
+[package]
+name = "senti-fee-version"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+senti-fee-engine = { path = "../engine" }
+chrono = { version = "0.4", features = ["serde"] }

@@ -1,0 +1,28 @@
+key            = "team.financial_risk"
+display_name   = "Financial Risk Agent"
+category       = "Team"
+template       = "Specialist"
+lifecycle      = "Persistent"
+department     = "finance"
+purpose        = "Provide financial risk capabilities within the finance domain."
+responsibilities = [
+    "Execute financial risk tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["finance.financial_risk"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/finance_financial_risk.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "finance_memory"
+read_scopes   = ["finance"]
+write_scopes  = ["finance"]
+retention_days = 365
+
+[permissions]
+scopes            = ["internal"]
+tier_required     = "internal"
+requires_approval = false

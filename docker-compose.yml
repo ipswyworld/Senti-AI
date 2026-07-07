@@ -144,8 +144,8 @@ services:
   # -- RUST CONTROL PLANE ----------------------------------------
   control_plane:
     build:
-      context:    ./backend
-      dockerfile: Dockerfile
+      context:    .
+      dockerfile: docker/Dockerfile.control-plane
     <<: *default-restart
     env_file: .env
     environment:
@@ -173,8 +173,8 @@ services:
   # FIX A/B: Correct build context AND a Dockerfile is now provided
   fee_engine:
     build:
-      context:    ./senti_ml           # correct - top-level senti_ml
-      dockerfile: Dockerfile.fee       # distinct Dockerfile for fee engine
+      context:    .
+      dockerfile: models/senti_ml/Dockerfile.fee       # distinct Dockerfile for fee engine
     <<: *default-restart
     env_file: .env
     environment:
@@ -200,8 +200,8 @@ services:
   # FIX A: Dockerfile.worker now provided (see below)
   ml_worker:
     build:
-      context:    ./senti_ml
-      dockerfile: Dockerfile.worker    # was missing - now exists
+      context:    .
+      dockerfile: models/senti_ml/Dockerfile.worker    # was missing - now exists
     <<: *default-restart
     env_file: .env
     environment:
@@ -232,8 +232,8 @@ services:
   # -- CURRENCY WORKER (port 8311) -------------------------------
   currency_worker:
     build:
-      context:    ./senti_ml
-      dockerfile: Dockerfile.worker
+      context:    .
+      dockerfile: models/senti_ml/Dockerfile.worker
     <<: *default-restart
     env_file: .env
     environment:
@@ -254,36 +254,12 @@ services:
       <<: *hc-defaults
     logging: *default-logging
 
-  # -- MPESA WORKER (port 8312) ----------------------------------
-  mpesa_worker:
-    build:
-      context:    ./senti_ml
-      dockerfile: Dockerfile.worker
-    <<: *default-restart
-    env_file: .env
-    environment:
-      DATABASE_URL:  "postgresql://${POSTGRES_USER:-senti}:${POSTGRES_PASSWORD:-senti_dev_pass}@postgres:5432/${POSTGRES_DB:-senti_v2}"
-      KAFKA_BROKERS: "kafka:9092"
-      PORT:          "8312"
-      SERVICE_NAME:  "mpesa"
-      ENTRYPOINT_MODULE: "senti_ml.mpesa.main"
-    ports:
-      - "8312:8312"
-    networks:
-      - senti-net
-    depends_on:
-      postgres: { condition: service_healthy }
-      kafka:    { condition: service_healthy }
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8312/health || exit 1"]
-      <<: *hc-defaults
-    logging: *default-logging
 
   # -- SUBSCRIPTIONS WORKER (port 8313) --------------------------
   subscriptions_worker:
     build:
-      context:    ./senti_ml
-      dockerfile: Dockerfile.worker
+      context:    .
+      dockerfile: models/senti_ml/Dockerfile.worker
     <<: *default-restart
     env_file: .env
     environment:
@@ -306,8 +282,8 @@ services:
   # -- SCHEDULED JOBS (port 8314) --------------------------------
   scheduled_jobs:
     build:
-      context:    ./senti_ml
-      dockerfile: Dockerfile.worker
+      context:    .
+      dockerfile: models/senti_ml/Dockerfile.worker
     <<: *default-restart
     env_file: .env
     environment:
@@ -333,8 +309,8 @@ services:
   # -- MARKETS WORKER (port 8315) --------------------------------
   markets_worker:
     build:
-      context:    ./senti_ml
-      dockerfile: Dockerfile.worker
+      context:    .
+      dockerfile: models/senti_ml/Dockerfile.worker
     <<: *default-restart
     env_file: .env
     environment:
@@ -359,8 +335,8 @@ services:
   # -- BANK IMPORT (port 8317) -----------------------------------
   bank_import:
     build:
-      context:    ./senti_ml
-      dockerfile: Dockerfile.worker
+      context:    .
+      dockerfile: models/senti_ml/Dockerfile.worker
     <<: *default-restart
     env_file: .env
     environment:
@@ -383,8 +359,8 @@ services:
   # -- ERP ENGINE (port 8318) ------------------------------------
   erp_engine:
     build:
-      context:    ./senti_ml
-      dockerfile: Dockerfile.worker
+      context:    .
+      dockerfile: models/senti_ml/Dockerfile.worker
     <<: *default-restart
     env_file: .env
     environment:
@@ -408,8 +384,8 @@ services:
   # -- DOCGEN (port 8319) ----------------------------------------
   docgen:
     build:
-      context:    ./senti_ml
-      dockerfile: Dockerfile.worker
+      context:    .
+      dockerfile: models/senti_ml/Dockerfile.worker
     <<: *default-restart
     env_file: .env
     environment:
@@ -431,8 +407,8 @@ services:
   # -- BUSINESS ENGINE (port 8320) -------------------------------
   business_engine:
     build:
-      context:    ./senti_ml
-      dockerfile: Dockerfile.worker
+      context:    .
+      dockerfile: models/senti_ml/Dockerfile.worker
     <<: *default-restart
     env_file: .env
     environment:
@@ -490,7 +466,6 @@ services:
       fee_engine:        { condition: service_healthy }
       ml_worker:         { condition: service_healthy }
       currency_worker:   { condition: service_healthy }
-      mpesa_worker:      { condition: service_healthy }
       markets_worker:    { condition: service_healthy }
       business_engine:   { condition: service_healthy }
     healthcheck:

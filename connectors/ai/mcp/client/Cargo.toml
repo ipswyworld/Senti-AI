@@ -1,0 +1,17 @@
+[package]
+name    = "senti_mcp"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+senti_core  = { package = "core", path = "../../../../core" }
+fee = { path = "../../../../fee" }
+tokio       = { workspace = true }
+serde       = { workspace = true }
+serde_json  = { workspace = true }
+axum        = { version = "0.7" }
+reqwest     = { version = "0.12", features = ["json"] }
+tracing     = { workspace = true }
+tracing-subscriber = "0.3"
+dotenvy     = { version = "0.15" }
+anyhow      = { workspace = true }

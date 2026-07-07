@@ -1,0 +1,28 @@
+key            = "manufacturing.production_scheduling"
+display_name   = "Production Scheduling Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "manufacturing"
+purpose        = "Provide production scheduling capabilities within the manufacturing domain."
+responsibilities = [
+    "Execute production scheduling tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["manufacturing.production_scheduling"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/manufacturing_production_scheduling.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "manufacturing_memory"
+read_scopes   = ["manufacturing"]
+write_scopes  = ["manufacturing"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_manufacturing"]
+tier_required     = "personal"
+requires_approval = false

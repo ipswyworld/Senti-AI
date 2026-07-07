@@ -1,0 +1,28 @@
+key            = "banking.payment"
+display_name   = "Payment Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "banking"
+purpose        = "Provide payment capabilities within the banking domain."
+responsibilities = [
+    "Execute payment tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["banking.payment"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/banking_payment.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "banking_memory"
+read_scopes   = ["banking"]
+write_scopes  = ["banking"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_banking"]
+tier_required     = "personal"
+requires_approval = false

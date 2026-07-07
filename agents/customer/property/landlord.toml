@@ -1,0 +1,28 @@
+key            = "property.landlord"
+display_name   = "Landlord Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "property"
+purpose        = "Provide landlord capabilities within the property domain."
+responsibilities = [
+    "Execute landlord tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["property.landlord"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/property_landlord.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "property_memory"
+read_scopes   = ["property"]
+write_scopes  = ["property"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_property"]
+tier_required     = "personal"
+requires_approval = false

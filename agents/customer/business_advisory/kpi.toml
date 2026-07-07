@@ -1,0 +1,28 @@
+key            = "business_advisory.kpi"
+display_name   = "KPI Agent"
+category       = "Customer"
+template       = "Specialist"
+lifecycle      = "MissionBased"
+department     = "business_advisory"
+purpose        = "Provide kpi capabilities within the business_advisory domain."
+responsibilities = [
+    "Execute kpi tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["business_advisory.kpi"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/business_advisory_kpi.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "business_advisory_memory"
+read_scopes   = ["business_advisory"]
+write_scopes  = ["business_advisory"]
+retention_days = 365
+
+[permissions]
+scopes            = ["customer_business_advisory"]
+tier_required     = "personal"
+requires_approval = false

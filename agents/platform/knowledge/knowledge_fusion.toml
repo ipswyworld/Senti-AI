@@ -1,0 +1,28 @@
+key            = "platform.knowledge_fusion"
+display_name   = "Knowledge Fusion Agent"
+category       = "Platform"
+template       = "Specialist"
+lifecycle      = "Persistent"
+department     = "knowledge"
+purpose        = "Provide knowledge fusion capabilities within the knowledge domain."
+responsibilities = [
+    "Execute knowledge fusion tasks within assigned mission scope",
+    "Report status and results to supervising coordinator",
+]
+skills       = ["knowledge.knowledge_fusion"]
+capabilities = ["can_reason","can_use_tools","can_store_memory"]
+collaborators = []
+system_prompt_ref = "prompts/knowledge_knowledge_fusion.md"
+version = "1.0.0"
+is_active = true
+
+[memory]
+namespace     = "knowledge_memory"
+read_scopes   = ["knowledge"]
+write_scopes  = ["knowledge"]
+retention_days = 365
+
+[permissions]
+scopes            = ["internal"]
+tier_required     = "internal"
+requires_approval = false
