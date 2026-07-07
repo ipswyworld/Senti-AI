@@ -14,7 +14,7 @@ Forbidden: authentication logic, business/tax/loan rules (belongs in FEE), payme
 Architectural pattern: Python computes predictions/embeddings/narration and calls Rust for anything authoritative. It may read a payment status to narrate it, never decide whether a payment is authorized.
 
 ## TypeScript — Web, Mobile (Phase 1), SDK
-senti.ai landing (apps/web/landing/), Personal (apps/web/personal/), Business (apps/web/business/), Institutional (apps/web/institutional/), Superadmin (control_panel/superadmin/), Marketplace (apps/web/marketplace/), Developer portal (apps/web/developer_portal/), React Native Personal (apps/mobile/personal/), React Native Business (apps/mobile/business/), TypeScript SDK (sdk/typescript/), Excel Add-in (connectors/productivity/excel/), Google Sheets Add-in (connectors/productivity/google_sheets/).
+senti.ai landing (apps/web/landing/), Personal (apps/web/personal/), Business (apps/web/business/), Institutional (apps/web/institutional/), Senti Control Centre — the internal team/superadmin console (senti_control_centre/), Marketplace (apps/web/marketplace/), Developer portal (apps/web/developer_portal/), React Native Personal (apps/mobile/personal/), React Native Business (apps/mobile/business/), TypeScript SDK (sdk/typescript/), Excel Add-in (connectors/productivity/excel/), Google Sheets Add-in (connectors/productivity/google_sheets/).
 Mobile note: React Native is Phase 1. Kotlin/Swift native are deferred, not in current scope.
 
 ## WebAssembly — Browser-Side Deterministic Compute

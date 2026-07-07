@@ -9,10 +9,8 @@
     "apps/web/developer_portal",
     "apps/web/marketplace",
     "apps/web/landing",
-    "apps/web/control_center",
-    "apps/web/hr",
     "apps/web/shared",
-    "control_panel/superadmin",
+    "senti_control_centre",
     "apps/mobile/personal",
     "apps/mobile/business",
     "apps/mobile/shared",
@@ -29,8 +27,6 @@
     "build:institutional": "npm run build --workspace=apps/web/institutional",
     "build:developer-portal": "npm run build --workspace=apps/web/developer_portal",
     "build:marketplace": "npm run build --workspace=apps/web/marketplace",
-    "build:superadmin": "npm run build --workspace=control_panel/superadmin",
-    "build:control-center": "npm run build --workspace=apps/web/control_center",
-    "build:hr": "npm run build --workspace=apps/web/hr"
+    "build:control-centre": "npm run build --workspace=senti_control_centre"
   }
 }
