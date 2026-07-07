@@ -1,0 +1,3355 @@
+senti_v2/
+├── .env
+├── .env.example
+├── .github/
+│   ├── CODEOWNERS
+│   ├── ISSUE_TEMPLATE/
+│   ├── PULL_REQUEST_TEMPLATE.md
+│   ├── dependabot.yml
+│   └── workflows/
+│       ├── backend-ci.yml
+│       ├── ci.yml
+│       ├── deploy.yml
+│       ├── docs.yml
+│       ├── frontend-ci.yml
+│       ├── mobile-ci.yml
+│       ├── release.yml
+│       └── security-scan.yml
+├── .gitignore
+├── 01_create_tree.sh
+├── 02_migrate_code.sh
+├── 03_audit_references.sh
+├── 03a_path_audit.sh
+├── 04_Cargo.toml.template
+├── 05_package.json.template
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── Cargo.lock
+├── Cargo.toml
+├── LICENSE
+├── MIGRATION_LOG.md
+├── MIGRATION_LOG.md.errors
+├── PATH_AUDIT.md
+├── PHASE1_AUDIT.md
+├── README.md
+├── SENTI_V2_CHECKLIST.md
+├── agents/
+│   ├── academy/
+│   │   ├── certifications/
+│   │   ├── evaluations/
+│   │   ├── graduation/
+│   │   └── onboarding/
+│   ├── accounting/
+│   ├── aml/
+│   ├── analytics/
+│   ├── audit/
+│   ├── banking/
+│   ├── base/
+│   │   ├── Cargo.toml
+│   │   ├── audit/
+│   │   ├── confidence/
+│   │   ├── constitution/
+│   │   ├── ethics/
+│   │   ├── governance/
+│   │   ├── identity/
+│   │   ├── kpis/
+│   │   ├── learning/
+│   │   ├── lifecycle/
+│   │   ├── memory/
+│   │   ├── messaging/
+│   │   ├── security/
+│   │   ├── slas/
+│   │   ├── src/
+│   │   │   ├── agent.rs
+│   │   │   ├── audit.rs
+│   │   │   ├── base_agent.rs
+│   │   │   ├── builder.rs
+│   │   │   ├── capabilities.rs
+│   │   │   ├── communication.rs
+│   │   │   ├── config.rs
+│   │   │   ├── context.rs
+│   │   │   ├── errors.rs
+│   │   │   ├── events.rs
+│   │   │   ├── governance.rs
+│   │   │   ├── health.rs
+│   │   │   ├── identity.rs
+│   │   │   ├── lib.rs
+│   │   │   ├── lifecycle.rs
+│   │   │   ├── memory.rs
+│   │   │   ├── messaging.rs
+│   │   │   ├── metrics.rs
+│   │   │   ├── mission.rs
+│   │   │   ├── permissions.rs
+│   │   │   ├── profile.rs
+│   │   │   ├── registry.rs
+│   │   │   ├── runtime.rs
+│   │   │   ├── scheduler.rs
+│   │   │   ├── state.rs
+│   │   │   ├── swarm.rs
+│   │   │   ├── templates/
+│   │   │   │   ├── coordinator_agent.rs
+│   │   │   │   ├── customer_agent.rs
+│   │   │   │   ├── mod.rs
+│   │   │   │   ├── planner_agent.rs
+│   │   │   │   ├── platform_agent.rs
+│   │   │   │   ├── reviewer_agent.rs
+│   │   │   │   ├── specialist_agent.rs
+│   │   │   │   ├── supervisor_agent.rs
+│   │   │   │   └── team_agent.rs
+│   │   │   ├── tools.rs
+│   │   │   ├── types.rs
+│   │   │   └── workers.rs
+│   │   └── versioning/
+│   ├── bookkeeping/
+│   ├── business/
+│   ├── coaching/
+│   ├── communication/
+│   ├── compliance/
+│   ├── crm/
+│   ├── crypto/
+│   ├── customer/
+│   │   ├── accounting/
+│   │   │   ├── bookkeeping.toml
+│   │   │   ├── budgeting.toml
+│   │   │   ├── cashflow_analysis.toml
+│   │   │   ├── cost_accounting.toml
+│   │   │   ├── financial_statements.toml
+│   │   │   ├── forecasting.toml
+│   │   │   ├── journal.toml
+│   │   │   ├── ledger.toml
+│   │   │   ├── payroll.toml
+│   │   │   └── trial_balance.toml
+│   │   ├── agriculture/
+│   │   │   ├── commodity_pricing.toml
+│   │   │   ├── crop_planning.toml
+│   │   │   ├── farm_finance.toml
+│   │   │   └── livestock_management.toml
+│   │   ├── automation/
+│   │   │   ├── approval.toml
+│   │   │   ├── document_generation.toml
+│   │   │   ├── presentation_generation.toml
+│   │   │   ├── scheduler.toml
+│   │   │   ├── spreadsheet_generation.toml
+│   │   │   └── workflow.toml
+│   │   ├── banking/
+│   │   │   ├── account_management.toml
+│   │   │   ├── banking.toml
+│   │   │   ├── credit_card.toml
+│   │   │   ├── fx.toml
+│   │   │   ├── mortgage.toml
+│   │   │   ├── payment.toml
+│   │   │   ├── personal_loan.toml
+│   │   │   ├── reconciliation.toml
+│   │   │   ├── transfer.toml
+│   │   │   └── treasury.toml
+│   │   ├── banking_institutions/
+│   │   │   ├── alco.toml
+│   │   │   ├── basel.toml
+│   │   │   ├── capital_adequacy.toml
+│   │   │   ├── credit_risk.toml
+│   │   │   ├── stress_testing.toml
+│   │   │   └── treasury.toml
+│   │   ├── business_advisory/
+│   │   │   ├── business_health.toml
+│   │   │   ├── business_planning.toml
+│   │   │   ├── cost_analysis.toml
+│   │   │   ├── growth_strategy.toml
+│   │   │   ├── kpi.toml
+│   │   │   ├── pricing.toml
+│   │   │   ├── profitability.toml
+│   │   │   └── startup_advisor.toml
+│   │   ├── communication/
+│   │   │   ├── calendar.toml
+│   │   │   ├── email.toml
+│   │   │   ├── meeting.toml
+│   │   │   ├── sms.toml
+│   │   │   ├── telegram.toml
+│   │   │   └── whatsapp.toml
+│   │   ├── compliance/
+│   │   │   ├── aml.toml
+│   │   │   ├── case_management.toml
+│   │   │   ├── fraud_detection.toml
+│   │   │   ├── kyb.toml
+│   │   │   ├── kyc.toml
+│   │   │   ├── pep_screening.toml
+│   │   │   ├── sanctions_screening.toml
+│   │   │   └── transaction_monitoring.toml
+│   │   ├── construction/
+│   │   │   ├── construction_procurement.toml
+│   │   │   ├── contractor_management.toml
+│   │   │   ├── project_costing.toml
+│   │   │   └── quantity_survey.toml
+│   │   ├── data_bi/
+│   │   │   ├── dashboard.toml
+│   │   │   ├── data_cleaning.toml
+│   │   │   ├── data_export.toml
+│   │   │   ├── data_import.toml
+│   │   │   ├── forecasting.toml
+│   │   │   ├── reporting.toml
+│   │   │   └── visualization.toml
+│   │   ├── education/
+│   │   │   ├── bursary_management.toml
+│   │   │   ├── fee_collection.toml
+│   │   │   └── school_finance.toml
+│   │   ├── education_advisory/
+│   │   │   ├── accounting_tutor.toml
+│   │   │   ├── business_tutor.toml
+│   │   │   ├── finance_tutor.toml
+│   │   │   ├── investment_tutor.toml
+│   │   │   └── tax_tutor.toml
+│   │   ├── energy/
+│   │   │   ├── carbon_reporting.toml
+│   │   │   ├── solar_roi.toml
+│   │   │   └── utility_billing.toml
+│   │   ├── erp/
+│   │   │   ├── asset_management.toml
+│   │   │   ├── attendance.toml
+│   │   │   ├── crm.toml
+│   │   │   ├── hr.toml
+│   │   │   ├── inventory.toml
+│   │   │   ├── manufacturing.toml
+│   │   │   ├── pos.toml
+│   │   │   ├── procurement.toml
+│   │   │   ├── production_planning.toml
+│   │   │   ├── project_management.toml
+│   │   │   ├── sales.toml
+│   │   │   ├── supplier_management.toml
+│   │   │   └── warehouse.toml
+│   │   ├── healthcare_finance/
+│   │   │   ├── hospital_revenue_cycle.toml
+│   │   │   ├── insurance_claims.toml
+│   │   │   └── medical_billing.toml
+│   │   ├── hospitality/
+│   │   │   ├── booking_management.toml
+│   │   │   ├── hotel_revenue.toml
+│   │   │   └── restaurant_costing.toml
+│   │   ├── insurance/
+│   │   │   ├── claims.toml
+│   │   │   ├── insurance_advisor.toml
+│   │   │   ├── policy_comparison.toml
+│   │   │   ├── premium_analysis.toml
+│   │   │   ├── risk_assessment.toml
+│   │   │   └── underwriting_assistant.toml
+│   │   ├── integrations/
+│   │   │   ├── api_connector.toml
+│   │   │   ├── crm_connector.toml
+│   │   │   ├── erp_connector.toml
+│   │   │   ├── m_pesa.toml
+│   │   │   ├── open_banking.toml
+│   │   │   ├── payment_gateway.toml
+│   │   │   └── webhook.toml
+│   │   ├── investments/
+│   │   │   ├── asset_allocation.toml
+│   │   │   ├── dividend.toml
+│   │   │   ├── performance_analysis.toml
+│   │   │   ├── portfolio.toml
+│   │   │   ├── retirement_investment.toml
+│   │   │   └── wealth_management.toml
+│   │   ├── legal/
+│   │   │   ├── compliance_advisor.toml
+│   │   │   ├── contract.toml
+│   │   │   ├── corporate_law.toml
+│   │   │   ├── document_review.toml
+│   │   │   ├── employment_law.toml
+│   │   │   └── legal_research.toml
+│   │   ├── logistics/
+│   │   │   ├── delivery_tracking.toml
+│   │   │   ├── fleet_management.toml
+│   │   │   ├── fuel_management.toml
+│   │   │   └── route_optimization.toml
+│   │   ├── manufacturing/
+│   │   │   ├── bom.toml
+│   │   │   ├── factory_costing.toml
+│   │   │   ├── production_scheduling.toml
+│   │   │   └── quality_control.toml
+│   │   ├── markets/
+│   │   │   ├── backtesting.toml
+│   │   │   ├── bonds.toml
+│   │   │   ├── commodities.toml
+│   │   │   ├── crypto.toml
+│   │   │   ├── derivatives.toml
+│   │   │   ├── economic_calendar.toml
+│   │   │   ├── etf.toml
+│   │   │   ├── forex.toml
+│   │   │   ├── futures.toml
+│   │   │   ├── market_news.toml
+│   │   │   ├── mutual_funds.toml
+│   │   │   ├── options.toml
+│   │   │   ├── paper_trading.toml
+│   │   │   ├── portfolio_analytics.toml
+│   │   │   ├── position_sizing.toml
+│   │   │   ├── risk_management.toml
+│   │   │   ├── sentiment_analysis.toml
+│   │   │   ├── stocks.toml
+│   │   │   ├── strategy_builder.toml
+│   │   │   ├── strategy_optimization.toml
+│   │   │   ├── trade_execution.toml
+│   │   │   └── trade_journal.toml
+│   │   ├── personal_finance/
+│   │   │   ├── budget.toml
+│   │   │   ├── debt_management.toml
+│   │   │   ├── emergency_fund.toml
+│   │   │   ├── expense.toml
+│   │   │   ├── financial_coach.toml
+│   │   │   ├── goal_planning.toml
+│   │   │   ├── income.toml
+│   │   │   ├── net_worth.toml
+│   │   │   ├── retirement_planning.toml
+│   │   │   ├── savings.toml
+│   │   │   ├── spending_analysis.toml
+│   │   │   └── subscription_management.toml
+│   │   ├── property/
+│   │   │   ├── inspection.toml
+│   │   │   ├── landlord.toml
+│   │   │   ├── lease_management.toml
+│   │   │   ├── maintenance.toml
+│   │   │   ├── mortgage_advisor.toml
+│   │   │   ├── property_manager.toml
+│   │   │   ├── property_valuation.toml
+│   │   │   ├── rent_collection.toml
+│   │   │   ├── tenant.toml
+│   │   │   └── utility_billing.toml
+│   │   ├── retail/
+│   │   │   ├── inventory_forecast.toml
+│   │   │   ├── loyalty.toml
+│   │   │   ├── promotion.toml
+│   │   │   ├── retail_operations.toml
+│   │   │   └── shelf_optimization.toml
+│   │   ├── sacco/
+│   │   │   ├── dividend.toml
+│   │   │   ├── liquidity.toml
+│   │   │   ├── loan_officer.toml
+│   │   │   ├── member_management.toml
+│   │   │   ├── par.toml
+│   │   │   └── sasra_reporting.toml
+│   │   └── tax/
+│   │       ├── capital_gains_tax.toml
+│   │       ├── corporate_tax.toml
+│   │       ├── excise_tax.toml
+│   │       ├── income_tax.toml
+│   │       ├── paye.toml
+│   │       ├── tax_calendar.toml
+│   │       ├── tax_filing.toml
+│   │       ├── tax_optimization.toml
+│   │       ├── vat.toml
+│   │       └── withholding_tax.toml
+│   ├── developer/
+│   ├── documentation/
+│   ├── executive/
+│   │   ├── chief_of_staff/
+│   │   ├── coordinator/
+│   │   ├── planner/
+│   │   └── reviewer/
+│   ├── finance/
+│   ├── forecasting/
+│   ├── forex/
+│   ├── fraud/
+│   ├── hiring/
+│   │   ├── certification/
+│   │   ├── deployment/
+│   │   ├── design/
+│   │   ├── testing/
+│   │   ├── training/
+│   │   └── validation/
+│   ├── hr/
+│   ├── insurance/
+│   ├── inventory/
+│   ├── investments/
+│   ├── legal/
+│   ├── lifecycle/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       ├── activation.rs
+│   │       ├── checkpoints.rs
+│   │       ├── config.rs
+│   │       ├── errors.rs
+│   │       ├── events.rs
+│   │       ├── governance.rs
+│   │       ├── heartbeat.rs
+│   │       ├── initialization.rs
+│   │       ├── lib.rs
+│   │       ├── lifecycle.rs
+│   │       ├── metrics.rs
+│   │       ├── recovery.rs
+│   │       ├── retirement.rs
+│   │       ├── rollback.rs
+│   │       ├── state_machine.rs
+│   │       ├── supervision.rs
+│   │       ├── suspension.rs
+│   │       ├── telemetry.rs
+│   │       ├── transitions.rs
+│   │       ├── types.rs
+│   │       ├── upgrades.rs
+│   │       └── validation.rs
+│   ├── markets/
+│   ├── monitoring/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       ├── alerts.rs
+│   │       ├── anomaly.rs
+│   │       ├── collector.rs
+│   │       ├── config.rs
+│   │       ├── dashboards.rs
+│   │       ├── diagnostics.rs
+│   │       ├── errors.rs
+│   │       ├── events.rs
+│   │       ├── health.rs
+│   │       ├── heartbeat.rs
+│   │       ├── lib.rs
+│   │       ├── logging.rs
+│   │       ├── metrics.rs
+│   │       ├── monitor.rs
+│   │       ├── profiling.rs
+│   │       ├── reporting.rs
+│   │       ├── storage.rs
+│   │       ├── telemetry.rs
+│   │       ├── tracing.rs
+│   │       └── types.rs
+│   ├── optimization/
+│   ├── payroll/
+│   ├── pensions/
+│   ├── planning/
+│   ├── platform/
+│   │   ├── cognitive/
+│   │   │   ├── critic.toml
+│   │   │   ├── fact_verification.toml
+│   │   │   ├── policy_interpretation.toml
+│   │   │   ├── reasoning.toml
+│   │   │   ├── reflection.toml
+│   │   │   └── verifier.toml
+│   │   ├── data/
+│   │   │   ├── data_quality.toml
+│   │   │   ├── data_warehouse.toml
+│   │   │   ├── etl.toml
+│   │   │   ├── feature_store.toml
+│   │   │   ├── lakehouse.toml
+│   │   │   └── metadata.toml
+│   │   ├── governance/
+│   │   │   ├── approval.toml
+│   │   │   ├── budget_controller.toml
+│   │   │   ├── compliance_enforcement.toml
+│   │   │   ├── governance.toml
+│   │   │   ├── policy_enforcement.toml
+│   │   │   ├── risk_controller.toml
+│   │   │   └── safety.toml
+│   │   ├── infrastructure/
+│   │   │   ├── autoscaling.toml
+│   │   │   ├── cache_manager.toml
+│   │   │   ├── health_monitor.toml
+│   │   │   ├── queue_manager.toml
+│   │   │   ├── storage_optimizer.toml
+│   │   │   └── worker_scheduler.toml
+│   │   ├── knowledge/
+│   │   │   ├── cag.toml
+│   │   │   ├── citation.toml
+│   │   │   ├── kag.toml
+│   │   │   ├── knowledge_fusion.toml
+│   │   │   ├── rag.toml
+│   │   │   ├── retrieval.toml
+│   │   │   └── source_validation.toml
+│   │   ├── learning/
+│   │   │   ├── continuous_learning.toml
+│   │   │   ├── evaluation.toml
+│   │   │   ├── feedback.toml
+│   │   │   ├── quality_improvement.toml
+│   │   │   └── synthetic_experience.toml
+│   │   ├── memory_fabric/
+│   │   │   ├── context_compression.toml
+│   │   │   ├── context_manager.toml
+│   │   │   ├── episodic_memory.toml
+│   │   │   ├── knowledge_graph.toml
+│   │   │   ├── memory_curator.toml
+│   │   │   ├── procedural_memory.toml
+│   │   │   ├── recall.toml
+│   │   │   ├── semantic_memory.toml
+│   │   │   └── working_memory.toml
+│   │   ├── mission/
+│   │   │   ├── agent_composer.toml
+│   │   │   ├── mission_coordinator.toml
+│   │   │   ├── mission_planner.toml
+│   │   │   ├── priority_scheduler.toml
+│   │   │   ├── swarm_builder.toml
+│   │   │   ├── swarm_coordinator.toml
+│   │   │   └── workflow_planner.toml
+│   │   ├── networking/
+│   │   │   ├── circuit_breaker.toml
+│   │   │   ├── load_balancer.toml
+│   │   │   ├── retry_coordinator.toml
+│   │   │   ├── service_discovery.toml
+│   │   │   └── traffic_manager.toml
+│   │   ├── observability/
+│   │   │   ├── alerting.toml
+│   │   │   ├── cost_monitoring.toml
+│   │   │   ├── distributed_tracing.toml
+│   │   │   ├── logging.toml
+│   │   │   └── metrics.toml
+│   │   ├── reliability/
+│   │   │   ├── chaos_testing.toml
+│   │   │   ├── disaster_recovery.toml
+│   │   │   ├── failure_recovery.toml
+│   │   │   ├── replay.toml
+│   │   │   └── rollback.toml
+│   │   ├── runtime/
+│   │   │   ├── agent_lifecycle_manager.toml
+│   │   │   ├── agent_registry.toml
+│   │   │   ├── capability_registry.toml
+│   │   │   ├── reputation_manager.toml
+│   │   │   ├── runtime_scheduler.toml
+│   │   │   └── version_manager.toml
+│   │   ├── security/
+│   │   │   ├── authentication.toml
+│   │   │   ├── authorization.toml
+│   │   │   ├── encryption.toml
+│   │   │   ├── secrets.toml
+│   │   │   ├── threat_detection.toml
+│   │   │   └── zero_trust.toml
+│   │   └── tool_orchestration/
+│   │       ├── api_router.toml
+│   │       ├── function_calling.toml
+│   │       ├── mcp_router.toml
+│   │       ├── tool_selection.toml
+│   │       └── workflow_router.toml
+│   ├── presentation/
+│   ├── procurement/
+│   ├── registry/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       ├── cache.rs
+│   │       ├── capabilities.rs
+│   │       ├── config.rs
+│   │       ├── definition.rs
+│   │       ├── definition_loader.rs
+│   │       ├── deployment.rs
+│   │       ├── discovery.rs
+│   │       ├── errors.rs
+│   │       ├── events.rs
+│   │       ├── governance.rs
+│   │       ├── health.rs
+│   │       ├── heartbeat.rs
+│   │       ├── hydrator.rs
+│   │       ├── indexing.rs
+│   │       ├── lib.rs
+│   │       ├── lifecycle.rs
+│   │       ├── matching.rs
+│   │       ├── metadata.rs
+│   │       ├── metrics.rs
+│   │       ├── permissions.rs
+│   │       ├── registry.rs
+│   │       ├── routing.rs
+│   │       ├── search.rs
+│   │       ├── status.rs
+│   │       ├── storage.rs
+│   │       ├── telemetry.rs
+│   │       ├── types.rs
+│   │       ├── validation.rs
+│   │       └── versions.rs
+│   ├── research/
+│   ├── retirement/
+│   │   ├── archive/
+│   │   ├── deprecated/
+│   │   ├── read_only/
+│   │   └── shadow_mode/
+│   ├── risk/
+│   ├── runtime/
+│   │   ├── Cargo.toml
+│   │   ├── lifecycle/
+│   │   ├── pool_manager/
+│   │   ├── resource_manager/
+│   │   ├── scheduler/
+│   │   └── src/
+│   │       ├── audit.rs
+│   │       ├── checkpoint.rs
+│   │       ├── config.rs
+│   │       ├── errors.rs
+│   │       ├── events.rs
+│   │       ├── executor.rs
+│   │       ├── health.rs
+│   │       ├── heartbeat.rs
+│   │       ├── isolation.rs
+│   │       ├── lib.rs
+│   │       ├── lifecycle.rs
+│   │       ├── loader.rs
+│   │       ├── manager.rs
+│   │       ├── memory.rs
+│   │       ├── messaging.rs
+│   │       ├── metrics.rs
+│   │       ├── mission.rs
+│   │       ├── permissions.rs
+│   │       ├── queues.rs
+│   │       ├── recovery.rs
+│   │       ├── resources.rs
+│   │       ├── runtime.rs
+│   │       ├── sandbox.rs
+│   │       ├── scheduler.rs
+│   │       ├── supervisor.rs
+│   │       ├── suspension.rs
+│   │       ├── swarm.rs
+│   │       ├── telemetry.rs
+│   │       └── types.rs
+│   ├── security/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       ├── anomaly_detection.rs
+│   │       ├── audit.rs
+│   │       ├── authentication.rs
+│   │       ├── authorization.rs
+│   │       ├── certificates.rs
+│   │       ├── compliance.rs
+│   │       ├── config.rs
+│   │       ├── encryption.rs
+│   │       ├── engine.rs
+│   │       ├── errors.rs
+│   │       ├── events.rs
+│   │       ├── identity.rs
+│   │       ├── incident_response.rs
+│   │       ├── isolation.rs
+│   │       ├── key_management.rs
+│   │       ├── lib.rs
+│   │       ├── metrics.rs
+│   │       ├── permissions.rs
+│   │       ├── policies.rs
+│   │       ├── quarantine.rs
+│   │       ├── sandbox.rs
+│   │       ├── secrets.rs
+│   │       ├── signatures.rs
+│   │       ├── telemetry.rs
+│   │       ├── threat_detection.rs
+│   │       └── types.rs
+│   ├── shared/
+│   │   ├── capabilities/
+│   │   ├── skills/
+│   │   ├── tools/
+│   │   └── workers/
+│   ├── simulation_world/
+│   ├── skills/
+│   │   ├── accounting/
+│   │   ├── coding/
+│   │   ├── communication/
+│   │   ├── negotiation/
+│   │   ├── planning/
+│   │   ├── reasoning/
+│   │   ├── summarization/
+│   │   ├── tax/
+│   │   └── translation/
+│   ├── stocks/
+│   ├── tax/
+│   ├── team/
+│   │   ├── ai_research/
+│   │   │   ├── benchmark.toml
+│   │   │   ├── chief_ai_officer.toml
+│   │   │   ├── dataset.toml
+│   │   │   ├── evaluation.toml
+│   │   │   ├── fine_tuning.toml
+│   │   │   ├── model_registry.toml
+│   │   │   ├── model_training.toml
+│   │   │   ├── prompt_engineering.toml
+│   │   │   ├── rl_training.toml
+│   │   │   └── synthetic_data.toml
+│   │   ├── engineering/
+│   │   │   ├── api_engineering.toml
+│   │   │   ├── backend_engineering.toml
+│   │   │   ├── build.toml
+│   │   │   ├── database_engineering.toml
+│   │   │   ├── frontend_engineering.toml
+│   │   │   ├── go_engineering.toml
+│   │   │   ├── java_engineering.toml
+│   │   │   ├── mobile_engineering.toml
+│   │   │   ├── python_engineering.toml
+│   │   │   ├── qa.toml
+│   │   │   ├── release.toml
+│   │   │   ├── rust_engineering.toml
+│   │   │   ├── testing.toml
+│   │   │   └── typescript_engineering.toml
+│   │   ├── executive/
+│   │   │   ├── business_intelligence.toml
+│   │   │   ├── ceo.toml
+│   │   │   ├── chief_of_staff.toml
+│   │   │   ├── corporate_planning.toml
+│   │   │   ├── decision_support.toml
+│   │   │   ├── executive_assistant.toml
+│   │   │   ├── executive_briefing.toml
+│   │   │   ├── executive_reporting.toml
+│   │   │   ├── okr.toml
+│   │   │   └── strategy.toml
+│   │   ├── finance/
+│   │   │   ├── budget_planning.toml
+│   │   │   ├── cashflow_analytics.toml
+│   │   │   ├── cfo.toml
+│   │   │   ├── cost_optimization.toml
+│   │   │   ├── financial_planning.toml
+│   │   │   ├── financial_risk.toml
+│   │   │   ├── investor_relations.toml
+│   │   │   ├── pricing_strategy.toml
+│   │   │   ├── revenue_analytics.toml
+│   │   │   └── treasury.toml
+│   │   ├── hr/
+│   │   │   ├── employee_lifecycle.toml
+│   │   │   ├── interview.toml
+│   │   │   ├── learning_development.toml
+│   │   │   ├── payroll_administration.toml
+│   │   │   ├── performance_review.toml
+│   │   │   └── recruitment.toml
+│   │   ├── infrastructure/
+│   │   │   ├── backup_operations.toml
+│   │   │   ├── cdn_operations.toml
+│   │   │   ├── cloud_operations.toml
+│   │   │   ├── database_operations.toml
+│   │   │   ├── docker_operations.toml
+│   │   │   ├── gpu_cluster.toml
+│   │   │   ├── kafka_operations.toml
+│   │   │   ├── kubernetes_operations.toml
+│   │   │   ├── networking_operations.toml
+│   │   │   ├── redis_operations.toml
+│   │   │   └── storage_operations.toml
+│   │   ├── legal/
+│   │   │   ├── contract_review.toml
+│   │   │   ├── general_counsel.toml
+│   │   │   ├── licensing.toml
+│   │   │   ├── policy_management.toml
+│   │   │   ├── privacy.toml
+│   │   │   └── regulatory_affairs.toml
+│   │   ├── marketing/
+│   │   │   ├── brand.toml
+│   │   │   ├── campaign.toml
+│   │   │   ├── community.toml
+│   │   │   ├── content.toml
+│   │   │   ├── marketing_strategy.toml
+│   │   │   ├── seo.toml
+│   │   │   └── social_media.toml
+│   │   ├── marketplace/
+│   │   │   ├── marketplace_billing.toml
+│   │   │   ├── marketplace_governance.toml
+│   │   │   ├── marketplace_review.toml
+│   │   │   └── marketplace_security.toml
+│   │   ├── operations/
+│   │   │   ├── asset_management.toml
+│   │   │   ├── coo.toml
+│   │   │   ├── internal_audit.toml
+│   │   │   ├── internal_reporting.toml
+│   │   │   ├── procurement.toml
+│   │   │   └── vendor_management.toml
+│   │   ├── platform_admin/
+│   │   │   ├── billing_operations.toml
+│   │   │   ├── feature_flag.toml
+│   │   │   ├── incident_commander.toml
+│   │   │   ├── subscription_management.toml
+│   │   │   ├── superadmin.toml
+│   │   │   ├── tenant_administration.toml
+│   │   │   └── usage_analytics.toml
+│   │   ├── product/
+│   │   │   ├── customer_feedback.toml
+│   │   │   ├── experimentation.toml
+│   │   │   ├── feature_prioritization.toml
+│   │   │   ├── product_analytics.toml
+│   │   │   ├── product_manager.toml
+│   │   │   ├── roadmap.toml
+│   │   │   ├── ui.toml
+│   │   │   └── ux.toml
+│   │   ├── sales/
+│   │   │   ├── crm_operations.toml
+│   │   │   ├── customer_success.toml
+│   │   │   ├── enterprise_sales.toml
+│   │   │   ├── lead_qualification.toml
+│   │   │   ├── proposal.toml
+│   │   │   └── renewal.toml
+│   │   ├── security/
+│   │   │   ├── ciso.toml
+│   │   │   ├── identity_management.toml
+│   │   │   ├── incident_response.toml
+│   │   │   ├── penetration_testing.toml
+│   │   │   ├── secrets_management.toml
+│   │   │   ├── soc.toml
+│   │   │   ├── threat_intelligence.toml
+│   │   │   └── vulnerability_management.toml
+│   │   └── technology/
+│   │       ├── architecture.toml
+│   │       ├── cto.toml
+│   │       ├── engineering_planning.toml
+│   │       ├── innovation.toml
+│   │       ├── performance_optimization.toml
+│   │       ├── platform_strategy.toml
+│   │       ├── scalability.toml
+│   │       ├── technical_debt.toml
+│   │       └── technical_standards.toml
+│   ├── testing/
+│   ├── translation/
+│   ├── treasury/
+│   ├── work_agents/
+│   │   ├── company_agent/
+│   │   ├── personal_work_agent/
+│   │   │   ├── modules/
+│   │   │   │   ├── calendar/
+│   │   │   │   ├── communications/
+│   │   │   │   ├── knowledge/
+│   │   │   │   ├── reporting/
+│   │   │   │   ├── tasks/
+│   │   │   │   └── workflow/
+│   │   │   └── role_modules/
+│   │   └── team_agents/
+│   └── writing/
+├── ai_lab/
+│   ├── benchmarking/
+│   ├── datasets/
+│   ├── distillation/
+│   ├── evaluations/
+│   ├── experiments/
+│   ├── fine_tuning/
+│   ├── red_team/
+│   ├── reinforcement_learning/
+│   ├── research/
+│   ├── safety/
+│   └── synthetic_data/
+├── analytics/
+│   ├── bi/
+│   ├── clickhouse/
+│   ├── grafana/
+│   ├── metrics/
+│   └── prometheus/
+├── apps/
+│   ├── mobile/
+│   │   ├── business/
+│   │   │   ├── App.tsx
+│   │   │   ├── app.json
+│   │   │   ├── babel.config.js
+│   │   │   ├── index.js
+│   │   │   ├── package.json
+│   │   │   ├── src/
+│   │   │   │   ├── components/
+│   │   │   │   ├── data/
+│   │   │   │   ├── navigation/
+│   │   │   │   ├── screens/
+│   │   │   │   ├── store/
+│   │   │   │   └── theme/
+│   │   │   ├── tailwind.config.js
+│   │   │   └── tsconfig.json
+│   │   └── personal/
+│   │       ├── App.tsx
+│   │       ├── app.json
+│   │       ├── babel.config.js
+│   │       ├── index.js
+│   │       ├── package.json
+│   │       ├── src/
+│   │       │   ├── components/
+│   │       │   ├── data/
+│   │       │   ├── lib/
+│   │       │   ├── navigation/
+│   │       │   ├── screens/
+│   │       │   ├── store/
+│   │       │   └── theme/
+│   │       ├── tailwind.config.js
+│   │       └── tsconfig.json
+│   └── web/
+│       ├── business/
+│       │   ├── dist/
+│       │   │   ├── assets/
+│       │   │   └── index.html
+│       │   ├── index.html
+│       │   ├── package-lock.json
+│       │   ├── package.json
+│       │   ├── postcss.config.js
+│       │   ├── src/
+│       │   │   ├── App.jsx
+│       │   │   ├── api.js
+│       │   │   ├── data/
+│       │   │   ├── index.css
+│       │   │   ├── main.jsx
+│       │   │   └── store/
+│       │   ├── tailwind.config.js
+│       │   └── vite.config.js
+│       ├── control_center/
+│       │   ├── dist/
+│       │   │   ├── assets/
+│       │   │   └── index.html
+│       │   ├── index.html
+│       │   ├── package-lock.json
+│       │   ├── package.json
+│       │   ├── postcss.config.js
+│       │   ├── src/
+│       │   │   ├── App.tsx
+│       │   │   ├── ControlPanel.tsx
+│       │   │   ├── components/
+│       │   │   ├── hooks/
+│       │   │   ├── index.css
+│       │   │   ├── layouts/
+│       │   │   ├── lib/
+│       │   │   ├── main.tsx
+│       │   │   ├── pages/
+│       │   │   ├── stores/
+│       │   │   └── types/
+│       │   ├── tailwind.config.js
+│       │   ├── tsconfig.json
+│       │   └── vite.config.js
+│       ├── developer_portal/
+│       │   ├── dist/
+│       │   │   ├── assets/
+│       │   │   └── index.html
+│       │   ├── index.html
+│       │   ├── package-lock.json
+│       │   ├── package.json
+│       │   ├── postcss.config.js
+│       │   ├── src/
+│       │   │   ├── App.jsx
+│       │   │   ├── index.css
+│       │   │   └── main.jsx
+│       │   ├── tailwind.config.js
+│       │   └── vite.config.js
+│       ├── hr/
+│       │   ├── dist/
+│       │   │   ├── assets/
+│       │   │   └── index.html
+│       │   ├── index.html
+│       │   ├── package-lock.json
+│       │   ├── package.json
+│       │   ├── postcss.config.js
+│       │   ├── src/
+│       │   │   ├── App.tsx
+│       │   │   ├── ControlPanel.tsx
+│       │   │   ├── components/
+│       │   │   ├── hooks/
+│       │   │   ├── index.css
+│       │   │   ├── layouts/
+│       │   │   ├── lib/
+│       │   │   ├── main.tsx
+│       │   │   ├── pages/
+│       │   │   ├── stores/
+│       │   │   └── types/
+│       │   ├── tailwind.config.js
+│       │   ├── tsconfig.json
+│       │   └── vite.config.js
+│       ├── institutional/
+│       │   ├── dist/
+│       │   │   ├── assets/
+│       │   │   └── index.html
+│       │   ├── index.html
+│       │   ├── package-lock.json
+│       │   ├── package.json
+│       │   ├── postcss.config.js
+│       │   ├── src/
+│       │   │   ├── App.jsx
+│       │   │   ├── data/
+│       │   │   ├── index.css
+│       │   │   ├── main.jsx
+│       │   │   └── store/
+│       │   ├── tailwind.config.js
+│       │   └── vite.config.js
+│       ├── landing/
+│       │   ├── dist/
+│       │   │   ├── assets/
+│       │   │   └── index.html
+│       │   ├── index.html
+│       │   ├── package-lock.json
+│       │   ├── package.json
+│       │   ├── postcss.config.js
+│       │   ├── src/
+│       │   │   ├── App.jsx
+│       │   │   ├── index.css
+│       │   │   └── main.jsx
+│       │   ├── tailwind.config.js
+│       │   └── vite.config.js
+│       ├── marketplace/
+│       │   ├── dist/
+│       │   │   ├── assets/
+│       │   │   └── index.html
+│       │   ├── index.html
+│       │   ├── package-lock.json
+│       │   ├── package.json
+│       │   ├── src/
+│       │   │   ├── App.jsx
+│       │   │   └── main.jsx
+│       │   └── vite.config.js
+│       └── personal/
+│           ├── dist/
+│           │   ├── assets/
+│           │   └── index.html
+│           ├── index.html
+│           ├── package-lock.json
+│           ├── package.json
+│           ├── postcss.config.js
+│           ├── src/
+│           │   ├── App.jsx
+│           │   ├── api.js
+│           │   ├── data/
+│           │   ├── index.css
+│           │   ├── main.jsx
+│           │   └── store/
+│           ├── tailwind.config.js
+│           └── vite.config.js
+├── audit/
+│   ├── logging/
+│   ├── reconciliation/
+│   └── tamper_evidence/
+├── build/
+│   └── prod/
+│       ├── k8s/
+│       │   ├── configmap.yaml
+│       │   └── deployments/
+│       │       ├── control-plane.yaml
+│       │       ├── fee-engine.yaml
+│       │       └── mpesa-service.yaml
+│       └── nginx/
+│           └── conf.d/
+│               ├── api.conf
+│               ├── modsecurity.conf
+│               └── upstreams.conf
+├── channels/
+│   ├── api/
+│   ├── email/
+│   ├── portal/
+│   ├── push/
+│   ├── slack/
+│   ├── sms/
+│   ├── teams/
+│   ├── telegram/
+│   ├── ussd/
+│   ├── voice/
+│   └── whatsapp/
+├── cli/
+│   ├── commands/
+│   ├── config/
+│   └── output/
+├── compliance/
+│   ├── aml/
+│   ├── audit/
+│   ├── evidence/
+│   ├── kyc/
+│   ├── reporting/
+│   └── watchlist/
+├── config/
+│   ├── kafka/
+│   │   └── server.properties
+│   └── redis/
+│       └── redis.conf
+├── configs/
+│   ├── development/
+│   ├── local/
+│   ├── production/
+│   ├── staging/
+│   └── testing/
+├── connectors/
+│   ├── accounting/
+│   ├── ai/
+│   │   ├── anthropic/
+│   │   ├── gemini/
+│   │   ├── generic_llm/
+│   │   ├── mcp/
+│   │   │   ├── audit/
+│   │   │   ├── authentication/
+│   │   │   ├── caching/
+│   │   │   ├── client/
+│   │   │   │   ├── Cargo.toml
+│   │   │   │   └── src/
+│   │   │   ├── discovery/
+│   │   │   ├── health/
+│   │   │   ├── permissions/
+│   │   │   ├── quotas/
+│   │   │   ├── registry/
+│   │   │   ├── server/
+│   │   │   │   ├── accounting_mcp/
+│   │   │   │   ├── analytics_mcp/
+│   │   │   │   ├── documents_mcp/
+│   │   │   │   ├── finance_mcp/
+│   │   │   │   ├── markets_mcp/
+│   │   │   │   ├── payroll_mcp/
+│   │   │   │   ├── sentinel_mcp/
+│   │   │   │   └── tax_mcp/
+│   │   │   └── versioning/
+│   │   └── openai/
+│   ├── banking/
+│   │   ├── absa/
+│   │   ├── cooperative/
+│   │   ├── dtb/
+│   │   ├── equity_jenga/
+│   │   ├── generic/
+│   │   ├── kcb/
+│   │   ├── ncba/
+│   │   └── standard_chartered/
+│   ├── cloud/
+│   │   ├── gcs/
+│   │   └── s3/
+│   ├── communication/
+│   │   ├── slack/
+│   │   ├── teams/
+│   │   ├── telegram/
+│   │   └── whatsapp/
+│   ├── crm/
+│   │   ├── hubspot/
+│   │   ├── salesforce/
+│   │   └── zoho/
+│   ├── developer/
+│   ├── enterprise/
+│   │   ├── dynamics/
+│   │   ├── oracle/
+│   │   └── sap/
+│   ├── erp/
+│   │   ├── odoo/
+│   │   ├── quickbooks/
+│   │   ├── sage/
+│   │   └── zoho/
+│   ├── external_data/
+│   │   ├── business_registry/
+│   │   ├── credit_bureau/
+│   │   ├── exchange_rates/
+│   │   ├── geospatial/
+│   │   ├── government/
+│   │   ├── maps/
+│   │   ├── news/
+│   │   ├── payment_providers/
+│   │   └── weather/
+│   ├── hr/
+│   ├── marketplace/
+│   ├── ml_integrations/
+│   │   ├── bank_import_worker.py
+│   │   ├── equity_jenga.py
+│   │   ├── erp/
+│   │   │   ├── __init__.py
+│   │   │   ├── base_connector.py
+│   │   │   ├── canonical.py
+│   │   │   ├── connectors/
+│   │   │   │   ├── __init__.py
+│   │   │   │   └── zoho_books.py
+│   │   │   ├── erp_main.py
+│   │   │   └── sync_orchestrator.py
+│   │   ├── open_banking.py
+│   │   └── whatsapp_sender.py
+│   ├── payments/
+│   │   ├── mpesa/
+│   │   ├── paypal/
+│   │   └── stripe/
+│   ├── productivity/
+│   │   ├── dropbox/
+│   │   ├── excel/
+│   │   │   ├── manifest.xml
+│   │   │   └── taskpane.html
+│   │   ├── google_drive/
+│   │   ├── google_sheets/
+│   │   │   ├── Code.gs
+│   │   │   ├── Settings.html
+│   │   │   └── Sidebar.html
+│   │   ├── notion/
+│   │   ├── onedrive/
+│   │   └── sharepoint/
+│   └── project_management/
+│       ├── asana/
+│       ├── github/
+│       ├── gitlab/
+│       ├── jira/
+│       └── trello/
+├── control_panel/
+│   └── superadmin/
+│       ├── dist/
+│       │   ├── assets/
+│       │   │   ├── index-FuDib3wh.js
+│       │   │   └── index-nXVhT_8V.css
+│       │   └── index.html
+│       ├── index.html
+│       ├── package-lock.json
+│       ├── package.json
+│       ├── postcss.config.js
+│       ├── src/
+│       │   ├── App.tsx
+│       │   ├── ControlPanel.tsx
+│       │   ├── components/
+│       │   │   ├── PermissionGuard.tsx
+│       │   │   └── common/
+│       │   ├── hooks/
+│       │   │   ├── usePermissions.ts
+│       │   │   └── useWebSocket.ts
+│       │   ├── index.css
+│       │   ├── layouts/
+│       │   │   ├── DashboardLayout.tsx
+│       │   │   └── WorkstationLayout.tsx
+│       │   ├── lib/
+│       │   │   ├── api.ts
+│       │   │   ├── queryClient.ts
+│       │   │   ├── roles.ts
+│       │   │   └── workstations.ts
+│       │   ├── main.tsx
+│       │   ├── pages/
+│       │   │   ├── Dashboard.tsx
+│       │   │   ├── Login.tsx
+│       │   │   ├── SetPassword.tsx
+│       │   │   ├── analytics/
+│       │   │   ├── compliance/
+│       │   │   ├── finance/
+│       │   │   ├── infrastructure/
+│       │   │   ├── ml/
+│       │   │   ├── operations/
+│       │   │   ├── platform/
+│       │   │   ├── security/
+│       │   │   └── settings/
+│       │   ├── stores/
+│       │   │   ├── authStore.ts
+│       │   │   └── notificationStore.ts
+│       │   └── types/
+│       │       └── index.ts
+│       ├── tailwind.config.js
+│       ├── tsconfig.json
+│       └── vite.config.js
+├── core/
+│   ├── Cargo.toml
+│   ├── api/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       ├── adapters/
+│   │       │   ├── audit_sink.rs
+│   │       │   ├── inference_client.rs
+│   │       │   ├── inference_stub.rs
+│   │       │   ├── memory_store.rs
+│   │       │   ├── mod.rs
+│   │       │   ├── olap_sink.rs
+│   │       │   └── stub_adapters.rs
+│   │       ├── api/
+│   │       │   ├── activity_timeline.rs
+│   │       │   ├── admin.rs
+│   │       │   ├── agent.rs
+│   │       │   ├── command_palette.rs
+│   │       │   ├── decision_log.rs
+│   │       │   ├── handlers/
+│   │       │   │   ├── approvals.rs
+│   │       │   │   ├── auth.rs
+│   │       │   │   ├── business.rs
+│   │       │   │   ├── chat.rs
+│   │       │   │   ├── developer.rs
+│   │       │   │   ├── docgen.rs
+│   │       │   │   ├── documents.rs
+│   │       │   │   ├── health.rs
+│   │       │   │   ├── ict_admin.rs
+│   │       │   │   ├── ledger.rs
+│   │       │   │   ├── markets.rs
+│   │       │   │   ├── mcp_client.rs
+│   │       │   │   ├── mod.rs
+│   │       │   │   ├── omnichannel.rs
+│   │       │   │   ├── payments.rs
+│   │       │   │   ├── phase_g.rs
+│   │       │   │   ├── query.rs
+│   │       │   │   ├── security.rs
+│   │       │   │   ├── tasks.rs
+│   │       │   │   └── whatsapp.rs
+│   │       │   ├── knowledge_hub.rs
+│   │       │   ├── middleware/
+│   │       │   │   ├── maker_checker.rs
+│   │       │   │   ├── mod.rs
+│   │       │   │   ├── mtls.rs
+│   │       │   │   ├── rate_limit.rs
+│   │       │   │   ├── rate_limit_middleware.rs
+│   │       │   │   ├── security_headers.rs
+│   │       │   │   └── validation.rs
+│   │       │   ├── mod.rs
+│   │       │   ├── my_day.rs
+│   │       │   ├── proxy.rs
+│   │       │   ├── routes.rs
+│   │       │   ├── team.rs
+│   │       │   ├── work_inbox.rs
+│   │       │   ├── workspace.rs
+│   │       │   └── ws/
+│   │       │       ├── handler.rs
+│   │       │       ├── hub.rs
+│   │       │       └── mod.rs
+│   │       ├── auth/
+│   │       │   ├── extractor.rs
+│   │       │   ├── jwt.rs
+│   │       │   ├── mod.rs
+│   │       │   ├── mode_guard.rs
+│   │       │   ├── oidc.rs
+│   │       │   ├── passkeys.rs
+│   │       │   ├── rate_limit.rs
+│   │       │   ├── scim.rs
+│   │       │   ├── session_auth.rs
+│   │       │   └── step_up.rs
+│   │       ├── cache/
+│   │       │   ├── mod.rs
+│   │       │   └── redis_cache.rs
+│   │       ├── capabilities/
+│   │       │   ├── loader.rs
+│   │       │   ├── mod.rs
+│   │       │   └── registry.rs
+│   │       ├── compliance/
+│   │       │   ├── evidence.rs
+│   │       │   ├── handlers.rs
+│   │       │   ├── mod.rs
+│   │       │   └── watchlist.rs
+│   │       ├── config.rs
+│   │       ├── context_loader.rs
+│   │       ├── db/
+│   │       │   └── rls.rs
+│   │       ├── db.rs
+│   │       ├── enterprise/
+│   │       │   ├── mod.rs
+│   │       │   ├── model_registry.rs
+│   │       │   └── review_queue.rs
+│   │       ├── error.rs
+│   │       ├── fault_tolerance/
+│   │       │   ├── circuit_breaker.rs
+│   │       │   ├── graceful_shutdown.rs
+│   │       │   ├── mod.rs
+│   │       │   └── retry.rs
+│   │       ├── institutional/
+│   │       │   ├── mod.rs
+│   │       │   └── portal_config.rs
+│   │       ├── integrations/
+│   │       │   ├── mod.rs
+│   │       │   ├── secrets.rs
+│   │       │   ├── slack.rs
+│   │       │   ├── storage.rs
+│   │       │   └── teams.rs
+│   │       ├── kafka/
+│   │       │   ├── events.rs
+│   │       │   ├── mod.rs
+│   │       │   ├── producer.rs
+│   │       │   ├── publishers.rs
+│   │       │   └── topics.rs
+│   │       ├── main.rs
+│   │       ├── marketplace/
+│   │       │   ├── activation.rs
+│   │       │   ├── handlers.rs
+│   │       │   ├── mcp_client.rs
+│   │       │   └── mod.rs
+│   │       ├── mcp_client/
+│   │       │   ├── loader.rs
+│   │       │   ├── mod.rs
+│   │       │   └── router.rs
+│   │       ├── middleware/
+│   │       │   ├── asvs_sweep.rs
+│   │       │   ├── csrf.rs
+│   │       │   ├── mod.rs
+│   │       │   ├── rls_context.rs
+│   │       │   └── session_audit.rs
+│   │       ├── notifications/
+│   │       │   └── mod.rs
+│   │       ├── observability/
+│   │       │   ├── metrics.rs
+│   │       │   ├── mod.rs
+│   │       │   ├── pii.rs
+│   │       │   └── tracing_setup.rs
+│   │       ├── omnichannel/
+│   │       │   ├── dispatcher.rs
+│   │       │   ├── gateway.rs
+│   │       │   ├── identity.rs
+│   │       │   ├── mod.rs
+│   │       │   └── normalizer.rs
+│   │       ├── policy/
+│   │       │   ├── mod.rs
+│   │       │   └── store.rs
+│   │       ├── security/
+│   │       │   ├── audit_chain.rs
+│   │       │   ├── envelope_encryption.rs
+│   │       │   ├── hashing.rs
+│   │       │   ├── mod.rs
+│   │       │   └── sanitizer.rs
+│   │       └── webhooks/
+│   │           ├── delivery.rs
+│   │           ├── mod.rs
+│   │           └── signing.rs
+│   ├── src/
+│   │   ├── capabilities/
+│   │   │   └── mod.rs
+│   │   ├── error.rs
+│   │   ├── learning/
+│   │   │   └── mod.rs
+│   │   ├── ledger.rs
+│   │   ├── lib.rs
+│   │   ├── mcp_client/
+│   │   │   ├── loader.rs
+│   │   │   ├── mod.rs
+│   │   │   └── router.rs
+│   │   ├── memory/
+│   │   │   ├── manager.rs
+│   │   │   └── mod.rs
+│   │   ├── payments.rs
+│   │   ├── policies/
+│   │   │   └── mod.rs
+│   │   ├── ports/
+│   │   │   ├── audit_sink.rs
+│   │   │   ├── capability_registry.rs
+│   │   │   ├── inference_client.rs
+│   │   │   ├── memory_store.rs
+│   │   │   ├── mod.rs
+│   │   │   └── policy_store.rs
+│   │   ├── self_model/
+│   │   │   ├── capability_snapshot.rs
+│   │   │   ├── confidence_state.rs
+│   │   │   ├── execution_limits.rs
+│   │   │   ├── execution_state.rs
+│   │   │   ├── identity.rs
+│   │   │   ├── meta_state.rs
+│   │   │   ├── mod.rs
+│   │   │   ├── operating_mode.rs
+│   │   │   ├── permission_set.rs
+│   │   │   ├── policy_snapshot.rs
+│   │   │   ├── provenance_trace.rs
+│   │   │   └── self_description.rs
+│   │   ├── swarm/
+│   │   │   ├── mod.rs
+│   │   │   └── task_plan.rs
+│   │   ├── tenants/
+│   │   │   └── mod.rs
+│   │   ├── tools/
+│   │   │   ├── agents.rs
+│   │   │   ├── executor.rs
+│   │   │   ├── mod.rs
+│   │   │   ├── packs.rs
+│   │   │   ├── registry.rs
+│   │   │   ├── schema.rs
+│   │   │   ├── sequencer.rs
+│   │   │   ├── til.rs
+│   │   │   └── validator.rs
+│   │   ├── types.rs
+│   │   └── users/
+│   │       └── mod.rs
+│   └── validation/
+│       ├── INVENTORY.md
+│       └── java_validation_service/
+│           ├── .maven_temp/
+│           │   └── apache-maven-3.9.6/
+│           ├── pom.xml
+│           ├── src/
+│           │   └── main/
+├── data/
+│   └── warehouse/
+│       ├── clickhouse/
+│       │   └── init.sql
+│       └── postgres_migrations/
+│           ├── 20250101000001_init.sql
+│           ├── 20250101000002_auth.sql
+│           ├── 20250101000003_chat.sql
+│           ├── 20250101000004_capabilities.sql
+│           ├── 20250101000005_admin.sql
+│           ├── 20250101000006_omnichannel.sql
+│           ├── 20250101000007_developer.sql
+│           ├── 20250101000008_enterprise.sql
+│           ├── 20250101000009_senti_markets_global.sql
+│           ├── 20250101000010_platform_complete.sql
+│           ├── 20250101000011_erp_integration_engine.sql
+│           ├── 20250101000012_extended_sentibusiness.sql
+│           ├── 20250101000013_security_hardening.sql
+│           ├── 20250101000014_pharmacy_clinic_verticals.sql
+│           ├── 20250101000015_security_wiring.sql
+│           ├── 20250101000016_superadmin_unified.sql
+│           ├── 20250101000017_security_audit_fixes.sql
+│           ├── 20250101000018_incidents.sql
+│           ├── 20250101000018_senti_markets_full.sql
+│           └── 20250101000019_sentibusiness_extended.sql
+├── digital_workers/
+│   ├── api/
+│   ├── business/
+│   │   ├── accountant/
+│   │   ├── bookkeeper/
+│   │   ├── compliance_officer/
+│   │   ├── customer_support/
+│   │   ├── finance_manager/
+│   │   ├── hr_assistant/
+│   │   ├── inventory_manager/
+│   │   ├── operations_manager/
+│   │   ├── payroll_officer/
+│   │   ├── procurement_officer/
+│   │   └── sales_assistant/
+│   ├── institutional/
+│   │   ├── aml_officer/
+│   │   ├── auditor/
+│   │   ├── credit_officer/
+│   │   ├── executive_assistant/
+│   │   ├── fraud_analyst/
+│   │   ├── investment_officer/
+│   │   ├── portfolio_manager/
+│   │   ├── risk_officer/
+│   │   └── treasury_officer/
+│   ├── memory/
+│   ├── monitoring/
+│   ├── objectives/
+│   ├── personal/
+│   │   ├── budgeting/
+│   │   ├── concierge/
+│   │   ├── finance_assistant/
+│   │   ├── planning/
+│   │   └── reminders/
+│   ├── reporting/
+│   ├── scheduling/
+│   └── shared/
+├── docker/
+│   ├── Dockerfile.control-plane
+│   ├── backend/
+│   ├── databases/
+│   ├── frontend/
+│   ├── infrastructure/
+│   ├── monitoring/
+│   ├── security-policy.yaml
+│   └── workers/
+├── docker-compose.prod.yml
+├── docker-compose.yml
+├── docs/
+│   ├── api/
+│   ├── architecture/
+│   │   └── language_responsibility_matrix.md
+│   ├── decisions/
+│   ├── deployment/
+│   ├── development/
+│   ├── images/
+│   ├── incident-playbooks/
+│   │   ├── account-takeover.md
+│   │   ├── key-compromise.md
+│   │   └── tenant-breach.md
+│   ├── integrations/
+│   ├── operations/
+│   ├── security/
+│   │   └── MASVS_AUDIT.md
+│   ├── tutorials/
+│   └── user-guides/
+├── experience/
+│   ├── artifact_engine/
+│   │   └── docgen/
+│   │       ├── __init__.py
+│   │       ├── docgen_main.py
+│   │       ├── generators/
+│   │       │   ├── __init__.py
+│   │       │   ├── esg_gen.py
+│   │       │   ├── financial_statements_gen.py
+│   │       │   ├── interactive_html_gen.py
+│   │       │   ├── invoice_gen.py
+│   │       │   ├── payslip_gen.py
+│   │       │   └── tax_certificate_gen.py
+│   │       ├── renderers/
+│   │       │   ├── __init__.py
+│   │       │   ├── html_renderer.py
+│   │       │   ├── pdf_renderer.py
+│   │       │   └── pptx_renderer.py
+│   │       ├── templates/
+│   │       │   ├── base.html
+│   │       │   ├── esg_report.html
+│   │       │   ├── financial_statements.html
+│   │       │   ├── invoice.html
+│   │       │   ├── p9_certificate.html
+│   │       │   ├── payslip.html
+│   │       │   └── vat_return.html
+│   │       └── test_docgen_additions.py
+│   └── interactive_engine/
+│       └── wasm_dist/
+│           ├── .gitignore
+│           ├── package.json
+│           ├── senti_fee_wasm.d.ts
+│           ├── senti_fee_wasm.js
+│           ├── senti_fee_wasm_bg.wasm
+│           └── senti_fee_wasm_bg.wasm.d.ts
+├── fee/
+│   ├── Cargo.toml
+│   ├── EXPANSION_PROGRESS.md
+│   ├── RESTRUCTURE_INVENTORY.md
+│   ├── audit_engine/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       └── lib.rs
+│   ├── benchmark_profiler/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       └── lib.rs
+│   ├── cache/
+│   │   ├── Cargo.toml
+│   │   ├── l1/
+│   │   ├── l2/
+│   │   └── src/
+│   │       └── lib.rs
+│   ├── calculators/
+│   ├── compliance/
+│   ├── compute_engines/
+│   │   ├── accounting_engine/
+│   │   ├── accounting_engine.rs
+│   │   ├── banking_risk_engine/
+│   │   ├── crypto_engine/
+│   │   ├── insurance_engine/
+│   │   ├── investments_engine/
+│   │   ├── loan_engine/
+│   │   ├── loan_engine.rs
+│   │   ├── markets_engine/
+│   │   ├── payroll_engine/
+│   │   ├── payroll_engine.rs
+│   │   ├── tax_engine/
+│   │   ├── tax_engine.rs
+│   │   └── treasury_engine/
+│   ├── compute_graph_builder/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       └── lib.rs
+│   ├── double_entry/
+│   ├── dsl/
+│   │   ├── Cargo.toml
+│   │   ├── build.rs
+│   │   ├── definitions/
+│   │   │   ├── monthly_budget.yaml
+│   │   │   └── simple_interest.yaml
+│   │   ├── src/
+│   │   │   ├── compiler.rs
+│   │   │   ├── generated.rs
+│   │   │   ├── lib.rs
+│   │   │   ├── parser.rs
+│   │   │   └── verifier.rs
+│   │   └── tests/
+│   │       └── dsl_tests.rs
+│   ├── engine/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       ├── compute_error.rs
+│   │       ├── explanation.rs
+│   │       ├── formula.rs
+│   │       ├── jurisdiction.rs
+│   │       ├── lib.rs
+│   │       └── validation_error.rs
+│   ├── explanation_layer/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       └── lib.rs
+│   ├── formulas/
+│   │   ├── accounting/
+│   │   │   ├── budget.rs
+│   │   │   └── mod.rs
+│   │   ├── actuarial/
+│   │   ├── agriculture/
+│   │   │   └── mod.rs
+│   │   ├── agriculture_finance/
+│   │   ├── ai_data_science/
+│   │   │   └── mod.rs
+│   │   ├── alt_investments/
+│   │   │   └── mod.rs
+│   │   ├── asset_management/
+│   │   │   └── mod.rs
+│   │   ├── banking/
+│   │   │   ├── mod.rs
+│   │   │   └── par.rs
+│   │   ├── banking_risk/
+│   │   │   └── mod.rs
+│   │   ├── behavioral_finance/
+│   │   │   └── mod.rs
+│   │   ├── business/
+│   │   ├── capital_markets/
+│   │   │   └── mod.rs
+│   │   ├── carbon_esg/
+│   │   │   └── mod.rs
+│   │   ├── commodities/
+│   │   │   └── mod.rs
+│   │   ├── composite_scores/
+│   │   │   └── mod.rs
+│   │   ├── corporate_finance/
+│   │   │   └── mod.rs
+│   │   ├── crypto/
+│   │   │   └── mod.rs
+│   │   ├── fin_planning/
+│   │   │   └── mod.rs
+│   │   ├── fintech/
+│   │   │   └── mod.rs
+│   │   ├── fixed_income/
+│   │   │   └── mod.rs
+│   │   ├── forensics/
+│   │   │   └── mod.rs
+│   │   ├── forex_ext/
+│   │   │   └── mod.rs
+│   │   ├── gov_finance/
+│   │   │   └── mod.rs
+│   │   ├── healthcare/
+│   │   │   └── mod.rs
+│   │   ├── healthcare_finance/
+│   │   ├── insurance/
+│   │   │   └── mod.rs
+│   │   ├── investments/
+│   │   ├── islamic_finance/
+│   │   │   └── mod.rs
+│   │   ├── leasing/
+│   │   │   └── mod.rs
+│   │   ├── lending/
+│   │   │   ├── emi.rs
+│   │   │   └── mod.rs
+│   │   ├── m_and_a/
+│   │   │   └── mod.rs
+│   │   ├── macroeconomics/
+│   │   │   └── mod.rs
+│   │   ├── markets/
+│   │   │   ├── forex.rs
+│   │   │   └── mod.rs
+│   │   ├── microfinance/
+│   │   │   └── mod.rs
+│   │   ├── niche_sectors/
+│   │   │   └── mod.rs
+│   │   ├── non_profit/
+│   │   │   └── mod.rs
+│   │   ├── optimization/
+│   │   ├── payment_systems/
+│   │   │   └── mod.rs
+│   │   ├── payroll/
+│   │   │   ├── mod.rs
+│   │   │   ├── nssf.rs
+│   │   │   └── sha.rs
+│   │   ├── pe_vc/
+│   │   │   └── mod.rs
+│   │   ├── pensions/
+│   │   │   └── mod.rs
+│   │   ├── personal_finance/
+│   │   │   └── mod.rs
+│   │   ├── private_equity/
+│   │   ├── procurement/
+│   │   ├── project_finance/
+│   │   │   └── mod.rs
+│   │   ├── quantitative_finance/
+│   │   │   ├── graph_flow.rs
+│   │   │   ├── mod.rs
+│   │   │   └── monte_carlo.rs
+│   │   ├── real_estate/
+│   │   │   └── mod.rs
+│   │   ├── risk_management/
+│   │   │   └── mod.rs
+│   │   ├── sector_finance/
+│   │   │   └── mod.rs
+│   │   ├── statistics/
+│   │   ├── structured_finance/
+│   │   │   └── mod.rs
+│   │   ├── supply_chain/
+│   │   │   └── mod.rs
+│   │   ├── taxation/
+│   │   │   ├── mod.rs
+│   │   │   ├── paye.rs
+│   │   │   ├── tot.rs
+│   │   │   └── vat.rs
+│   │   ├── trade_finance/
+│   │   │   └── mod.rs
+│   │   ├── treasury/
+│   │   │   └── mod.rs
+│   │   ├── valuation/
+│   │   ├── venture_capital/
+│   │   └── wealth_management/
+│   │       └── mod.rs
+│   ├── jurisdictions/
+│   │   ├── Cargo.toml
+│   │   ├── africa/
+│   │   ├── ethiopia/
+│   │   │   └── rules_2025.json
+│   │   ├── global/
+│   │   ├── kenya/
+│   │   │   └── rules_2025.json
+│   │   ├── nigeria/
+│   │   │   └── rules_2025.json
+│   │   ├── rwanda/
+│   │   │   └── rules_2025.json
+│   │   ├── south_africa/
+│   │   │   └── rules_2025.json
+│   │   ├── src/
+│   │   │   └── lib.rs
+│   │   ├── tanzania/
+│   │   │   └── rules_2025.json
+│   │   └── uganda/
+│   │       └── rules_2025.json
+│   ├── memory_pools/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       └── lib.rs
+│   ├── parallel_execution/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       └── lib.rs
+│   ├── precision/
+│   ├── registry/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       └── lib.rs
+│   ├── rounding/
+│   ├── rule_packs/
+│   ├── simd_math/
+│   ├── src/
+│   │   ├── discovery.rs
+│   │   ├── engine.rs
+│   │   ├── extractor.rs
+│   │   ├── lib.rs
+│   │   └── types.rs
+│   ├── tests/
+│   │   └── integration_test.rs
+│   ├── units_engine/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       └── lib.rs
+│   ├── validators/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       └── lib.rs
+│   ├── version_manager/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       └── lib.rs
+│   └── wasm/
+│       ├── Cargo.toml
+│       ├── src/
+│       │   └── lib.rs
+│       └── www/
+│           └── test.html
+├── finance/
+│   ├── accounting/
+│   ├── banking/
+│   ├── bookkeeping/
+│   ├── forecasting/
+│   ├── insurance/
+│   ├── investments/
+│   ├── lending/
+│   ├── payroll/
+│   ├── pensions/
+│   ├── remittance/
+│   ├── reporting/
+│   ├── taxation/
+│   ├── treasury/
+│   └── wealth/
+├── formula_registry.py
+├── formulas_audit.json
+├── frontend/
+│   ├── apps/
+│   │   └── control-center/
+│   │       └── src/
+│   │           ├── components/
+│   │           │   ├── CommandPalette.tsx
+│   │           │   └── WorkInboxBell.tsx
+│   │           ├── layouts/
+│   │           │   └── AdaptiveWorkspace.tsx
+│   │           └── pages/
+│   │               └── MyDay.tsx
+│   └── dist/
+│       ├── assets/
+│       │   ├── index-Bxsy9SDg.css
+│       │   └── index-D1Cq-jaY.js
+│       └── index.html
+├── infrastructure/
+│   ├── .env.template
+│   ├── deployment/
+│   │   ├── README.md
+│   │   └── ansible/
+│   │       ├── inventory/
+│   │       │   └── hosts.yml
+│   │       └── playbooks/
+│   │           └── provision.yml
+│   ├── grafana/
+│   │   ├── dashboards/
+│   │   │   ├── dashboards.yml
+│   │   │   └── senti_overview.json
+│   │   └── datasources/
+│   │       └── datasources.yml
+│   ├── huggingface/
+│   │   ├── Dockerfile
+│   │   ├── README.md
+│   │   └── app.py
+│   ├── kubernetes/
+│   │   ├── configmap.yaml
+│   │   ├── deployments/
+│   │   │   ├── bank-import.yaml
+│   │   │   ├── business-engine.yaml
+│   │   │   ├── control-plane.yaml
+│   │   │   ├── currency-service.yaml
+│   │   │   ├── docgen-service.yaml
+│   │   │   ├── erp-engine.yaml
+│   │   │   ├── fee-engine.yaml
+│   │   │   ├── markets-service.yaml
+│   │   │   ├── ml-worker.yaml
+│   │   │   ├── mpesa-service.yaml
+│   │   │   ├── scheduled-jobs.yaml
+│   │   │   ├── search-service.yaml
+│   │   │   ├── subscriptions.yaml
+│   │   │   └── validation-service.yaml
+│   │   ├── hpa.yaml
+│   │   ├── namespace.yaml
+│   │   ├── secrets.yaml
+│   │   └── services/
+│   │       ├── bank-import.yaml
+│   │       ├── business-engine.yaml
+│   │       ├── control-plane.yaml
+│   │       ├── currency-service.yaml
+│   │       ├── docgen-service.yaml
+│   │       ├── erp-engine.yaml
+│   │       ├── fee-engine.yaml
+│   │       ├── markets-service.yaml
+│   │       ├── mpesa-service.yaml
+│   │       ├── scheduled-jobs.yaml
+│   │       ├── search-service.yaml
+│   │       ├── subscriptions.yaml
+│   │       └── validation-service.yaml
+│   ├── nginx/
+│   │   └── nginx.conf
+│   ├── prometheus/
+│   │   └── prometheus.yml
+│   └── terraform/
+│       ├── modules/
+│       │   ├── README.md
+│       │   └── kubernetes/
+│       │       ├── outputs.tf
+│       │       └── variables.tf
+│       └── providers/
+│           ├── aws/
+│           │   └── main.tf
+│           ├── azure/
+│           │   └── main.tf
+│           ├── digitalocean/
+│           │   └── main.tf
+│           ├── hetzner/
+│           │   ├── cloud-init/
+│           │   └── main.tf
+│           └── oracle/
+│               └── main.tf
+├── intelligence/
+│   ├── decision_support/
+│   ├── digital_twin/
+│   ├── domain_intelligence/
+│   │   ├── accounting/
+│   │   ├── agriculture/
+│   │   ├── aml/
+│   │   ├── analytics/
+│   │   ├── audit/
+│   │   ├── banking/
+│   │   ├── bookkeeping/
+│   │   ├── business/
+│   │   ├── coaching/
+│   │   ├── commodities/
+│   │   ├── compliance/
+│   │   ├── crm/
+│   │   ├── crypto/
+│   │   ├── cybersecurity/
+│   │   ├── derivatives/
+│   │   ├── developer/
+│   │   ├── education/
+│   │   ├── erp/
+│   │   ├── finance/
+│   │   ├── forecasting/
+│   │   ├── forex/
+│   │   ├── fraud/
+│   │   ├── global/
+│   │   ├── governance/
+│   │   ├── government/
+│   │   ├── healthcare/
+│   │   ├── hospitality/
+│   │   ├── hr/
+│   │   ├── insurance/
+│   │   ├── inventory/
+│   │   ├── investments/
+│   │   ├── legal/
+│   │   ├── lending/
+│   │   ├── logistics/
+│   │   ├── manufacturing/
+│   │   ├── markets/
+│   │   ├── ngo/
+│   │   ├── optimization/
+│   │   ├── payroll/
+│   │   ├── pensions/
+│   │   ├── procurement/
+│   │   ├── remittances/
+│   │   ├── research/
+│   │   ├── retail/
+│   │   ├── risk/
+│   │   ├── stocks/
+│   │   ├── superpacks/
+│   │   │   ├── accounting/
+│   │   │   │   └── weights/
+│   │   │   ├── analysis/
+│   │   │   │   └── weights/
+│   │   │   ├── banking/
+│   │   │   │   └── weights/
+│   │   │   ├── biz/
+│   │   │   │   └── weights/
+│   │   │   ├── coach/
+│   │   │   │   └── weights/
+│   │   │   ├── community/
+│   │   │   │   └── weights/
+│   │   │   ├── corporate/
+│   │   │   │   └── weights/
+│   │   │   ├── credit/
+│   │   │   │   ├── v1_migrated/
+│   │   │   │   └── weights/
+│   │   │   ├── global/
+│   │   │   │   └── weights/
+│   │   │   ├── insurance/
+│   │   │   │   └── weights/
+│   │   │   ├── islamic/
+│   │   │   │   └── weights/
+│   │   │   ├── law/
+│   │   │   │   └── weights/
+│   │   │   ├── markets/
+│   │   │   │   ├── v1_migrated/
+│   │   │   │   └── weights/
+│   │   │   ├── pensions/
+│   │   │   │   └── weights/
+│   │   │   ├── planning/
+│   │   │   │   ├── v1_migrated/
+│   │   │   │   └── weights/
+│   │   │   ├── remittances/
+│   │   │   │   └── weights/
+│   │   │   ├── risk/
+│   │   │   │   ├── v1_migrated/
+│   │   │   │   └── weights/
+│   │   │   ├── shared/
+│   │   │   │   ├── base_classifier.py
+│   │   │   │   ├── inference_host.py
+│   │   │   │   └── v1_migrated/
+│   │   │   ├── tax/
+│   │   │   │   ├── v1_migrated/
+│   │   │   │   └── weights/
+│   │   │   └── wealth/
+│   │   │       └── weights/
+│   │   ├── taxation/
+│   │   ├── treasury/
+│   │   └── wealth/
+│   ├── evaluation/
+│   ├── explainability/
+│   ├── forecasting/
+│   ├── knowledge_graph/
+│   ├── optimization/
+│   ├── routing/
+│   │   ├── capability_router/
+│   │   │   ├── automation/
+│   │   │   ├── cag/
+│   │   │   ├── dag/
+│   │   │   ├── forecasting/
+│   │   │   ├── graph_reasoning/
+│   │   │   ├── kag/
+│   │   │   ├── ocr/
+│   │   │   ├── optimization/
+│   │   │   ├── planning/
+│   │   │   ├── prediction/
+│   │   │   ├── rag/
+│   │   │   ├── search/
+│   │   │   ├── simulation/
+│   │   │   ├── speech/
+│   │   │   ├── translation/
+│   │   │   └── vision/
+│   │   ├── domain_router/
+│   │   ├── execution_router/
+│   │   ├── meta_router/
+│   │   ├── model_router/
+│   │   └── priority_router/
+│   └── simulation/
+├── jurisdictions/
+│   ├── china/
+│   │   ├── agents/
+│   │   ├── fee_extensions/
+│   │   ├── languages/
+│   │   ├── laws/
+│   │   ├── packs/
+│   │   ├── regulations/
+│   │   ├── sentinel_rules/
+│   │   ├── taxes/
+│   │   └── templates/
+│   ├── ethiopia/
+│   │   ├── agents/
+│   │   ├── fee_extensions/
+│   │   ├── languages/
+│   │   ├── laws/
+│   │   ├── packs/
+│   │   ├── regulations/
+│   │   ├── sentinel_rules/
+│   │   ├── taxes/
+│   │   └── templates/
+│   ├── eu/
+│   │   ├── agents/
+│   │   ├── fee_extensions/
+│   │   ├── languages/
+│   │   ├── laws/
+│   │   ├── packs/
+│   │   ├── regulations/
+│   │   ├── sentinel_rules/
+│   │   ├── taxes/
+│   │   └── templates/
+│   ├── global/
+│   │   ├── agents/
+│   │   ├── fee_extensions/
+│   │   ├── languages/
+│   │   ├── laws/
+│   │   ├── packs/
+│   │   ├── regulations/
+│   │   ├── sentinel_rules/
+│   │   ├── taxes/
+│   │   └── templates/
+│   ├── india/
+│   │   ├── agents/
+│   │   ├── fee_extensions/
+│   │   ├── languages/
+│   │   ├── laws/
+│   │   ├── packs/
+│   │   ├── regulations/
+│   │   ├── sentinel_rules/
+│   │   ├── taxes/
+│   │   └── templates/
+│   ├── kenya/
+│   │   ├── agents/
+│   │   ├── fee_extensions/
+│   │   ├── languages/
+│   │   ├── laws/
+│   │   ├── packs/
+│   │   ├── regulations/
+│   │   ├── sentinel_rules/
+│   │   ├── taxes/
+│   │   └── templates/
+│   ├── middle_east/
+│   │   ├── agents/
+│   │   ├── fee_extensions/
+│   │   ├── languages/
+│   │   ├── laws/
+│   │   ├── packs/
+│   │   ├── regulations/
+│   │   ├── sentinel_rules/
+│   │   ├── taxes/
+│   │   └── templates/
+│   ├── nigeria/
+│   │   ├── agents/
+│   │   ├── fee_extensions/
+│   │   ├── languages/
+│   │   ├── laws/
+│   │   ├── packs/
+│   │   ├── regulations/
+│   │   ├── sentinel_rules/
+│   │   ├── taxes/
+│   │   └── templates/
+│   ├── rwanda/
+│   │   ├── agents/
+│   │   ├── fee_extensions/
+│   │   ├── languages/
+│   │   ├── laws/
+│   │   ├── packs/
+│   │   ├── regulations/
+│   │   ├── sentinel_rules/
+│   │   ├── taxes/
+│   │   └── templates/
+│   ├── south_africa/
+│   │   ├── agents/
+│   │   ├── fee_extensions/
+│   │   ├── languages/
+│   │   ├── laws/
+│   │   ├── packs/
+│   │   ├── regulations/
+│   │   ├── sentinel_rules/
+│   │   ├── taxes/
+│   │   └── templates/
+│   ├── tanzania/
+│   │   ├── agents/
+│   │   ├── fee_extensions/
+│   │   ├── languages/
+│   │   ├── laws/
+│   │   ├── packs/
+│   │   ├── regulations/
+│   │   ├── sentinel_rules/
+│   │   ├── taxes/
+│   │   └── templates/
+│   ├── uganda/
+│   │   ├── agents/
+│   │   ├── fee_extensions/
+│   │   ├── languages/
+│   │   ├── laws/
+│   │   ├── packs/
+│   │   ├── regulations/
+│   │   ├── sentinel_rules/
+│   │   ├── taxes/
+│   │   └── templates/
+│   ├── uk/
+│   │   ├── agents/
+│   │   ├── fee_extensions/
+│   │   ├── languages/
+│   │   ├── laws/
+│   │   ├── packs/
+│   │   ├── regulations/
+│   │   ├── sentinel_rules/
+│   │   ├── taxes/
+│   │   └── templates/
+│   └── usa/
+│       ├── agents/
+│       ├── fee_extensions/
+│       ├── languages/
+│       ├── laws/
+│       ├── packs/
+│       ├── regulations/
+│       ├── sentinel_rules/
+│       ├── taxes/
+│       └── templates/
+├── knowledge/
+│   ├── cag/
+│   │   ├── company_profiles/
+│   │   ├── embeddings_cache/
+│   │   ├── exchange_rates/
+│   │   ├── market_summaries/
+│   │   ├── tax_rules/
+│   │   └── ttl_manager/
+│   ├── chunking/
+│   ├── citations/
+│   ├── cleaners/
+│   ├── crawlers/
+│   ├── dag/
+│   │   ├── budget_queries/
+│   │   ├── compute_engine/
+│   │   ├── market_feed_queries/
+│   │   ├── portfolio_queries/
+│   │   └── transaction_queries/
+│   ├── embeddings/
+│   ├── extractors/
+│   ├── graph/
+│   ├── indexing/
+│   ├── ingestion/
+│   │   ├── apis/
+│   │   ├── audio/
+│   │   ├── data_pipeline/
+│   │   │   ├── config.py
+│   │   │   ├── data/
+│   │   │   │   ├── clean/
+│   │   │   │   ├── raw/
+│   │   │   │   ├── superpacks/
+│   │   │   │   └── tracker.db
+│   │   │   ├── logs/
+│   │   │   ├── monitor.py
+│   │   │   ├── orchestrator.py
+│   │   │   ├── pipeline/
+│   │   │   │   ├── cleaner.py
+│   │   │   │   ├── deduplicator.py
+│   │   │   │   ├── formatter.py
+│   │   │   │   ├── language.py
+│   │   │   │   ├── quality.py
+│   │   │   │   └── relevance.py
+│   │   │   ├── requirements.txt
+│   │   │   ├── scrapers/
+│   │   │   │   ├── base_scraper.py
+│   │   │   │   ├── cbk.py
+│   │   │   │   ├── cma.py
+│   │   │   │   ├── international.py
+│   │   │   │   ├── ira.py
+│   │   │   │   ├── kenya_law.py
+│   │   │   │   ├── knbs.py
+│   │   │   │   ├── kra.py
+│   │   │   │   ├── news.py
+│   │   │   │   ├── nse.py
+│   │   │   │   ├── parliament.py
+│   │   │   │   ├── sasra.py
+│   │   │   │   ├── swahili.py
+│   │   │   │   ├── synthetic_data.py
+│   │   │   │   └── treasury.py
+│   │   │   ├── storage/
+│   │   │   │   ├── tracker.py
+│   │   │   │   └── writer.py
+│   │   │   └── superpacks/
+│   │   │       └── domain_scrapers.py
+│   │   ├── databases/
+│   │   ├── documents/
+│   │   ├── emails/
+│   │   ├── images/
+│   │   ├── spreadsheets/
+│   │   ├── videos/
+│   │   └── websites/
+│   ├── kag/
+│   │   ├── knowledge_graph/
+│   │   ├── ontology/
+│   │   ├── regulation_graph/
+│   │   └── traversal_engine/
+│   ├── parsers/
+│   ├── provenance/
+│   ├── rag/
+│   │   ├── chunker/
+│   │   ├── embedder/
+│   │   ├── indexer/
+│   │   ├── parser/
+│   │   └── retriever/
+│   ├── ranking/
+│   ├── retrieval/
+│   └── synchronization/
+├── markets/
+│   ├── alerts/
+│   ├── api/
+│   ├── calendar/
+│   ├── data_engine/
+│   │   ├── corporate_actions/
+│   │   ├── freshness/
+│   │   ├── historical/
+│   │   ├── normalization/
+│   │   ├── providers/
+│   │   │   ├── africa/
+│   │   │   │   ├── brvm/
+│   │   │   │   ├── dse/
+│   │   │   │   ├── ese/
+│   │   │   │   ├── gse/
+│   │   │   │   ├── jse/
+│   │   │   │   ├── ngx/
+│   │   │   │   ├── nse/
+│   │   │   │   ├── rse/
+│   │   │   │   └── use/
+│   │   │   └── global/
+│   │   │       ├── alpaca/
+│   │   │       ├── binance/
+│   │   │       ├── cbk/
+│   │   │       ├── coinbase/
+│   │   │       ├── coingecko/
+│   │   │       ├── finnhub/
+│   │   │       ├── fred/
+│   │   │       ├── newsapi/
+│   │   │       ├── polygon/
+│   │   │       ├── tiingo/
+│   │   │       └── yfinance/
+│   │   ├── quality/
+│   │   ├── real_time/
+│   │   ├── sessions/
+│   │   └── staleness_detection/
+│   ├── digital_twin/
+│   │   ├── asset_nodes/
+│   │   ├── propagation/
+│   │   ├── relationship_graph/
+│   │   └── updates/
+│   ├── fundamentals/
+│   ├── intelligence/
+│   │   ├── conversational_research/
+│   │   │   ├── adaptive_recommender/
+│   │   │   ├── constraint_processor/
+│   │   │   └── goal_extractor/
+│   │   ├── cross_asset/
+│   │   ├── equities/
+│   │   │   ├── catalysts/
+│   │   │   ├── competitors/
+│   │   │   ├── dividends/
+│   │   │   ├── esg/
+│   │   │   ├── fundamentals/
+│   │   │   ├── ownership/
+│   │   │   ├── risks/
+│   │   │   ├── swot/
+│   │   │   └── valuation/
+│   │   ├── events/
+│   │   │   ├── central_bank/
+│   │   │   ├── earnings/
+│   │   │   ├── economic_calendar/
+│   │   │   └── geopolitical/
+│   │   ├── macro/
+│   │   │   ├── fiscal/
+│   │   │   ├── growth/
+│   │   │   ├── inflation/
+│   │   │   ├── money_supply/
+│   │   │   ├── rates/
+│   │   │   └── yields/
+│   │   ├── news/
+│   │   │   ├── clustering/
+│   │   │   ├── credibility/
+│   │   │   ├── deduplication/
+│   │   │   ├── entities/
+│   │   │   ├── ingestion/
+│   │   │   ├── nlp/
+│   │   │   └── sentiment/
+│   │   └── portfolio_builder/
+│   │       ├── allocation/
+│   │       ├── diversification/
+│   │       ├── execution_preparation/
+│   │       ├── goal_alignment/
+│   │       ├── rebalancing/
+│   │       ├── risk_profiling/
+│   │       └── simulation/
+│   ├── knowledge_graph/
+│   ├── learning/
+│   ├── market_memory/
+│   ├── portfolio/
+│   │   ├── analytics/
+│   │   ├── factor_exposure/
+│   │   ├── heatmaps/
+│   │   ├── hedging/
+│   │   └── optimization/
+│   ├── prediction/
+│   │   ├── direction/
+│   │   ├── regime/
+│   │   ├── scenarios/
+│   │   ├── uncertainty/
+│   │   └── volatility/
+│   ├── quant_lab/
+│   │   ├── alpha_factory/
+│   │   ├── backtesting/
+│   │   ├── factor_research/
+│   │   ├── portfolio_research/
+│   │   ├── strategy_decay/
+│   │   ├── strategy_library/
+│   │   ├── strategy_ranking/
+│   │   └── walk_forward/
+│   ├── replay/
+│   ├── research_institute/
+│   │   ├── anomaly_research/
+│   │   ├── factor_discovery/
+│   │   ├── knowledge_graph/
+│   │   ├── paper_ingestion/
+│   │   ├── publications/
+│   │   └── validations/
+│   ├── risk/
+│   │   ├── correlation/
+│   │   ├── drawdown/
+│   │   ├── exposure/
+│   │   ├── liquidity/
+│   │   ├── stress_testing/
+│   │   └── tail/
+│   ├── screeners/
+│   ├── technical/
+│   │   ├── chart_intelligence/
+│   │   ├── indicators/
+│   │   ├── order_flow/
+│   │   ├── patterns/
+│   │   ├── regimes/
+│   │   └── volume/
+│   ├── trading_intelligence/
+│   │   ├── execution_awareness/
+│   │   ├── session_intelligence/
+│   │   ├── trade_filtering/
+│   │   └── trade_plans/
+│   └── watchlists/
+├── memory/
+│   ├── compression/
+│   ├── conversations/
+│   ├── episodic/
+│   │   ├── conversations/
+│   │   ├── events/
+│   │   ├── experiences/
+│   │   ├── projects/
+│   │   └── timelines/
+│   ├── indexing/
+│   ├── long_term/
+│   ├── organizational/
+│   ├── policies/
+│   ├── procedural/
+│   │   ├── automation/
+│   │   ├── execution_patterns/
+│   │   ├── skills/
+│   │   └── workflows/
+│   ├── retention/
+│   ├── retrieval/
+│   ├── semantic/
+│   │   ├── concepts/
+│   │   ├── embeddings/
+│   │   ├── entities/
+│   │   ├── facts/
+│   │   └── relationships/
+│   ├── versioning/
+│   └── working/
+│       ├── active_tasks/
+│       ├── conversation/
+│       ├── session_state/
+│       ├── temporary_context/
+│       └── tool_outputs/
+├── migrations/
+│   └── 20250101000020_senti_control_center.sql
+├── models/
+│   ├── classifiers/
+│   ├── datasets/
+│   ├── embeddings/
+│   ├── evaluation/
+│   ├── fine_tuning/
+│   ├── ocr/
+│   ├── registry/
+│   ├── rerankers/
+│   ├── senti_ml/
+│   │   ├── .env
+│   │   ├── Dockerfile.fee
+│   │   ├── Dockerfile.worker
+│   │   ├── bots/
+│   │   │   └── telegram_bot.py
+│   │   ├── business/
+│   │   │   ├── __init__.py
+│   │   │   ├── budget_engine.py
+│   │   │   ├── business_main.py
+│   │   │   ├── credit/
+│   │   │   │   ├── __init__.py
+│   │   │   │   └── engine.py
+│   │   │   ├── data_lineage_engine.py
+│   │   │   ├── expense_engine.py
+│   │   │   ├── gl/
+│   │   │   │   ├── __init__.py
+│   │   │   │   └── engine.py
+│   │   │   ├── main_extended.py
+│   │   │   ├── ocr_engine.py
+│   │   │   ├── payment_links.py
+│   │   │   ├── payment_links_engine.py
+│   │   │   ├── payroll/
+│   │   │   │   ├── __init__.py
+│   │   │   │   └── engine.py
+│   │   │   ├── pos/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── clinic.py
+│   │   │   │   ├── engine.py
+│   │   │   │   ├── pharmacy.py
+│   │   │   │   └── test_pos_verticals.py
+│   │   │   ├── sandbox_engine.py
+│   │   │   ├── session_audit_engine.py
+│   │   │   ├── supplier_engine.py
+│   │   │   ├── treasury/
+│   │   │   │   ├── __init__.py
+│   │   │   │   └── engine.py
+│   │   │   └── webhook_simulator_engine.py
+│   │   ├── data/
+│   │   │   └── generated/
+│   │   ├── enterprise/
+│   │   │   └── scheduler.py
+│   │   ├── fee_engine/
+│   │   │   └── capital_adequacy.py
+│   │   ├── formula_registry.py
+│   │   ├── kafka/
+│   │   │   └── consumers.py
+│   │   ├── markets/
+│   │   │   ├── analysis/
+│   │   │   │   ├── regime.py
+│   │   │   │   └── technical.py
+│   │   │   ├── global_data_worker.py
+│   │   │   ├── intelligence/
+│   │   │   │   ├── news_nlp.py
+│   │   │   │   └── trade_planner.py
+│   │   │   ├── markets_main.py
+│   │   │   ├── sources/
+│   │   │   │   ├── base.py
+│   │   │   │   ├── finnhub_source.py
+│   │   │   │   ├── fred_source.py
+│   │   │   │   ├── news_source.py
+│   │   │   │   ├── source_registry.py
+│   │   │   │   └── yfinance_source.py
+│   │   │   └── strategy/
+│   │   │       ├── backtester.py
+│   │   │       ├── generator.py
+│   │   │       └── library.py
+│   │   ├── migrate_from_v1.py
+│   │   ├── notifications/
+│   │   │   └── dispatcher.py
+│   │   ├── platform/
+│   │   │   ├── chronos.py
+│   │   │   ├── data_lineage.py
+│   │   │   ├── sandbox.py
+│   │   │   └── webhook_simulator.py
+│   │   ├── pyproject.toml
+│   │   ├── requirements-fee.txt
+│   │   ├── requirements.txt
+│   │   ├── start_workers.py
+│   │   ├── subscriptions/
+│   │   │   ├── detector.py
+│   │   │   └── main.py
+│   │   ├── tools/
+│   │   │   ├── __init__.py
+│   │   │   ├── embed_corpus.py
+│   │   │   ├── embed_progress.db
+│   │   │   ├── formulas/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── accounting_deep.py
+│   │   │   │   ├── actuarial_math.py
+│   │   │   │   ├── advanced_econometrics.py
+│   │   │   │   ├── advanced_portfolio.py
+│   │   │   │   ├── advanced_quant.py
+│   │   │   │   ├── algorithmic_trading.py
+│   │   │   │   ├── banking_basel_accords.py
+│   │   │   │   ├── behavioral_economics.py
+│   │   │   │   ├── commercial_real_estate.py
+│   │   │   │   ├── corporate_treasury.py
+│   │   │   │   ├── corporate_valuation_deep.py
+│   │   │   │   ├── cost_accounting.py
+│   │   │   │   ├── cpa_advanced_accounting.py
+│   │   │   │   ├── crypto_defi.py
+│   │   │   │   ├── derivatives_options.py
+│   │   │   │   ├── financial_calculator.py
+│   │   │   │   ├── fixed_income_bonds.py
+│   │   │   │   ├── fixed_income_deep.py
+│   │   │   │   ├── formula_registry.py
+│   │   │   │   ├── global_finance.py
+│   │   │   │   ├── global_tax.py
+│   │   │   │   ├── islamic_finance.py
+│   │   │   │   ├── ke_agriculture.py
+│   │   │   │   ├── ke_banking.py
+│   │   │   │   ├── ke_business.py
+│   │   │   │   ├── ke_foundational.py
+│   │   │   │   ├── ke_insurance.py
+│   │   │   │   ├── ke_mobile_money.py
+│   │   │   │   ├── ke_personal_finance.py
+│   │   │   │   ├── ke_real_estate.py
+│   │   │   │   ├── ke_tax_kra.py
+│   │   │   │   ├── m_and_a.py
+│   │   │   │   ├── macro_forex.py
+│   │   │   │   ├── microfinance_sacco.py
+│   │   │   │   ├── portfolio_optimization.py
+│   │   │   │   ├── private_equity_real_estate.py
+│   │   │   │   ├── real_estate_development.py
+│   │   │   │   ├── registry.py
+│   │   │   │   ├── registry_fallback.py
+│   │   │   │   ├── reinsurance_pensions.py
+│   │   │   │   ├── risk_management_deep.py
+│   │   │   │   ├── senti_proprietary.py
+│   │   │   │   ├── statistics_math.py
+│   │   │   │   ├── supply_chain_logistics.py
+│   │   │   │   ├── valuation.py
+│   │   │   │   └── venture_capital.py
+│   │   │   ├── generators/
+│   │   │   │   └── excel_generator.py
+│   │   │   └── senti_markets_tools.py
+│   │   └── training/
+│   │       ├── build_dataset.py
+│   │       ├── converters/
+│   │       │   └── doc_to_instruction.py
+│   │       ├── data/
+│   │       │   ├── dataset_stats.json
+│   │       │   ├── senti_v2_eval.jsonl
+│   │       │   └── senti_v2_train.jsonl
+│   │       ├── fee_engine.py
+│   │       ├── generators/
+│   │       │   ├── domain_generator.py
+│   │       │   ├── fee_generator.py
+│   │       │   └── safety_generator.py
+│   │       ├── requirements_training.txt
+│   │       ├── superpacks/
+│   │       │   ├── superpack_training_results.json
+│   │       │   └── train_superpacks.py
+│   │       ├── system_prompt.py
+│   │       └── upload_to_kaggle.py
+│   ├── shujaa/
+│   ├── speech/
+│   ├── translation/
+│   └── vision/
+├── nginx/
+│   ├── conf.d/
+│   │   ├── active_slot.conf
+│   │   ├── api.conf
+│   │   ├── blue_green.conf
+│   │   ├── cdn.conf
+│   │   ├── modsecurity.conf
+│   │   ├── proxy_headers.conf
+│   │   ├── services/
+│   │   │   ├── control_plane.conf
+│   │   │   ├── docgen_service.conf
+│   │   │   ├── erp_engine.conf
+│   │   │   ├── markets_service.conf
+│   │   │   └── mpesa_service.conf
+│   │   ├── ssl.conf
+│   │   └── upstreams.conf
+│   ├── errors/
+│   │   ├── 403.json
+│   │   ├── 429.json
+│   │   ├── 502.json
+│   │   └── 503.json
+│   ├── modsecurity/
+│   │   ├── crs-setup.conf
+│   │   ├── exclusions/
+│   │   │   ├── api_false_positives.conf
+│   │   │   ├── mpesa.conf
+│   │   │   └── zoho.conf
+│   │   ├── main.conf
+│   │   └── modsecurity.conf
+│   └── nginx.conf
+├── openapi.yaml
+├── package-lock.json
+├── package.json
+├── packs/
+│   ├── agent/
+│   ├── business_function/
+│   │   ├── crm/
+│   │   ├── erp/
+│   │   ├── hr/
+│   │   ├── payroll/
+│   │   └── procurement/
+│   ├── capability/
+│   │   ├── forecasting/
+│   │   ├── ocr/
+│   │   ├── optimization/
+│   │   ├── simulation/
+│   │   └── translation/
+│   ├── developer/
+│   ├── domain/
+│   │   ├── agriculture/
+│   │   ├── education/
+│   │   ├── finance/
+│   │   ├── healthcare/
+│   │   ├── legal/
+│   │   ├── markets/
+│   │   └── research/
+│   ├── foundation/
+│   ├── industry/
+│   │   ├── banking/
+│   │   ├── government/
+│   │   ├── hospitality/
+│   │   ├── insurance/
+│   │   ├── logistics/
+│   │   ├── manufacturing/
+│   │   ├── ngo/
+│   │   ├── retail/
+│   │   └── sacco/
+│   ├── integration/
+│   │   ├── mpesa/
+│   │   ├── odoo/
+│   │   ├── quickbooks/
+│   │   ├── sage/
+│   │   └── zoho/
+│   ├── jurisdiction/
+│   │   ├── eu/
+│   │   ├── global/
+│   │   ├── india/
+│   │   ├── kenya/
+│   │   ├── nigeria/
+│   │   ├── rwanda/
+│   │   ├── south_africa/
+│   │   ├── tanzania/
+│   │   ├── uganda/
+│   │   ├── uk/
+│   │   └── usa/
+│   ├── marketplace/
+│   ├── template/
+│   └── workflow/
+├── pki/
+│   ├── ca/
+│   │   ├── ca.crt
+│   │   ├── ca.key
+│   │   └── ca.srl
+│   ├── ca-bundle.crt
+│   └── certs/
+│       ├── senti-bank-import/
+│       │   ├── tls.crt
+│       │   └── tls.key
+│       ├── senti-business-engine/
+│       │   ├── tls.crt
+│       │   └── tls.key
+│       ├── senti-control-plane/
+│       │   ├── tls.crt
+│       │   └── tls.key
+│       ├── senti-currency/
+│       │   ├── tls.crt
+│       │   └── tls.key
+│       ├── senti-docgen/
+│       │   ├── tls.crt
+│       │   └── tls.key
+│       ├── senti-erp-engine/
+│       │   ├── tls.crt
+│       │   └── tls.key
+│       ├── senti-fee-engine/
+│       │   ├── tls.crt
+│       │   └── tls.key
+│       ├── senti-kafka-broker/
+│       │   ├── tls.crt
+│       │   └── tls.key
+│       ├── senti-markets/
+│       │   ├── tls.crt
+│       │   └── tls.key
+│       ├── senti-ml-worker/
+│       │   ├── tls.crt
+│       │   └── tls.key
+│       ├── senti-mpesa/
+│       │   ├── tls.crt
+│       │   └── tls.key
+│       ├── senti-redis/
+│       │   ├── tls.crt
+│       │   └── tls.key
+│       ├── senti-scheduled-jobs/
+│       │   ├── tls.crt
+│       │   └── tls.key
+│       ├── senti-search/
+│       │   ├── tls.crt
+│       │   └── tls.key
+│       ├── senti-subscriptions/
+│       │   ├── tls.crt
+│       │   └── tls.key
+│       └── senti-validation-service/
+│           ├── tls.crt
+│           └── tls.key
+├── planning/
+│   ├── budgeting/
+│   ├── dependency_graph/
+│   ├── execution_engine/
+│   ├── forecasting/
+│   ├── goal_decomposition/
+│   ├── investments/
+│   ├── optimization/
+│   ├── retirement/
+│   ├── scenarios/
+│   ├── simulations/
+│   ├── state_manager/
+│   │   ├── checkpoints/
+│   │   ├── long_running/
+│   │   ├── pause_resume/
+│   │   └── re_planning/
+│   └── strategic/
+├── platform/
+│   └── chronos/
+│       ├── Cargo.toml
+│       ├── REMAINING_INTEGRATIONS.md
+│       ├── src/
+│       │   ├── business_day.rs
+│       │   ├── clock.rs
+│       │   ├── custom_calendars.rs
+│       │   ├── day_counts.rs
+│       │   ├── duration.rs
+│       │   ├── error.rs
+│       │   ├── fiscal.rs
+│       │   ├── holidays/
+│       │   │   ├── common.rs
+│       │   │   ├── kenya.rs
+│       │   │   ├── mod.rs
+│       │   │   ├── nigeria.rs
+│       │   │   ├── rwanda.rs
+│       │   │   ├── south_africa.rs
+│       │   │   ├── tanzania.rs
+│       │   │   ├── uganda.rs
+│       │   │   ├── uk.rs
+│       │   │   └── usa.rs
+│       │   ├── lib.rs
+│       │   ├── market_sessions.rs
+│       │   ├── organization.rs
+│       │   ├── parser.rs
+│       │   ├── recurrence.rs
+│       │   ├── shifting.rs
+│       │   ├── simulation.rs
+│       │   └── timezone.rs
+│       └── wasm/
+│           ├── Cargo.toml
+│           ├── pkg/
+│           │   ├── .gitignore
+│           │   ├── package.json
+│           │   ├── senti_chronos_wasm.d.ts
+│           │   ├── senti_chronos_wasm.js
+│           │   ├── senti_chronos_wasm_bg.wasm
+│           │   └── senti_chronos_wasm_bg.wasm.d.ts
+│           └── src/
+│               └── lib.rs
+├── py_findings.json
+├── registry/
+│   ├── agents/
+│   ├── channels/
+│   ├── connectors/
+│   ├── dashboards/
+│   ├── marketplace/
+│   ├── models/
+│   ├── packs/
+│   ├── policies/
+│   ├── prompts/
+│   ├── skills/
+│   ├── templates/
+│   ├── tools/
+│   ├── versions/
+│   └── workflows/
+├── research/
+│   ├── citations/
+│   ├── competitor_analysis/
+│   ├── internet/
+│   │   ├── citation_builder/
+│   │   ├── company_filings/
+│   │   ├── earnings_feeds/
+│   │   ├── economic_data/
+│   │   ├── financial_news/
+│   │   ├── regulatory_feeds/
+│   │   ├── source_credibility/
+│   │   └── web_search/
+│   ├── markets/
+│   ├── news/
+│   ├── papers/
+│   ├── regulations/
+│   └── reports/
+├── runtime/
+│   ├── api/
+│   ├── checkpoints/
+│   ├── dispatcher/
+│   ├── executor/
+│   ├── logging/
+│   ├── metrics/
+│   ├── monitoring/
+│   ├── orchestration/
+│   ├── pipeline/
+│   ├── queues/
+│   ├── recovery/
+│   ├── retries/
+│   ├── sandbox/
+│   ├── scheduler/
+│   ├── sessions/
+│   ├── state/
+│   └── tracing/
+├── scripts/
+│   ├── agents/
+│   │   └── generate_agent_definitions.py
+│   ├── backup/
+│   ├── benchmarking/
+│   ├── cleanup/
+│   ├── cleanup_dead_code.sh
+│   ├── deploy/
+│   │   ├── blue_green_deploy.sh
+│   │   ├── generate_configs.py
+│   │   └── smoke_tests.py
+│   ├── deployment/
+│   ├── maintenance/
+│   ├── migration/
+│   ├── ops/
+│   │   └── pitr_drill.sh
+│   ├── security/
+│   │   ├── kafka/
+│   │   │   └── setup_acls.sh
+│   │   ├── pki/
+│   │   │   ├── cert_rotation_monitor.py
+│   │   │   ├── generate_ca_and_certs.sh
+│   │   │   └── register_certs_to_db.sh
+│   │   ├── redis/
+│   │   │   └── setup_redis_acls.sh
+│   │   ├── slsa/
+│   │   │   ├── build_provenance.py
+│   │   │   └── verify_provenance.py
+│   │   └── ssdf/
+│   │       ├── dependency_scan.py
+│   │       ├── secret_scan.py
+│   │       └── security_gate.py
+│   ├── setup/
+│   └── utilities/
+├── sdk/
+│   ├── csharp/
+│   ├── excel/
+│   ├── go/
+│   │   ├── adapters/
+│   │   │   ├── aws_adapter.go
+│   │   │   ├── gcp_adapter.go
+│   │   │   ├── go.mod
+│   │   │   ├── hf_adapter.go
+│   │   │   ├── provider.go
+│   │   │   └── registry.go
+│   │   └── senti/
+│   │       └── client.go
+│   ├── java/
+│   ├── php/
+│   ├── py/
+│   ├── python/
+│   │   └── senti/
+│   │       └── __init__.py
+│   ├── rs/
+│   ├── ruby/
+│   ├── rust/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       └── lib.rs
+│   ├── sheets/
+│   ├── ts/
+│   └── typescript/
+│       └── src/
+│           └── index.ts
+├── security/
+│   ├── csp/
+│   ├── encryption/
+│   ├── iam/
+│   ├── keys/
+│   ├── network/
+│   └── waf/
+├── senti_control_center_architecture_audit.md
+├── sentinel/
+│   ├── alerts/
+│   ├── api/
+│   ├── case_manager/
+│   ├── correlation/
+│   ├── detections/
+│   ├── domains/
+│   │   ├── aml/
+│   │   ├── anti_bribery/
+│   │   ├── crypto_intelligence/
+│   │   ├── cyber/
+│   │   ├── fraud/
+│   │   ├── insider_risk/
+│   │   ├── market_abuse/
+│   │   ├── operational_risk/
+│   │   ├── sanctions/
+│   │   ├── tax_evasion/
+│   │   └── trade_finance/
+│   ├── evidence/
+│   ├── graph/
+│   ├── investigations/
+│   ├── knowledge_graph/
+│   │   ├── academic_research/
+│   │   ├── court_judgments/
+│   │   ├── enforcement_actions/
+│   │   ├── internal_cases/
+│   │   ├── laws/
+│   │   └── typologies/
+│   ├── learning/
+│   ├── models/
+│   │   ├── anomaly/
+│   │   ├── behavioral/
+│   │   ├── identity/
+│   │   ├── network/
+│   │   ├── risk/
+│   │   └── typology/
+│   ├── monitoring/
+│   ├── playbooks/
+│   ├── research_cluster/
+│   │   ├── hypothesis_builder/
+│   │   ├── internet_crawler/
+│   │   ├── paper_ingestion/
+│   │   ├── recommendations/
+│   │   └── validation/
+│   ├── responses/
+│   ├── sar_generator/
+│   ├── sequence_engine/
+│   │   ├── deviation_detector/
+│   │   ├── sequence_model/
+│   │   └── tokenizer/
+│   └── simulation_lab/
+│       ├── results/
+│       ├── scenario_runner/
+│       ├── synthetic_actors/
+│       ├── synthetic_companies/
+│       └── synthetic_transactions/
+├── start_frontends.ps1
+├── swarms/
+│   ├── api/
+│   ├── communication/
+│   │   ├── Cargo.toml
+│   │   ├── logging/
+│   │   ├── message_types/
+│   │   ├── routing/
+│   │   ├── schemas/
+│   │   └── src/
+│   │       ├── acknowledgements.rs
+│   │       ├── broadcast.rs
+│   │       ├── bus.rs
+│   │       ├── channels.rs
+│   │       ├── compression.rs
+│   │       ├── config.rs
+│   │       ├── dead_letter.rs
+│   │       ├── dispatcher.rs
+│   │       ├── encryption.rs
+│   │       ├── errors.rs
+│   │       ├── events.rs
+│   │       ├── lib.rs
+│   │       ├── mailbox.rs
+│   │       ├── message.rs
+│   │       ├── metrics.rs
+│   │       ├── ordering.rs
+│   │       ├── pubsub.rs
+│   │       ├── request_reply.rs
+│   │       ├── retries.rs
+│   │       ├── router.rs
+│   │       ├── serialization.rs
+│   │       ├── streaming.rs
+│   │       ├── synchronization.rs
+│   │       ├── telemetry.rs
+│   │       └── types.rs
+│   ├── control_plane/
+│   │   ├── Cargo.toml
+│   │   ├── agent/
+│   │   │   ├── Cargo.toml
+│   │   │   └── src/
+│   │   │       └── main.rs
+│   │   ├── agent_coordination/
+│   │   ├── ai_sync/
+│   │   │   ├── auto_rollback/
+│   │   │   ├── canary_deployment/
+│   │   │   ├── health_checks/
+│   │   │   └── traffic_shifting/
+│   │   ├── conflict_resolution/
+│   │   ├── cross_service_sync/
+│   │   ├── distributed_locks/
+│   │   ├── event_orchestration/
+│   │   ├── idempotency/
+│   │   ├── memory_sync/
+│   │   ├── multi_device_sync/
+│   │   ├── ordering_guarantees/
+│   │   ├── real_time_propagation/
+│   │   ├── regional_sync/
+│   │   ├── search_sync/
+│   │   ├── src/
+│   │   │   ├── api/
+│   │   │   │   ├── agents_api.rs
+│   │   │   │   └── mod.rs
+│   │   │   ├── audit.rs
+│   │   │   ├── boot.rs
+│   │   │   ├── config.rs
+│   │   │   ├── coordinator.rs
+│   │   │   ├── errors.rs
+│   │   │   ├── events.rs
+│   │   │   ├── governance.rs
+│   │   │   ├── lib.rs
+│   │   │   ├── lifecycle.rs
+│   │   │   ├── messaging.rs
+│   │   │   ├── metrics.rs
+│   │   │   ├── mission_dispatcher.rs
+│   │   │   ├── mission_planner.rs
+│   │   │   ├── priority.rs
+│   │   │   ├── recovery.rs
+│   │   │   ├── resource_allocator.rs
+│   │   │   ├── routes_agents.rs
+│   │   │   ├── scheduler.rs
+│   │   │   ├── state.rs
+│   │   │   ├── supervisor.rs
+│   │   │   ├── swarm_builder.rs
+│   │   │   ├── swarm_control.rs
+│   │   │   ├── swarm_registry.rs
+│   │   │   ├── synchronization.rs
+│   │   │   ├── telemetry.rs
+│   │   │   └── types.rs
+│   │   └── state_management/
+│   ├── coordinator/
+│   ├── customer_swarm/
+│   │   ├── Cargo.toml
+│   │   ├── business/
+│   │   ├── institutional/
+│   │   ├── personal/
+│   │   └── src/
+│   │       ├── assignments.rs
+│   │       ├── builder.rs
+│   │       ├── business.rs
+│   │       ├── config.rs
+│   │       ├── coordinator.rs
+│   │       ├── dispatcher.rs
+│   │       ├── errors.rs
+│   │       ├── events.rs
+│   │       ├── governance.rs
+│   │       ├── health.rs
+│   │       ├── institutional.rs
+│   │       ├── lib.rs
+│   │       ├── lifecycle.rs
+│   │       ├── memory.rs
+│   │       ├── metrics.rs
+│   │       ├── monitoring.rs
+│   │       ├── permissions.rs
+│   │       ├── personal.rs
+│   │       ├── planner.rs
+│   │       ├── registry.rs
+│   │       ├── runtime.rs
+│   │       ├── telemetry.rs
+│   │       └── types.rs
+│   ├── governance/
+│   │   ├── Cargo.toml
+│   │   ├── audit/
+│   │   ├── budgets/
+│   │   ├── charters/
+│   │   ├── constitution/
+│   │   ├── hitl_policies/
+│   │   └── src/
+│   │       ├── approval.rs
+│   │       ├── audit.rs
+│   │       ├── authentication.rs
+│   │       ├── authorization.rs
+│   │       ├── budgets.rs
+│   │       ├── compliance.rs
+│   │       ├── config.rs
+│   │       ├── enforcement.rs
+│   │       ├── engine.rs
+│   │       ├── errors.rs
+│   │       ├── events.rs
+│   │       ├── isolation.rs
+│   │       ├── lib.rs
+│   │       ├── lifecycle.rs
+│   │       ├── metrics.rs
+│   │       ├── permissions.rs
+│   │       ├── policy.rs
+│   │       ├── quotas.rs
+│   │       ├── security.rs
+│   │       ├── telemetry.rs
+│   │       ├── tenancy.rs
+│   │       ├── types.rs
+│   │       └── validation.rs
+│   ├── memory_sync/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       ├── business_memory.rs
+│   │       ├── compression.rs
+│   │       ├── config.rs
+│   │       ├── conversation_memory.rs
+│   │       ├── episodic_memory.rs
+│   │       ├── errors.rs
+│   │       ├── events.rs
+│   │       ├── gateway.rs
+│   │       ├── governance.rs
+│   │       ├── indexing.rs
+│   │       ├── institutional_memory.rs
+│   │       ├── lib.rs
+│   │       ├── manager.rs
+│   │       ├── metrics.rs
+│   │       ├── mission_memory.rs
+│   │       ├── permissions.rs
+│   │       ├── procedural_memory.rs
+│   │       ├── retention.rs
+│   │       ├── retrieval.rs
+│   │       ├── semantic_memory.rs
+│   │       ├── summarization.rs
+│   │       ├── synchronization.rs
+│   │       ├── telemetry.rs
+│   │       ├── types.rs
+│   │       ├── user_memory.rs
+│   │       └── working_memory.rs
+│   ├── missions/
+│   │   ├── Cargo.toml
+│   │   ├── checkpoints/
+│   │   ├── lifecycle/
+│   │   ├── long_running/
+│   │   ├── replay/
+│   │   ├── src/
+│   │   │   ├── checkpoints.rs
+│   │   │   ├── config.rs
+│   │   │   ├── decomposition.rs
+│   │   │   ├── dependency_graph.rs
+│   │   │   ├── engine.rs
+│   │   │   ├── errors.rs
+│   │   │   ├── estimator.rs
+│   │   │   ├── events.rs
+│   │   │   ├── execution_plan.rs
+│   │   │   ├── governance.rs
+│   │   │   ├── intake.rs
+│   │   │   ├── lib.rs
+│   │   │   ├── lifecycle.rs
+│   │   │   ├── metrics.rs
+│   │   │   ├── optimizer.rs
+│   │   │   ├── planner.rs
+│   │   │   ├── priorities.rs
+│   │   │   ├── replay.rs
+│   │   │   ├── scheduler.rs
+│   │   │   ├── telemetry.rs
+│   │   │   ├── types.rs
+│   │   │   └── validator.rs
+│   │   └── versioning/
+│   ├── monitoring/
+│   │   ├── cost_tracker/
+│   │   ├── health/
+│   │   ├── live_dashboard/
+│   │   ├── performance/
+│   │   └── timeline/
+│   ├── planner/
+│   │   ├── dependency_graph/
+│   │   ├── execution_plan/
+│   │   ├── goal_decomposition/
+│   │   └── resource_estimation/
+│   ├── platform_swarm/
+│   │   ├── Cargo.toml
+│   │   ├── billing/
+│   │   ├── data/
+│   │   ├── infrastructure/
+│   │   ├── monitoring/
+│   │   ├── security/
+│   │   └── src/
+│   │       ├── billing.rs
+│   │       ├── config.rs
+│   │       ├── coordinator.rs
+│   │       ├── errors.rs
+│   │       ├── events.rs
+│   │       ├── governance.rs
+│   │       ├── health.rs
+│   │       ├── infrastructure.rs
+│   │       ├── lib.rs
+│   │       ├── lifecycle.rs
+│   │       ├── loader.rs
+│   │       ├── memory.rs
+│   │       ├── messaging.rs
+│   │       ├── metrics.rs
+│   │       ├── monitoring.rs
+│   │       ├── orchestration.rs
+│   │       ├── registry.rs
+│   │       ├── routing.rs
+│   │       ├── runtime.rs
+│   │       ├── security.rs
+│   │       ├── synchronization.rs
+│   │       ├── telemetry.rs
+│   │       └── types.rs
+│   ├── resource_manager/
+│   ├── security/
+│   ├── team_swarm/
+│   │   ├── Cargo.toml
+│   │   ├── ai/
+│   │   ├── engineering/
+│   │   ├── executive/
+│   │   │   ├── ceo/
+│   │   │   ├── cfo/
+│   │   │   ├── ciso/
+│   │   │   ├── clo/
+│   │   │   ├── coo/
+│   │   │   ├── cpo/
+│   │   │   └── cto/
+│   │   ├── finance/
+│   │   ├── legal/
+│   │   ├── marketing/
+│   │   ├── operations/
+│   │   ├── research/
+│   │   ├── security/
+│   │   ├── src/
+│   │   │   ├── ai.rs
+│   │   │   ├── config.rs
+│   │   │   ├── coordinator.rs
+│   │   │   ├── engineering.rs
+│   │   │   ├── errors.rs
+│   │   │   ├── events.rs
+│   │   │   ├── executive.rs
+│   │   │   ├── finance.rs
+│   │   │   ├── governance.rs
+│   │   │   ├── health.rs
+│   │   │   ├── legal.rs
+│   │   │   ├── lib.rs
+│   │   │   ├── lifecycle.rs
+│   │   │   ├── loader.rs
+│   │   │   ├── marketing.rs
+│   │   │   ├── metrics.rs
+│   │   │   ├── operations.rs
+│   │   │   ├── registry.rs
+│   │   │   ├── research.rs
+│   │   │   ├── runtime.rs
+│   │   │   ├── security.rs
+│   │   │   ├── support.rs
+│   │   │   └── types.rs
+│   │   └── support/
+│   ├── templates/
+│   │   ├── aml_investigation/
+│   │   ├── audit_preparation/
+│   │   ├── board_report/
+│   │   ├── business_plan/
+│   │   ├── loan_approval/
+│   │   ├── market_analysis/
+│   │   ├── monthly_close/
+│   │   ├── mortgage_application/
+│   │   ├── payroll_run/
+│   │   └── tax_return/
+│   └── versioning/
+├── templates/
+│   ├── k8s/
+│   │   ├── configmap.yaml.j2
+│   │   └── deployments/
+│   │       ├── control-plane.yaml.j2
+│   │       ├── fee-engine.yaml.j2
+│   │       └── mpesa-service.yaml.j2
+│   └── nginx/
+│       └── conf.d/
+│           ├── api.conf.j2
+│           ├── modsecurity.conf.j2
+│           └── upstreams.conf.j2
+├── tests/
+│   ├── acceptance/
+│   ├── chaos/
+│   │   └── chaos_runner.py
+│   ├── integration/
+│   ├── load/
+│   │   └── k6_load_test.js
+│   ├── performance/
+│   ├── regression/
+│   ├── security/
+│   ├── ui/
+│   └── unit/
+├── todo-tests.md
+├── ui/
+│   ├── mobile/
+│   │   ├── business/
+│   │   └── personal/
+│   └── web/
+│       ├── business/
+│       ├── developer/
+│       ├── institutional/
+│       ├── landing/
+│       ├── marketplace/
+│       ├── personal/
+│       └── superadmin/
+├── verify.py
+├── verify_integration.py
+├── walkthrough.md
+├── workflows/
+│   ├── approvals/
+│   ├── automation/
+│   │   ├── actions/
+│   │   ├── builder/
+│   │   ├── conditions/
+│   │   ├── pipelines/
+│   │   ├── schedules/
+│   │   └── triggers/
+│   ├── business/
+│   ├── institutional/
+│   ├── marketplace/
+│   ├── personal/
+│   ├── scheduled/
+│   └── templates/
+└── world_model/
+    ├── api/
+    ├── collective_intelligence/
+    │   ├── aggregation/
+    │   ├── anonymization/
+    │   └── trend_detection/
+    ├── entities/
+    │   ├── accounts/
+    │   ├── assets/
+    │   ├── businesses/
+    │   ├── institutions/
+    │   ├── liabilities/
+    │   ├── people/
+    │   └── subscriptions/
+    ├── events/
+    ├── graph/
+    ├── queries/
+    ├── relationships/
+    │   ├── debt/
+    │   ├── economic_network/
+    │   ├── employment/
+    │   ├── ownership/
+    │   └── supply_chain/
+    ├── simulation/
+    └── synchronization/
