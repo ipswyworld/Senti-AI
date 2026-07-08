@@ -19,13 +19,13 @@ pub struct RlsContext {
 /// Uses a session-level set_config (third arg = FALSE) so the
 /// setting persists for the lifetime of the connection, then
 /// resets it when the guard is dropped via RESET.
-pub struct RlsConnection<'a> {
+pub struct RlsConnection {
     pub conn:    sqlx::pool::PoolConnection<sqlx::Postgres>,
     tenant_id:   String,
     user_id:     String,
 }
 
-impl<'a> RlsConnection<'a> {
+impl RlsConnection {
     pub async fn acquire(
         pool:    &PgPool,
         context: &RlsContext,
@@ -57,7 +57,7 @@ impl<'a> RlsConnection<'a> {
     }
 }
 
-impl Drop for RlsConnection<'_> {
+impl Drop for RlsConnection {
     fn drop(&mut self) {
         // Best-effort reset when connection returns to pool.
         // This prevents stale context leaking to the next caller.

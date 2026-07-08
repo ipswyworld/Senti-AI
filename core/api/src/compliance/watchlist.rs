@@ -27,13 +27,43 @@ pub struct WatchlistHit {
 pub async fn screen_user(
     user_hash: &str,
     name:      &str,
+    tenant_id: Option<&str>,
     pg:        &sqlx::PgPool,
 ) -> Result<Option<WatchlistHit>, crate::error::AppError> {
-    let hit = senti_core::compliance::screen_user(user_hash, name, None, pg)
+    // Previously always passed None here regardless of caller context —
+    // watchlist_entries.tenant_id ended up NULL for every hit produced via
+    // this wrapper. Now threads the real tenant_id through so hits (and
+    // the auto-opened compliance case below) are correctly tenant-scoped
+    // under RLS instead of invisible to every tenant's own review queue.
+    let hit = senti_core::compliance::screen_user(user_hash, name, tenant_id, pg)
         .await
         .map_err(|e| crate::error::AppError::Internal(e.to_string()))?;
 
     let Some(hit) = hit else { return Ok(None) };
+
+    // Track 1 Phase 5.22: auto-open a compliance case for every hit that
+    // reaches at least manual-review threshold — screen_user is the one
+    // place every AML screening path (chat tool, HTTP endpoint, CDD/EDD
+    // onboarding assessment) converges on, so hooking case-creation here
+    // covers all of them rather than duplicating this at each call site.
+    // Only attempted when a real tenant_id is available — a case with no
+    // tenant scope would be invisible under RLS to everyone but the
+    // bypass role, which is worse than not creating one at all.
+    let hit_status = hit.get("status").and_then(|v| v.as_str()).unwrap_or("pending_review");
+    if let Some(tid) = tenant_id {
+        if matches!(hit_status, "auto_blocked" | "pending_review") {
+            if let Some(entry_id_str) = hit.get("entry_id").and_then(|v| v.as_str()) {
+                match crate::compliance::case_management::create_case_internal(
+                    pg, tid, user_hash, "aml", Some(entry_id_str),
+                ).await {
+                    Ok(case_id) => tracing::info!("Auto-opened compliance case {} for watchlist hit {}", case_id, entry_id_str),
+                    Err(e) => tracing::error!("Failed to auto-open compliance case for watchlist hit {}: {}", entry_id_str, e),
+                }
+            }
+        }
+    } else {
+        tracing::warn!("AML hit for user_hash={} produced no tenant_id — compliance case not auto-opened", user_hash);
+    }
 
     let entry_id: Uuid = hit.get("entry_id")
         .and_then(|v| v.as_str())

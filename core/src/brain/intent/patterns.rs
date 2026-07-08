@@ -47,4 +47,31 @@ pub static EXACT_PATTERNS: Lazy<Vec<(Vec<&'static str>, Intent, f32)>> =
 
         // Cash Runway
         (vec!["calculate runway", "cash runway", "burn rate", "runway months"], Intent::CashRunway, 0.97),
+
+        // M-Pesa STK push
+        (vec!["send money via mpesa", "mpesa payment", "pay via mpesa", "stk push",
+              "lipa na mpesa", "tuma pesa", "pokea malipo", "initiate mpesa payment",
+              "mpesa deposit"], Intent::InitiateMpesaPayment, 0.96),
+
+        // M-Pesa status check
+        (vec!["mpesa status", "check mpesa payment", "payment status", "has payment gone through",
+              "confirm mpesa", "angalia malipo"], Intent::CheckMpesaStatus, 0.95),
+
+        // AML/KYC screening
+        (vec!["screen customer", "aml screen", "kyc verify", "verify kyc",
+              "watchlist check", "sanctions check", "pep check", "kyc verification",
+              "hakiki mteja"], Intent::ScreenAmlKyc, 0.96),
+
+        // SACCO loan application/decision (distinct from a bare EMI
+        // calculation — the customer is asking whether they'll be
+        // approved, not just what the repayment would be)
+        (vec!["apply for sacco loan", "sacco loan application", "will i be approved",
+              "loan decision", "can i get a loan", "loan approval", "omba mkopo"],
+         Intent::RequestSaccoLoan, 0.95),
+
+        // Bank account balance / statement (via open banking connectors,
+        // not the SACCO/internal ledger)
+        (vec!["bank balance", "account balance", "check my bank account",
+              "equity balance", "kcb balance", "bank statement", "salio la benki"],
+         Intent::CheckBankBalance, 0.95),
     ]);

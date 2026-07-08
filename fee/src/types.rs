@@ -66,6 +66,17 @@ pub enum Intent {
     BusinessQuery,
     GeneralQuery,
     DistressSignal,
+
+    // Track 1 Phase 2.9 — tool-backed intents (not FEE-computed; routed to
+    // core::tools::executor::ToolExecutor in pipeline.rs instead of
+    // fee::engine::execute). Kept in this enum because intent
+    // classification is a single, unified step regardless of what handles
+    // the result afterwards.
+    InitiateMpesaPayment,
+    CheckMpesaStatus,
+    ScreenAmlKyc,
+    RequestSaccoLoan,
+    CheckBankBalance,
 }
 
 impl Intent {
@@ -95,6 +106,11 @@ impl Intent {
             Self::BusinessQuery         => "BusinessQuery",
             Self::GeneralQuery          => "GeneralQuery",
             Self::DistressSignal        => "DistressSignal",
+            Self::InitiateMpesaPayment  => "InitiateMpesaPayment",
+            Self::CheckMpesaStatus      => "CheckMpesaStatus",
+            Self::ScreenAmlKyc          => "ScreenAmlKyc",
+            Self::RequestSaccoLoan      => "RequestSaccoLoan",
+            Self::CheckBankBalance      => "CheckBankBalance",
         }
     }
 
@@ -138,7 +154,38 @@ impl Intent {
             "SaccoQuery"            => Self::SaccoQuery,
             "BusinessQuery"         => Self::BusinessQuery,
             "DistressSignal"        => Self::DistressSignal,
+            "InitiateMpesaPayment"  => Self::InitiateMpesaPayment,
+            "CheckMpesaStatus"      => Self::CheckMpesaStatus,
+            "ScreenAmlKyc"          => Self::ScreenAmlKyc,
+            "RequestSaccoLoan"      => Self::RequestSaccoLoan,
+            "CheckBankBalance"      => Self::CheckBankBalance,
             _                       => Self::GeneralQuery,
+        }
+    }
+
+    /// Intents that resolve via a registered tool (core::tools::registry)
+    /// rather than fee::engine — pipeline.rs branches on this the same way
+    /// it already branches on `requires_fee()`.
+    pub fn requires_tool(&self) -> bool {
+        matches!(self,
+            Self::InitiateMpesaPayment |
+            Self::CheckMpesaStatus     |
+            Self::ScreenAmlKyc         |
+            Self::RequestSaccoLoan     |
+            Self::CheckBankBalance
+        )
+    }
+
+    /// Which registered tool_key handles this intent. Only meaningful when
+    /// `requires_tool()` is true.
+    pub fn tool_key(&self) -> Option<&'static str> {
+        match self {
+            Self::InitiateMpesaPayment => Some("payments.mpesa_stk_push"),
+            Self::CheckMpesaStatus     => Some("payments.mpesa_status"),
+            Self::ScreenAmlKyc         => Some("compliance.aml_screen"),
+            Self::RequestSaccoLoan     => Some("sacco.loan_decision"),
+            Self::CheckBankBalance     => Some("banking.open_banking_balance"),
+            _ => None,
         }
     }
 }

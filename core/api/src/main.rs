@@ -126,6 +126,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .expect("Failed to initialize envelope encryption");
     let agent_registry = Arc::new(crate::api::agent::NodeRegistry::new());
 
+    // Track 1 Phase 5.20: data retention policy execution engine.
+    // `data_retention_policies` existed with CRUD handlers but nothing
+    // ever executed a policy — spawn the daily all-tenant sweep here
+    // rather than depending on the scheduler.py -> `/internal/*` HTTP
+    // pattern (confirmed during this work to not actually exist anywhere
+    // despite several call sites already assuming it does — a separate,
+    // pre-existing gap, not addressed by this spawn).
+    tokio::spawn(compliance::retention::run_retention_scheduler_loop(pg.clone()));
+
     let state = AppState {
         config: config.clone(),
         pg,

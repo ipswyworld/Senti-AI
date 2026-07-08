@@ -10,6 +10,8 @@ use senti_core::error::InferenceError;
 use senti_core::self_model::self_description::SelfDescription;
 use senti_core::fee::types::FeeResult;
 use serde::{Deserialize, Serialize};
+use crate::fault_tolerance::circuit_breaker::CircuitBreaker;
+use crate::fault_tolerance::retry;
 
 /// Timeouts per worker
 const LLM_TIMEOUT_SECS:      u64 = 30;
@@ -27,6 +29,19 @@ pub struct HttpInferenceClient {
     pub summary_url:   String,
     pub superpacks_url:String,
     client:            Client,
+    // Track 1 Phase 2.12: these breakers/retry helper
+    // (core/api/src/fault_tolerance/{circuit_breaker,retry}.rs) existed
+    // fully implemented but were never called from anywhere in the
+    // codebase — confirmed via a repo-wide search before this change.
+    // Wired in here as Rust-side defense-in-depth alongside llm_worker.py's
+    // own Python-side breaker (Phase 2.11): if the Python breaker's state
+    // and this one ever disagree (e.g. network partition hides Ollama's
+    // real state from one side), we still fail fast on the Rust side
+    // rather than piling up timeouts against a worker we already know is
+    // unhealthy.
+    llm_breaker:       CircuitBreaker,
+    embedding_breaker: CircuitBreaker,
+    rlm_breaker:       CircuitBreaker,
 }
 
 impl HttpInferenceClient {
@@ -51,6 +66,9 @@ impl HttpInferenceClient {
             summary_url:    summary_url.to_string(),
             superpacks_url: superpacks_url.to_string(),
             client,
+            llm_breaker:       CircuitBreaker::llm_worker(),
+            embedding_breaker: CircuitBreaker::embedding_worker(),
+            rlm_breaker:       CircuitBreaker::rlm_worker(),
         }
     }
 
@@ -313,11 +331,23 @@ impl InferenceClient for HttpInferenceClient {
             context: fee_context,
         };
 
-        let resp: RlmResponse = self.post_with_timeout(
-            &format!("{}/analyze", self.rlm_url),
-            &req,
-            Duration::from_secs(RLM_TIMEOUT_SECS),
-        ).await?;
+        if self.rlm_breaker.is_open().await {
+            return Err(InferenceError::WorkerUnavailable { worker: self.rlm_url.clone() });
+        }
+
+        let url = format!("{}/analyze", self.rlm_url);
+        let result = retry::with_backoff(
+            || self.post_with_timeout::<_, RlmResponse>(&url, &req, Duration::from_secs(RLM_TIMEOUT_SECS)),
+            3,
+            Duration::from_millis(300),
+        ).await;
+
+        match &result {
+            Ok(_)  => self.rlm_breaker.record_success().await,
+            Err(_) => self.rlm_breaker.record_failure().await,
+        }
+
+        let resp = result?;
 
         // Schema validation — Rust enforces what Python contracts declared
         if resp.decision_draft.trim().is_empty() {
@@ -371,11 +401,23 @@ impl InferenceClient for HttpInferenceClient {
             max_tokens:       512,
         };
 
-        let resp: LlmResponse = self.post_with_timeout(
-            &format!("{}/narrate", self.llm_url),
-            &req,
-            Duration::from_secs(LLM_TIMEOUT_SECS),
-        ).await?;
+        if self.llm_breaker.is_open().await {
+            return Err(InferenceError::WorkerUnavailable { worker: self.llm_url.clone() });
+        }
+
+        let url = format!("{}/narrate", self.llm_url);
+        let result = retry::with_backoff(
+            || self.post_with_timeout::<_, LlmResponse>(&url, &req, Duration::from_secs(LLM_TIMEOUT_SECS)),
+            3,
+            Duration::from_millis(300),
+        ).await;
+
+        match &result {
+            Ok(_)  => self.llm_breaker.record_success().await,
+            Err(_) => self.llm_breaker.record_failure().await,
+        }
+
+        let resp = result?;
 
         Ok(Narration {
             text:          resp.narration,
@@ -422,11 +464,22 @@ impl InferenceClient for HttpInferenceClient {
             top_k:     3,
         };
 
-        let _resp: EmbeddingStoreResponse = self.post_with_timeout(
-            &format!("{}/embed", self.embedding_url),
-            &req,
-            Duration::from_secs(EMBEDDING_TIMEOUT_SECS),
-        ).await?;
+        if self.embedding_breaker.is_open().await {
+            return Err(InferenceError::WorkerUnavailable { worker: self.embedding_url.clone() });
+        }
+
+        let url = format!("{}/embed", self.embedding_url);
+        let result = retry::with_backoff(
+            || self.post_with_timeout::<_, EmbeddingStoreResponse>(&url, &req, Duration::from_secs(EMBEDDING_TIMEOUT_SECS)),
+            3,
+            Duration::from_millis(300),
+        ).await;
+
+        match &result {
+            Ok(_)  => self.embedding_breaker.record_success().await,
+            Err(_) => self.embedding_breaker.record_failure().await,
+        }
+        result?;
 
         Ok(())
     }
@@ -446,11 +499,22 @@ impl InferenceClient for HttpInferenceClient {
             top_k,
         };
 
-        let resp: EmbeddingSearchResponse = self.post_with_timeout(
-            &format!("{}/embed", self.embedding_url),
-            &req,
-            Duration::from_secs(EMBEDDING_TIMEOUT_SECS),
-        ).await?;
+        if self.embedding_breaker.is_open().await {
+            return Err(InferenceError::WorkerUnavailable { worker: self.embedding_url.clone() });
+        }
+
+        let url = format!("{}/embed", self.embedding_url);
+        let result = retry::with_backoff(
+            || self.post_with_timeout::<_, EmbeddingSearchResponse>(&url, &req, Duration::from_secs(EMBEDDING_TIMEOUT_SECS)),
+            3,
+            Duration::from_millis(300),
+        ).await;
+
+        match &result {
+            Ok(_)  => self.embedding_breaker.record_success().await,
+            Err(_) => self.embedding_breaker.record_failure().await,
+        }
+        let resp = result?;
 
         let results = resp.results.into_iter()
             .map(|r| {

@@ -66,6 +66,11 @@ impl Formula for BenfordLawAnomalyScoreFormula {
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
         // Expected Benford probabilities for digits 1-9:
         // P(d) = log10(1 + 1/d)
+        // P(1) = log10(2) ≈ 0.30103 — clippy flags this as resembling
+        // std::f64::consts::LOG10_2 (it genuinely does, since log10(1+1/1)
+        // is log10(2)), but 5 decimal places is already far more precision
+        // than a chi-square test against integer observed counts needs.
+        #[allow(clippy::approx_constant)]
         let benford_probs = [
             0.30103, 0.17609, 0.12494, 0.09691, 0.07918, 0.06695, 0.05799, 0.05115, 0.04576
         ];

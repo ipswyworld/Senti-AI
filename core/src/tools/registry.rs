@@ -84,6 +84,8 @@ impl ToolRegistry {
         Self::register_payment_tools(&mut tools);
         // ── COMPLIANCE (Rust — AML/KYC) ───────────────────────
         Self::register_compliance_tools(&mut tools);
+        // ── OPEN BANKING (Python port 8317 — bank_import service) ──
+        Self::register_open_banking_tools(&mut tools);
         // ── AGENTS ───────────────────────────────────────────
         Self::register_agents(&mut tools);
 
@@ -496,6 +498,56 @@ impl ToolRegistry {
                 requires_tier:    UserTierRequired::Business,
             },
             executor: ExecutorKind::Rust,
+        });
+    }
+
+    /// Live multi-bank open-banking connectivity (Equity JENGA, KCB Buni —
+    /// connectors/ml_integrations/bank_connector.py's BankConnector
+    /// implementations), served by the `bank_import` Python worker on
+    /// port 8317 (models/senti_ml/bank_import/main.py). Distinct from
+    /// `bank.*` (register_banking_pack, port 8304 — institutional
+    /// regulatory ratio calculators, not live bank API access) to avoid
+    /// name collision and to keep "call a real bank's API" separate from
+    /// "compute a ratio from figures you already have".
+    fn register_open_banking_tools(tools: &mut HashMap<String, ToolDef>) {
+        tools.insert("banking.open_banking_balance".to_string(), ToolDef {
+            schema: ToolSchema {
+                name:             "banking.open_banking_balance".to_string(),
+                version:          "1.0.0".to_string(),
+                category:         ToolCategory::FinancialExecution,
+                institution_pack: Some(InstitutionPack::Core),
+                description:      "Get a customer's live account balance from a connected bank (Equity JENGA, KCB Buni)".to_string(),
+                inputs:           Vec::new(),
+                outputs:          Vec::new(),
+                side_effects:     SideEffect::ReadOnly,
+                creates_file:     None,
+                latency_budget:   10_000,
+                requires_tier:    UserTierRequired::Any,
+            },
+            executor: ExecutorKind::Python {
+                worker_port: 8317,
+                endpoint:    "/open-banking/v2/balance".to_string(),
+            },
+        });
+
+        tools.insert("banking.open_banking_transactions".to_string(), ToolDef {
+            schema: ToolSchema {
+                name:             "banking.open_banking_transactions".to_string(),
+                version:          "1.0.0".to_string(),
+                category:         ToolCategory::FinancialExecution,
+                institution_pack: Some(InstitutionPack::Core),
+                description:      "Get a customer's transaction history from a connected bank (Equity JENGA, KCB Buni)".to_string(),
+                inputs:           Vec::new(),
+                outputs:          Vec::new(),
+                side_effects:     SideEffect::ReadOnly,
+                creates_file:     None,
+                latency_budget:   12_000,
+                requires_tier:    UserTierRequired::Any,
+            },
+            executor: ExecutorKind::Python {
+                worker_port: 8317,
+                endpoint:    "/open-banking/v2/transactions".to_string(),
+            },
         });
     }
 

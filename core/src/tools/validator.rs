@@ -8,7 +8,7 @@ impl ToolValidator {
     pub fn validate_input(schema: &ToolSchema, params: &std::collections::HashMap<String, Value>) -> Result<(), CoreError> {
         for field in &schema.inputs {
             let val = params.get(&field.name);
-            if field.required && (val.is_none() || val.unwrap().is_null()) {
+            if field.required && val.map_or(true, |v| v.is_null()) {
                 return Err(CoreError::ValidationError {
                     field: field.name.clone(),
                     reason: "Required field is missing or null".to_string(),
@@ -33,7 +33,7 @@ impl ToolValidator {
             Value::Object(map) => {
                 for field in &schema.outputs {
                     let val = map.get(&field.name);
-                    if field.required && (val.is_none() || val.unwrap().is_null()) {
+                    if field.required && val.map_or(true, |v| v.is_null()) {
                         return Err(CoreError::ValidationError {
                             field: field.name.clone(),
                             reason: "Required output field is missing or null".to_string(),

@@ -1,66 +1,119 @@
-# senti_ml/integrations/open_banking.py
-# Open banking connector - Equity Bank JENGA API (Kenya)
-# Other African open banking APIs added as they become available
+# connectors/ml_integrations/open_banking.py
+# Open banking HTTP surface — routes requests to whichever BankConnector
+# implementation matches the requested bank_code (connectors/ml_integrations/
+# bank_connector.py). Mounted into models/senti_ml/bank_import/main.py,
+# which is what actually serves this on port 8317 (see docker-compose.yml's
+# `bank_import` service).
+#
+# Previously this file called the Equity JENGA API directly with no
+# abstraction and was never mounted into any running app — confirmed via
+# repo-wide search, `senti_ml.bank_import.main` (the module docker-compose's
+# ENTRYPOINT_MODULE names) didn't exist at all, so the `bank_import`
+# container would have crash-looped on `python -m uvicorn
+# senti_ml.bank_import.main:app` had anyone tried to start it. Fixed as part
+# of Track 1 Phase 2.9/4: this module is now genuinely multi-bank (routes on
+# `bank_code`) and POST+JSON-body shaped to match how
+# core::tools::executor::ToolExecutor calls Python tools.
 
-import os, logging
-import httpx
+import logging
+from typing import Optional
 from fastapi import APIRouter
-from dotenv import load_dotenv
+from pydantic import BaseModel
 
-load_dotenv()
+try:
+    from connectors.ml_integrations.equity_jenga import EquityJengaConnector
+except (ImportError, ModuleNotFoundError):
+    from equity_jenga import EquityJengaConnector
 
-JENGA_BASE_URL  = os.getenv("JENGA_BASE_URL",  "https://sandbox.jengahq.io")
-JENGA_API_KEY   = os.getenv("JENGA_API_KEY",   "")
-JENGA_MERCHANT  = os.getenv("JENGA_MERCHANT_CODE", "")
+try:
+    from connectors.ml_integrations.kcb_buni import KcbBuniConnector
+except (ImportError, ModuleNotFoundError):
+    from kcb_buni import KcbBuniConnector
 
 logger = logging.getLogger("open_banking")
 router = APIRouter(prefix="/open-banking", tags=["Open Banking"])
 
+# One shared connector instance per supported bank — cheap, stateless aside
+# from an in-memory token cache each connector already manages internally.
+_CONNECTORS = {
+    "equity_jenga": EquityJengaConnector(),
+    "kcb_buni":     KcbBuniConnector(),
+}
 
-async def get_jenga_token() -> str:
-    """Get JENGA API bearer token."""
-    async with httpx.AsyncClient(timeout=15) as client:
-        resp = await client.post(
-            f"{JENGA_BASE_URL}/authentication/api/v3/authenticate/merchant",
-            json={
-                "merchantCode": JENGA_MERCHANT,
-                "consumerSecret": JENGA_API_KEY,
-            },
+DEFAULT_BANK_CODE = "equity_jenga"
+
+
+def _connector_for(bank_code: Optional[str]):
+    code = (bank_code or DEFAULT_BANK_CODE).lower()
+    connector = _CONNECTORS.get(code)
+    if connector is None:
+        return None, {
+            "success": False,
+            "error": f"Unknown bank_code '{code}'. Supported: {list(_CONNECTORS.keys())}",
+        }
+    return connector, None
+
+
+class BalanceRequest(BaseModel):
+    account_number: str
+    bank_code:      Optional[str] = DEFAULT_BANK_CODE
+    country_code:   Optional[str] = "KE"
+
+
+class TransactionsRequest(BaseModel):
+    account_number: str
+    from_date:      str
+    to_date:        str
+    bank_code:      Optional[str] = DEFAULT_BANK_CODE
+    country_code:   Optional[str] = "KE"
+    limit:          Optional[int] = 100
+
+
+@router.post("/v2/balance")
+async def get_account_balance_v2(body: BalanceRequest):
+    """
+    Multi-bank account balance lookup. Used by Senti AI tool
+    `banking.open_banking_balance` (core::tools::registry) — this is the
+    endpoint the Rust ToolExecutor POSTs to.
+    """
+    connector, err = _connector_for(body.bank_code)
+    if err:
+        return err
+    try:
+        return await connector.get_account_balance(body.account_number, body.country_code or "KE")
+    except Exception as e:
+        logger.error(f"open_banking balance error [{body.bank_code}]: {e}")
+        return {"success": False, "error": str(e)}
+
+
+@router.post("/v2/transactions")
+async def get_account_transactions_v2(body: TransactionsRequest):
+    """
+    Multi-bank transaction history. Used by Senti AI tool
+    `banking.open_banking_transactions`.
+    """
+    connector, err = _connector_for(body.bank_code)
+    if err:
+        return err
+    try:
+        return await connector.get_transactions(
+            body.account_number, body.from_date, body.to_date,
+            limit=body.limit or 100, country_code=body.country_code or "KE",
         )
-        return resp.json().get("accessToken", "")
+    except Exception as e:
+        logger.error(f"open_banking transactions error [{body.bank_code}]: {e}")
+        return {"success": False, "error": str(e)}
 
+
+# ── Legacy GET routes ─────────────────────────────────────────────
+# Kept for any existing manual/browser callers; internally now delegate to
+# the same BankConnector-backed logic above rather than a second parallel
+# JENGA implementation.
 
 @router.get("/account-balance/{account_id}")
 async def get_account_balance(account_id: str, country_code: str = "KE"):
-    """
-    Get account balance via Equity JENGA API.
-    Available for Equity Bank Kenya account holders.
-    """
-    if not JENGA_API_KEY:
-        return {"error": "Equity JENGA API not configured"}
-
-    token = await get_jenga_token()
-    if not token:
-        return {"error": "JENGA authentication failed"}
-
-    async with httpx.AsyncClient(timeout=15) as client:
-        resp = await client.get(
-            f"{JENGA_BASE_URL}/account/v2/accounts/balances/{country_code}/{account_id}",
-            headers={
-                "Authorization": f"Bearer {token}",
-                "Content-Type":  "application/json",
-            },
-        )
-        data = resp.json()
-        return {
-            "source":        "jenga_equity",
-            "account_id":    account_id,
-            "balance":       data.get("balances", [{}])[0].get("amount"),
-            "currency":      data.get("balances", [{}])[0].get("currency", "KES"),
-            "account_name":  data.get("accountName"),
-            "account_number":data.get("accountNumber"),
-            "raw":           data,
-        }
+    connector = _CONNECTORS[DEFAULT_BANK_CODE]
+    return await connector.get_account_balance(account_id, country_code)
 
 
 @router.get("/transactions/{account_id}")
@@ -71,35 +124,5 @@ async def get_account_transactions(
     to_date:      str = "2025-12-31",
     limit:        int = 100,
 ):
-    """Get transaction history via Equity JENGA API."""
-    if not JENGA_API_KEY:
-        return {"error": "Equity JENGA API not configured", "transactions": []}
-
-    token = await get_jenga_token()
-    if not token:
-        return {"error": "JENGA authentication failed", "transactions": []}
-
-    async with httpx.AsyncClient(timeout=15) as client:
-        resp = await client.get(
-            f"{JENGA_BASE_URL}/account/v2/accounts/transactions/{country_code}/{account_id}/{from_date}/{to_date}",
-            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
-            params={"limit": limit},
-        )
-        data = resp.json()
-        raw_txns = data.get("transactions", [])
-        normalized = [{
-            "date":        t.get("date"),
-            "description": t.get("description", ""),
-            "amount":      float(t.get("amount", 0)),
-            "type":        "credit" if t.get("type", "").lower() == "credit" else "debit",
-            "balance":     float(t.get("runningBalance", 0)),
-            "reference":   t.get("reference"),
-            "channel":     "bank",
-            "source":      "jenga_equity",
-        } for t in raw_txns]
-        return {
-            "account_id":   account_id,
-            "source":       "jenga_equity",
-            "transactions": normalized,
-            "count":        len(normalized),
-        }
+    connector = _CONNECTORS[DEFAULT_BANK_CODE]
+    return await connector.get_transactions(account_id, from_date, to_date, limit=limit, country_code=country_code)

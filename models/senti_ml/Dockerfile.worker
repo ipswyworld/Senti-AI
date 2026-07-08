@@ -27,6 +27,14 @@ COPY --from=builder /install /usr/local/lib/python3.11/site-packages/
 
 WORKDIR /app
 COPY models/senti_ml/ ./senti_ml/
+# connectors/ (BankConnector/ERPConnector implementations — equity_jenga,
+# kcb_buni, open_banking, etc.) lives at the repo root, not under
+# models/senti_ml/, but several workers import it via
+# `connectors.ml_integrations.*` (business_engine's main_extended.py,
+# bank_import's main.py). It was never copied into this image at all —
+# those imports would ModuleNotFoundError at runtime in every container
+# that hit them. Fixed as part of Track 1 Phase 4/2.9.
+COPY connectors/ ./connectors/
 
 RUN chown -R worker:worker /app && chmod -R 550 /app
 USER worker

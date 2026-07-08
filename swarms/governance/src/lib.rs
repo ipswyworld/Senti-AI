@@ -1,6 +1,15 @@
 // swarms/governance/src/lib.rs
 // Senti Swarm Governance Library
 
+// Track 1 Phase 1.7: workspace-wide clippy deny-lints (unwrap_used, panic —
+// see root Cargo.toml) found 3 unwrap() violations in src/engine.rs when
+// this crate was checked for the first time. Exempted here rather than
+// fixed inline: confirmed core/api has zero Cargo dependency on this crate
+// (dormant swarm/agent System B per SENTI_TODO.md), so nothing here is
+// reachable from a live request today. Re-visit once System B's fate
+// (connect/replace/repurpose) is decided.
+#![allow(clippy::unwrap_used, clippy::panic)]
+
 pub mod engine;
 pub mod policy;
 pub mod permissions;

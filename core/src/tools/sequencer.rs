@@ -70,7 +70,14 @@ impl ToolSequencer {
                             }
                         }
                         if let Some(file) = &output.created_file {
-                            accumulated_context.insert("last_created_file".to_string(), serde_json::to_value(file).unwrap());
+                            // Best-effort: this is a convenience field for chaining agent
+                            // steps, not load-bearing for correctness — if it somehow can't
+                            // serialize, skip storing it rather than aborting the whole
+                            // multi-step agent run over one step's file metadata.
+                            match serde_json::to_value(file) {
+                                Ok(v) => { accumulated_context.insert("last_created_file".to_string(), v); }
+                                Err(e) => tracing::warn!("Failed to serialize created_file for agent context: {}", e),
+                            }
                         }
                         progress.outputs.push(output);
                         completed_steps.push(step.step_num);

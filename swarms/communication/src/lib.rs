@@ -1,6 +1,16 @@
 // swarms/communication/src/lib.rs
 // Senti Agent Communication Library
 
+// Track 1 Phase 1.7: workspace-wide clippy deny-lints (unwrap_used, panic —
+// see root Cargo.toml) found 2 unwrap() violations in src/bus.rs when this
+// crate was checked for the first time. Exempted here (not fixed inline)
+// since this crate is part of the dormant swarm/agent System B described
+// in SENTI_TODO.md — not touched by Track 1's live-system work, and fixing
+// call sites in code nothing currently calls is lower value than tracking
+// it explicitly as a follow-up once System B's fate (connect/replace/
+// repurpose) is decided.
+#![allow(clippy::unwrap_used, clippy::panic)]
+
 pub mod bus;
 pub mod message;
 pub mod router;

@@ -242,7 +242,7 @@ impl ToolExecutor {
                     }).collect(),
                 };
                 let out = formula.compute(&input).map_err(|e: fee::ComputeError| CoreError::Internal(e.to_string()))?;
-                Ok(serde_json::to_value(out).unwrap())
+                serde_json::to_value(out).map_err(|e| CoreError::Internal(format!("Failed to serialize debt minimization result: {}", e)))
             }
             _ => {
                 // Map tool name to intent
@@ -314,7 +314,7 @@ impl ToolExecutor {
 
                 let fee_res = fee::engine::execute(&query, &intent, 1);
                 if fee_res.is_complete {
-                    Ok(serde_json::to_value(fee_res).unwrap())
+                    serde_json::to_value(fee_res).map_err(|e| CoreError::Internal(format!("Failed to serialize FEE result: {}", e)))
                 } else {
                     let msg = fee_res.answer.unwrap_or_else(|| "Execution incomplete".to_string());
                     Err(CoreError::FeeError(msg))

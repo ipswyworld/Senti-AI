@@ -1,0 +1,194 @@
+// core/api/src/compliance/case_management.rs
+//
+// Track 1 Phase 5.22: compliance case management.
+//
+// Confirmed greenfield before this — no case-management schema existed
+// anywhere. Cases are opened two ways: manually via `create_case` (a
+// compliance officer opening an investigation directly), and
+// automatically — `create_case_internal` is called from
+// compliance::watchlist::screen_user whenever a screen produces an
+// auto_blocked/pending_review hit, and from compliance::onboarding
+// whenever an onboarding assessment escalates to EDD. Both paths funnel
+// through the same table/logic so there's one case lifecycle, not two.
+
+use axum::extract::{State, Path, Query};
+use axum::Json;
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+use chrono::{DateTime, Utc};
+use crate::{AppState, error::AppError, auth::Claims};
+
+#[derive(Debug, Serialize)]
+pub struct ComplianceCase {
+    pub case_id:               Uuid,
+    pub tenant_id:             String,
+    pub subject_ref:           String,
+    pub case_type:             String,
+    pub status:                String,
+    pub source_ref:            Option<String>,
+    pub assigned_investigator: Option<String>,
+    pub opened_at:             DateTime<Utc>,
+    pub closed_at:             Option<DateTime<Utc>>,
+    pub resolution:            Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct CaseNote {
+    pub note_id:    Uuid,
+    pub case_id:    Uuid,
+    pub author:     String,
+    pub note:       String,
+    pub created_at: DateTime<Utc>,
+}
+
+/// Shared by both the manual `create_case` handler and every automatic
+/// trigger (watchlist hits, EDD escalation) — one insert path, not one
+/// per caller.
+pub async fn create_case_internal(
+    pg:          &sqlx::PgPool,
+    tenant_id:   &str,
+    subject_ref: &str,
+    case_type:   &str,
+    source_ref:  Option<&str>,
+) -> Result<Uuid, sqlx::Error> {
+    let case_id = Uuid::new_v4();
+    sqlx::query!(
+        r#"INSERT INTO compliance_cases (case_id, tenant_id, subject_ref, case_type, source_ref)
+           VALUES ($1, $2, $3, $4, $5)"#,
+        case_id, tenant_id, subject_ref, case_type, source_ref,
+    )
+    .execute(pg)
+    .await?;
+    Ok(case_id)
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateCasePayload {
+    pub subject_ref: String,
+    pub case_type:   String, // aml|kyc_review|fraud|onboarding_edd
+}
+
+pub async fn create_case(
+    State(state): State<AppState>,
+    claims: Claims,
+    Json(payload): Json<CreateCasePayload>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+
+    let case_id = create_case_internal(&state.pg, &tenant_id, &payload.subject_ref, &payload.case_type, None)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(serde_json::json!({ "case_id": case_id, "status": "open" })))
+}
+
+pub async fn list_cases(
+    State(state): State<AppState>,
+    claims: Claims,
+    Query(params): Query<std::collections::HashMap<String, String>>,
+) -> Result<Json<Vec<ComplianceCase>>, AppError> {
+    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let status = params.get("status").map(|s| s.as_str()).unwrap_or("open");
+
+    let rows = sqlx::query_as!(ComplianceCase,
+        r#"SELECT case_id, tenant_id, subject_ref, case_type, status, source_ref,
+                  assigned_investigator, opened_at, closed_at, resolution
+           FROM compliance_cases
+           WHERE tenant_id = $1 AND status = $2
+           ORDER BY opened_at DESC LIMIT 200"#,
+        tenant_id, status,
+    )
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(rows))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct AssignCasePayload {
+    pub investigator: String,
+}
+
+pub async fn assign_case(
+    State(state): State<AppState>,
+    _claims: Claims,
+    Path(case_id): Path<Uuid>,
+    Json(payload): Json<AssignCasePayload>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    sqlx::query!(
+        r#"UPDATE compliance_cases SET assigned_investigator = $1, status = 'investigating' WHERE case_id = $2"#,
+        payload.investigator, case_id,
+    )
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(serde_json::json!({ "case_id": case_id, "status": "investigating", "assigned_investigator": payload.investigator })))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct AddCaseNotePayload {
+    pub note: String,
+}
+
+pub async fn add_case_note(
+    State(state): State<AppState>,
+    claims: Claims,
+    Path(case_id): Path<Uuid>,
+    Json(payload): Json<AddCaseNotePayload>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let author = claims.sub.clone();
+    let note_id = Uuid::new_v4();
+
+    sqlx::query!(
+        r#"INSERT INTO case_notes (note_id, case_id, tenant_id, author, note)
+           VALUES ($1, $2, $3, $4, $5)"#,
+        note_id, case_id, tenant_id, author, payload.note,
+    )
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(serde_json::json!({ "note_id": note_id, "case_id": case_id })))
+}
+
+pub async fn list_case_notes(
+    State(state): State<AppState>,
+    _claims: Claims,
+    Path(case_id): Path<Uuid>,
+) -> Result<Json<Vec<CaseNote>>, AppError> {
+    let rows = sqlx::query_as!(CaseNote,
+        r#"SELECT note_id, case_id, author, note, created_at
+           FROM case_notes WHERE case_id = $1 ORDER BY created_at ASC"#,
+        case_id,
+    )
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(rows))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CloseCasePayload {
+    pub resolution: String,
+}
+
+pub async fn close_case(
+    State(state): State<AppState>,
+    _claims: Claims,
+    Path(case_id): Path<Uuid>,
+    Json(payload): Json<CloseCasePayload>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    sqlx::query!(
+        r#"UPDATE compliance_cases SET status = 'closed', closed_at = NOW(), resolution = $1 WHERE case_id = $2"#,
+        payload.resolution, case_id,
+    )
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(serde_json::json!({ "case_id": case_id, "status": "closed" })))
+}

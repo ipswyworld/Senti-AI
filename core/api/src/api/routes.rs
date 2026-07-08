@@ -224,6 +224,18 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/legal-hold",                post(compliance::create_legal_hold))
         .route("/api/v2/data-retention",            post(compliance::set_retention_policy))
         .route("/api/v2/data-retention/:type",      get(compliance::get_retention_policy))
+        .route("/api/v2/data-retention/sweep",      post(compliance::trigger_retention_sweep))
+        // CDD/EDD onboarding
+        .route("/api/v2/onboarding",                 post(compliance::start_onboarding))
+        .route("/api/v2/onboarding/:id",              get(compliance::get_onboarding))
+        .route("/api/v2/onboarding/:id/documents",    post(compliance::mark_documents_submitted))
+        .route("/api/v2/onboarding/:id/assess",       post(compliance::assess_risk))
+        .route("/api/v2/onboarding/:id/decide",       post(compliance::decide_onboarding))
+        // Compliance case management
+        .route("/api/v2/compliance/cases",            post(compliance::create_case).get(compliance::list_cases))
+        .route("/api/v2/compliance/cases/:id/assign", post(compliance::assign_case))
+        .route("/api/v2/compliance/cases/:id/notes",  post(compliance::add_case_note).get(compliance::list_case_notes))
+        .route("/api/v2/compliance/cases/:id/close",  post(compliance::close_case))
         // Marketplace
         .route("/api/v2/marketplace",               get(crate::marketplace::handlers::list_marketplace))
         .route("/api/v2/marketplace/activate",      post(crate::marketplace::handlers::activate_item))

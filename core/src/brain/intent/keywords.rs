@@ -14,6 +14,11 @@ pub fn classify(query: &str) -> Intent {
         Intent::CheckTaxSha
     } else if q.contains("levy") || q.contains("housing") {
         Intent::CheckTaxHousingLevy
+    } else if q.contains("sacco") && (q.contains("loan") || q.contains("approv")) {
+        // Checked ahead of the generic "loan" match below: a SACCO loan
+        // query is asking for an approve/refer/decline decision, not an
+        // EMI figure.
+        Intent::RequestSaccoLoan
     } else if q.contains("emi") || q.contains("loan") || q.contains("repayment") {
         Intent::CalculateLoanEmi
     } else if q.contains("budget") || q.contains("bajeti") || q.contains("rent") || q.contains("food") {
@@ -22,6 +27,14 @@ pub fn classify(query: &str) -> Intent {
         Intent::CalculatePar
     } else if q.contains("runway") || q.contains("burn") {
         Intent::CashRunway
+    } else if q.contains("mpesa") && (q.contains("status") || q.contains("confirm") || q.contains("gone through")) {
+        Intent::CheckMpesaStatus
+    } else if q.contains("mpesa") {
+        Intent::InitiateMpesaPayment
+    } else if q.contains("aml") || q.contains("kyc") || q.contains("sanctions") || q.contains("watchlist") || q.contains("pep check") {
+        Intent::ScreenAmlKyc
+    } else if q.contains("bank") && (q.contains("balance") || q.contains("statement") || q.contains("account")) {
+        Intent::CheckBankBalance
     } else {
         Intent::GeneralQuery
     }

@@ -2,6 +2,7 @@ pub mod patterns;
 pub mod keywords;
 pub mod language;
 pub mod gate;
+pub mod slots;
 
 // Re-export Intent from types module
 // so existing code using brain::intent::Intent still works

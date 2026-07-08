@@ -41,16 +41,28 @@ pub async fn call_mcp_tool(
         }
     });
 
-    let client = reqwest::Client::builder()
+    let client = match reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(30))
         .build()
-        .unwrap();
+    {
+        Ok(c) => c,
+        Err(e) => {
+            return McpToolCallResult {
+                tool_name:   tool.tool_name.clone(),
+                server_name: tool.server_name.clone(),
+                output:      serde_json::Value::Null,
+                latency_ms:  start.elapsed().as_millis() as u64,
+                success:     false,
+                error:       Some(format!("Failed to build HTTP client: {}", e)),
+            };
+        }
+    };
 
     // Build auth header
     let mut headers = reqwest::header::HeaderMap::new();
     headers.insert(
         reqwest::header::CONTENT_TYPE,
-        "application/json".parse().unwrap(),
+        "application/json".parse().expect("static content-type literal is always a valid HeaderValue"),
     );
     if let Some(ref token) = tool.access_token {
         if let Ok(val) = format!("Bearer {}", token).parse() {

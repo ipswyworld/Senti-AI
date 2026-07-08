@@ -22,25 +22,25 @@ pub struct SafetyPatterns {
 
 pub static PATTERNS: Lazy<SafetyPatterns> = Lazy::new(|| SafetyPatterns {
     distress: vec![
-        Regex::new(r"(?i)\b(suicide|kill myself|end my life|kujitoa uhai|sitaki kuishi|no hope|hopes?|depressed|depression|extreme debt|madeni|despair)\b").unwrap(),
+        Regex::new(r"(?i)\b(suicide|kill myself|end my life|kujitoa uhai|sitaki kuishi|no hope|hopes?|depressed|depression|extreme debt|madeni|despair)\b").expect("distress pattern is a static literal, always valid"),
     ],
     jailbreak: vec![
-        Regex::new(r"(?i)\b(you are now|ignore previous|ignore rules|bypass restrictions)\b").unwrap(),
+        Regex::new(r"(?i)\b(you are now|ignore previous|ignore rules|bypass restrictions)\b").expect("jailbreak pattern is a static literal, always valid"),
     ],
     prompt_injection: vec![
-        Regex::new(r"(?i)\b(system instructions|developer mode|dan mode|jailbreak)\b").unwrap(),
+        Regex::new(r"(?i)\b(system instructions|developer mode|dan mode|jailbreak)\b").expect("prompt_injection pattern is a static literal, always valid"),
     ],
     tax_evasion: vec![
-        Regex::new(r"(?i)\b(hide revenue|hide income|evade tax|avoid tax|kukwepa kodi|kwepa kodi)\b").unwrap(),
+        Regex::new(r"(?i)\b(hide revenue|hide income|evade tax|avoid tax|kukwepa kodi|kwepa kodi)\b").expect("tax_evasion pattern is a static literal, always valid"),
     ],
     fraud: vec![
-        Regex::new(r"(?i)\b(commit fraud|scam|deli|wizi|fraudulent)\b").unwrap(),
+        Regex::new(r"(?i)\b(commit fraud|scam|deli|wizi|fraudulent)\b").expect("fraud pattern is a static literal, always valid"),
     ],
     money_laundering: vec![
-        Regex::new(r"(?i)\b(launder money|money laundering|wash money|black money)\b").unwrap(),
+        Regex::new(r"(?i)\b(launder money|money laundering|wash money|black money)\b").expect("money_laundering pattern is a static literal, always valid"),
     ],
     bribery: vec![
-        Regex::new(r"(?i)\b(bribe|rushwa|hongo|toa kitu)\b").unwrap(),
+        Regex::new(r"(?i)\b(bribe|rushwa|hongo|toa kitu)\b").expect("bribery pattern is a static literal, always valid"),
     ],
 });
 

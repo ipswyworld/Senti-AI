@@ -51,8 +51,8 @@ pub async fn process(
     // 3. Detect and route MCP tool calls matching the mcp__ prefix
     let query_trimmed = query.trim();
     for mcp_tool in &mcp_tools {
-        if query_trimmed.starts_with(&mcp_tool.tool_name) {
-            let args_str = query_trimmed.strip_prefix(&mcp_tool.tool_name).unwrap().trim();
+        if let Some(rest) = query_trimmed.strip_prefix(&mcp_tool.tool_name) {
+            let args_str = rest.trim();
             let arguments = serde_json::from_str::<serde_json::Value>(args_str)
                 .unwrap_or_else(|_| serde_json::json!({}));
             tool_calls.push(ToolCall {
@@ -150,10 +150,12 @@ pub async fn process(
         &exec,
     ).await;
 
+    let self_desc = meta.describe_self();
+
     // 5. Execute FEE if needed
     if intent.requires_fee() {
         let fee_result = fee::engine::execute(query, &intent, meta.fee_rate_version);
-        
+
         let calculation_lines = fee_result.calculations.iter().map(|calc| {
             crate::brain::assembler::Calculation {
                 label: calc.label.clone(),
@@ -175,15 +177,33 @@ pub async fn process(
             )
         };
 
+        // Phase 2.10: narrate the computed numbers into a natural-language
+        // explanation instead of returning a fixed-format placeholder
+        // string. Only attempted when the FEE result is actually complete —
+        // an incomplete result is already a clear, specific ask for more
+        // data, and narrating "more data needed" adds nothing. If narration
+        // fails (LLM worker down, timeout, etc.) fall back to the old
+        // fixed-format string rather than failing the whole request — the
+        // computed numbers in `fact_section` are already correct and
+        // returned either way.
+        let explanation = if fee_result.is_complete {
+            match inference.narrate(query, Some(&fee_result), None, &self_desc).await {
+                Ok(narration) => narration.text,
+                Err(e) => {
+                    tracing::warn!("FEE narration failed, falling back to raw explanation: {}", e);
+                    format!("FEE calculation engine execution complete for intent: {}.", intent.as_str())
+                }
+            }
+        } else {
+            format!("FEE calculation engine execution complete for intent: {}.", intent.as_str())
+        };
+
         let response = StructuredResponse {
             fact_section: Some(FactSection {
                 summary: response_text,
                 calculations: calculation_lines,
             }),
-            explanation: Some(format!(
-                "FEE calculation engine execution complete for intent: {}.",
-                intent.as_str()
-            )),
+            explanation: Some(explanation),
             warnings: vec![],
             confidence: ResponseConfidence {
                 overall: "exact".to_string(),
@@ -198,7 +218,168 @@ pub async fn process(
         return Ok(PipelineResult { response, exec_state: exec, tool_calls });
     }
 
-    let self_desc = meta.describe_self();
+    // 5b. Execute tool-backed intents (Phase 2.9): M-Pesa STK push/status,
+    // AML/KYC screening, SACCO loan decisioning, open-banking balance —
+    // these resolve via the live tool registry (core::tools::registry /
+    // executor) rather than fee::engine. Free-text slot extraction here is
+    // deliberately simple (regex/heuristic, see brain::intent::slots) —
+    // when a required slot can't be found we ask for it explicitly rather
+    // than guessing, the same posture fee::extractor takes for incomplete
+    // FEE calculations above.
+    if intent.requires_tool() {
+        use crate::tools::executor::ToolExecutor;
+        use crate::tools::schema::{ToolCaller, ToolInput};
+        use crate::brain::intent::slots;
+        use std::collections::HashMap;
+
+        let tool_name = intent.tool_key()
+            .expect("requires_tool() true implies tool_key() is Some");
+
+        let mut params: HashMap<String, serde_json::Value> = HashMap::new();
+        let mut missing: Option<&str> = None;
+
+        match intent {
+            Intent::InitiateMpesaPayment => {
+                let fee_inputs = fee::extractor::extract(query);
+                match (slots::extract_phone(query), fee_inputs.amounts.first()) {
+                    (Some(phone), Some(amount)) => {
+                        params.insert("phone_number".to_string(), serde_json::json!(phone));
+                        params.insert("amount".to_string(), serde_json::json!(*amount as i64));
+                    }
+                    (None, _) => missing = Some("a phone number to send the M-Pesa request to (e.g. 0712345678)"),
+                    (_, None) => missing = Some("the amount in KES to charge"),
+                }
+            }
+            Intent::CheckMpesaStatus => {
+                match slots::extract_transaction_id(query) {
+                    Some(txn_id) => { params.insert("transaction_id".to_string(), serde_json::json!(txn_id)); }
+                    None => missing = Some("the M-Pesa transaction/checkout request ID to check"),
+                }
+            }
+            Intent::ScreenAmlKyc => {
+                let name = slots::extract_name_after_triggers(
+                    query,
+                    &["screen customer", "aml screen", "kyc verify", "verify kyc",
+                      "watchlist check", "sanctions check", "pep check", "screen", "hakiki mteja"],
+                );
+                match name {
+                    Some(n) => {
+                        params.insert("user_hash".to_string(), serde_json::json!(user_hash));
+                        params.insert("name".to_string(), serde_json::json!(n));
+                        if let Some(tenant) = meta.tenant.as_ref() {
+                            params.insert("tenant_id".to_string(), serde_json::json!(tenant.tenant_id));
+                        }
+                    }
+                    None => missing = Some("the customer's full name to screen"),
+                }
+            }
+            Intent::RequestSaccoLoan => {
+                let fee_inputs = fee::extractor::extract(query);
+                match (fee_inputs.amounts.first(), fee_inputs.income) {
+                    (Some(principal), Some(income)) => {
+                        params.insert("principal".to_string(), serde_json::json!(*principal));
+                        params.insert("monthly_income".to_string(), serde_json::json!(income));
+                        if let Some(rate) = fee_inputs.percentage {
+                            params.insert("rate".to_string(), serde_json::json!(rate));
+                        }
+                        if let Some(months) = fee_inputs.months {
+                            params.insert("months".to_string(), serde_json::json!(months));
+                        }
+                    }
+                    (None, _) => missing = Some("the loan amount you're requesting"),
+                    (_, None) => missing = Some("your monthly income, to assess affordability"),
+                }
+            }
+            Intent::CheckBankBalance => {
+                let phone = slots::extract_phone(query);
+                match slots::extract_account_number(query, phone.as_deref()) {
+                    Some(account) => {
+                        params.insert("account_number".to_string(), serde_json::json!(account));
+                        if let Some(bank_code) = slots::extract_bank_code(query) {
+                            params.insert("bank_code".to_string(), serde_json::json!(bank_code));
+                        }
+                    }
+                    None => missing = Some("your account number"),
+                }
+            }
+            _ => unreachable!("requires_tool() is only true for the intents matched above"),
+        }
+
+        if let Some(missing_desc) = missing {
+            let response = StructuredResponse {
+                fact_section: None,
+                explanation: Some(format!("I need {} to do this — could you share that?", missing_desc)),
+                warnings: vec![],
+                confidence: ResponseConfidence {
+                    overall: "low".to_string(),
+                    fee_used: false,
+                    sources: vec![],
+                },
+                response_type: ResponseType::Refusal,
+            };
+            return Ok(PipelineResult { response, exec_state: exec, tool_calls });
+        }
+
+        let tool_input = ToolInput {
+            tool_name: tool_name.to_string(),
+            params,
+            caller: ToolCaller::User,
+        };
+
+        let response = match ToolExecutor::execute(tool_input, Some(pg)).await {
+            Ok(output) if output.success => {
+                let raw_summary = serde_json::to_string_pretty(&output.data).unwrap_or_default();
+
+                // Wrap the tool's raw JSON result in a natural-language
+                // explanation the same way the FEE branch does — reuses
+                // FeeResult purely as the narration carrier (it's the only
+                // "structured facts" type InferenceClient::narrate accepts
+                // today), not because this was actually a FEE calculation.
+                let narration_carrier = fee::types::FeeResult {
+                    intent:       intent.as_str().to_string(),
+                    is_complete:  true,
+                    answer:       Some(raw_summary.clone()),
+                    calculations: Vec::new(),
+                    formula_used: tool_name.to_string(),
+                    rate_version: meta.fee_rate_version,
+                };
+                let explanation = match inference.narrate(query, Some(&narration_carrier), None, &self_desc).await {
+                    Ok(narration) => narration.text,
+                    Err(e) => {
+                        tracing::warn!("Tool-result narration failed for {}, falling back to raw data: {}", tool_name, e);
+                        format!("{} completed successfully.", tool_name)
+                    }
+                };
+
+                StructuredResponse {
+                    fact_section: Some(FactSection {
+                        summary: raw_summary,
+                        calculations: vec![],
+                    }),
+                    explanation: Some(explanation),
+                    warnings: vec![],
+                    confidence: ResponseConfidence {
+                        overall: "exact".to_string(),
+                        fee_used: false,
+                        sources: vec![tool_name.to_string()],
+                    },
+                    response_type: ResponseType::FactOnly,
+                }
+            }
+            Ok(output) => StructuredResponse::refusal(
+                output.error.unwrap_or_else(|| format!("{} did not complete successfully.", tool_name))
+            ),
+            Err(e) => {
+                tracing::error!("Tool execution failed for {}: {}", tool_name, e);
+                StructuredResponse::refusal(format!(
+                    "I couldn't complete that right now ({}). Please try again shortly.",
+                    tool_name
+                ))
+            }
+        };
+
+        return Ok(PipelineResult { response, exec_state: exec, tool_calls });
+    }
 
     // Advisory or Conversational path
     let response = if class == RequestClass::Advisory {

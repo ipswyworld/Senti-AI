@@ -1,6 +1,15 @@
 // swarms/control_plane/agent/src/main.rs
 // Senti Node Agent — Rust port
 
+// Track 1 Phase 1.7: workspace-wide clippy deny-lints (unwrap_used, panic —
+// see root Cargo.toml) found 2 unwrap() violations in this file when
+// checked for the first time. Exempted here rather than fixed inline:
+// confirmed core/api has zero Cargo dependency on this binary (dormant
+// swarm/agent System B per SENTI_TODO.md), so nothing here is reachable
+// from a live core/api request today. Re-visit once System B's fate
+// (connect/replace/repurpose) is decided.
+#![allow(clippy::unwrap_used, clippy::panic)]
+
 use std::collections::HashMap;
 use std::env;
 use std::process::Command;
