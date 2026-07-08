@@ -122,6 +122,9 @@ impl MetaState {
             jurisdiction:         ctx.policy_pack.jurisdiction.clone(),
             compliance_labels:    ctx.policy_pack.regulatory_regime.clone(),
             audit_level:          ctx.policy_pack.audit_level.clone(),
+            allowed_capabilities: ctx.policy_pack.allowed_capabilities.clone(),
+            step_up_threshold_kes: ctx.policy_pack.step_up_threshold_kes,
+            required_auth_level:  ctx.policy_pack.required_auth_level.clone(),
         };
 
         let permissions = PermissionSet {

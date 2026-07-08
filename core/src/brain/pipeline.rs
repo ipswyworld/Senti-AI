@@ -320,6 +320,55 @@ pub async fn process(
             return Ok(PipelineResult { response, exec_state: exec, tool_calls });
         }
 
+        // Track 2 Wave 1.10: Policy Engine check. Runs after slot
+        // extraction (so amount_kes is available for the step-up check)
+        // and before the tool actually executes — a Deny/RequireApproval/
+        // RequireStepUp verdict here means the tool call never happens at
+        // all, not that it happens and gets flagged afterward.
+        // User-level overrides aren't loaded anywhere yet (no per-user
+        // deny-list/auth-level source exists in the request path today),
+        // so this runs with an empty UserPermissions — tenant-layer and
+        // runtime-layer checks are still fully enforced, the user-layer
+        // is a no-op until that data source exists.
+        let amount_kes = params.get("amount").and_then(|v| v.as_f64())
+            .or_else(|| params.get("principal").and_then(|v| v.as_f64()));
+        let policy_ctx = crate::policies::RuntimeContext {
+            capability: tool_name.to_string(),
+            amount_kes,
+        };
+        let user_permissions = crate::policies::UserPermissions {
+            user_hash: user_hash.to_string(),
+            ..Default::default()
+        };
+        match crate::policies::evaluate(&meta.policies, &user_permissions, &policy_ctx) {
+            crate::policies::PolicyDecision::Allow => {}
+            crate::policies::PolicyDecision::Deny { reason, .. } => {
+                return Ok(PipelineResult {
+                    response: StructuredResponse::refusal(format!("I can't do that: {}", reason)),
+                    exec_state: exec,
+                    tool_calls,
+                });
+            }
+            crate::policies::PolicyDecision::RequireApproval { reason } => {
+                return Ok(PipelineResult {
+                    response: StructuredResponse::refusal(format!(
+                        "This needs sign-off before it can go ahead ({}). Please route it through your approval queue.", reason
+                    )),
+                    exec_state: exec,
+                    tool_calls,
+                });
+            }
+            crate::policies::PolicyDecision::RequireStepUp { threshold_kes } => {
+                return Ok(PipelineResult {
+                    response: StructuredResponse::refusal(format!(
+                        "This amount is above your KES {:.2} step-up threshold — please re-authenticate with a stronger method (passkey/hardware key) and try again.", threshold_kes
+                    )),
+                    exec_state: exec,
+                    tool_calls,
+                });
+            }
+        }
+
         let tool_input = ToolInput {
             tool_name: tool_name.to_string(),
             params,

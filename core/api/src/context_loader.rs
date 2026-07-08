@@ -87,8 +87,12 @@ pub async fn load_context(
         vec![]
     };
 
-    // Filter capabilities list to only allowed ones
-    let all_caps = state.capabilities.get_all().await;
+    // Filter capabilities list to only allowed ones. Uses get_all_active()
+    // (Track 2 Wave 1.9) rather than get_all() so a capability version
+    // that's been superseded or isn't effective yet (effective_from in
+    // the future, or past its effective_to) never gets offered to a
+    // request just because it happens to still be in the registry.
+    let all_caps = state.capabilities.get_all_active().await;
     let capabilities = all_caps
         .into_iter()
         .filter(|c| policy_pack.allowed_capabilities.contains(&c.id))

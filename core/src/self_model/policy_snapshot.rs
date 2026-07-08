@@ -9,6 +9,17 @@ pub struct PolicySnapshot {
     pub jurisdiction:        Vec<String>,
     pub compliance_labels:   Vec<String>,
     pub audit_level:         String,
+    // Track 2 Wave 1.10: added so `core::policies::evaluate` (the new
+    // Policy Engine) has everything it needs from just `MetaState`,
+    // without callers needing to separately thread the richer
+    // `PolicyPackSnapshot` through the pipeline. Previously `MetaState`
+    // construction only ever checked `blocked_capabilities` against a
+    // capability list — the tenant's `allowed_capabilities` allow-list
+    // itself was loaded into `LoadedContext.policy_pack` but never
+    // actually enforced anywhere downstream.
+    pub allowed_capabilities:   Vec<String>,
+    pub step_up_threshold_kes:  Option<f64>,
+    pub required_auth_level:    crate::ports::policy_store::AuthLevel,
 }
 
 impl PolicySnapshot {

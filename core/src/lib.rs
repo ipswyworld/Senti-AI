@@ -20,6 +20,15 @@ pub mod ledger;
 pub mod payments;
 pub mod compliance;
 
+// Track 2 Wave 1.6 — shared foundations named as prerequisites in
+// workflows/CHARTER.md for the Automation & Workflow Engine, and reused
+// by Planning/Sentinel/Digital Workers wherever they need a lifecycle
+// state machine, multi-step transaction coordination, a durable command
+// queue, or event routing.
+pub mod state_machine;
+pub mod transaction_manager;
+pub mod command_processor;
+pub mod event_processor;
 
 pub use error::{CoreError, MemoryError, InferenceError, AuditError};
 pub use types::Intent;

@@ -44,6 +44,18 @@ hkdf          = { version = "0.12" }
 # Web Framework & Logging
 axum = { version = "0.7", features = ["ws", "multipart"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+# Track 2 Wave 2.15: request-id propagation + structured per-request
+# tracing spans (method/path/status/latency). Deliberately NOT pulling in
+# the full opentelemetry/opentelemetry-otlp/tracing-opentelemetry stack
+# yet — those crates version in lockstep with each other and with
+# tracing-subscriber in ways that are easy to get subtly wrong, and
+# nothing in this sandbox can compile-verify the combination before it
+# ships. This tower-http layer is the lower-risk, still-genuinely-useful
+# first slice (every request gets one consistent x-request-id threaded
+# through every log line in its lifecycle, replacing the old pattern of
+# generating a local trace_id by hand inside one middleware); OTLP export
+# to Jaeger/Tempo is the natural next step once this is verified compiling.
+tower-http = { version = "0.6", features = ["trace", "request-id", "util"] }
 
 # Database Connection
 sqlx = { version = "0.7", features = [ "runtime-tokio", "postgres", "chrono", "uuid" ] }

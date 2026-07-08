@@ -23,6 +23,13 @@ mod marketplace;
 mod institutional;
 mod mcp_client;
 mod integrations;
+mod chronos_policy;
+mod knowledge_graph;
+mod feature_flags;
+mod universal_search;
+mod response_composer;
+mod workflows;
+mod planning;
 
 
 

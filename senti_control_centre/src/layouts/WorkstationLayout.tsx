@@ -66,6 +66,18 @@ const ALL_NAV_SECTIONS: Record<string, {icon:string; label:string; to:string; ca
   'platform.users':      { icon:'◐', label:'All Users',        to:'/platform/users', category:'PLATFORM' },
   'platform.subscriptions': { icon:'◈', label:'Subscriptions', to:'/platform/subscriptions', category:'PLATFORM' },
   'platform.approvals':   { icon:'✓', label:'Approvals',       to:'/platform/approvals', category:'PLATFORM' },
+  // Track 2 Wave 0.2: `workspace_templates.nav_sections` (see
+  // migrations/20250101000020_senti_control_center.sql's ceo/finance/
+  // superadmin seed rows, and 20250101000025's) stores the bare key
+  // 'approvals', not 'platform.approvals' — the lookup at line ~154
+  // (`ALL_NAV_SECTIONS[key]`) is an exact string match, so every role
+  // whose resolved template included 'approvals' was silently getting
+  // no Approvals nav item at all. review_queue.rs already implements
+  // the endpoint; this was a pure key-naming mismatch, not a missing
+  // feature. `company_memory` has the same mismatch but is deliberately
+  // NOT fixed here — Company Memory doesn't exist as a feature yet
+  // (Track 2 Wave 3), so there's nothing to link it to.
+  'approvals':            { icon:'✓', label:'Approvals',       to:'/platform/approvals', category:'PLATFORM' },
   'platform.marketplace': { icon:'⊞', label:'Marketplace',     to:'/platform/marketplace', category:'PLATFORM' },
   'platform.flags':       { icon:'⚑', label:'Feature Flags',   to:'/platform/flags', category:'PLATFORM' },
 

@@ -2,7 +2,7 @@ use axum::{Router, routing::{get, post, put, delete, patch}};
 use axum::middleware as axum_middleware;
 use crate::AppState;
 use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments};
-use crate::{enterprise, compliance, integrations};
+use crate::{enterprise, compliance, integrations, chronos_policy, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning};
 use super::{team, admin, proxy, workspace, my_day, command_palette, work_inbox, decision_log, knowledge_hub, activity_timeline};
 
 
@@ -236,6 +236,30 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/compliance/cases/:id/assign", post(compliance::assign_case))
         .route("/api/v2/compliance/cases/:id/notes",  post(compliance::add_case_note).get(compliance::list_case_notes))
         .route("/api/v2/compliance/cases/:id/close",  post(compliance::close_case))
+        // Chronos time policies (Track 2 Wave 0.4)
+        .route("/api/v2/chronos/org-time-policy",  get(chronos_policy::get_org_time_policy).post(chronos_policy::set_org_time_policy))
+        .route("/api/v2/chronos/user-time-profile", get(chronos_policy::get_user_time_profile).post(chronos_policy::set_user_time_profile))
+        // Knowledge Graph first slice (Track 2 Wave 1.7)
+        .route("/api/v2/kg/entities",              post(knowledge_graph::create_entity))
+        .route("/api/v2/kg/entities/:id",          get(knowledge_graph::get_entity))
+        .route("/api/v2/kg/entities/:id/neighbors", get(knowledge_graph::get_neighbors))
+        .route("/api/v2/kg/relationships",         post(knowledge_graph::create_relationship))
+        .route("/api/v2/kg/path/:from_id/:to_id",  get(knowledge_graph::find_path))
+        // Feature Flags evaluation (Track 2 Wave 2.14)
+        .route("/api/v2/feature-flags/:key/evaluate", get(feature_flags::evaluate_flag))
+        // Universal Search first slice (Track 2 Wave 2.16)
+        .route("/api/v2/search",                     get(universal_search::search))
+        // Response Composer + Artifact Engine (Track 2 Wave 2.11)
+        .route("/api/v2/compose/bundles",            get(response_composer::list_bundles))
+        .route("/api/v2/compose/:bundle_name",       post(response_composer::compose))
+        // Automation & Workflow Engine (Track 2 Wave 2.12)
+        .route("/api/v2/workflows",                  post(workflows::start_workflow))
+        .route("/api/v2/workflows/:id",               get(workflows::get_workflow))
+        .route("/api/v2/workflows/:id/advance",       post(workflows::advance_workflow))
+        // Planning & Execution Engine (Track 2 Wave 2.13)
+        .route("/api/v2/goals",                      post(planning::create_goal))
+        .route("/api/v2/goals/:id",                   get(planning::get_goal))
+        .route("/api/v2/goals/:id/execute-next",      post(planning::execute_next_step))
         // Marketplace
         .route("/api/v2/marketplace",               get(crate::marketplace::handlers::list_marketplace))
         .route("/api/v2/marketplace/activate",      post(crate::marketplace::handlers::activate_item))
@@ -262,6 +286,11 @@ pub fn build(state: AppState) -> Router {
         // MCP pipeline
         .route("/api/v2/mcp/tools",                  get(mcp_client::list_available_tools))
         .route("/api/v2/mcp/call",                   post(mcp_client::call_tool_direct))
+        // MCP Layer completion (Track 2 Wave 1.8) — registry/discovery/permissions
+        .route("/api/v2/mcp/connections",            post(crate::mcp_client::handlers::register_connection).get(crate::mcp_client::handlers::list_connections))
+        .route("/api/v2/mcp/connections/:id",        delete(crate::mcp_client::handlers::deregister_connection))
+        .route("/api/v2/mcp/connections/:id/discover", post(crate::mcp_client::handlers::trigger_discovery))
+        .route("/api/v2/mcp/connections/:id/permissions", post(crate::mcp_client::handlers::set_tool_permission))
 
         // Phase G integrations
         .route("/api/v2/integrations/storage/upload", post(integrations::storage::upload_document))
@@ -515,7 +544,7 @@ pub fn build(state: AppState) -> Router {
         crate::middleware::csrf::csrf_middleware,
     ));
 
-    Router::new()
+    let router = Router::new()
         .merge(public)
         .merge(protected)
         .layer(axum_middleware::from_fn(
@@ -544,6 +573,9 @@ pub fn build(state: AppState) -> Router {
             state.clone(),
             crate::api::middleware::maker_checker::maker_checker_middleware,
         ))
-        .layer(axum::Extension(rate_limiter))
-        .with_state(state)
+        .layer(axum::Extension(rate_limiter));
+
+    // Track 2 Wave 2.15: request-id + structured per-request tracing spans,
+    // applied outermost so it wraps every other layer above.
+    crate::observability::request_tracing::apply(router).with_state(state)
 }

@@ -64,6 +64,15 @@ pub async fn load_mcp_tools(
         let access_token: Option<String> = row.get("access_token");
         let discovered_tools: serde_json::Value = row.get("discovered_tools");
 
+        // Track 2 Wave 1.8: exclude anything explicitly disabled via
+        // `mcp_tool_permissions` — previously every discovered tool on an
+        // active connection was unconditionally available, with no way to
+        // turn off one problematic tool without disabling the whole
+        // connection.
+        let disabled = super::permissions::disabled_tools(connection_id, pg)
+            .await
+            .unwrap_or_default();
+
         let tools = discovered_tools
             .as_array()
             .cloned()
@@ -74,6 +83,9 @@ pub async fn load_mcp_tools(
                 tool_schema["name"].as_str(),
                 tool_schema["description"].as_str()
             ) {
+                if disabled.iter().any(|d| d == name) {
+                    continue;
+                }
                 all_tools.push(McpTool {
                     connection_id,
                     server_name:   server_name.clone(),

@@ -1,0 +1,154 @@
+// core/api/src/feature_flags.rs
+//
+// Track 2 Wave 2.14: Feature Flags system — the evaluation half.
+// `global_feature_flags` (rollout_percent/tenant_overrides/tier_overrides)
+// and its admin CRUD (`api::admin::list_flags`/`update_flag`) already
+// existed — confirmed nothing anywhere actually *evaluated* a flag for a
+// specific request. An admin could toggle `rollout_percent` to 50 in the
+// Control Centre and nothing in the live path would ever act on it. This
+// adds the resolution function plus a small helper for the live request
+// path to call.
+
+use axum::extract::{State, Path, Query};
+use axum::Json;
+use serde::Deserialize;
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
+use crate::{AppState, error::AppError, auth::Claims};
+
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct GlobalFeatureFlag {
+    pub key:              String,
+    pub enabled_global:   bool,
+    pub rollout_percent:  i32,
+    pub tenant_overrides: serde_json::Value,
+    pub tier_overrides:   serde_json::Value,
+}
+
+/// Deterministic 0-99 bucket for (flag_key, subject) — the same subject
+/// always lands in the same bucket for a given flag, so a rollout
+/// percentage change doesn't randomly flip already-enrolled
+/// tenants/users in and out on every evaluation (that's what makes a
+/// percentage rollout usable at all — otherwise "50% rollout" would mean
+/// a different random half every single request).
+fn deterministic_bucket(flag_key: &str, subject: &str) -> u32 {
+    let mut hasher = DefaultHasher::new();
+    flag_key.hash(&mut hasher);
+    subject.hash(&mut hasher);
+    (hasher.finish() % 100) as u32
+}
+
+/// Resolution order: tenant override > tier override > global kill switch
+/// > percentage rollout. An explicit `false` tenant override can turn a
+/// flag off even for a tenant inside the rollout percentage, and an
+/// explicit `true` tenant override can turn it on even for a tenant
+/// outside it — overrides are meant to be absolute, not just another vote.
+pub fn resolve_flag(flag: &GlobalFeatureFlag, tenant_id: Option<&str>, tier: Option<&str>) -> bool {
+    if let Some(tid) = tenant_id {
+        if let Some(v) = flag.tenant_overrides.get(tid).and_then(|v| v.as_bool()) {
+            return v;
+        }
+    }
+    if let Some(t) = tier {
+        if let Some(v) = flag.tier_overrides.get(t).and_then(|v| v.as_bool()) {
+            return v;
+        }
+    }
+    if !flag.enabled_global {
+        return false;
+    }
+    if flag.rollout_percent >= 100 {
+        return true;
+    }
+    if flag.rollout_percent <= 0 {
+        return false;
+    }
+    let subject = tenant_id.unwrap_or("anonymous");
+    deterministic_bucket(&flag.key, subject) < flag.rollout_percent as u32
+}
+
+/// Load a flag by key and resolve it for a specific tenant/tier. Returns
+/// `false` (fail-closed) if the flag doesn't exist at all — an
+/// unrecognized flag key should never silently enable something.
+pub async fn is_enabled(
+    key: &str,
+    tenant_id: Option<&str>,
+    tier: Option<&str>,
+    pg: &sqlx::PgPool,
+) -> bool {
+    let flag = sqlx::query_as!(GlobalFeatureFlag,
+        r#"SELECT key, enabled_global, rollout_percent, tenant_overrides, tier_overrides
+           FROM global_feature_flags WHERE key = $1"#,
+        key,
+    )
+    .fetch_optional(pg)
+    .await
+    .unwrap_or(None);
+
+    match flag {
+        Some(f) => resolve_flag(&f, tenant_id, tier),
+        None => false,
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct EvaluateQuery {
+    pub tier: Option<String>,
+}
+
+pub async fn evaluate_flag(
+    State(state): State<AppState>,
+    claims: Claims,
+    Path(key): Path<String>,
+    Query(q): Query<EvaluateQuery>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let enabled = is_enabled(&key, claims.tenant_id.as_deref(), q.tier.as_deref(), &state.pg).await;
+    Ok(Json(serde_json::json!({ "key": key, "enabled": enabled })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn flag(enabled_global: bool, rollout: i32, tenant_overrides: serde_json::Value, tier_overrides: serde_json::Value) -> GlobalFeatureFlag {
+        GlobalFeatureFlag { key: "new_ui".to_string(), enabled_global, rollout_percent: rollout, tenant_overrides, tier_overrides }
+    }
+
+    #[test]
+    fn global_off_means_off_regardless_of_rollout() {
+        let f = flag(false, 100, serde_json::json!({}), serde_json::json!({}));
+        assert!(!resolve_flag(&f, Some("tenant_a"), None));
+    }
+
+    #[test]
+    fn tenant_override_wins_over_rollout() {
+        let f = flag(true, 0, serde_json::json!({"tenant_a": true}), serde_json::json!({}));
+        assert!(resolve_flag(&f, Some("tenant_a"), None));
+
+        let f2 = flag(true, 100, serde_json::json!({"tenant_a": false}), serde_json::json!({}));
+        assert!(!resolve_flag(&f2, Some("tenant_a"), None));
+    }
+
+    #[test]
+    fn same_subject_always_lands_in_same_bucket() {
+        let b1 = deterministic_bucket("new_ui", "tenant_a");
+        let b2 = deterministic_bucket("new_ui", "tenant_a");
+        assert_eq!(b1, b2);
+    }
+
+    #[test]
+    fn hundred_percent_rollout_always_on() {
+        let f = flag(true, 100, serde_json::json!({}), serde_json::json!({}));
+        for i in 0..20 {
+            assert!(resolve_flag(&f, Some(&format!("tenant_{}", i)), None));
+        }
+    }
+
+    #[test]
+    fn zero_percent_rollout_always_off() {
+        let f = flag(true, 0, serde_json::json!({}), serde_json::json!({}));
+        for i in 0..20 {
+            assert!(!resolve_flag(&f, Some(&format!("tenant_{}", i)), None));
+        }
+    }
+}
