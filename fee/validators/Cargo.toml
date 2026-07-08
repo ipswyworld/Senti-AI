@@ -6,3 +6,6 @@ edition = "2021"
 [dependencies]
 senti-fee-engine = { path = "../engine" }
 serde = { version = "1", features = ["derive"] }
+
+[lints]
+workspace = true

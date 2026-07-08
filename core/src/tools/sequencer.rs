@@ -55,8 +55,12 @@ impl ToolSequencer {
                 },
             };
 
-            // Execute step
-            match ToolExecutor::execute(tool_input).await {
+            // Execute step. Agent chains (registered via `register_agents` in
+            // core::tools::registry) are currently all pure-compute FEE/generator
+            // tools, so no step here needs database access yet — if a future
+            // agent chain step needs one (e.g. a compliance step), this will need
+            // an actual pool threaded through `execute_agent`'s own signature.
+            match ToolExecutor::execute(tool_input, None).await {
                 Ok(output) => {
                     if output.success {
                         // Merge outputs into accumulated context

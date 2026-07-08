@@ -1,3 +1,11 @@
+// KNOWN PRE-EXISTING DEBT — see platform/chronos/src/lib.rs's note. A first
+// workspace-wide clippy run under the new deny lints found 71 pre-existing
+// unwrap()/panic! call sites across this crate (engine.rs, extractor.rs, and
+// the taxation/payroll/banking/quantitative_finance formula modules) —
+// tracked in SENTI_TODO.md as a real, separate remediation task given the
+// scope, not fixed inline while wiring the lint infrastructure itself.
+#![allow(clippy::unwrap_used, clippy::panic)]
+
 pub mod types;
 pub mod engine;
 pub mod extractor;

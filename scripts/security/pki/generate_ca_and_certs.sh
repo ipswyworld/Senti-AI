@@ -5,6 +5,18 @@
 
 set -euo pipefail
 
+# On Windows/MSYS Git-Bash, a bare argument that starts with a single "/"
+# (like our -subj "/C=KE/...") gets silently rewritten into a Windows path
+# by MSYS's path-conversion heuristic (it doesn't know the difference between
+# "this is a real path" and "this string just happens to start with /"). We
+# can't blanket-disable path conversion (MSYS_NO_PATHCONV) because the genuine
+# file-path arguments elsewhere (-config, -extfile, -CA, -CAkey, ...) still
+# need real conversion to a Windows path to be openable by native openssl.exe.
+# Instead, the two `openssl req` calls below that take -subj are prefixed with
+# a scoped MSYS2_ARG_CONV_EXCL for just that invocation, excluding only
+# arguments starting with "/C=" from conversion — everything else in the
+# script still converts normally. This has no effect on Linux/macOS (the
+# variable is simply unused there).
 PKI_DIR="./pki"
 CA_DIR="${PKI_DIR}/ca"
 CERTS_DIR="${PKI_DIR}/certs"
@@ -32,21 +44,59 @@ SERVICES=(
 
 mkdir -p "${CA_DIR}" "${CERTS_DIR}"
 
+# ── STEP 0: Resolve the system openssl.cnf portably ──────────
+# Don't hardcode /etc/ssl/openssl.cnf — that path doesn't exist on every
+# platform this script runs on (e.g. Windows/MSYS puts it under
+# /mingw64/etc/ssl/). Respect an explicit OPENSSL_CONF override first,
+# then derive it from `openssl version -d` (OPENSSLDIR), which is correct
+# on every platform OpenSSL itself runs on.
+if [ -n "${OPENSSL_CONF:-}" ] && [ -f "${OPENSSL_CONF}" ]; then
+    SYSTEM_OPENSSL_CNF="${OPENSSL_CONF}"
+else
+    OPENSSLDIR="$(openssl version -d | sed -n 's/OPENSSLDIR: "\(.*\)"/\1/p')"
+    SYSTEM_OPENSSL_CNF="${OPENSSLDIR}/openssl.cnf"
+fi
+if [ ! -f "${SYSTEM_OPENSSL_CNF}" ]; then
+    echo "ERROR: could not locate a usable openssl.cnf (looked at ${SYSTEM_OPENSSL_CNF})." >&2
+    echo "Set OPENSSL_CONF to a valid openssl.cnf path and re-run." >&2
+    exit 1
+fi
+# Pin OPENSSL_CONF for every openssl invocation in this script, in case some
+# other locally-installed tool (seen in practice: PostgreSQL's psqlODBC) has
+# set a global OPENSSL_CONF pointing at a config that isn't actually readable
+# in this shell — every `openssl` call below should use the same known-good
+# config we just resolved, not whatever happens to be in the ambient environment.
+export OPENSSL_CONF="${SYSTEM_OPENSSL_CNF}"
+
 # ── STEP 1: Generate Root CA ──────────────────────────────────
 echo "Generating Senti Internal Root CA..."
 
 openssl genrsa -out "${CA_DIR}/ca.key" 4096
 
-openssl req -new -x509 \
+# Use a real temp file instead of process substitution (<(...)) — MSYS/Git-Bash's
+# /proc/<pid>/fd/<n> paths aren't understood by the native Windows openssl.exe
+# binary, so process substitution silently fails there. A plain temp file works
+# identically on every platform, including Linux CI.
+CA_CNF_TMP="$(mktemp)"
+trap 'rm -f "${CA_CNF_TMP}"' EXIT
+cat "${SYSTEM_OPENSSL_CNF}" > "${CA_CNF_TMP}"
+cat >> "${CA_CNF_TMP}" <<'EOF'
+[v3_ca]
+basicConstraints=critical,CA:TRUE
+keyUsage=critical,keyCertSign,cRLSign
+subjectKeyIdentifier=hash
+EOF
+
+MSYS2_ARG_CONV_EXCL="/C=" openssl req -new -x509 \
     -key "${CA_DIR}/ca.key" \
     -out "${CA_DIR}/ca.crt" \
     -days ${DAYS_CA} \
     -subj "/C=KE/ST=Nairobi/L=Nairobi/O=Senti AI/OU=Platform Security/CN=Senti Internal CA" \
     -extensions v3_ca \
-    -config <(cat /etc/ssl/openssl.cnf; echo "[v3_ca]
-basicConstraints=critical,CA:TRUE
-keyUsage=critical,keyCertSign,cRLSign
-subjectKeyIdentifier=hash")
+    -config "${CA_CNF_TMP}"
+
+rm -f "${CA_CNF_TMP}"
+trap - EXIT
 
 echo "Root CA generated: ${CA_DIR}/ca.crt"
 
@@ -61,12 +111,21 @@ for SVC in "${SERVICES[@]}"; do
     openssl genrsa -out "${SVC_DIR}/tls.key" 2048
 
     # CSR
-    openssl req -new \
+    MSYS2_ARG_CONV_EXCL="/C=" openssl req -new \
         -key "${SVC_DIR}/tls.key" \
         -out "${SVC_DIR}/tls.csr" \
         -subj "/C=KE/ST=Nairobi/O=Senti AI/OU=Services/CN=${SVC}.senti.internal"
 
-    # Sign with internal CA
+    # Sign with internal CA (real temp file, not process substitution — see note above)
+    SVC_EXT_TMP="$(mktemp)"
+    cat > "${SVC_EXT_TMP}" <<EOF
+[v3_req]
+basicConstraints=CA:FALSE
+keyUsage=critical,digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth,clientAuth
+subjectAltName=DNS:${SVC}.senti.internal,DNS:localhost,IP:127.0.0.1
+EOF
+
     openssl x509 -req \
         -in "${SVC_DIR}/tls.csr" \
         -CA "${CA_DIR}/ca.crt" \
@@ -75,14 +134,9 @@ for SVC in "${SERVICES[@]}"; do
         -out "${SVC_DIR}/tls.crt" \
         -days ${DAYS_SVC} \
         -extensions v3_req \
-        -extfile <(cat <<EOF
-[v3_req]
-basicConstraints=CA:FALSE
-keyUsage=critical,digitalSignature,keyEncipherment
-extendedKeyUsage=serverAuth,clientAuth
-subjectAltName=DNS:${SVC}.senti.internal,DNS:localhost,IP:127.0.0.1
-EOF
-)
+        -extfile "${SVC_EXT_TMP}"
+
+    rm -f "${SVC_EXT_TMP}"
     # Cleanup CSR
     rm "${SVC_DIR}/tls.csr"
 

@@ -1,0 +1,5 @@
+# Keep the build context small and reproducible — none of this should be
+# sent to the Docker daemon or influence the build.
+.maven_temp/
+target/
+*.log

@@ -10,7 +10,12 @@ use super::validator::ToolValidator;
 pub struct ToolExecutor;
 
 impl ToolExecutor {
-    pub async fn execute(input: ToolInput) -> Result<ToolOutput, CoreError> {
+    /// `pg` is optional because most existing tools (FEE calculators,
+    /// generators, analytics) are pure compute with no database dependency.
+    /// Tools that do need it (compliance.aml_screen, compliance.kyc_verify)
+    /// return a clear CapabilityNotFound-style error if called without one,
+    /// rather than silently succeeding against no data.
+    pub async fn execute(input: ToolInput, pg: Option<&sqlx::PgPool>) -> Result<ToolOutput, CoreError> {
         let start_time = Instant::now();
 
         // 1. Resolve tool definition
@@ -22,7 +27,7 @@ impl ToolExecutor {
 
         let result = match &tool_def.executor {
             ExecutorKind::Rust => {
-                Self::execute_rust_tool(&input.tool_name, &input.params).await
+                Self::execute_rust_tool(&input.tool_name, &input.params, pg).await
             }
             ExecutorKind::Python { worker_port, endpoint } => {
                 Self::execute_python_tool(*worker_port, endpoint, &input.params).await
@@ -87,9 +92,71 @@ impl ToolExecutor {
     async fn execute_rust_tool(
         tool_name: &str,
         params: &HashMap<String, serde_json::Value>,
+        pg: Option<&sqlx::PgPool>,
     ) -> Result<serde_json::Value, CoreError> {
         // Handle custom Rust calculations or pass to FEE engine
         match tool_name {
+            "payments.mpesa_stk_push" => {
+                let phone_number = params.get("phone_number").and_then(|v| v.as_str())
+                    .ok_or_else(|| CoreError::ValidationError { field: "phone_number".into(), reason: "required".into() })?
+                    .to_string();
+                let amount = params.get("amount").and_then(|v| v.as_i64())
+                    .ok_or_else(|| CoreError::ValidationError { field: "amount".into(), reason: "required".into() })?;
+                let account_ref = params.get("account_ref").and_then(|v| v.as_str()).unwrap_or("Senti").to_string();
+                let description = params.get("description").and_then(|v| v.as_str()).unwrap_or("Payment").to_string();
+                let callback_url = params.get("callback_url").and_then(|v| v.as_str()).map(|s| s.to_string());
+
+                let resp = crate::payments::execute_stk_push(crate::payments::STKPushRequest {
+                    phone_number, amount, account_ref, description, callback_url,
+                }).await.map_err(CoreError::Internal)?;
+
+                serde_json::to_value(resp).map_err(|e| CoreError::Internal(e.to_string()))
+            }
+            "payments.mpesa_status" => {
+                let transaction_id = params.get("transaction_id").and_then(|v| v.as_str())
+                    .ok_or_else(|| CoreError::ValidationError { field: "transaction_id".into(), reason: "required".into() })?
+                    .to_string();
+                let identifier_type = params.get("identifier_type").and_then(|v| v.as_i64()).map(|v| v as i32);
+
+                crate::payments::execute_status(crate::payments::StatusRequest {
+                    transaction_id, identifier_type,
+                }).await.map_err(CoreError::Internal)
+            }
+            "compliance.aml_screen" => {
+                let pg = pg.ok_or_else(|| CoreError::Internal("compliance.aml_screen requires database access".to_string()))?;
+                let user_hash = params.get("user_hash").and_then(|v| v.as_str())
+                    .ok_or_else(|| CoreError::ValidationError { field: "user_hash".into(), reason: "required".into() })?;
+                let name = params.get("name").and_then(|v| v.as_str())
+                    .ok_or_else(|| CoreError::ValidationError { field: "name".into(), reason: "required".into() })?;
+                let tenant_id = params.get("tenant_id").and_then(|v| v.as_str());
+
+                match crate::compliance::screen_user(user_hash, name, tenant_id, pg).await? {
+                    Some(hit) => Ok(hit),
+                    None => Ok(serde_json::json!({ "hit": false, "user_hash": user_hash })),
+                }
+            }
+            "compliance.kyc_verify" => {
+                let pg = pg.ok_or_else(|| CoreError::Internal("compliance.kyc_verify requires database access".to_string()))?;
+                let user_hash = params.get("user_hash").and_then(|v| v.as_str())
+                    .ok_or_else(|| CoreError::ValidationError { field: "user_hash".into(), reason: "required".into() })?;
+                let required: Vec<String> = params.get("required_doc_types")
+                    .and_then(|v| v.as_array())
+                    .map(|arr| arr.iter().filter_map(|v| v.as_str().map(|s| s.to_string())).collect())
+                    .unwrap_or_else(|| vec!["national_id".to_string(), "kra_pin".to_string()]);
+
+                crate::compliance::verify_kyc(user_hash, &required, pg).await
+            }
+            "sacco.loan_decision" => {
+                let principal = params.get("principal").or_else(|| params.get("amount")).and_then(|v| v.as_f64())
+                    .ok_or_else(|| CoreError::ValidationError { field: "principal".into(), reason: "required".into() })?;
+                let rate = params.get("rate").or_else(|| params.get("annual_rate_pct")).and_then(|v| v.as_f64()).unwrap_or(12.0);
+                let months = params.get("months").and_then(|v| v.as_u64()).unwrap_or(12) as u32;
+                let monthly_income = params.get("monthly_income").and_then(|v| v.as_f64())
+                    .ok_or_else(|| CoreError::ValidationError { field: "monthly_income".into(), reason: "required".into() })?;
+                let existing_debt = params.get("existing_monthly_debt").and_then(|v| v.as_f64()).unwrap_or(0.0);
+
+                crate::compliance::sacco_loan_decision(principal, rate, months, monthly_income, existing_debt)
+            }
             "fee.vat_split" => {
                 let inclusive = params.get("inclusive")
                     .or_else(|| params.get("amount"))

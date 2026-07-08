@@ -6,3 +6,6 @@ edition = "2021"
 [dependencies]
 senti-fee-engine = { path = "../engine" }
 senti-fee-registry = { path = "../registry" }
+
+[lints]
+workspace = true

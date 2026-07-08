@@ -37,3 +37,6 @@ semver = "1"
 senti-fee-engine = { path = "../engine" }
 
 
+
+[lints]
+workspace = true

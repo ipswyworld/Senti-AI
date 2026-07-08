@@ -17,3 +17,6 @@ senti-agent-base = { path = "../../agents/base" }
 senti-agent-registry = { path = "../../agents/registry" }
 anyhow = { workspace = true }
 dashmap = "6.0"
+
+[lints]
+workspace = true

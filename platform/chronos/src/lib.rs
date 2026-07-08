@@ -3,6 +3,20 @@
 //! Senti Chronos Engine — Senti's canonical time intelligence engine.
 //! Exposes error types, UTC clocks, and the mockable clock injection mechanism.
 
+// KNOWN PRE-EXISTING DEBT, not a blanket exemption granted lightly: a first
+// `cargo clippy --workspace` run under the new workspace-wide
+// unwrap_used/panic deny lints (see root Cargo.toml) found 144 pre-existing
+// violations in this crate alone (holiday calendar tables, the date parser,
+// simulation clock, fiscal calendar). Fixing all of them properly (real
+// error propagation instead of unwrap, mostly in const/lookup-table code
+// that's very likely infallible in practice but should still say so via
+// `expect("reason")` rather than a bare `unwrap()`) is a real, separate task
+// — tracked in SENTI_TODO.md — not something to rush through inline while
+// wiring up the lint infrastructure itself. This allow is scoped to this
+// crate only; new crates and any crate not listed here are held to the
+// workspace-wide deny.
+#![allow(clippy::unwrap_used, clippy::panic)]
+
 pub mod clock;
 pub mod error;
 pub mod timezone;

@@ -35,3 +35,6 @@ senti-fee-version = { path = "version_manager" }
 senti-fee-explanation = { path = "explanation_layer" }
 senti-fee-audit = { path = "audit_engine" }
 senti-fee-benchmark = { path = "benchmark_profiler" }
+
+[lints]
+workspace = true

@@ -57,8 +57,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Initialize logging
     observability::tracing_setup::init(&config.env);
 
-    let database_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://senti:senti_dev_password@localhost:5432/senti_db".to_string());
+    // DATABASE_URL/REDIS_URL fall back to a fixed local-dev connection string outside
+    // production (must match whatever local Postgres/Redis is actually configured with —
+    // randomizing these would break local dev, unlike jwt_secret/hash_salt which are pure
+    // cryptographic secrets with no external service to stay in sync with). In production,
+    // an unset value is a fatal misconfiguration, not a fallback opportunity.
+    let database_url = config::require_secret_in_prod(&config.env, "DATABASE_URL", ||
+        "postgres://senti:senti_dev_password@localhost:5432/senti_db".to_string());
     tracing::info!("Using DATABASE_URL: {}", database_url);
 
     // Connect lazily so compilation check works even if DB is offline
@@ -67,8 +72,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .acquire_timeout(std::time::Duration::from_millis(5000))
         .connect_lazy(&database_url)?;
 
-    let redis_url = std::env::var("REDIS_URL")
-        .unwrap_or_else(|_| "redis://:senti_redis_dev@localhost:6379/".to_string());
+    let redis_url = config::require_secret_in_prod(&config.env, "REDIS_URL", ||
+        "redis://:senti_redis_dev@localhost:6379/".to_string());
     tracing::info!("Using REDIS_URL: {}", redis_url);
     
     let mut redis_config = deadpool_redis::Config::from_url(redis_url);

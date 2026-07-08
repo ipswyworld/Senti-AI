@@ -15,3 +15,6 @@ tracing     = { workspace = true }
 tracing-subscriber = "0.3"
 dotenvy     = { version = "0.15" }
 anyhow      = { workspace = true }
+
+[lints]
+workspace = true

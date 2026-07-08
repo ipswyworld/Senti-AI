@@ -1,3 +1,9 @@
+// KNOWN PRE-EXISTING DEBT — see platform/chronos/src/lib.rs's identical note.
+// 2 pre-existing unwrap() call sites found by the first workspace-wide
+// clippy run under the new deny lints; tracked in SENTI_TODO.md as a
+// follow-up, not fixed inline here.
+#![allow(clippy::unwrap_used, clippy::panic)]
+
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use hmac::{Hmac, Mac};

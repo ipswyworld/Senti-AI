@@ -17,3 +17,6 @@ senti-chronos = { workspace = true }
 senti-agent-base = { path = "../base" }
 toml = "0.8"
 anyhow = { workspace = true }
+
+[lints]
+workspace = true

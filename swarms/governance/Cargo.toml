@@ -10,3 +10,6 @@ uuid = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
 senti-swarm-communication = { path = "../communication" }
+
+[lints]
+workspace = true

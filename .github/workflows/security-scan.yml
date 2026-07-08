@@ -1,0 +1,44 @@
+name: Security Scan
+
+# Fails the build if a secret pattern is detected in new commits (push/PR).
+# This exists because this repo has previously had real secrets committed
+# (a CA private key, hardcoded JWT/hash-salt/DB passwords) — this workflow
+# is the guardrail against that happening again silently, going forward.
+#
+# Deliberately scoped to new commits, not full repository history: the old
+# committed pki/ca/ca.key is a known, already-tracked finding (see
+# SENTI_TODO.md / SENTI_ROADMAP.md) pending a separate, deliberate git-history
+# purge — a full-history scan would fail on that same known issue on every
+# run until the purge happens, which is noise, not a new signal. Re-enable a
+# full-history scheduled scan once that purge lands.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    name: Scan for committed secrets (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Enough history for gitleaks to diff against the PR base / previous push,
+          # without scanning the entire repo history on every run (see note above).
+          fetch-depth: 0
+
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # GITLEAKS_LICENSE is only required for gitleaks' paid org features
+          # (e.g. the hosted dashboard) — the open-source scan itself works
+          # without it. Leave unset unless the org has a license.
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}

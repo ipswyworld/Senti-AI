@@ -14,6 +14,11 @@ except (ImportError, ModuleNotFoundError):
 import httpx
 import asyncpg
 
+try:
+    from connectors.ml_integrations.bank_connector import BankConnector, BankConnectionConfig
+except (ImportError, ModuleNotFoundError):
+    from bank_connector import BankConnector, BankConnectionConfig
+
 logger = logging.getLogger("integrations.jenga")
 
 JENGA_BASE_URL    = os.getenv("JENGA_BASE_URL", "https://uat.jengahq.io")
@@ -22,7 +27,7 @@ JENGA_API_KEY     = os.getenv("JENGA_API_KEY", "")
 JENGA_PRIVATE_KEY = os.getenv("JENGA_PRIVATE_KEY", "")
 
 
-class EquityJengaConnector:
+class EquityJengaConnector(BankConnector):
     """
     Equity Bank JENGA Open Banking API connector.
     Capabilities:
@@ -34,9 +39,26 @@ class EquityJengaConnector:
     - Bill payment
     - KYC lookup (name inquiry)
     - Exchange rates
+
+    Implements the BankConnector interface (connectors/ml_integrations/bank_connector.py).
+    Constructor signature is unchanged from before BankConnector existed — every
+    existing call site (`EquityJengaConnector(db)`, `EquityJengaConnector()`)
+    keeps working exactly as-is; the BankConnectionConfig the ABC requires is
+    built internally from the same env vars this connector already read.
     """
 
     def __init__(self, db: Optional[asyncpg.Pool] = None):
+        config = BankConnectionConfig(
+            connection_id="equity-jenga-default",
+            tenant_id="*",
+            bank_code="equity_jenga",
+            auth_type="hmac",
+            base_url=JENGA_BASE_URL,
+            api_key=JENGA_API_KEY,
+            api_secret=JENGA_PRIVATE_KEY,
+            merchant_code=JENGA_MERCHANT_ID,
+        )
+        super().__init__(config)
         self.db     = db
         self.client = httpx.AsyncClient(timeout=30, base_url=JENGA_BASE_URL)
 
@@ -59,6 +81,55 @@ class EquityJengaConnector:
             "Timestamp":        timestamp,
             "Signature":        self._signature(f"{JENGA_MERCHANT_ID}{timestamp}"),
         }
+
+    async def authenticate(self, credentials: dict) -> dict:
+        """
+        JENGA's auth here is per-request HMAC signing (see `_signature`),
+        not a session-token exchange — there is nothing to "log in" to.
+        This validates that the signing key is actually configured and
+        does a live connectivity check, so callers get a clear answer
+        about whether this connector is actually usable right now.
+        """
+        if not JENGA_API_KEY or not JENGA_PRIVATE_KEY:
+            return {"success": False, "error": "JENGA_API_KEY / JENGA_PRIVATE_KEY not configured"}
+        ok = await self.test_connection()
+        return {"success": ok, "auth_type": "hmac"}
+
+    async def refresh_access_token(self) -> str:
+        """HMAC signing is computed fresh per request — there is no session
+        token to refresh. Returns "" so a caller checking "did the token
+        change" sees nothing changed, rather than raising for a connector
+        that never needed a refreshable token in the first place."""
+        return ""
+
+    async def test_connection(self) -> bool:
+        """Lightweight live check: an exchange-rate lookup that doesn't
+        touch any specific customer account, so it's safe to call just to
+        verify credentials/connectivity."""
+        try:
+            result = await self.get_exchange_rate("USD", "KES")
+            return bool(result.get("success"))
+        except Exception as e:
+            logger.error(f"JENGA connection test failed: {e}")
+            return False
+
+    async def get_transactions(
+        self, account_number: str, from_date: str, to_date: str,
+        limit: int = 100, country_code: str = "KE",
+    ) -> dict:
+        """
+        Full statement query over a date range. JENGA's mini-statement
+        endpoint (`get_mini_statement`) only supports "last N transactions",
+        not a date-range query — this is a thin wrapper documenting that
+        limitation rather than a real range query, until/unless JENGA
+        exposes a proper ranged-statement endpoint we can call instead.
+        """
+        result = await self.get_mini_statement(account_number, count=limit, country_code=country_code)
+        if result.get("success"):
+            result["from_date"] = from_date
+            result["to_date"] = to_date
+            result["note"] = "JENGA mini-statement only supports 'last N transactions', not true date-range filtering"
+        return result
 
     async def get_account_balance(
         self, account_number: str, country_code: str = "KE"

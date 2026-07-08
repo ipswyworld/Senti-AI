@@ -6,6 +6,9 @@
 .env
 .env.production
 !.env.example
+secrets/
+pki/ca/
+*.key
 
 # --- Python ---
 __pycache__/

@@ -2,10 +2,14 @@ server:
   port: 8321
   ssl:
     enabled: true
-    key-store:           /etc/senti/pki/certs/senti-validation-service/keystore.p12
+    # These are generated at container startup (see entrypoint.sh) from the
+    # PEM cert/key/CA mounted read-only from the platform's PKI directory —
+    # written to a local, container-writable path rather than back into the
+    # (deliberately read-only) mounted PKI volume.
+    key-store:           /app/keystores/keystore.p12
     key-store-password:  ${VALIDATION_KEYSTORE_PASSWORD}
     key-store-type:      PKCS12
-    trust-store:         /etc/senti/pki/ca/truststore.p12
+    trust-store:         /app/keystores/truststore.p12
     trust-store-password:${VALIDATION_TRUSTSTORE_PASSWORD}
     client-auth:         need
 

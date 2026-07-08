@@ -80,6 +80,10 @@ impl ToolRegistry {
         Self::register_insurance_pack(&mut tools);
         Self::register_sacco_pack(&mut tools);
         Self::register_audit_pack(&mut tools);
+        // ── PAYMENTS (Rust — M-Pesa Daraja) ──────────────────
+        Self::register_payment_tools(&mut tools);
+        // ── COMPLIANCE (Rust — AML/KYC) ───────────────────────
+        Self::register_compliance_tools(&mut tools);
         // ── AGENTS ───────────────────────────────────────────
         Self::register_agents(&mut tools);
 
@@ -404,6 +408,95 @@ impl ToolRegistry {
                 },
             });
         }
+    }
+
+    fn register_payment_tools(tools: &mut HashMap<String, ToolDef>) {
+        tools.insert("payments.mpesa_stk_push".to_string(), ToolDef {
+            schema: ToolSchema {
+                name:             "payments.mpesa_stk_push".to_string(),
+                version:          "1.0.0".to_string(),
+                category:         ToolCategory::FinancialExecution,
+                institution_pack: Some(InstitutionPack::Core),
+                description:      "Initiate an M-Pesa STK push (Safaricom Daraja) for customer-initiated payment".to_string(),
+                inputs:           Vec::new(),
+                outputs:          Vec::new(),
+                side_effects:     SideEffect::External,
+                creates_file:     None,
+                latency_budget:   20_000, // Daraja round-trip is slow; the customer confirms on their phone
+                requires_tier:    UserTierRequired::Any,
+            },
+            executor: ExecutorKind::Rust,
+        });
+
+        tools.insert("payments.mpesa_status".to_string(), ToolDef {
+            schema: ToolSchema {
+                name:             "payments.mpesa_status".to_string(),
+                version:          "1.0.0".to_string(),
+                category:         ToolCategory::FinancialExecution,
+                institution_pack: Some(InstitutionPack::Core),
+                description:      "Check the status of a previously-initiated M-Pesa transaction".to_string(),
+                inputs:           Vec::new(),
+                outputs:          Vec::new(),
+                side_effects:     SideEffect::ReadOnly,
+                creates_file:     None,
+                latency_budget:   10_000,
+                requires_tier:    UserTierRequired::Any,
+            },
+            executor: ExecutorKind::Rust,
+        });
+    }
+
+    fn register_compliance_tools(tools: &mut HashMap<String, ToolDef>) {
+        tools.insert("compliance.aml_screen".to_string(), ToolDef {
+            schema: ToolSchema {
+                name:             "compliance.aml_screen".to_string(),
+                version:          "1.0.0".to_string(),
+                category:         ToolCategory::FinancialExecution,
+                institution_pack: Some(InstitutionPack::Core),
+                description:      "Screen a customer name against internal sanctions/PEP/adverse-media watchlists".to_string(),
+                inputs:           Vec::new(),
+                outputs:          Vec::new(),
+                side_effects:     SideEffect::WritesMemory, // records a watchlist_entries row on a hit
+                creates_file:     None,
+                latency_budget:   5_000,
+                requires_tier:    UserTierRequired::Any,
+            },
+            executor: ExecutorKind::Rust,
+        });
+
+        tools.insert("compliance.kyc_verify".to_string(), ToolDef {
+            schema: ToolSchema {
+                name:             "compliance.kyc_verify".to_string(),
+                version:          "1.0.0".to_string(),
+                category:         ToolCategory::FinancialExecution,
+                institution_pack: Some(InstitutionPack::Core),
+                description:      "Verify a customer's KYC document set is present and verified in the evidence vault".to_string(),
+                inputs:           Vec::new(),
+                outputs:          Vec::new(),
+                side_effects:     SideEffect::ReadOnly,
+                creates_file:     None,
+                latency_budget:   5_000,
+                requires_tier:    UserTierRequired::Any,
+            },
+            executor: ExecutorKind::Rust,
+        });
+
+        tools.insert("sacco.loan_decision".to_string(), ToolDef {
+            schema: ToolSchema {
+                name:             "sacco.loan_decision".to_string(),
+                version:          "1.0.0".to_string(),
+                category:         ToolCategory::FinancialExecution,
+                institution_pack: Some(InstitutionPack::Sacco),
+                description:      "Approve/refer/decline a SACCO loan application based on debt-to-income ratio".to_string(),
+                inputs:           Vec::new(),
+                outputs:          Vec::new(),
+                side_effects:     SideEffect::ReadOnly,
+                creates_file:     None,
+                latency_budget:   500,
+                requires_tier:    UserTierRequired::Business,
+            },
+            executor: ExecutorKind::Rust,
+        });
     }
 
     fn register_knowledge_tools(tools: &mut HashMap<String, ToolDef>) {

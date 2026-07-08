@@ -18,40 +18,37 @@ pub struct WatchlistHit {
 
 /// Screen a user_hash against all active watchlists.
 /// Score > 0.85 = auto-flag. Score 0.7-0.85 = manual review.
+///
+/// Delegates the actual scoring + `watchlist_entries` write to
+/// `senti_core::compliance::screen_user` — the same function
+/// `compliance.aml_screen` (a callable tool via `core::tools::registry`)
+/// uses — so there is exactly one AML scoring implementation, not two that
+/// can quietly drift apart between the HTTP-facing path and the tool path.
 pub async fn screen_user(
     user_hash: &str,
     name:      &str,
     pg:        &sqlx::PgPool,
 ) -> Result<Option<WatchlistHit>, crate::error::AppError> {
-    // Simplified: in production, call CBK FIUL API, UN sanctions list, PEP database
-    let score = compute_name_risk_score(name);
+    let hit = senti_core::compliance::screen_user(user_hash, name, None, pg)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(e.to_string()))?;
 
-    if score >= 0.70 {
-        let list_type = if score >= 0.90 { "sanctions" } else { "adverse_media" };
-        let entry_id: Uuid = sqlx::query_scalar!(
-            r#"INSERT INTO watchlist_entries (user_hash, list_type, match_score, match_name, status)
-               VALUES ($1, $2, $3, $4, $5) RETURNING entry_id"#,
-            user_hash, list_type, score as f32, name,
-            if score >= 0.90 { "auto_blocked" } else { "pending_review" },
-        ).fetch_one(pg).await
-         .map_err(|e| crate::error::AppError::Internal(e.to_string()))?;
+    let Some(hit) = hit else { return Ok(None) };
 
-        return Ok(Some(WatchlistHit {
-            entry_id, user_hash: user_hash.to_string(), list_type: list_type.to_string(),
-            match_score: score as f32, match_name: Some(name.to_string()),
-            source: Some("internal".to_string()),
-            status: "pending_review".to_string(), created_at: senti_chronos::Chronos.utc_now(),
-        }));
-    }
-    Ok(None)
-}
+    let entry_id: Uuid = hit.get("entry_id")
+        .and_then(|v| v.as_str())
+        .and_then(|s| Uuid::parse_str(s).ok())
+        .ok_or_else(|| crate::error::AppError::Internal("screen_user: missing entry_id in response".to_string()))?;
+    let list_type = hit.get("list_type").and_then(|v| v.as_str()).unwrap_or("adverse_media").to_string();
+    let match_score = hit.get("match_score").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+    let status = hit.get("status").and_then(|v| v.as_str()).unwrap_or("pending_review").to_string();
 
-fn compute_name_risk_score(name: &str) -> f64 {
-    // In production: fuzzy match against sanctions + PEP databases via CBK FIUL
-    // Placeholder: returns 0.0 for all non-flagged
-    let name_lower = name.to_lowercase();
-    let flagged_patterns = ["test sanctions", "blocked entity"];
-    if flagged_patterns.iter().any(|p| name_lower.contains(p)) { 0.95 } else { 0.0 }
+    Ok(Some(WatchlistHit {
+        entry_id, user_hash: user_hash.to_string(), list_type,
+        match_score, match_name: Some(name.to_string()),
+        source: Some("internal".to_string()),
+        status, created_at: senti_chronos::Chronos.utc_now(),
+    }))
 }
 
 pub async fn list_watchlist_hits(

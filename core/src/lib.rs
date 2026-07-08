@@ -18,6 +18,7 @@ pub mod tools;
 pub mod mcp_client;
 pub mod ledger;
 pub mod payments;
+pub mod compliance;
 
 
 pub use error::{CoreError, MemoryError, InferenceError, AuditError};

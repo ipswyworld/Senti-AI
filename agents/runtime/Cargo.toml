@@ -19,3 +19,6 @@ senti-chronos = { workspace = true }
 senti-swarm-communication = { path = "../../swarms/communication" }
 senti-swarm-governance = { path = "../../swarms/governance" }
 senti-swarm-missions = { path = "../../swarms/missions" }
+
+[lints]
+workspace = true

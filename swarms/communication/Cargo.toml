@@ -13,3 +13,6 @@ thiserror = { workspace = true }
 anyhow = { workspace = true }
 tracing = { workspace = true }
 senti-chronos = { workspace = true }
+
+[lints]
+workspace = true

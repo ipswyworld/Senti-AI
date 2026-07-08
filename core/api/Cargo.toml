@@ -54,3 +54,6 @@ clickhouse = { version = "0.11", features = ["tls"] }
 rdkafka = { version = "0.36", features = ["cmake-build"] }
 rust_decimal = "1.42.1"
 
+
+[lints]
+workspace = true

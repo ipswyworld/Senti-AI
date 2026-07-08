@@ -41,6 +41,16 @@ members = [
     "platform/chronos/wasm",
 ]
 
+[workspace.lints.clippy]
+# Deny by default: an unwrap()/panic!() that fires in production is exactly
+# how this platform's fintech logic turns a bad input into a crashed process
+# instead of a handled error. Individual call sites that are genuinely safe
+# (tests, or a provably-unreachable branch) should get a scoped
+# `#[allow(clippy::unwrap_used)]`/`#[allow(clippy::panic)]` with a comment
+# explaining why, not a workspace-wide downgrade.
+unwrap_used = "deny"
+panic       = "deny"
+
 [workspace.dependencies]
 # Shared versions across crates
 tokio       = { version = "1",  features = ["full"] }

@@ -25,3 +25,6 @@ default = ["console_error_panic_hook"]
 [profile.release]
 opt-level = "s"
 lto = true
+
+[lints]
+workspace = true

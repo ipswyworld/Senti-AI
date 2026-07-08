@@ -1,3 +1,9 @@
+// KNOWN PRE-EXISTING DEBT — see platform/chronos/src/lib.rs's note. Build
+// scripts legitimately use panic! to abort the build with a clear message
+// more often than production code should, but this is still tracked in
+// SENTI_TODO.md as a follow-up to review, not fixed inline here.
+#![allow(clippy::panic)]
+
 #[path = "src/parser.rs"]
 mod parser;
 
