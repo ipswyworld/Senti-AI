@@ -91,6 +91,14 @@ const ALL_NAV_SECTIONS: Record<string, {icon:string; label:string; to:string; ca
   'security.watchlist':  { icon:'⊛', label:'Watchlist',        to:'/security/watchlist', category:'SECURITY' },
   'security.review-queue': { icon:'☍', label:'Review Queue',    to:'/security/review-queue', category:'SECURITY' },
 
+  // Company Memory (Track 2 Wave 3.22 — was deferred in Wave 0.2 since
+  // Company Memory didn't exist yet; it does now, first slice built on
+  // the Knowledge Graph). Frontend page for this route is a separate,
+  // not-yet-built follow-up — this fixes the nav-key resolution the
+  // 'executive'/'superadmin' templates already declare, so it stops
+  // silently vanishing.
+  'company_memory':      { icon:'◈', label:'Company Memory',   to:'/company-memory', category:'COMPANY MEMORY' },
+
   // Compliance
   'compliance':          { icon:'◈', label:'Dashboard',        to:'/compliance/dashboard', category:'COMPLIANCE' },
   'compliance.dashboard': { icon:'◈', label:'Dashboard',       to:'/compliance/dashboard', category:'COMPLIANCE' },

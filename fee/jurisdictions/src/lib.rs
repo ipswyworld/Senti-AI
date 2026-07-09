@@ -68,15 +68,29 @@ pub fn get_rules(jurisdiction: Jurisdiction, _effective_date: NaiveDate) -> Resu
     Ok(pack.rules)
 }
 
-pub fn get_currency(jurisdiction: Jurisdiction, _effective_date: NaiveDate) -> String {
+/// Track 3 Wave 3.2: delegates to `senti_geography_truth` (the new
+/// canonical Geography Truth engine) instead of hardcoding a second
+/// currency table here that would drift from it. Only the
+/// Jurisdiction-enum-variant -> ISO-code translation stays local to this
+/// crate (deliberately not pushed into geography_truth itself, which has
+/// zero dependencies by design — see that crate's own doc comment on why
+/// it doesn't know about `senti_fee_engine::Jurisdiction`).
+fn iso_code_for(jurisdiction: Jurisdiction) -> &'static str {
     match jurisdiction {
-        Jurisdiction::Kenya => "KES",
-        Jurisdiction::Uganda => "UGX",
-        Jurisdiction::Tanzania => "TZS",
-        Jurisdiction::Rwanda => "RWF",
-        Jurisdiction::Ethiopia => "ETB",
-        Jurisdiction::Nigeria => "NGN",
-        Jurisdiction::SouthAfrica => "ZAR",
-        _ => "USD",
-    }.to_string()
+        Jurisdiction::Kenya => "KE",
+        Jurisdiction::Uganda => "UG",
+        Jurisdiction::Tanzania => "TZ",
+        Jurisdiction::Rwanda => "RW",
+        Jurisdiction::Ethiopia => "ET",
+        Jurisdiction::Nigeria => "NG",
+        Jurisdiction::SouthAfrica => "ZA",
+        Jurisdiction::Global => "GLOBAL",
+    }
+}
+
+pub fn get_currency(jurisdiction: Jurisdiction, _effective_date: NaiveDate) -> String {
+    let iso_code = iso_code_for(jurisdiction);
+    senti_geography_truth::lookup(iso_code)
+        .map(|profile| profile.currency.to_string())
+        .unwrap_or_else(|| senti_geography_truth::global_fallback().currency.to_string())
 }

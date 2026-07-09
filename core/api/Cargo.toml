@@ -6,6 +6,7 @@ edition = "2021"
 [dependencies]
 senti_core = { package = "core", path = ".." }
 senti-chronos = { workspace = true }
+senti-geography-truth = { workspace = true }
 async-trait = { workspace = true }
 tokio = { workspace = true }
 serde = { workspace = true }
@@ -45,17 +46,35 @@ hkdf          = { version = "0.12" }
 axum = { version = "0.7", features = ["ws", "multipart"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 # Track 2 Wave 2.15: request-id propagation + structured per-request
-# tracing spans (method/path/status/latency). Deliberately NOT pulling in
-# the full opentelemetry/opentelemetry-otlp/tracing-opentelemetry stack
-# yet — those crates version in lockstep with each other and with
-# tracing-subscriber in ways that are easy to get subtly wrong, and
-# nothing in this sandbox can compile-verify the combination before it
-# ships. This tower-http layer is the lower-risk, still-genuinely-useful
-# first slice (every request gets one consistent x-request-id threaded
-# through every log line in its lifecycle, replacing the old pattern of
-# generating a local trace_id by hand inside one middleware); OTLP export
-# to Jaeger/Tempo is the natural next step once this is verified compiling.
+# tracing spans (method/path/status/latency).
 tower-http = { version = "0.6", features = ["trace", "request-id", "util"] }
+
+# Track 3 Wave 3.6: real distributed tracing — the OTLP export the Wave
+# 2.15 comment above (previously) deferred, now actually wired. Version
+# pairing chosen deliberately conservatively (this trio has a real history
+# of breaking API changes release to release, most visibly the
+# new_exporter()/new_pipeline() builder pattern used here being replaced
+# by a different SpanExporter::builder() shape in later opentelemetry-otlp
+# releases) — this exact combination (otel/otel_sdk 0.23, otlp 0.16,
+# tracing-opentelemetry 0.24) is the one this code was written against.
+# This sandbox still cannot compile-verify it end-to-end (no live Postgres
+# means cargo check aborts before reaching this crate at all, a
+# pre-existing, separately-tracked gap) — treat this pairing as the first
+# thing to re-check if `cargo check` ever reaches this crate and errors
+# on an opentelemetry/otlp API mismatch.
+opentelemetry = { version = "0.23", features = ["trace"] }
+opentelemetry_sdk = { version = "0.23", features = ["trace", "rt-tokio"] }
+opentelemetry-otlp = { version = "0.16", features = ["grpc-tonic", "trace"] }
+tracing-opentelemetry = { version = "0.24" }
+
+# AI-native Collaboration: real CRDT co-editing backend. `yrs` is the
+# Rust port of Yjs — same version-risk category as the OTel trio above
+# (this crate's API has changed across versions); the exact calls this
+# code uses (Doc::new, transact_mut/transact, Update::decode_v1,
+# apply_update, encode_state_as_update_v1) are written against 0.18's
+# API as best-recalled. Flag this as the first thing to re-check if a
+# future compile pass errors here.
+yrs = "0.18"
 
 # Database Connection
 sqlx = { version = "0.7", features = [ "runtime-tokio", "postgres", "chrono", "uuid" ] }

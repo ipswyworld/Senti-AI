@@ -1015,13 +1015,17 @@
     "mtime": 1783468464.5663872,
     "hash": "6513499bc978d506f4e99742761466b6"
   },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\connectors\\ml_integrations\\investec_za.py": {
+    "mtime": 1783545649.4898388,
+    "hash": "a2f80664112b75820234e5e52b342252"
+  },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\connectors\\ml_integrations\\kcb_buni.py": {
     "mtime": 1783468506.303274,
     "hash": "1c06297a86227b53e255d419d0eda3cf"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\connectors\\ml_integrations\\open_banking.py": {
-    "mtime": 1783490335.7725747,
-    "hash": "b1ab253d3beec9dd5ae48d7f6ef6e7b8"
+    "mtime": 1783545659.9341302,
+    "hash": "c36c7e36ef2d6715e3ed40c0b8d311d5"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\connectors\\ml_integrations\\whatsapp_sender.py": {
     "mtime": 1782480280.3508327,
@@ -1055,9 +1059,29 @@
     "mtime": 1782121472.8066194,
     "hash": "1994f93fd45409cf3f9ddb7e8d18ac40"
   },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\ai_studio.rs": {
+    "mtime": 1783526955.7167683,
+    "hash": "a3825456ea5708a629bc7f30f39a3803"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\business_units.rs": {
+    "mtime": 1783526986.2838376,
+    "hash": "4e6a03e96e066ac630c64e3c02872cf0"
+  },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\chronos_policy.rs": {
     "mtime": 1783515364.751542,
     "hash": "4b38552371ec1e87acc56153ed3eecdf"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\collaboration.rs": {
+    "mtime": 1783555977.7993107,
+    "hash": "0949e7e8f9a12bd45fdc8c85b3fd6098"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\collaboration_ws.rs": {
+    "mtime": 1783558077.1235323,
+    "hash": "551cb6dfd7753b334fba7052ccdd4bb0"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\company_memory.rs": {
+    "mtime": 1783526618.493297,
+    "hash": "33ad4950424ae2cb2396ab202d93e4a6"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\config.rs": {
     "mtime": 1783454648.938433,
@@ -1067,9 +1091,29 @@
     "mtime": 1783516158.6731129,
     "hash": "c1947282cdfa88d0e49b0dae186c6c41"
   },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\continuous_learning.rs": {
+    "mtime": 1783526822.9112437,
+    "hash": "dd08732e41982b4b05d23945a7e18b83"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\customer_success.rs": {
+    "mtime": 1783527160.6987882,
+    "hash": "1bd6bd3da191c7ac04dde8343c911418"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\data_platform.rs": {
+    "mtime": 1783557704.7311544,
+    "hash": "bb4ff68832fbc72f75c064717e11d2fc"
+  },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\db.rs": {
     "mtime": 1782812397.4357238,
     "hash": "047c673d052d89d8c54ef46891ca47e4"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\decision_engine_api.rs": {
+    "mtime": 1783545378.7595975,
+    "hash": "a24d3b1274245a304140bab05f1edf53"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\digital_workers.rs": {
+    "mtime": 1783557614.8945565,
+    "hash": "24dc205bb792cc9d1ec4f2cef1c813e3"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\error.rs": {
     "mtime": 1782812397.4482496,
@@ -1079,33 +1123,69 @@
     "mtime": 1783516629.2320368,
     "hash": "8b7f231f4a8ac0d3bacb2403cb1110a7"
   },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\geography_truth_api.rs": {
+    "mtime": 1783545202.1072793,
+    "hash": "a90c7483468703ffc699ab374102b0e1"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\governance.rs": {
+    "mtime": 1783527124.6628587,
+    "hash": "4e21a36b97a3282b6dda1396e363da00"
+  },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\knowledge_graph.rs": {
     "mtime": 1783516536.5991063,
     "hash": "1243d8e11636af3e0411ffb2e147d917"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\main.rs": {
-    "mtime": 1783517696.7133372,
-    "hash": "20129a33515e4d22acdea982dcf62402"
+    "mtime": 1783558082.0125937,
+    "hash": "4bdc468ccf4fe26214295d135fcb5f3a"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\planning.rs": {
     "mtime": 1783517690.6989756,
     "hash": "62e739a42cbae97e86d1bfb148bdb5eb"
   },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\plugin_sdk.rs": {
+    "mtime": 1783526902.0173852,
+    "hash": "7735ba86ffe761239a7d7cf3cd087772"
+  },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\response_composer.rs": {
     "mtime": 1783517516.6879807,
     "hash": "68fcfd89dd02db6fab4e7fd1ceffbdf8"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\security_center.rs": {
+    "mtime": 1783557786.2289402,
+    "hash": "0e6688747ec92cea1e9319e00c0b8c03"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\semantic_commands.rs": {
+    "mtime": 1783526914.2079616,
+    "hash": "572e5f9274275eb2c8b7b9d6d9dbf38d"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\sentinel.rs": {
+    "mtime": 1783557954.2444196,
+    "hash": "fc4db746f5e20bf6ebf434cdf6555313"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\sentinel_simulation.rs": {
+    "mtime": 1783557969.7817318,
+    "hash": "538fd4d005c8a034287408c42bbed89b"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\universal_search.rs": {
     "mtime": 1783517466.9084692,
     "hash": "f6b058dfda0edef90219441dc67224b5"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\workflows.rs": {
-    "mtime": 1783517596.6270657,
-    "hash": "cfdc06f21707d014dda7f7631b2eefbe"
+    "mtime": 1783557751.7066724,
+    "hash": "fe2ba4e92d16ad32dece31ad908d3469"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\world_model.rs": {
+    "mtime": 1783526332.1704073,
+    "hash": "33b669bde6d336f5b8dfbaab6d00730d"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\adapters\\audit_sink.rs": {
     "mtime": 1782812397.3167484,
     "hash": "30045ee5a6c449004811a0af2590abf0"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\adapters\\currency_client.rs": {
+    "mtime": 1783545287.2312803,
+    "hash": "d701d5aaedc28f2489914833eb3fcbd1"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\adapters\\inference_client.rs": {
     "mtime": 1783491792.0926604,
@@ -1120,8 +1200,8 @@
     "hash": "29b25d2f818b004465ca541fe4915246"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\adapters\\mod.rs": {
-    "mtime": 1782812397.3228395,
-    "hash": "77ce8fe8f519080b81001bfc251a4ff2"
+    "mtime": 1783545307.6526892,
+    "hash": "0c561cfb42ba0e8ed744b667ced250d0"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\adapters\\olap_sink.rs": {
     "mtime": 1782812397.3248706,
@@ -1136,8 +1216,8 @@
     "hash": "037cd76b5b3581642558de6fc0a4178a"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\api\\admin.rs": {
-    "mtime": 1782981352.4839027,
-    "hash": "67f3900ab61d8fe72c3ad08e0cce5cb6"
+    "mtime": 1783545431.2788227,
+    "hash": "aba7862093be88075921d44ab0ab56d1"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\api\\agent.rs": {
     "mtime": 1782981361.9856596,
@@ -1168,8 +1248,8 @@
     "hash": "443b11693f7bfac7aa0caf17fc958835"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\api\\routes.rs": {
-    "mtime": 1783517708.0985508,
-    "hash": "98d5ecdfc38e62121ac5ebd9b8d1b3a3"
+    "mtime": 1783558097.466277,
+    "hash": "4bddeee5bdbbf83663d2b103fff9e62e"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\api\\team.rs": {
     "mtime": 1782981373.564099,
@@ -1196,8 +1276,8 @@
     "hash": "900cd9f2a6551646159f50127b90673b"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\api\\handlers\\chat.rs": {
-    "mtime": 1782812397.3422475,
-    "hash": "0cce95f4b2783c95f622a8a5e23f562d"
+    "mtime": 1783526458.6983829,
+    "hash": "19bee1a1187041380065b8c7cc33984d"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\api\\handlers\\developer.rs": {
     "mtime": 1782981366.3460975,
@@ -1232,8 +1312,12 @@
     "hash": "87e91742e63b0ed6e0113be8d03f5313"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\api\\handlers\\mod.rs": {
-    "mtime": 1782818139.86309,
-    "hash": "7e82e4e0aa271bea9f805854376ade1b"
+    "mtime": 1783545596.8643064,
+    "hash": "8c36581c6bfbff1dc381d82a0ed2a82f"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\api\\handlers\\momo.rs": {
+    "mtime": 1783545564.81112,
+    "hash": "dd8a379f0fd83c938ba90d1113982633"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\api\\handlers\\omnichannel.rs": {
     "mtime": 1782812397.358873,
@@ -1552,8 +1636,8 @@
     "hash": "8aa2105c1aed42734a99a586670a8db6"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\observability\\tracing_setup.rs": {
-    "mtime": 1782812397.5214849,
-    "hash": "6d3e79de67638eaba780ca9ace120b94"
+    "mtime": 1783545866.5750346,
+    "hash": "c44375e5ae6d5ec8d2db65b01a044c4d"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\omnichannel\\dispatcher.rs": {
     "mtime": 1782812397.5235403,
@@ -1628,8 +1712,12 @@
     "hash": "33525b883c6a0db343d1a726bb39baed"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\src\\lib.rs": {
-    "mtime": 1783515787.8952875,
-    "hash": "daf775491efe775764e5e3d3d98f76c3"
+    "mtime": 1783545515.6151664,
+    "hash": "47581615dd852a201d086bcc84e49ba4"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\src\\momo.rs": {
+    "mtime": 1783545496.7463057,
+    "hash": "70ed9414bdda51ef0d3362bbf8afae07"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\src\\payments.rs": {
     "mtime": 1782991864.528693,
@@ -1647,9 +1735,13 @@
     "mtime": 1781373667.5273228,
     "hash": "55c6ca395ed5b6d8214d220585d7b7ca"
   },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\src\\brain\\explainability.rs": {
+    "mtime": 1783544878.7541246,
+    "hash": "d0f1fc622b9dbe4ab8a4a562e45d372c"
+  },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\src\\brain\\mod.rs": {
-    "mtime": 1781427612.2710834,
-    "hash": "98ae9936c1325a579fa39244588150b7"
+    "mtime": 1783526404.7057815,
+    "hash": "3e600c3fba4bbd04977544739e1c13eb"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\src\\brain\\pipeline.rs": {
     "mtime": 1783516072.9971247,
@@ -1706,6 +1798,10 @@
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\src\\command_processor\\mod.rs": {
     "mtime": 1783515750.8424437,
     "hash": "38310b3f9ac0d269109646a37103f791"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\src\\decision_engine\\mod.rs": {
+    "mtime": 1783545361.9395247,
+    "hash": "ef19f0795d482c7c540331d885e780bb"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\src\\event_processor\\mod.rs": {
     "mtime": 1783515770.1090205,
@@ -1856,8 +1952,8 @@
     "hash": "5c602911fa83a6c45a8644765727034e"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\src\\tools\\registry.rs": {
-    "mtime": 1783490436.2846565,
-    "hash": "a8d62274942ba5d362d77a722dac72f4"
+    "mtime": 1783526287.010054,
+    "hash": "23314479684fe5b0cf6faa483e6fa49c"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\src\\tools\\schema.rs": {
     "mtime": 1781620114.712757,
@@ -2104,7 +2200,7 @@
     "hash": "7144c36055d5dc00fe83640bf89bc9bb"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\fee\\dsl\\src\\generated.rs": {
-    "mtime": 1783509126.1673965,
+    "mtime": 1783543332.6600301,
     "hash": "5601cf16f726239e4a6466f45c79317e"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\fee\\dsl\\src\\lib.rs": {
@@ -2384,8 +2480,8 @@
     "hash": "868582d8cbaa745eb6af06ca273e034f"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\fee\\jurisdictions\\src\\lib.rs": {
-    "mtime": 1782833184.2047813,
-    "hash": "57e0472e8c7489b16874ce2beda65b9f"
+    "mtime": 1783545189.9974413,
+    "hash": "b582df0668f366aa57e45804da7ed202"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\fee\\memory_pools\\src\\lib.rs": {
     "mtime": 1782831079.5775692,
@@ -2443,6 +2539,382 @@
     "mtime": 1782240904.49629,
     "hash": "06732ff2af4c87ff73b0044e293027c2"
   },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\query.py": {
+    "mtime": 1783526055.7766328,
+    "hash": "38e1c9e146ddb59fe144a5c934da77c0"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\__init__.py": {
+    "mtime": 1783526048.6577477,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\accounting\\knowledge_base.py": {
+    "mtime": 1783526137.8113961,
+    "hash": "9d5beea04084b435217688df20d296e5"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\accounting\\__init__.py": {
+    "mtime": 1783526121.0528686,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\agriculture\\knowledge_base.py": {
+    "mtime": 1783557232.867367,
+    "hash": "7ad5e373eb128db1ad2255f6d51d6279"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\agriculture\\__init__.py": {
+    "mtime": 1783557075.8115654,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\aml\\knowledge_base.py": {
+    "mtime": 1783555744.7264292,
+    "hash": "f48304bc41d22e6895071dd397c45aa4"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\aml\\__init__.py": {
+    "mtime": 1783555692.386631,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\analytics\\knowledge_base.py": {
+    "mtime": 1783557243.0449355,
+    "hash": "edfb7bbca0713bbedebecf3cffad2a25"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\analytics\\__init__.py": {
+    "mtime": 1783557075.9402034,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\audit\\knowledge_base.py": {
+    "mtime": 1783555777.688677,
+    "hash": "cdfc4978b1a9e54f20b04703990df065"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\audit\\__init__.py": {
+    "mtime": 1783555692.639877,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\banking\\knowledge_base.py": {
+    "mtime": 1783526073.9142573,
+    "hash": "bb2c1ac87ef8005857098f69501d7c16"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\banking\\__init__.py": {
+    "mtime": 1783526059.9920602,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\bookkeeping\\knowledge_base.py": {
+    "mtime": 1783557253.24607,
+    "hash": "021c13ce47c7e4c2ce492e56eba2155f"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\bookkeeping\\__init__.py": {
+    "mtime": 1783557076.0664825,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\business\\knowledge_base.py": {
+    "mtime": 1783557262.3264627,
+    "hash": "fafe05d64ee351925f2518a271e4f3fd"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\business\\__init__.py": {
+    "mtime": 1783557076.193545,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\coaching\\knowledge_base.py": {
+    "mtime": 1783557440.9561067,
+    "hash": "d37fc6fa6f2755c8b3061452a01f0d41"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\coaching\\__init__.py": {
+    "mtime": 1783557076.3219175,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\commodities\\knowledge_base.py": {
+    "mtime": 1783557167.8524988,
+    "hash": "fecb1d942d7289cc30f67f1cc841ce46"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\commodities\\__init__.py": {
+    "mtime": 1783557076.44464,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\compliance\\knowledge_base.py": {
+    "mtime": 1783526115.3060465,
+    "hash": "6265d1cc52a7b366db4d0d69c087cbd2"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\compliance\\__init__.py": {
+    "mtime": 1783526100.3070052,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\crm\\knowledge_base.py": {
+    "mtime": 1783557198.1149628,
+    "hash": "164b8985ea82d932a06b2a56fbc0a6c0"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\crm\\__init__.py": {
+    "mtime": 1783557076.566048,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\crypto\\knowledge_base.py": {
+    "mtime": 1783557113.2221801,
+    "hash": "2f30634dc7a5eb30800a0518492b7bc1"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\crypto\\__init__.py": {
+    "mtime": 1783557076.6728797,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\cybersecurity\\knowledge_base.py": {
+    "mtime": 1783557273.9713683,
+    "hash": "12b9a6aa70e9ad447b009cf0c3a8b289"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\cybersecurity\\__init__.py": {
+    "mtime": 1783557076.7870543,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\derivatives\\knowledge_base.py": {
+    "mtime": 1783557157.6486404,
+    "hash": "940b92c7bcb74656c61c5d3d3da7f1cd"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\derivatives\\__init__.py": {
+    "mtime": 1783557076.9156215,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\developer\\knowledge_base.py": {
+    "mtime": 1783557430.8073466,
+    "hash": "993a2b60c758b6378a1266f5214aeebd"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\developer\\__init__.py": {
+    "mtime": 1783557077.0523703,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\education\\knowledge_base.py": {
+    "mtime": 1783557419.1884768,
+    "hash": "860cb2260c76350bb19e6a953a3a652f"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\education\\__init__.py": {
+    "mtime": 1783557077.17457,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\erp\\knowledge_base.py": {
+    "mtime": 1783557207.2372627,
+    "hash": "e3808a706ea20a8f69a08fe058967e29"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\erp\\__init__.py": {
+    "mtime": 1783557077.2978306,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\finance\\knowledge_base.py": {
+    "mtime": 1783557283.4162564,
+    "hash": "3b111fa818a692d1c5805810f993ff01"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\finance\\__init__.py": {
+    "mtime": 1783557077.4234135,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\forecasting\\knowledge_base.py": {
+    "mtime": 1783557292.9140222,
+    "hash": "f673edd0a26422172154406c7e8eb03b"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\forecasting\\__init__.py": {
+    "mtime": 1783557077.544408,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\forex\\knowledge_base.py": {
+    "mtime": 1783557093.5017495,
+    "hash": "f9f9e06a7056d204441df2f6b7f73011"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\forex\\__init__.py": {
+    "mtime": 1783557077.65162,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\fraud\\knowledge_base.py": {
+    "mtime": 1783557143.453491,
+    "hash": "dc621a026004077dcae43cf54360c8ec"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\fraud\\__init__.py": {
+    "mtime": 1783557077.7579978,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\global\\knowledge_base.py": {
+    "mtime": 1783557452.9432669,
+    "hash": "6e47cd508d63239db5e6474930b2fc09"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\global\\__init__.py": {
+    "mtime": 1783557077.875959,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\governance\\knowledge_base.py": {
+    "mtime": 1783557384.5428474,
+    "hash": "e4b4896d6e8a1f0fc3b7aa29617c3651"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\governance\\__init__.py": {
+    "mtime": 1783557078.0089476,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\government\\knowledge_base.py": {
+    "mtime": 1783557396.5301294,
+    "hash": "c03b2600e5534e68c56d7975fe414d04"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\government\\__init__.py": {
+    "mtime": 1783557078.1373804,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\healthcare\\knowledge_base.py": {
+    "mtime": 1783557348.8490992,
+    "hash": "ca85ca3c6bacda92ff24d4eaf2bf4fe4"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\healthcare\\__init__.py": {
+    "mtime": 1783557078.2562888,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\hospitality\\knowledge_base.py": {
+    "mtime": 1783557359.0623577,
+    "hash": "21e06cad61c47684d6c3ae9344c91623"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\hospitality\\__init__.py": {
+    "mtime": 1783557078.3711095,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\hr\\knowledge_base.py": {
+    "mtime": 1783555761.2217667,
+    "hash": "4bb14af454a6efc197d798cfd033ac08"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\hr\\__init__.py": {
+    "mtime": 1783555692.5126662,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\insurance\\knowledge_base.py": {
+    "mtime": 1783555724.525239,
+    "hash": "20ee56c5f1e14094abe9cad70b72e9a7"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\insurance\\__init__.py": {
+    "mtime": 1783555692.2620823,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\inventory\\knowledge_base.py": {
+    "mtime": 1783557315.4283872,
+    "hash": "f95a3e12e96117cd3de88a390d5d78ec"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\inventory\\__init__.py": {
+    "mtime": 1783557078.4888487,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\investments\\knowledge_base.py": {
+    "mtime": 1783557178.5211842,
+    "hash": "0d1dca00b2fc861a06f1e17aa0a143b2"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\investments\\__init__.py": {
+    "mtime": 1783557078.6281264,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\legal\\knowledge_base.py": {
+    "mtime": 1783555825.4591973,
+    "hash": "2d80250ee4deef8073f34de4dbfc2577"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\legal\\__init__.py": {
+    "mtime": 1783555693.0229123,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\lending\\knowledge_base.py": {
+    "mtime": 1783526096.2481675,
+    "hash": "2e63e4df6707e05cce4a458d5130f18d"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\lending\\__init__.py": {
+    "mtime": 1783526080.1132064,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\logistics\\knowledge_base.py": {
+    "mtime": 1783557305.9122798,
+    "hash": "977a8280c06ba23455fa56f126b1502b"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\logistics\\__init__.py": {
+    "mtime": 1783557078.7574582,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\manufacturing\\knowledge_base.py": {
+    "mtime": 1783557216.9160566,
+    "hash": "9758f871c08358ff33c1084a87ce2205"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\manufacturing\\__init__.py": {
+    "mtime": 1783557078.8744967,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\markets\\knowledge_base.py": {
+    "mtime": 1783557132.6971488,
+    "hash": "cf224af232a1286e06c6a036b1363dad"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\markets\\__init__.py": {
+    "mtime": 1783557079.0004854,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\ngo\\knowledge_base.py": {
+    "mtime": 1783557408.6186326,
+    "hash": "05b0304519901fc5f7c97be98b54d70f"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\ngo\\__init__.py": {
+    "mtime": 1783557079.1258905,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\optimization\\knowledge_base.py": {
+    "mtime": 1783557463.7489512,
+    "hash": "3c569c6ae4458d72ce3db42bfe1d9b44"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\optimization\\__init__.py": {
+    "mtime": 1783557079.2518053,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\payroll\\knowledge_base.py": {
+    "mtime": 1783555709.4448974,
+    "hash": "5a68037788df25965e4699141dd1bb73"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\payroll\\__init__.py": {
+    "mtime": 1783555692.1510396,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\pensions\\knowledge_base.py": {
+    "mtime": 1783555809.9197247,
+    "hash": "29d4db0d010697aa4a2ac0919bc2cd97"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\pensions\\__init__.py": {
+    "mtime": 1783555692.896031,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\procurement\\knowledge_base.py": {
+    "mtime": 1783557326.6779108,
+    "hash": "0e3bba8afca79b5fcce3f712fc53db66"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\procurement\\__init__.py": {
+    "mtime": 1783557079.3717825,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\remittances\\knowledge_base.py": {
+    "mtime": 1783557337.5404596,
+    "hash": "04f2da2e4f4a7f4cac421f6c07c94a66"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\remittances\\__init__.py": {
+    "mtime": 1783557079.501644,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\research\\knowledge_base.py": {
+    "mtime": 1783557518.0733535,
+    "hash": "d520d5f58f2d8acea934ef0b50dcb4e5"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\research\\__init__.py": {
+    "mtime": 1783557503.5526495,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\retail\\knowledge_base.py": {
+    "mtime": 1783557369.2175863,
+    "hash": "34294172482d820b6a72af32501e43e5"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\retail\\__init__.py": {
+    "mtime": 1783557079.7496183,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\risk\\knowledge_base.py": {
+    "mtime": 1783557102.9039907,
+    "hash": "2eb70a248638ba943d9b5ef75a39eb13"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\risk\\__init__.py": {
+    "mtime": 1783557079.8755932,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\stocks\\knowledge_base.py": {
+    "mtime": 1783557123.0385704,
+    "hash": "581d37ef7a8b320d72fa21f998c7f121"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\stocks\\__init__.py": {
+    "mtime": 1783557080.0122793,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\superpacks\\shared\\base_classifier.py": {
     "mtime": 1781465440.287954,
     "hash": "b5b25b3ab48765bdba0166c8b4b9461e"
@@ -2450,6 +2922,34 @@
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\superpacks\\shared\\inference_host.py": {
     "mtime": 1781465443.0800931,
     "hash": "7bce2306c0cd2ab012268f1f33810640"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\taxation\\knowledge_base.py": {
+    "mtime": 1783526040.926299,
+    "hash": "03911e962611ee2d463fe9214bbbeb12"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\taxation\\__init__.py": {
+    "mtime": 1783526019.9783542,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\treasury\\knowledge_base.py": {
+    "mtime": 1783555797.602123,
+    "hash": "7139e51b05d57fd9df5a30803116d419"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\treasury\\__init__.py": {
+    "mtime": 1783555692.7538142,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\wealth\\knowledge_base.py": {
+    "mtime": 1783557188.3046787,
+    "hash": "1da5ae055e76bee7c5c72f12bccf453b"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\intelligence\\domain_intelligence\\wealth\\__init__.py": {
+    "mtime": 1783557080.150874,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\jurisdictions\\legal_pack\\src\\lib.rs": {
+    "mtime": 1783544990.0265596,
+    "hash": "b5252e830b5f6afba2e4c90efa619e57"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\knowledge\\ingestion\\data_pipeline\\config.py": {
     "mtime": 1781593564.0068033,
@@ -2603,6 +3103,50 @@
     "mtime": 1783517659.9861586,
     "hash": "6c7ab45338ab2a5a83cf8215e8b137e0"
   },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\migrations\\20250101000031_sentinel_detections.sql": {
+    "mtime": 1783526675.7989247,
+    "hash": "c00386c7defbe2507e5e540b46ded58c"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\migrations\\20250101000032_continuous_learning_system.sql": {
+    "mtime": 1783526803.2858107,
+    "hash": "451d6396c774ac06c4e08dda46005c5b"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\migrations\\20250101000033_wave5_platform_dx.sql": {
+    "mtime": 1783526887.653219,
+    "hash": "5e96612a98062761dcffc3616b1a34a1"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\migrations\\20250101000034_wave6_data_platform_governance.sql": {
+    "mtime": 1783527053.7931433,
+    "hash": "f892cb17b670d27f0ce2bb3a82c62ea7"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\migrations\\20250101000035_momo_external_receipt.sql": {
+    "mtime": 1783545558.7268252,
+    "hash": "9a13cdbab8afe1df644a8d196cec5c10"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\migrations\\20250101000036_data_platform_depth.sql": {
+    "mtime": 1783555912.8331187,
+    "hash": "e37cae5ee1b78194dc0126a9c947388d"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\migrations\\20250101000037_collaboration_edit_log.sql": {
+    "mtime": 1783555959.4152472,
+    "hash": "2db704187d894d43d490c8b69c6a7cf7"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\migrations\\20250101000038_security_governance_center.sql": {
+    "mtime": 1783556062.9463758,
+    "hash": "d021a987efae6931f1a10b0c9b055374"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\migrations\\20250101000039_data_platform_completion.sql": {
+    "mtime": 1783557661.2114089,
+    "hash": "0469ed76a168a0c95dff57e8b427fa85"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\migrations\\20250101000040_sentinel_simulation_engine.sql": {
+    "mtime": 1783557834.4932468,
+    "hash": "cb0ff335025bd6d1aa2608a3b275a1e4"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\migrations\\20250101000041_collaboration_crdt.sql": {
+    "mtime": 1783558033.168913,
+    "hash": "5bfcba4f29122f7ab560a6698fa605b4"
+  },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\formula_registry.py": {
     "mtime": 1781789481.6608145,
     "hash": "eafa9cd49b25c451e769572d3db90c47"
@@ -2743,6 +3287,14 @@
     "mtime": 1782991989.9401667,
     "hash": "7ba0eff7701da962fade61c39656a582"
   },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\knowledge_worker\\main.py": {
+    "mtime": 1783526295.2070029,
+    "hash": "c0a5ea450247487de7047712d46a425f"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\knowledge_worker\\__init__.py": {
+    "mtime": 1783526173.1954806,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\markets\\global_data_worker.py": {
     "mtime": 1782993209.080731,
     "hash": "b8cf9af7ad7aed2621cb9b7029b8e88f"
@@ -2836,8 +3388,8 @@
     "hash": "43337c888043ecee2b1bbffa2ceada25"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\tools\\senti_markets_tools.py": {
-    "mtime": 1782400497.7401001,
-    "hash": "bae13cdef164a79037e1950ac1d2bd86"
+    "mtime": 1783545809.655444,
+    "hash": "f4e5fc00f12512b325e8f4daf5542684"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\tools\\__init__.py": {
     "mtime": 1781687408.4229872,
@@ -3186,6 +3738,10 @@
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\platform\\chronos\\wasm\\src\\lib.rs": {
     "mtime": 1782980212.6578698,
     "hash": "d32471c46b4297893b3de7f472f6a5f0"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\platform\\geography_truth\\src\\lib.rs": {
+    "mtime": 1783545128.0999131,
+    "hash": "a56b388309aa71823d592230f484c52e"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\scratch\\analyze_tree.py": {
     "mtime": 1783383773.5519702,
@@ -3556,8 +4112,8 @@
     "hash": "c3e7bd7827dab0a4568d0a990df75e2f"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\layouts\\WorkstationLayout.tsx": {
-    "mtime": 1783515247.758447,
-    "hash": "755f70073bbea6201385d01df044b96b"
+    "mtime": 1783526650.1046848,
+    "hash": "88c74825bad7983ac0f2bbb0ec2f0fb9"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\lib\\api.ts": {
     "mtime": 1782470855.2556605,
@@ -3778,6 +4334,18 @@
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\types\\index.ts": {
     "mtime": 1782460429.3638797,
     "hash": "b43f6ee41a7fc7cbd7739757203ac8bb"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\shared\\python_lib\\intent.py": {
+    "mtime": 1783545768.8429978,
+    "hash": "44708f19b6a260b567b84a3bd3d4f8bf"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\shared\\python_lib\\tool_names.py": {
+    "mtime": 1783545777.1066837,
+    "hash": "d0922c5be772647917b850640cbddfdd"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\shared\\python_lib\\__init__.py": {
+    "mtime": 1783545761.7667985,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\swarms\\communication\\src\\acknowledgements.rs": {
     "mtime": 1783089259.1406777,
@@ -4580,8 +5148,8 @@
     "hash": "a80595d15eb007607ea3ea5a42812c22"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\docker-compose.yml": {
-    "mtime": 1783455438.4989316,
-    "hash": "459cc6b0a607846b9b6ace3617300325"
+    "mtime": 1783545907.704664,
+    "hash": "b03b9ee3c23f1c6656fc0642427633e6"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\MIGRATION_LOG.md": {
     "mtime": 1782798793.1907425,
@@ -4622,6 +5190,10 @@
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\SENTI_V2_CHECKLIST.md": {
     "mtime": 1782481332.4028594,
     "hash": "279aac68b8cfbe44a0efe4c9779c0057"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\SYSTEM_UPGRADE_AUDIT_REPORT.md": {
+    "mtime": 1783529380.8075483,
+    "hash": "c987900ea960fc9ede6738652a11a29d"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\todo-tests.md": {
     "mtime": 1783346141.6322742,
@@ -55283,6 +55855,10 @@
     "mtime": 1782463120.9401212,
     "hash": "1be41362bd9849ab0ea4322936de2b2c"
   },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\shared\\CHARTER.md": {
+    "mtime": 1783545713.9891286,
+    "hash": "12eec1fcf44acf17988d01c966359b6b"
+  },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\ui\\CHARTER.md": {
     "mtime": 1783451146.2405956,
     "hash": "1a1ec210c3d573e1504153184973036e"
@@ -55294,6 +55870,10 @@
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\world_model\\CHARTER.md": {
     "mtime": 1783451155.7059152,
     "hash": "adafbe2c9e286d279f266591c4d1cda4"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\graphify-out\\memory\\query_20260708_165529_do_an_audit_of_everything_so_far.md": {
+    "mtime": 1783529729.687592,
+    "hash": "48086f0048f4408c308edfd305fb6d28"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\scratch\\esg_report.pdf": {
     "mtime": 1782240636.4166243,

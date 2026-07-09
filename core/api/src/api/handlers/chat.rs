@@ -65,6 +65,8 @@ pub struct SendMessageResponse {
     pub fee_used:      bool,
     pub response_type: String,
     pub latency_ms:    u64,
+    // Track 2 Wave 3.19: Trust & Explainability Layer first slice.
+    pub trust_assessment: senti_core::brain::explainability::TrustAssessment,
 }
 
 // ── THREAD ENDPOINTS ─────────────────────────────────────────
@@ -367,6 +369,8 @@ pub async fn send_message(
     // Compression trigger (non-blocking)
     maybe_compress_thread(thread_id, &auth.user_hash, state.clone()).await;
 
+    let trust_assessment = senti_core::brain::explainability::assess(&result.response.confidence);
+
     Ok(Json(SendMessageResponse {
         message_id:    asst_msg_id,
         thread_id,
@@ -374,6 +378,7 @@ pub async fn send_message(
         fee_used,
         response_type,
         latency_ms,
+        trust_assessment,
     }))
 }
 

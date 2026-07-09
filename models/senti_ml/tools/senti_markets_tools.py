@@ -108,6 +108,19 @@ SENTI_MARKETS_TOOLS = [
     },
 ]
 
+# Track 3 Wave 3.5: diagnostic-only check against the shared cross-language
+# tool name registry (shared/schemas/tool_names.json, synced from Rust's
+# core::tools::registry::TOOL_REGISTRY). These senti_markets_* names are
+# Track 2 Wave 4 (Senti Markets v2) territory — deliberately not renamed or
+# reconciled here (Wave 4 is explicitly out of scope for this pass) — this
+# only surfaces the drift so it's visible instead of silent. Never raises:
+# a missing shared/ import must not break this worker.
+try:
+    from shared.python_lib.tool_names import check_python_tool_names
+    check_python_tool_names([t["name"] for t in SENTI_MARKETS_TOOLS])
+except Exception:
+    pass
+
 
 async def route_markets_tool(tool_name: str, params: dict, markets_url: str) -> dict:
     """

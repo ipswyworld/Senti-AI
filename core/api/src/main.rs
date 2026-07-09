@@ -30,6 +30,24 @@ mod universal_search;
 mod response_composer;
 mod workflows;
 mod planning;
+mod world_model;
+mod decision_engine_api;
+mod digital_workers;
+mod company_memory;
+mod sentinel;
+mod continuous_learning;
+mod plugin_sdk;
+mod semantic_commands;
+mod ai_studio;
+mod collaboration;
+mod business_units;
+mod data_platform;
+mod governance;
+mod customer_success;
+mod geography_truth_api;
+mod security_center;
+mod sentinel_simulation;
+mod collaboration_ws;
 
 
 

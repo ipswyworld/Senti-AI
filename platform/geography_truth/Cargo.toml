@@ -1,0 +1,27 @@
+# File: platform/geography_truth/Cargo.toml
+#
+# Senti Geography Truth Engine — Track 3 Wave 3.2.
+#
+# A "Truth Platform" sibling to platform/chronos: the canonical per-country
+# reference data (currency, timezone, default locale, regulatory regime tag,
+# data residency region) that today is scattered and independently
+# hardcoded across fee/jurisdictions (currency), Chronos's OrganizationClock
+# (timezone), and core/api/src/governance.rs (regulatory_regime). This crate
+# becomes the single source those three read from instead.
+#
+# Same "no tokio/sqlx/network stack" purity constraint as Chronos — pure
+# deterministic reference-data lookup, callable from anywhere without
+# pulling in an async runtime or DB dependency.
+
+[package]
+name = "senti-geography-truth"
+version = "0.1.0"
+edition = "2021"
+description = "Senti's canonical geography reference engine — country to currency/timezone/locale/regulatory-regime/data-residency-region mapping."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+once_cell = "1"
+
+[lints]
+workspace = true

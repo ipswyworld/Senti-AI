@@ -30,14 +30,22 @@ try:
 except (ImportError, ModuleNotFoundError):
     from kcb_buni import KcbBuniConnector
 
+try:
+    from connectors.ml_integrations.investec_za import InvestecConnector
+except (ImportError, ModuleNotFoundError):
+    from investec_za import InvestecConnector
+
 logger = logging.getLogger("open_banking")
 router = APIRouter(prefix="/open-banking", tags=["Open Banking"])
 
 # One shared connector instance per supported bank — cheap, stateless aside
 # from an in-memory token cache each connector already manages internally.
+# Track 3 Wave 3.4 adds Investec (South Africa) — the first non-Kenya
+# BankConnector implementation.
 _CONNECTORS = {
     "equity_jenga": EquityJengaConnector(),
     "kcb_buni":     KcbBuniConnector(),
+    "investec_za":  InvestecConnector(),
 }
 
 DEFAULT_BANK_CODE = "equity_jenga"

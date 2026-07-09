@@ -1,8 +1,8 @@
 use axum::{Router, routing::{get, post, put, delete, patch}};
 use axum::middleware as axum_middleware;
 use crate::AppState;
-use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments};
-use crate::{enterprise, compliance, integrations, chronos_policy, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning};
+use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments, momo};
+use crate::{enterprise, compliance, integrations, chronos_policy, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, decision_engine_api, digital_workers, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation};
 use super::{team, admin, proxy, workspace, my_day, command_palette, work_inbox, decision_log, knowledge_hub, activity_timeline};
 
 
@@ -34,6 +34,8 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/auth/oidc/callback", get(auth::oidc_callback))
         // WebSocket Upgrade (handles auth query param internally)
         .route("/api/v2/ws", get(super::ws::handler::ws_handler))
+        // AI-native Collaboration: real CRDT co-editing WebSocket
+        .route("/api/v2/ws/collaboration", get(crate::collaboration_ws::collaboration_ws_handler))
         // Phase G integrations public webhooks
         .route("/api/v2/integrations/slack/webhook", post(integrations::slack::slack_webhook))
         .route("/api/v2/integrations/teams/webhook", post(integrations::teams::teams_webhook))
@@ -260,6 +262,79 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/goals",                      post(planning::create_goal))
         .route("/api/v2/goals/:id",                   get(planning::get_goal))
         .route("/api/v2/goals/:id/execute-next",      post(planning::execute_next_step))
+        // World Model first slice (Track 2 Wave 3.18)
+        .route("/api/v2/world-model/schemas/:entity_type/validate", post(world_model::validate_entity_schema))
+        .route("/api/v2/world-model/entities/:entity_id/chain/:relationship_type", get(world_model::inferred_ownership_chain))
+        // Decision Engine (Track 2 Wave 3.20)
+        .route("/api/v2/decisions/rank",              post(decision_engine_api::rank_candidates))
+        // Digital Workers first persona (Track 2 Wave 3.21)
+        .route("/api/v2/digital-workers",              get(digital_workers::list_personas))
+        .route("/api/v2/digital-workers/:key",         get(digital_workers::get_persona))
+        .route("/api/v2/digital-workers/:key/goals",   post(digital_workers::start_persona_goal))
+        // Company Memory first slice (Track 2 Wave 3.22)
+        .route("/api/v2/company-memory",               get(company_memory::list_memory_entities))
+        .route("/api/v2/company-memory/decisions/:id/link", post(company_memory::link_decision))
+        .route("/api/v2/company-memory/articles/:id/link",  post(company_memory::link_knowledge_article))
+        // Senti Sentinel monitoring/detections slice (Track 2 Wave 3.23)
+        .route("/api/v2/sentinel/run-detections",      post(sentinel::run_detections))
+        // Continuous Learning System (Track 2 Wave 3.26)
+        .route("/api/v2/rule-candidates",              post(continuous_learning::propose_rule).get(continuous_learning::list_rule_candidates))
+        .route("/api/v2/rule-candidates/:id/advance",  post(continuous_learning::advance_rule))
+        // Wave 5 — Plugin SDK
+        .route("/api/v2/plugins",                      post(plugin_sdk::install_plugin).get(plugin_sdk::list_plugins))
+        .route("/api/v2/plugins/:id",                  delete(plugin_sdk::uninstall_plugin))
+        // Wave 5 — Semantic Command System
+        .route("/api/v2/commands/resolve",             post(semantic_commands::resolve_command))
+        .route("/api/v2/commands",                     post(semantic_commands::register_command))
+        // Wave 5 — AI Studio
+        .route("/api/v2/studio/agents",                 post(ai_studio::create_agent).get(ai_studio::list_agents))
+        .route("/api/v2/studio/agents/:id",              delete(ai_studio::deactivate_agent))
+        // Wave 5 — AI-native Collaboration (presence first slice)
+        .route("/api/v2/collaboration/:artifact_ref/presence", post(collaboration::update_presence).get(collaboration::get_presence))
+        .route("/api/v2/collaboration/:artifact_ref/edits",    post(collaboration::add_edit_log_entry).get(collaboration::list_edit_log))
+        .route("/api/v2/collaboration/:artifact_ref/conflicts", get(collaboration::detect_conflicts))
+        .route("/api/v2/collaboration/edits/:id/resolve",       post(collaboration::resolve_edit_log_entry))
+        // Wave 5 — Business Units / Branch Management
+        .route("/api/v2/business-units",                post(business_units::create_unit).get(business_units::list_units))
+        .route("/api/v2/business-units/:id",            delete(business_units::deactivate_unit))
+        // Wave 6 — Data Platform subsystem
+        .route("/api/v2/data-catalog",                  post(data_platform::register_dataset).get(data_platform::list_datasets))
+        .route("/api/v2/data-catalog/:id/quality-checks", post(data_platform::add_quality_check))
+        .route("/api/v2/data-catalog/quality-checks/:id/run", post(data_platform::run_quality_check))
+        .route("/api/v2/data-catalog/:id/schema",            post(data_platform::update_dataset_schema).get(data_platform::list_schema_versions))
+        // Data Platform: backup/DR job status registry
+        .route("/api/v2/data-platform/backup-jobs",           post(data_platform::start_backup_job).get(data_platform::list_backup_jobs))
+        .route("/api/v2/data-platform/backup-jobs/:id/complete", post(data_platform::complete_backup_job))
+        // Data Platform completion: key rotation, ETL/ELT, feature store, data-sharing consent
+        .route("/api/v2/data-platform/key-rotations",         post(data_platform::record_key_rotation).get(data_platform::list_key_rotations))
+        .route("/api/v2/data-platform/pipeline-jobs",          post(data_platform::start_pipeline_job).get(data_platform::list_pipeline_jobs))
+        .route("/api/v2/data-platform/pipeline-jobs/:id/complete", post(data_platform::complete_pipeline_job))
+        .route("/api/v2/data-platform/features",               post(data_platform::register_feature).get(data_platform::list_features))
+        .route("/api/v2/data-platform/sharing-requests",       post(data_platform::request_data_sharing).get(data_platform::list_sharing_requests))
+        .route("/api/v2/data-platform/sharing-requests/:id/consent", post(data_platform::consent_to_sharing))
+        .route("/api/v2/data-platform/sharing-requests/:id/deny",    post(data_platform::deny_sharing))
+        // Wave 6 — Governance Center + jurisdictions
+        .route("/api/v2/governance/jurisdiction-rules", post(governance::add_jurisdiction_rule).get(governance::list_jurisdiction_rules))
+        .route("/api/v2/governance/check-policy",       post(governance::check_policy))
+        // Wave 6 — Customer Success Platform
+        .route("/api/v2/customer-success/detect-login-drops", post(customer_success::detect_login_frequency_drops))
+        .route("/api/v2/customer-success/signals",       post(customer_success::record_signal).get(customer_success::list_signals))
+        .route("/api/v2/customer-success/signals/:id/resolve", post(customer_success::resolve_signal))
+        // Track 3 Wave 3.2 — Geography Truth engine (read-only reference data)
+        .route("/api/v2/geography/countries",            get(geography_truth_api::list_countries))
+        .route("/api/v2/geography/countries/:iso_code",   get(geography_truth_api::lookup_country))
+        // Security/Governance Center: SIEM-lite + ABAC
+        .route("/api/v2/security/siem/summary",           get(security_center::siem_summary))
+        .route("/api/v2/security/siem/run-correlation",   post(security_center::run_siem_correlation))
+        .route("/api/v2/security/alerts",                  get(security_center::list_alerts))
+        .route("/api/v2/security/alerts/:id/resolve",      post(security_center::resolve_alert))
+        .route("/api/v2/security/abac/check",               post(security_center::check_abac))
+        .route("/api/v2/security/abac/grant-clearance",     post(security_center::grant_clearance))
+        .route("/api/v2/security/dlp/scan",                  post(security_center::scan_content))
+        // Sentinel Simulation Engine (deterministic scenarios)
+        .route("/api/v2/sentinel/simulation/run",             post(sentinel_simulation::run_simulation))
+        .route("/api/v2/sentinel/simulation/runs",             get(sentinel_simulation::list_simulation_runs))
+        .route("/api/v2/sentinel/simulation/cleanup",         post(sentinel_simulation::cleanup_simulation_data))
         // Marketplace
         .route("/api/v2/marketplace",               get(crate::marketplace::handlers::list_marketplace))
         .route("/api/v2/marketplace/activate",      post(crate::marketplace::handlers::activate_item))
@@ -333,6 +408,12 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/payments/stk-push",       post(payments::stk_push))
         .route("/api/v2/payments/b2c",            post(payments::b2c))
         .route("/api/v2/payments/status/:id",     get(payments::status))
+
+        // -- MTN MOMO / PAYMENT ROUTES (Track 3 Wave 3.4) --------------
+        .route("/api/v2/momo/request-to-pay",     post(momo::request_to_pay))
+        .route("/api/v2/momo/transfer",           post(momo::transfer))
+        .route("/api/v2/momo/status/:reference_id", get(momo::status))
+        .route("/api/v2/momo/callback",           post(momo::callback))
 
         // -- MARKETS PROXY ROUTES --------------------------------------
         .route("/api/v2/markets/prices/:symbol",  get(proxy::proxy_markets_prices))

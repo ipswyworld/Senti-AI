@@ -959,10 +959,28 @@ pub async fn markets_status(
 pub async fn payment_dashboard(
     State(state): State<AppState>,
 ) -> impl IntoResponse {
-    let today_total: Result<Option<f64>, sqlx::Error> = sqlx::query_scalar!(
-        "SELECT SUM(amount) FROM canonical_payments WHERE created_at > CURRENT_DATE AND status IN ('completed', 'paid')"
-    ).fetch_one(&state.pg).await;
-    let today_total = today_total.ok().flatten();
+    // Track 3 Wave 3.3 fix: `canonical_payments.currency` is a real,
+    // non-KES-only column (ERP-synced payments can arrive in any
+    // currency) — a raw SQL `SUM(amount)` across mixed currencies
+    // produces a number with no real meaning. Fetch amount+currency per
+    // row instead and convert each to KES via currency_client before
+    // summing, so "volume_today" stays a single, actually-correct
+    // headline figure instead of quietly becoming wrong the day a
+    // non-KES payment shows up.
+    let today_rows: Result<Vec<(f64, String)>, sqlx::Error> = sqlx::query_as(
+        "SELECT amount, currency FROM canonical_payments WHERE created_at > CURRENT_DATE AND status IN ('completed', 'paid')"
+    ).fetch_all(&state.pg).await;
+
+    let today_total = match today_rows {
+        Ok(rows) => {
+            let mut total = 0.0;
+            for (amount, currency) in rows {
+                total += crate::adapters::currency_client::convert_to_kes(amount, &currency).await.unwrap_or(0.0);
+            }
+            Some(total)
+        }
+        Err(_) => None,
+    };
 
     let success_count: Result<Option<i64>, sqlx::Error> = sqlx::query_scalar!(
         "SELECT COUNT(*) FROM canonical_payments WHERE created_at > CURRENT_DATE AND status IN ('completed', 'paid')"

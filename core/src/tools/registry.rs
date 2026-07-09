@@ -560,6 +560,13 @@ impl ToolRegistry {
             ("know.rag_search",         "Finance Document RAG",        "/know/rag"),
             ("know.kag_query",          "Knowledge Graph Query",       "/know/kag"),
             ("know.precedent_lookup",   "Tax Appeal Precedent",        "/know/precedent"),
+            // Track 2 Wave 3.17: Superpacks first slice — real knowledge
+            // base content for taxation/banking/lending/compliance/
+            // accounting, backed by the knowledge_worker service this
+            // pass also created (models/senti_ml/knowledge_worker/main.py,
+            // port 8302 — previously nothing listened there at all despite
+            // every other tool in this list already pointing at it).
+            ("superpack.domain_knowledge", "Superpack Domain Knowledge Lookup", "/know/domain_lookup"),
         ];
 
         for (name, label, endpoint) in knowledge {

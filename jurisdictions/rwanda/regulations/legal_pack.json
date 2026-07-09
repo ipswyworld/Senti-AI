@@ -1,0 +1,27 @@
+{
+  "jurisdiction": "Rwanda",
+  "version": "2025.1",
+  "effective_from": "2025-01-01",
+  "kyc_requirements": [
+    { "document": "National ID", "required_for": "individual", "notes": "Issued via NIDA (National Identification Agency)." },
+    { "document": "Tax Identification Number (TIN)", "required_for": "individual", "notes": "Issued by Rwanda Revenue Authority." },
+    { "document": "RDB Certificate of Incorporation", "required_for": "business", "notes": "Rwanda Development Board, single business registration window." },
+    { "document": "Particulars of directors/shareholders", "required_for": "beneficial_owner", "notes": null },
+    { "document": "TIN (business)", "required_for": "business", "notes": null }
+  ],
+  "licensing_steps": [
+    { "authority": "National Bank of Rwanda (BNR)", "license_name": "Payment Service Provider / E-Money Issuer License", "applies_to": "payment_processing" }
+  ],
+  "aml_cdd": {
+    "cdd_threshold_local_currency": 5000000.0,
+    "edd_threshold_local_currency": 20000000.0,
+    "str_reporting_window_days": 3,
+    "source_authority": "Law on Prevention and Punishment of Money Laundering and Financing of Terrorism; reports filed with Rwanda's Financial Intelligence Unit (housed within BNR). Threshold figures are approximate — verify against the current BNR directive in force before relying on them for a live compliance decision."
+  },
+  "data_protection_law": {
+    "law_name": "Law No. 058/2021 relating to the Protection of Personal Data and Privacy",
+    "year_enacted": 2021,
+    "regulator": "National Cyber Security Authority (NCSA)",
+    "cross_border_transfer_rule": "Cross-border transfer requires NCSA authorization unless the receiving country/organization ensures an adequate level of protection or explicit consent is obtained."
+  }
+}

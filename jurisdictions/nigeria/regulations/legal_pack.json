@@ -1,0 +1,28 @@
+{
+  "jurisdiction": "Nigeria",
+  "version": "2025.1",
+  "effective_from": "2025-01-01",
+  "kyc_requirements": [
+    { "document": "National Identification Number (NIN)", "required_for": "individual", "notes": "Issued by NIMC; increasingly mandatory for financial services onboarding." },
+    { "document": "Bank Verification Number (BVN)", "required_for": "individual", "notes": "CBN-mandated unique biometric identifier across all licensed financial institutions." },
+    { "document": "Corporate Affairs Commission (CAC) Certificate of Registration", "required_for": "business", "notes": null },
+    { "document": "CAC Form (particulars of directors/shareholders)", "required_for": "beneficial_owner", "notes": "Used to identify beneficial ownership per CBN AML/CFT regulations." },
+    { "document": "Tax Identification Number (TIN)", "required_for": "business", "notes": null }
+  ],
+  "licensing_steps": [
+    { "authority": "Central Bank of Nigeria (CBN)", "license_name": "Mobile Money Operator (MMO) License", "applies_to": "mobile_money" },
+    { "authority": "Central Bank of Nigeria (CBN)", "license_name": "Payment Service Provider (PSP) License tiers (Switching/Processing, Mobile Money Operator, Payment Solution Service Provider)", "applies_to": "payment_processing" }
+  ],
+  "aml_cdd": {
+    "cdd_threshold_local_currency": 5000000.0,
+    "edd_threshold_local_currency": 25000000.0,
+    "str_reporting_window_days": 3,
+    "source_authority": "Money Laundering (Prevention and Prohibition) Act 2022; reports filed with the Nigerian Financial Intelligence Unit (NFIU). Threshold figures are approximate — verify against the current CBN AML/CFT regulation in force before relying on them for a live compliance decision."
+  },
+  "data_protection_law": {
+    "law_name": "Nigeria Data Protection Act (NDPA)",
+    "year_enacted": 2023,
+    "regulator": "Nigeria Data Protection Commission (NDPC)",
+    "cross_border_transfer_rule": "Cross-border transfer requires an adequacy decision, appropriate safeguards (e.g. binding corporate rules/contractual clauses), or explicit data subject consent, per NDPA Part VI."
+  }
+}

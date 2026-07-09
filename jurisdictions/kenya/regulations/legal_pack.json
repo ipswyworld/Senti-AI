@@ -1,0 +1,30 @@
+{
+  "jurisdiction": "Kenya",
+  "version": "2025.1",
+  "effective_from": "2025-01-01",
+  "kyc_requirements": [
+    { "document": "National ID or Passport", "required_for": "individual", "notes": "Primary identity document for KYC1; Huduma Namba integration where available." },
+    { "document": "KRA PIN Certificate", "required_for": "individual", "notes": "Required for any transaction above statutory reporting thresholds." },
+    { "document": "Proof of address (utility bill or lease, <=3 months)", "required_for": "individual", "notes": null },
+    { "document": "Certificate of Incorporation / Registration", "required_for": "business", "notes": "Issued by the Business Registration Service (BRS)." },
+    { "document": "CR12 (particulars of directors and shareholders)", "required_for": "beneficial_owner", "notes": "Used to identify beneficial ownership >=10% per POCAMLA guidance." },
+    { "document": "KRA PIN Certificate (business)", "required_for": "business", "notes": null }
+  ],
+  "licensing_steps": [
+    { "authority": "Central Bank of Kenya (CBK)", "license_name": "Payment Service Provider (PSP) License", "applies_to": "payment_processing" },
+    { "authority": "SASRA", "license_name": "SACCO Societies License", "applies_to": "deposit_taking_saccos" },
+    { "authority": "Communications Authority of Kenya", "license_name": "Application Service Provider License", "applies_to": "mobile_money_adjacent_services" }
+  ],
+  "aml_cdd": {
+    "cdd_threshold_local_currency": 1000000.0,
+    "edd_threshold_local_currency": 5000000.0,
+    "str_reporting_window_days": 7,
+    "source_authority": "Proceeds of Crime and Anti-Money Laundering Act (POCAMLA); reports filed with the Financial Reporting Centre (FRC). Threshold figures are approximate — verify against the current FRC guideline in force before relying on them for a live compliance decision."
+  },
+  "data_protection_law": {
+    "law_name": "Data Protection Act",
+    "year_enacted": 2019,
+    "regulator": "Office of the Data Protection Commissioner (ODPC)",
+    "cross_border_transfer_rule": "Cross-border transfer permitted only with adequate data protection safeguards in the receiving country, the data subject's consent, or an ODPC-approved contractual mechanism."
+  }
+}

@@ -35,6 +35,14 @@ COPY models/senti_ml/ ./senti_ml/
 # those imports would ModuleNotFoundError at runtime in every container
 # that hit them. Fixed as part of Track 1 Phase 4/2.9.
 COPY connectors/ ./connectors/
+# intelligence/ (Superpacks domain knowledge bases — taxation, banking,
+# lending, compliance, accounting) also lives at the repo root. The new
+# knowledge_worker (Track 2 Wave 3.17) imports
+# `intelligence.domain_intelligence.*` the same way bank_import imports
+# `connectors.ml_integrations.*` above — same gap, same fix, copied here
+# proactively rather than waiting to discover it broken at container
+# runtime.
+COPY intelligence/ ./intelligence/
 
 RUN chown -R worker:worker /app && chmod -R 550 /app
 USER worker

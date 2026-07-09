@@ -2,8 +2,34 @@
 # scripts/security/pki/generate_ca_and_certs.sh
 # Generates internal CA + per-service certificates for mTLS
 # Run once during platform setup; rotate annually
+#
+# Track 3 Wave 3.7: multi-region PKI readiness. Two changes from the
+# Kenya-only original:
+#   1. Country/state/locality are now parameterized (PKI_COUNTRY_CODE/
+#      PKI_STATE/PKI_LOCALITY env vars), defaulting to the original
+#      hardcoded KE/Nairobi values so an unparameterized run behaves
+#      exactly as before.
+#   2. The CA itself is no longer unconditionally regenerated on every
+#      run. A second region's certs need to chain to the SAME root of
+#      trust every other service already trusts — blindly re-running the
+#      original script for a new region would silently rotate the CA out
+#      from under every already-issued cert. CA generation now only
+#      happens if ca.crt/ca.key don't already exist, or if
+#      FORCE_CA_ROTATION=true is explicitly set (the genuine annual-
+#      rotation case).
+#   3. PKI_REGION_SUFFIX (optional) namespaces the SERVICES array's
+#      output under `${CERTS_DIR}/${PKI_REGION_SUFFIX}/` instead of
+#      `${CERTS_DIR}/` directly, so a second region's cert set doesn't
+#      overwrite the first region's — both sign against the one shared
+#      CA above.
 
 set -euo pipefail
+
+PKI_COUNTRY_CODE="${PKI_COUNTRY_CODE:-KE}"
+PKI_STATE="${PKI_STATE:-Nairobi}"
+PKI_LOCALITY="${PKI_LOCALITY:-Nairobi}"
+PKI_REGION_SUFFIX="${PKI_REGION_SUFFIX:-}"
+FORCE_CA_ROTATION="${FORCE_CA_ROTATION:-false}"
 
 # On Windows/MSYS Git-Bash, a bare argument that starts with a single "/"
 # (like our -subj "/C=KE/...") gets silently rewritten into a Windows path
@@ -68,44 +94,60 @@ fi
 # config we just resolved, not whatever happens to be in the ambient environment.
 export OPENSSL_CONF="${SYSTEM_OPENSSL_CNF}"
 
-# ── STEP 1: Generate Root CA ──────────────────────────────────
-echo "Generating Senti Internal Root CA..."
+# ── STEP 1: Generate Root CA (skipped if one already exists, unless
+#            FORCE_CA_ROTATION=true — see header note) ───────────────
+if [ -f "${CA_DIR}/ca.crt" ] && [ -f "${CA_DIR}/ca.key" ] && [ "${FORCE_CA_ROTATION}" != "true" ]; then
+    echo "Existing CA found at ${CA_DIR}/ca.crt — reusing it (set FORCE_CA_ROTATION=true to rotate instead)."
+else
+    echo "Generating Senti Internal Root CA..."
 
-openssl genrsa -out "${CA_DIR}/ca.key" 4096
+    openssl genrsa -out "${CA_DIR}/ca.key" 4096
 
-# Use a real temp file instead of process substitution (<(...)) — MSYS/Git-Bash's
-# /proc/<pid>/fd/<n> paths aren't understood by the native Windows openssl.exe
-# binary, so process substitution silently fails there. A plain temp file works
-# identically on every platform, including Linux CI.
-CA_CNF_TMP="$(mktemp)"
-trap 'rm -f "${CA_CNF_TMP}"' EXIT
-cat "${SYSTEM_OPENSSL_CNF}" > "${CA_CNF_TMP}"
-cat >> "${CA_CNF_TMP}" <<'EOF'
+    # Use a real temp file instead of process substitution (<(...)) — MSYS/Git-Bash's
+    # /proc/<pid>/fd/<n> paths aren't understood by the native Windows openssl.exe
+    # binary, so process substitution silently fails there. A plain temp file works
+    # identically on every platform, including Linux CI.
+    CA_CNF_TMP="$(mktemp)"
+    trap 'rm -f "${CA_CNF_TMP}"' EXIT
+    cat "${SYSTEM_OPENSSL_CNF}" > "${CA_CNF_TMP}"
+    cat >> "${CA_CNF_TMP}" <<'EOF'
 [v3_ca]
 basicConstraints=critical,CA:TRUE
 keyUsage=critical,keyCertSign,cRLSign
 subjectKeyIdentifier=hash
 EOF
 
-MSYS2_ARG_CONV_EXCL="/C=" openssl req -new -x509 \
-    -key "${CA_DIR}/ca.key" \
-    -out "${CA_DIR}/ca.crt" \
-    -days ${DAYS_CA} \
-    -subj "/C=KE/ST=Nairobi/L=Nairobi/O=Senti AI/OU=Platform Security/CN=Senti Internal CA" \
-    -extensions v3_ca \
-    -config "${CA_CNF_TMP}"
+    MSYS2_ARG_CONV_EXCL="/C=" openssl req -new -x509 \
+        -key "${CA_DIR}/ca.key" \
+        -out "${CA_DIR}/ca.crt" \
+        -days ${DAYS_CA} \
+        -subj "/C=${PKI_COUNTRY_CODE}/ST=${PKI_STATE}/L=${PKI_LOCALITY}/O=Senti AI/OU=Platform Security/CN=Senti Internal CA" \
+        -extensions v3_ca \
+        -config "${CA_CNF_TMP}"
 
-rm -f "${CA_CNF_TMP}"
-trap - EXIT
+    rm -f "${CA_CNF_TMP}"
+    trap - EXIT
 
-echo "Root CA generated: ${CA_DIR}/ca.crt"
+    echo "Root CA generated: ${CA_DIR}/ca.crt"
+fi
 
 # ── STEP 2: Generate per-service certs ───────────────────────
+# When PKI_REGION_SUFFIX is set, output goes under a region-namespaced
+# subdirectory and the CN/SAN carry the region too, so a second region's
+# cert set can't collide with (or be silently confused for) the first
+# region's — both still sign against the one CA from Step 1.
+CERT_OUTPUT_DIR="${CERTS_DIR}"
+CN_SUFFIX=""
+if [ -n "${PKI_REGION_SUFFIX}" ]; then
+    CERT_OUTPUT_DIR="${CERTS_DIR}/${PKI_REGION_SUFFIX}"
+    CN_SUFFIX=".${PKI_REGION_SUFFIX}"
+fi
+
 for SVC in "${SERVICES[@]}"; do
-    SVC_DIR="${CERTS_DIR}/${SVC}"
+    SVC_DIR="${CERT_OUTPUT_DIR}/${SVC}"
     mkdir -p "${SVC_DIR}"
 
-    echo "Generating cert for: ${SVC}"
+    echo "Generating cert for: ${SVC}${CN_SUFFIX}"
 
     # Private key (2048-bit per service)
     openssl genrsa -out "${SVC_DIR}/tls.key" 2048
@@ -114,7 +156,7 @@ for SVC in "${SERVICES[@]}"; do
     MSYS2_ARG_CONV_EXCL="/C=" openssl req -new \
         -key "${SVC_DIR}/tls.key" \
         -out "${SVC_DIR}/tls.csr" \
-        -subj "/C=KE/ST=Nairobi/O=Senti AI/OU=Services/CN=${SVC}.senti.internal"
+        -subj "/C=${PKI_COUNTRY_CODE}/ST=${PKI_STATE}/O=Senti AI/OU=Services/CN=${SVC}${CN_SUFFIX}.senti.internal"
 
     # Sign with internal CA (real temp file, not process substitution — see note above)
     SVC_EXT_TMP="$(mktemp)"
@@ -123,7 +165,7 @@ for SVC in "${SERVICES[@]}"; do
 basicConstraints=CA:FALSE
 keyUsage=critical,digitalSignature,keyEncipherment
 extendedKeyUsage=serverAuth,clientAuth
-subjectAltName=DNS:${SVC}.senti.internal,DNS:localhost,IP:127.0.0.1
+subjectAltName=DNS:${SVC}${CN_SUFFIX}.senti.internal,DNS:localhost,IP:127.0.0.1
 EOF
 
     openssl x509 -req \
@@ -150,7 +192,7 @@ cp "${CA_DIR}/ca.crt" "${PKI_DIR}/ca-bundle.crt"
 echo ""
 echo "PKI generation complete."
 echo "CA:       ${CA_DIR}/ca.crt"
-echo "Services: ${CERTS_DIR}/"
+echo "Services: ${CERT_OUTPUT_DIR}/"
 echo ""
 echo "Next steps:"
 echo "  1. Store private keys in Google Secret Manager (never commit to git)"

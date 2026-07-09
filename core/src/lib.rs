@@ -18,6 +18,7 @@ pub mod tools;
 pub mod mcp_client;
 pub mod ledger;
 pub mod payments;
+pub mod momo;
 pub mod compliance;
 
 // Track 2 Wave 1.6 — shared foundations named as prerequisites in
@@ -29,6 +30,8 @@ pub mod state_machine;
 pub mod transaction_manager;
 pub mod command_processor;
 pub mod event_processor;
+// Track 2 Wave 3.20 — ranks/recommends over World Model + FEE results.
+pub mod decision_engine;
 
 pub use error::{CoreError, MemoryError, InferenceError, AuditError};
 pub use types::Intent;

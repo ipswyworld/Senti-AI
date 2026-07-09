@@ -4,6 +4,7 @@ pub mod audit_sink;
 pub mod olap_sink;
 pub mod inference_stub;
 pub mod inference_client;
+pub mod currency_client;
 
 pub use memory_store::PostgresRedisMemoryStore;
 pub use audit_sink::PostgresAuditSink;

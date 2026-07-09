@@ -141,6 +141,27 @@ services:
       <<: *hc-defaults
     logging: *default-logging
 
+  # -- DISTRIBUTED TRACING (Track 3 Wave 3.6) ---------------------
+  # Jaeger all-in-one: OTLP gRPC receiver (4317, what core/api/src/
+  # observability/tracing_setup.rs's OTLP_ENDPOINT points at) + its own
+  # UI on 16686. all-in-one bundles the collector, storage (in-memory by
+  # default — fine for dev/single-node; swap for a real backend like
+  # Elasticsearch/Cassandra before relying on this past a single-node
+  # deployment), and query service in one image rather than running each
+  # separately.
+  jaeger:
+    image: jaegertracing/all-in-one:1.57
+    <<: *default-restart
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686" # Jaeger UI
+      - "4317:4317"   # OTLP gRPC receiver
+      - "4318:4318"   # OTLP HTTP receiver
+    networks:
+      - senti-net
+    logging: *default-logging
+
   # -- RUST CONTROL PLANE ----------------------------------------
   control_plane:
     build:
@@ -152,6 +173,7 @@ services:
       DATABASE_URL:   "postgresql://${POSTGRES_USER:-senti}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set (no default — see .env.example)}@postgres:5432/${POSTGRES_DB:-senti_v2}"
       REDIS_URL:      "redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set (no default — see .env.example)}@redis:6379"
       KAFKA_BROKERS:  "kafka:9092"
+      OTLP_ENDPOINT:  "http://jaeger:4317"
     ports:
       - "8000:8000"
     networks:
@@ -160,6 +182,7 @@ services:
       postgres:  { condition: service_healthy }
       redis:     { condition: service_healthy }
       kafka:     { condition: service_healthy }
+      jaeger:    { condition: service_started }
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:8000/health || exit 1"]
       <<: *hc-defaults
@@ -227,6 +250,31 @@ services:
     deploy:
       resources:
         limits:       { memory: 2g,    cpus: "2.0" }
+
+  # -- KNOWLEDGE WORKER (port 8302) --------------------------------
+  # Track 2 Wave 3.17: core::tools::registry has registered 6 tools
+  # pointing at port 8302 (know.regulation_lookup/tax_rate_lookup/
+  # cbk_circular/sasra_guideline/rag_search/kag_query) since before this
+  # work — nothing has ever listened on this port. This service is that
+  # missing worker (see models/senti_ml/knowledge_worker/main.py).
+  knowledge_worker:
+    build:
+      context:    .
+      dockerfile: models/senti_ml/Dockerfile.worker
+    <<: *default-restart
+    env_file: .env
+    environment:
+      PORT:          "8302"
+      SERVICE_NAME:  "knowledge_worker"
+      ENTRYPOINT_MODULE: "senti_ml.knowledge_worker.main"
+    ports:
+      - "8302:8302"
+    networks:
+      - senti-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8302/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
         reservations: { memory: 512m,  cpus: "0.5" }
 
   # -- CURRENCY WORKER (port 8311) -------------------------------

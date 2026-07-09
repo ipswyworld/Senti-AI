@@ -1,0 +1,28 @@
+{
+  "jurisdiction": "Tanzania",
+  "version": "2025.1",
+  "effective_from": "2025-01-01",
+  "kyc_requirements": [
+    { "document": "National ID (NIDA)", "required_for": "individual", "notes": "Issued by the National Identification Authority." },
+    { "document": "Taxpayer Identification Number (TIN)", "required_for": "individual", "notes": null },
+    { "document": "BRELA Certificate of Incorporation", "required_for": "business", "notes": "Business Registrations and Licensing Agency." },
+    { "document": "Memorandum & Articles of Association / particulars of directors", "required_for": "beneficial_owner", "notes": null },
+    { "document": "TIN (business)", "required_for": "business", "notes": null }
+  ],
+  "licensing_steps": [
+    { "authority": "Bank of Tanzania (BOT)", "license_name": "Payment System Provider (PSP) / Electronic Money Issuer License", "applies_to": "payment_processing" },
+    { "authority": "Tanzania Communications Regulatory Authority (TCRA)", "license_name": "Application Service Provider License", "applies_to": "mobile_money_adjacent_services" }
+  ],
+  "aml_cdd": {
+    "cdd_threshold_local_currency": 5000000.0,
+    "edd_threshold_local_currency": 20000000.0,
+    "str_reporting_window_days": 3,
+    "source_authority": "Anti-Money Laundering Act (Cap. 423); reports filed with the Financial Intelligence Unit (FIU) Tanzania. Threshold figures are approximate — verify against the current FIU/BOT guideline in force before relying on them for a live compliance decision."
+  },
+  "data_protection_law": {
+    "law_name": "Personal Data Protection Act",
+    "year_enacted": 2022,
+    "regulator": "Personal Data Protection Commission (PDPC)",
+    "cross_border_transfer_rule": "Cross-border transfer requires the receiving country to have an adequate level of data protection, or appropriate safeguards/consent, subject to PDPC approval."
+  }
+}

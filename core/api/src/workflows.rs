@@ -56,11 +56,67 @@ fn compliance_case_definition() -> StateMachineDefinition {
     }
 }
 
+fn security_incident_response_definition() -> StateMachineDefinition {
+    // SOC playbook — Security/Governance Center completion pass. Triggered
+    // automatically when security_center.rs raises a new security_alerts
+    // row (e.g. an auth_failure_burst), reusing this same Automation &
+    // Workflow Engine rather than building a second execution mechanism
+    // for incident response specifically.
+    StateMachineDefinition {
+        name: "security_incident_response".to_string(),
+        states: vec![
+            "detected", "notified", "under_review", "escalated", "contained", "closed", "false_positive_closed",
+        ].into_iter().map(String::from).collect(),
+        initial_state: "detected".to_string(),
+        terminal_states: vec!["closed".to_string(), "false_positive_closed".to_string()],
+        transitions: vec![
+            Transition { from: "detected".into(), event: "notify".into(), to: "notified".into(), guard: None },
+            Transition { from: "notified".into(), event: "begin_review".into(), to: "under_review".into(), guard: None },
+            Transition { from: "under_review".into(), event: "confirm_false_positive".into(), to: "false_positive_closed".into(), guard: None },
+            Transition { from: "under_review".into(), event: "escalate".into(), to: "escalated".into(), guard: None },
+            Transition { from: "escalated".into(), event: "contain".into(), to: "contained".into(), guard: None },
+            Transition { from: "contained".into(), event: "close".into(), to: "closed".into(), guard: None },
+        ],
+    }
+}
+
 fn workflow_registry() -> HashMap<&'static str, StateMachineDefinition> {
     let mut m = HashMap::new();
     m.insert("invoice_processing", invoice_processing_definition());
     m.insert("compliance_case", compliance_case_definition());
+    m.insert("security_incident_response", security_incident_response_definition());
     m
+}
+
+/// Callable directly (not through the axum handler) by anything that
+/// needs to start a workflow as a side effect of its own logic — e.g.
+/// security_center.rs's SIEM correlation raising a new alert and wanting
+/// to kick off the security_incident_response playbook immediately,
+/// mirroring the same "call the handler function directly" pattern
+/// digital_workers.rs already established for calling into
+/// planning::create_goal.
+pub async fn start_workflow_internal(
+    pg: &sqlx::PgPool, tenant_id: &str, started_by: &str,
+    definition_name: &str, context: serde_json::Value,
+) -> Result<Uuid, AppError> {
+    let registry = workflow_registry();
+    let definition = registry.get(definition_name)
+        .ok_or_else(|| AppError::NotFound(format!("No workflow definition named '{}'", definition_name)))?;
+
+    let instance = StateMachineInstance::new(definition)
+        .map_err(|e| AppError::Validation(e.to_string()))?;
+
+    let instance_id = Uuid::new_v4();
+    sqlx::query!(
+        r#"INSERT INTO workflow_instances (instance_id, tenant_id, definition_name, current_state, context, started_by)
+           VALUES ($1, $2, $3, $4, $5, $6)"#,
+        instance_id, tenant_id, definition_name, instance.current_state, context, started_by,
+    )
+    .execute(pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    Ok(instance_id)
 }
 
 #[derive(Debug, Deserialize)]

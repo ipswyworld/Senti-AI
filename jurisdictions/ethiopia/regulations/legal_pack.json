@@ -1,0 +1,27 @@
+{
+  "jurisdiction": "Ethiopia",
+  "version": "2025.1",
+  "effective_from": "2025-01-01",
+  "kyc_requirements": [
+    { "document": "Fayda National ID", "required_for": "individual", "notes": "Digital ID rollout in progress; Kebele ID still widely accepted as interim proof of identity." },
+    { "document": "Taxpayer Identification Number (TIN)", "required_for": "individual", "notes": null },
+    { "document": "Ministry of Trade and Regional Integration business registration certificate", "required_for": "business", "notes": null },
+    { "document": "Particulars of directors/shareholders", "required_for": "beneficial_owner", "notes": null },
+    { "document": "TIN (business)", "required_for": "business", "notes": null }
+  ],
+  "licensing_steps": [
+    { "authority": "National Bank of Ethiopia (NBE)", "license_name": "Payment Instrument Issuer License", "applies_to": "payment_processing" }
+  ],
+  "aml_cdd": {
+    "cdd_threshold_local_currency": 100000.0,
+    "edd_threshold_local_currency": 500000.0,
+    "str_reporting_window_days": 3,
+    "source_authority": "Prevention and Suppression of Money Laundering and the Financing of Terrorism Proclamation; reports filed with the Financial Intelligence Center (FIC). Threshold figures are approximate — verify against the current NBE/FIC directive in force before relying on them for a live compliance decision."
+  },
+  "data_protection_law": {
+    "law_name": "Personal Data Protection Proclamation No. 1321/2024",
+    "year_enacted": 2024,
+    "regulator": "Ethiopian Communications Authority (transitional regulator pending a dedicated data protection authority)",
+    "cross_border_transfer_rule": "Cross-border transfer requires an adequacy finding for the destination or appropriate contractual/consent-based safeguards; regulatory guidance is still maturing given the law's recent enactment."
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "jurisdiction": "SouthAfrica",
+  "version": "2025.1",
+  "effective_from": "2025-01-01",
+  "kyc_requirements": [
+    { "document": "RSA ID / Smart ID Card", "required_for": "individual", "notes": "Issued by the Department of Home Affairs." },
+    { "document": "Proof of residential address (<=3 months)", "required_for": "individual", "notes": "FICA-mandated residential address verification." },
+    { "document": "CIPC Certificate of Incorporation (COR 14.3/CoR 9.1)", "required_for": "business", "notes": "Companies and Intellectual Property Commission." },
+    { "document": "CIPC director/shareholder disclosure", "required_for": "beneficial_owner", "notes": "Beneficial ownership register requirement per amended FICA/Companies Act provisions." },
+    { "document": "SARS tax registration number", "required_for": "business", "notes": null }
+  ],
+  "licensing_steps": [
+    { "authority": "South African Reserve Bank (SARB) / Payments Association of South Africa (PASA)", "license_name": "Payment System Participant / System Operator designation", "applies_to": "payment_processing" },
+    { "authority": "Financial Sector Conduct Authority (FSCA)", "license_name": "Financial Services Provider (FSP) License", "applies_to": "financial_advisory_adjacent_services" }
+  ],
+  "aml_cdd": {
+    "cdd_threshold_local_currency": 5000.0,
+    "edd_threshold_local_currency": 25000.0,
+    "str_reporting_window_days": 3,
+    "source_authority": "Financial Intelligence Centre Act (FICA); reports filed with the Financial Intelligence Centre (FIC) as suspicious transaction/activity reports. Threshold figures are approximate — verify against the current FIC public compliance communication in force before relying on them for a live compliance decision."
+  },
+  "data_protection_law": {
+    "law_name": "Protection of Personal Information Act (POPIA)",
+    "year_enacted": 2013,
+    "regulator": "Information Regulator",
+    "cross_border_transfer_rule": "Cross-border transfer permitted only where the recipient is subject to a law, binding corporate rules, or an agreement providing an adequate level of protection substantially similar to POPIA, or with the data subject's consent."
+  }
+}
