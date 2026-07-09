@@ -1,34 +1,38 @@
 {
-  "total": 12015,
-  "train": 11295,
-  "eval": 720,
-  "synthetic": 79,
-  "from_scrape": 39000,
+  "total": 98717,
+  "train": 92794,
+  "eval": 5923,
+  "synthetic": 98717,
+  "from_scrape": 0,
   "domains": {
-    "credit": 3000,
-    "banking": 3000,
-    "general": 3000,
-    "tax": 3000,
-    "planning": 9,
-    "risk": 2,
-    "markets": 2,
-    "law": 2
+    "tax": 5251,
+    "credit": 5208,
+    "planning": 5207,
+    "accounting": 5200,
+    "biz": 5200,
+    "global": 5200,
+    "markets": 5200,
+    "wealth": 5200,
+    "coach": 5200,
+    "insurance": 5200,
+    "law": 5200,
+    "islamic": 5200,
+    "community": 5200,
+    "pensions": 5200,
+    "remittances": 5200,
+    "risk": 5200,
+    "analysis": 5200,
+    "banking": 5200,
+    "corporate": 5050,
+    "general": 1
   },
   "languages": {
-    "en": 11705,
-    "sheng": 31,
-    "sw": 279
+    "en": 98711,
+    "sw": 6
   },
   "sources": {
-    "cbk": 3000,
-    "sasra": 2990,
-    "kra": 2949,
-    "international": 318,
-    "ira": 316,
-    "kenya_law": 310,
-    "knbs": 308,
-    "swahili": 303,
-    "news": 300,
-    "parliament": 297
+    "synthetic_domain": 98652,
+    "synthetic_fee": 33,
+    "synthetic_safety": 32
   }
 }

@@ -154,7 +154,20 @@ def convert_scraped_docs(docs: list[dict]) -> list[dict]:
 
 
 def balance_dataset(examples: list[dict]) -> list[dict]:
-    """Balance by domain and language to prevent skew."""
+    """Balance by domain and language.
+
+    No per-domain cap: an earlier version capped every domain at 3,000 to
+    stop tax/law from dominating, but that also silently threw away real
+    scraped examples once a domain hit 3,000, and 3,000 is too thin a slice
+    of a real training run to treat as a ceiling worth enforcing. The floor
+    that matters (every one of the 19 canonical domains reaching at least
+    ~5,000 examples) is now the synthetic generator's job
+    (generators/domain_generator.py, TARGET_PER_DOMAIN) rather than
+    something this function can create by truncating - it can only remove
+    examples, never add them. This function is kept as the domain-bucketing
+    step (and the place to reintroduce a cap later if a single domain ever
+    balloons unreasonably) but currently passes every example through.
+    """
     domain_buckets  = {}
     lang_buckets    = {}
 
@@ -164,12 +177,8 @@ def balance_dataset(examples: list[dict]) -> list[dict]:
         domain_buckets.setdefault(d, []).append(ex)
         lang_buckets.setdefault(l, []).append(ex)
 
-    # Cap at 3000 per domain to prevent tax/law dominating
-    MAX_PER_DOMAIN = 3000
-    balanced       = []
+    balanced = []
     for domain, bucket in domain_buckets.items():
-        if len(bucket) > MAX_PER_DOMAIN:
-            bucket = random.sample(bucket, MAX_PER_DOMAIN)
         balanced.extend(bucket)
 
     # Ensure minimum language coverage
