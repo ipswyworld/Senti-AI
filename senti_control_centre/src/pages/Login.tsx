@@ -154,7 +154,7 @@ export default function Login() {
               )}
 
               <button onClick={handleLogin} disabled={loading}
-                style={{width:'100%',padding:'11px',background:'#3B7FFF',color:'white',border:'none',
+                style={{width:'100%',padding:'11px',background:'#3B7FFF',color:'var(--ink-on-accent)',border:'none',
                   borderRadius:8,fontSize:13,fontWeight:700,cursor:loading?'not-allowed':'pointer',
                   fontFamily:'inherit',opacity:loading?.7:1}}>
                 {loading ? 'Signing in...' : 'Sign In'}
@@ -186,7 +186,7 @@ export default function Login() {
                 </div>
               )}
               <button onClick={handleMfa} disabled={loading || mfaCode.length < 6}
-                style={{width:'100%',padding:'11px',background:'#3B7FFF',color:'white',border:'none',
+                style={{width:'100%',padding:'11px',background:'#3B7FFF',color:'var(--ink-on-accent)',border:'none',
                   borderRadius:8,fontSize:13,fontWeight:700,
                   cursor:(loading||mfaCode.length<6)?'not-allowed':'pointer',
                   fontFamily:'inherit',opacity:(loading||mfaCode.length<6)?.5:1}}>

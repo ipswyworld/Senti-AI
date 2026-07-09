@@ -169,7 +169,7 @@ export default function SetPassword() {
               )}
 
               <button type="submit"
-                style={{ width: '100%', padding: '11px', background: '#3B7FFF', color: 'white', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+                style={{ width: '100%', padding: '11px', background: '#3B7FFF', color: 'var(--ink-on-accent)', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
                 Activate Account
               </button>
             </form>

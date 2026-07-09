@@ -33,7 +33,7 @@ export function WorkInboxBell({ userId }: { userId?: string }) {
         📥
         {items.length > 0 && (
           <span style={{position:'absolute',top:-4,right:-4,width:14,height:14,borderRadius:'50%',
-            background:'#FF3858',color:'white',fontSize:8,fontWeight:700,display:'flex',
+            background:'#FF3858',color:'var(--ink-on-accent)',fontSize:8,fontWeight:700,display:'flex',
             alignItems:'center',justifyContent:'center'}}>{items.length}</span>
         )}
       </button>
@@ -53,7 +53,7 @@ export function WorkInboxBell({ userId }: { userId?: string }) {
               <div style={{display:'flex',gap:6,marginTop:6}}>
                 <button onClick={() => actionMut.mutate(item.item_id)}
                   style={{fontSize:9,fontWeight:700,padding:'3px 8px',borderRadius:4,border:'none',
-                    background:'#3B7FFF',color:'white',cursor:'pointer'}}>Action</button>
+                    background:'#3B7FFF',color:'var(--ink-on-accent)',cursor:'pointer'}}>Action</button>
                 <button className="ds-focus-ring" onClick={() => dismissMut.mutate(item.item_id)}
                   style={{fontSize:9,fontWeight:700,padding:'3px 8px',borderRadius:4,border:'1px solid var(--border-color)',
                     background:'transparent',color:'var(--text-muted)',cursor:'pointer'}}>Dismiss</button>

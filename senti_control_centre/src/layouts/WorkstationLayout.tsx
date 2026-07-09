@@ -33,7 +33,7 @@ const STYLE = `
   .nav-icon{width:14px;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
   .sb-footer{padding:10px 14px;border-top:1px solid var(--border-color);flex-shrink:0}
   .notif-bell{position:relative;cursor:pointer;background:none;border:none;color:var(--text-secondary);font-size:16px;padding:4px}
-  .notif-badge{position:absolute;top:0;right:0;width:14px;height:14px;border-radius:50%;background:#FF3858;color:white;font-size:8px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .notif-badge{position:absolute;top:0;right:0;width:14px;height:14px;border-radius:50%;background:#FF3858;color:var(--ink-on-accent);font-size:8px;font-weight:700;display:flex;align-items:center;justify-content:center}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
   .live-dot{width:6px;height:6px;border-radius:50%;background:#00C896;animation:pulse 2s infinite}
   .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
@@ -278,7 +278,7 @@ export function WorkstationLayout() {
                   justifyContent: 'center',
                   fontSize: 9,
                   fontWeight: 700,
-                  color: 'white',
+                  color: 'var(--ink-on-accent)',
                   flexShrink: 0
                 }}
               >

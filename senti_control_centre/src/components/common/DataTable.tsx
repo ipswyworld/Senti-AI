@@ -150,7 +150,7 @@ export function DataTable<T extends Record<string, any>>({
                 onClick={() => onBulkAction?.(sorted.filter((_,i)=>selected.has(i)), a.key)}
                 style={{fontSize:9,fontWeight:700,padding:'4px 8px',borderRadius:5,cursor:'pointer',border:'none',
                   background: a.variant==='danger' ? 'rgba(255,56,88,.15)' : '#3B7FFF',
-                  color: a.variant==='danger' ? 'var(--accent-red-text)' : 'white'}}>
+                  color: a.variant==='danger' ? 'var(--accent-red-text)' : 'var(--ink-on-accent)'}}>
                 {a.label}
               </button>
             ))}
@@ -254,7 +254,7 @@ export function DataTable<T extends Record<string, any>>({
                             background: a.variant==='danger' ? 'rgba(255,56,88,.12)' :
                                         a.variant==='primary' ? '#3B7FFF' : 'var(--bg-primary)',
                             color: a.variant==='danger' ? 'var(--accent-red-text)' :
-                                   a.variant==='primary' ? 'white' : 'var(--text-secondary)',
+                                   a.variant==='primary' ? 'var(--ink-on-accent)' : 'var(--text-secondary)',
                             borderWidth: a.variant==='ghost'||!a.variant ? 1 : 0,
                             borderStyle:'solid',
                             borderColor: a.variant==='danger' ? 'rgba(255,56,88,.3)' : 'var(--border-color)'}}>
@@ -283,7 +283,7 @@ export function DataTable<T extends Record<string, any>>({
                 style={{width:26,height:26,borderRadius:5,cursor:'pointer',
                   border: pagination.page === i+1 ? 'none' : '1px solid var(--border-color)',
                   background: pagination.page === i+1 ? '#3B7FFF' : 'var(--bg-primary)',
-                  color: pagination.page === i+1 ? 'white' : 'var(--text-secondary)',
+                  color: pagination.page === i+1 ? 'var(--ink-on-accent)' : 'var(--text-secondary)',
                   fontSize:10,fontWeight:700}}>
                 {i + 1}
               </button>

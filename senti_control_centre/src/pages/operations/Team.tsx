@@ -217,7 +217,7 @@ export default function Team() {
                       style={{
                         fontSize: 9, fontWeight: 700, padding: '4px 10px', borderRadius: 6, cursor: 'pointer', border: 'none',
                         background: hasRole ? 'rgba(255,56,88,.15)' : '#3B7FFF',
-                        color: hasRole ? 'var(--accent-red-text)' : 'white', width: 70, flexShrink: 0
+                        color: hasRole ? 'var(--accent-red-text)' : 'var(--ink-on-accent)', width: 70, flexShrink: 0
                       }}
                     >
                       {hasRole ? 'Revoke' : 'Assign'}

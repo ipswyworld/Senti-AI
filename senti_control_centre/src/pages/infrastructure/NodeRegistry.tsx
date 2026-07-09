@@ -152,7 +152,7 @@ export default function NodeRegistry() {
                 <div style={{display:'flex',flexWrap:'wrap',gap:4,paddingTop:8,borderTop:'1px solid var(--border-color)'}}>
                   <button onClick={() => { setCmdModal(node); setCmdAction('restart_service'); }}
                     style={{fontSize:8,fontWeight:700,padding:'3px 7px',borderRadius:4,cursor:'pointer',
-                      border:'none',background:'#3B7FFF',color:'white',fontFamily:'inherit'}}>
+                      border:'none',background:'#3B7FFF',color:'var(--ink-on-accent)',fontFamily:'inherit'}}>
                     Dispatch
                   </button>
                   <button onClick={() => dispatch.mutate({ node_id:node.node_id, action:'get_logs', params:{ service:'control-plane' } })}

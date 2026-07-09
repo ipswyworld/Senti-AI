@@ -54,7 +54,7 @@ export function ConfirmDialog({
           <button onClick={onConfirm} autoFocus className="ds-focus-ring"
             style={{padding:'8px 16px',borderRadius:7,cursor:'pointer',border:'none',
               background: variant==='danger'?'#FF3858':variant==='warning'?'#F5A000':'#3B7FFF',
-              color:'white',fontSize:11,fontWeight:700,fontFamily:'inherit'}}>
+              color:'var(--ink-on-accent)',fontSize:11,fontWeight:700,fontFamily:'inherit'}}>
             {confirmLabel}
           </button>
         </div>

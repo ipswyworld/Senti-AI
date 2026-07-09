@@ -15,6 +15,7 @@ colors:
   accent-red: "#FF3858"
   bg-hover: "rgba(59,127,255,0.06)"
   bg-active: "rgba(59,127,255,0.12)"
+  ink-on-accent: "#030810"
 typography:
   display:
     fontFamily: "Syne, sans-serif"
@@ -55,7 +56,7 @@ spacing:
 components:
   button-primary:
     backgroundColor: "{colors.accent-blue}"
-    textColor: "#FFFFFF"
+    textColor: "{colors.ink-on-accent}"
     rounded: "{rounded.md}"
     padding: "8px 16px"
   button-ghost:
@@ -70,7 +71,7 @@ components:
     padding: "8px 16px"
   button-success:
     backgroundColor: "{colors.accent-green}"
-    textColor: "#030810"
+    textColor: "{colors.ink-on-accent}"
     rounded: "{rounded.md}"
     padding: "8px 16px"
   card:
@@ -137,6 +138,7 @@ Dark is the default, designed state (see Key Characteristics), but light mode is
 - **Border** `#C2CEDC`.
 - **Text** `#0B1524` (primary, a near-black navy — the same ink family as dark mode's near-black background, inverted), `#33465C` (secondary), `#4F6B84` (muted).
 - **Text-safe accent variants.** The saturated accent/status hues (#3B7FFF, #00C896, #F5A000, #FF3858) were tuned only against Void and fail WCAG AA badly as text on a light background (measured: blue 3.21:1, green 1.87:1, amber 1.83:1, red 3.05:1 — all well under the 4.5:1 floor). Rather than change the brand hues themselves, each has a deepened, light-mode-specific text variant used anywhere the color IS the foreground (Badge text, active nav, links, status values): `--accent-blue-text` (#2A5CCC, 5.19:1), `--accent-green-text` (#007A55, 4.64:1), `--accent-amber-text` (#8A5C00, 5.03:1), `--accent-red-text` (#C81E42, 4.88:1). Backgrounds, borders, and translucent fills keep the original saturated hues unchanged in both themes — this variant exists purely for the text-contrast case. In dark mode all four `-text` variants alias directly to their shared token since the originals already clear AA there (5.41/9.46/9.26/5.69:1).
+- **`--ink-on-accent` (#030810).** A separate, theme-independent case: white text sitting directly *on* a solid accent fill (button labels, badge-circle counts, avatar initials) — not text on the page background. Every accent hue fails badly with white text regardless of theme (blue 3.71:1, red 3.52:1, green 2.16:1, amber 2.12:1, since the fill color itself doesn't change between themes) but clears comfortably with near-black (5.42–9.47:1). This single dark ink, not four separate light/dark variants, replaces white across every solid-fill button and badge.
 
 ## 3. Typography
 
@@ -168,10 +170,10 @@ Flat by default. No `box-shadow` appears anywhere in the sampled component set (
 
 ### Buttons
 - **Shape:** 7px radius (`rounded.md`), consistent across all variants.
-- **Primary:** Signal Blue background, white text, no border. Padding scales by size (`sm` 5px/10px, `md` 8px/16px, `lg` 10px/22px); font scales 10-13px alongside. 700 weight always — buttons are never light-weight.
+- **Primary:** Signal Blue background, `--ink-on-accent` text, no border. Padding scales by size (`sm` 5px/10px, `md` 8px/16px, `lg` 10px/22px); font scales 10-13px alongside. 700 weight always — buttons are never light-weight.
 - **Ghost:** transparent background, muted text, 1px border-color border. The default for secondary/tertiary actions.
-- **Danger:** translucent red background (`rgba(255,56,88,.15)`), red text, red-tinted border — never solid red fill; the translucency keeps it from competing with an actual alert state.
-- **Success:** solid green background, near-black text (`#030810`, not white) — the only button variant with dark-on-light text, matching the system's "green means positive/live" convention.
+- **Danger:** translucent red background (`rgba(255,56,88,.15)`), red text (`--accent-red-text`), red-tinted border — never solid red fill; the translucency keeps it from competing with an actual alert state.
+- **Success:** solid green background, `--ink-on-accent` text — matching the system's "green means positive/live" convention.
 - **Disabled:** 0.5 opacity across all variants, cursor `not-allowed`, no other treatment change.
 
 ### Cards / Containers

@@ -23,6 +23,17 @@
   --accent-green-text: #00C896;
   --accent-amber-text: #F5A000;
   --accent-red-text: #FF3858;
+  /* Text color for content sitting ON a solid accent/status fill (a
+     button, a badge circle) — not scoped to light-mode below, because
+     the fill colors themselves don't change between themes. White text
+     was the default choice throughout the app, but measured contrast
+     is bad on all four: blue 3.71:1, red 3.52:1, green 2.16:1, amber
+     2.12:1 — none clear 4.5:1. Near-black clears all four comfortably
+     (5.42/5.70/9.27/9.47:1), matching the pattern the Success button
+     variant already used (#030810 text, never white) — this just
+     extends that same pattern to Primary/Danger/Warning fills instead
+     of leaving them as a one-off exception. */
+  --ink-on-accent: #030810;
 }
 
 :root.light-mode {

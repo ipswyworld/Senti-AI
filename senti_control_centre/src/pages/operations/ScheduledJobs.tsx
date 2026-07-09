@@ -92,7 +92,7 @@ export default function ScheduledJobs() {
                     <button onClick={() => triggerMut.mutate(job.job_id)}
                       disabled={triggerMut.isPending}
                       style={{fontSize:8,fontWeight:700,padding:'3px 8px',borderRadius:4,cursor:'pointer',
-                        border:'none',background:'#3B7FFF',color:'white',fontFamily:'inherit'}}>
+                        border:'none',background:'#3B7FFF',color:'var(--ink-on-accent)',fontFamily:'inherit'}}>
                       Run Now
                     </button>
                   </td>

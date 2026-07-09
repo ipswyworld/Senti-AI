@@ -299,7 +299,7 @@ export default function Dashboard() {
                 </span>
                 <button 
                   onClick={() => navigate(`/set-password/${inv.token}`)}
-                  style={{ fontSize: 8, fontWeight: 700, padding: '3px 8px', background: '#3B7FFF', border: 'none', color: 'white', borderRadius: 4, cursor: 'pointer' }}
+                  style={{ fontSize: 8, fontWeight: 700, padding: '3px 8px', background: '#3B7FFF', border: 'none', color: 'var(--ink-on-accent)', borderRadius: 4, cursor: 'pointer' }}
                 >
                   Open Setup Link
                 </button>
