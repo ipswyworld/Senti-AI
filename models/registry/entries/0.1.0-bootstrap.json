@@ -1,0 +1,47 @@
+{
+  "version": "0.1.0-bootstrap",
+  "base_model": "qwen2.5:7b",
+  "backend_tag": "senti-shujaa:latest",
+  "created_at": 1783627410.3461437,
+  "dataset_snapshot": {
+    "total": 98717,
+    "train": 92794,
+    "eval": 5923,
+    "synthetic": 98717,
+    "from_scrape": 0,
+    "domains": {
+      "tax": 5251,
+      "credit": 5208,
+      "planning": 5207,
+      "accounting": 5200,
+      "biz": 5200,
+      "global": 5200,
+      "markets": 5200,
+      "wealth": 5200,
+      "coach": 5200,
+      "insurance": 5200,
+      "law": 5200,
+      "islamic": 5200,
+      "community": 5200,
+      "pensions": 5200,
+      "remittances": 5200,
+      "risk": 5200,
+      "analysis": 5200,
+      "banking": 5200,
+      "corporate": 5050,
+      "general": 1
+    },
+    "languages": {
+      "en": 98711,
+      "sw": 6
+    },
+    "sources": {
+      "synthetic_domain": 98652,
+      "synthetic_fee": 33,
+      "synthetic_safety": 32
+    }
+  },
+  "eval_results": null,
+  "notes": "Built via brain/shujaa/ollama/build_model.py --from qwen2.5:7b, per the Modelfile's own documented bootstrap path (see brain/shujaa/ollama/Modelfile comments). This is NOT a fine-tuned Shujaa checkpoint - it is stock qwen2.5:7b wrapped with the Modelfile's system prompt/params so ml_workers/ request plumbing (circuit breaker, JSON-mode handling, per-worker system prompts) could be exercised end-to-end before any training run exists. dataset_snapshot attached here is the dataset AVAILABLE at registration time, not the dataset this artifact was trained on - it was not trained on anything.",
+  "status": "active"
+}

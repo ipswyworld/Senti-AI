@@ -667,6 +667,26 @@
     "mtime": 1783098897.9852147,
     "hash": "280b6476c34a6fd3f07492c03b9e6e7d"
   },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\ai_lab\\datasets\\__init__.py": {
+    "mtime": 1783627441.2280374,
+    "hash": "1992fd37aeaf1baeeb04f5fba9a4b822"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\ai_lab\\evaluations\\__init__.py": {
+    "mtime": 1783627456.9242067,
+    "hash": "34f8236b5a4d8955b765262000fdbab5"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\ai_lab\\experiments\\__init__.py": {
+    "mtime": 1783627501.1644616,
+    "hash": "bca4e930cf4a742d0a5f7730ee57158a"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\ai_lab\\fine_tuning\\__init__.py": {
+    "mtime": 1783627473.224184,
+    "hash": "ba06ecfaef2aa14ee061f3e215a0d1e1"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\ai_lab\\synthetic_data\\__init__.py": {
+    "mtime": 1783627449.0004332,
+    "hash": "f0ad4b899e7b5c54cfd154a5ec2a4dd7"
+  },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\apps\\mobile\\business\\App.tsx": {
     "mtime": 1781801991.386626,
     "hash": "520d05d0a59f785a15d0a34cc5a42fc2"
@@ -3355,6 +3375,10 @@
     "mtime": 1783598908.062657,
     "hash": "fb0ce2ce1cb86280e8bd6f61ce41e7f1"
   },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\registry\\__init__.py": {
+    "mtime": 1783627396.9505491,
+    "hash": "dbcd78c99b26e7014a6b5c1e861dd68d"
+  },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\formula_registry.py": {
     "mtime": 1781789481.6608145,
     "hash": "eafa9cd49b25c451e769572d3db90c47"
@@ -3800,8 +3824,8 @@
     "hash": "4794f1e98d96fdbb264bdb98c836d9f8"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\training\\build_dataset.py": {
-    "mtime": 1781689395.9799361,
-    "hash": "01f9b10cd0cbaae490439745d70a5056"
+    "mtime": 1783625045.6736853,
+    "hash": "3319115c7c7da058e266f5954358f3fa"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\training\\evaluate.py": {
     "mtime": 1783613356.9218602,
@@ -3824,8 +3848,8 @@
     "hash": "4131777b4f8a9ce5cae13237d89fbd62"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\training\\generators\\domain_generator.py": {
-    "mtime": 1781688997.6197915,
-    "hash": "8d9ff74cb8df2ae5c1abda6b5c10432b"
+    "mtime": 1783625323.3488345,
+    "hash": "dc46816f9e2b069c85e0220f837f23ac"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\training\\generators\\fee_generator.py": {
     "mtime": 1781688979.885663,
@@ -5434,6 +5458,30 @@
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\ai_lab\\CHARTER.md": {
     "mtime": 1783451179.6397793,
     "hash": "b213960fa9c2232079974c3efcee38ec"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\ai_lab\\benchmarking\\README.md": {
+    "mtime": 1783627620.2760727,
+    "hash": "bd02245872d48064033c8e31237709eb"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\ai_lab\\distillation\\README.md": {
+    "mtime": 1783627597.9780915,
+    "hash": "11513521ef37ff04dbb47ad58bb5130c"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\ai_lab\\red_team\\README.md": {
+    "mtime": 1783627613.5099847,
+    "hash": "165319c3dc74a42d69c0a5b44a6b3f7a"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\ai_lab\\reinforcement_learning\\README.md": {
+    "mtime": 1783627605.000308,
+    "hash": "ff13f15320ac922b71a90633f3cca518"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\ai_lab\\research\\README.md": {
+    "mtime": 1783627626.1159842,
+    "hash": "40177afbf420fa3b07f0322968b58303"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\ai_lab\\safety\\README.md": {
+    "mtime": 1783627634.5127287,
+    "hash": "b1ff6c784cf6d260cfb5b20a63a06dfd"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\analytics\\CHARTER.md": {
     "mtime": 1783451107.0823119,
