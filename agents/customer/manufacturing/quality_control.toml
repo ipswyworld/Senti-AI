@@ -26,3 +26,21 @@ retention_days = 365
 scopes            = ["customer_manufacturing"]
 tier_required     = "personal"
 requires_approval = false
+
+[[tools]]
+tool_key      = "analytics.cost_analysis"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.par"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.excel_financial_model"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

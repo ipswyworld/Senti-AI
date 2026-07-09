@@ -6,7 +6,13 @@ import { adminApi } from '../../lib/api';
 import { PageHeader, Btn } from '../../components/common/PageHeader';
 import { DataTable, Badge } from '../../components/common/DataTable';
 import { useNotificationStore } from '../../stores/notificationStore';
-import { ROLES, getRoleByKey } from '../../lib/roles';
+import { ROLES, ONBOARDING_ROLES, getRoleByKey } from '../../lib/roles';
+
+// Roles eligible to be assigned as a NEW hire's primary role at invite time
+// — canOnboard is about who can be brought on as staff, distinct from the
+// full role catalog used elsewhere (e.g. assigning additional roles to an
+// already-onboarded member, which isn't gated by this flag).
+const INVITABLE_ROLES = ROLES.filter(r => ONBOARDING_ROLES.includes(r.key));
 
 export default function Team() {
   const qc = useQueryClient();
@@ -123,7 +129,7 @@ export default function Team() {
               onChange={e => setRole(e.target.value)}
               style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-color)', color: 'var(--text-primary)', padding: '6px 10px', borderRadius: 6, outline: 'none', height: 32, fontSize: 11 }}
             >
-              {ROLES.map(r => (
+              {INVITABLE_ROLES.map(r => (
                 <option key={r.key} value={r.key}>{r.name}</option>
               ))}
             </select>

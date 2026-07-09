@@ -26,3 +26,39 @@ retention_days = 365
 scopes            = ["customer_accounting"]
 tier_required     = "personal"
 requires_approval = false
+
+[[tools]]
+tool_key      = "fee.vat"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.paye"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "audit.duplicate_detect"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "audit.journal_risk"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.excel_financial_model"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "superpack.domain_knowledge"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

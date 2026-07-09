@@ -1216,8 +1216,8 @@
     "hash": "037cd76b5b3581642558de6fc0a4178a"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\api\\admin.rs": {
-    "mtime": 1783545431.2788227,
-    "hash": "aba7862093be88075921d44ab0ab56d1"
+    "mtime": 1783563734.2729356,
+    "hash": "025546b629b747f33a3c12b487ab11fc"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\api\\agent.rs": {
     "mtime": 1782981361.9856596,
@@ -1252,8 +1252,8 @@
     "hash": "4bddeee5bdbbf83663d2b103fff9e62e"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\api\\team.rs": {
-    "mtime": 1782981373.564099,
-    "hash": "f5b29dc8e40c4df455c71c142df7fdab"
+    "mtime": 1783563274.1004388,
+    "hash": "a52fde58fa4fb1664cde8f14a08a3cd8"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\api\\workspace.rs": {
     "mtime": 1783349018.2377222,
@@ -1268,8 +1268,8 @@
     "hash": "252f161882d4a37e3735ba909b23c5e5"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\api\\handlers\\auth.rs": {
-    "mtime": 1782812397.3387394,
-    "hash": "2b9323b3ef13bb358f3592670d7f53ea"
+    "mtime": 1783563712.2252676,
+    "hash": "c03419d46d04c0d9dedaf93a1a374785"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\core\\api\\src\\api\\handlers\\business.rs": {
     "mtime": 1782812397.3407433,
@@ -3147,6 +3147,14 @@
     "mtime": 1783558033.168913,
     "hash": "5bfcba4f29122f7ab560a6698fa605b4"
   },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\migrations\\20250101000042_can_onboard.sql": {
+    "mtime": 1783563261.6010253,
+    "hash": "1d8c1e4925e45acf4de96fcba7b7999c"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\migrations\\20250101000043_tenant_data_residency.sql": {
+    "mtime": 1783563691.8433032,
+    "hash": "f8087ea3202323b9d5791624f796c840"
+  },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\formula_registry.py": {
     "mtime": 1781789481.6608145,
     "hash": "eafa9cd49b25c451e769572d3db90c47"
@@ -4124,8 +4132,8 @@
     "hash": "d371ee05daddabba09fdc270c0cb95eb"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\lib\\roles.ts": {
-    "mtime": 1783344299.075196,
-    "hash": "43271fefd55cae382f4aceba93d168a2"
+    "mtime": 1783563149.860641,
+    "hash": "a74203ab774cddc2eaaddd9e27b49d53"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\lib\\workstations.ts": {
     "mtime": 1782470791.8052852,
@@ -4256,8 +4264,8 @@
     "hash": "4db3796a3f9f98d85924d3855a45695b"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\operations\\Team.tsx": {
-    "mtime": 1782470879.6322057,
-    "hash": "450358f2a222bc7934148acb668f3a89"
+    "mtime": 1783563190.3210187,
+    "hash": "4488c12bbb2b9714a93d826670391cc8"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\operations\\Workflows.tsx": {
     "mtime": 1782463257.557138,
@@ -5383,17 +5391,29 @@
     "mtime": 1782240958.6783342,
     "hash": "09cb59ad6470735fcdfe957fdb06d1c4"
   },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\infrastructure\\istio\\destination-rules.yaml": {
+    "mtime": 1783563652.4659598,
+    "hash": "58fdfbd75c08c4d0b15b4e7931cb0c2e"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\infrastructure\\istio\\peer-authentication.yaml": {
+    "mtime": 1783563639.5471897,
+    "hash": "5ad6ddbe419a3b2e03f2f09d6c32010f"
+  },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\infrastructure\\kubernetes\\configmap.yaml": {
     "mtime": 1782203301.6692064,
     "hash": "da9c6f32b5a24268f68124886629799c"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\infrastructure\\kubernetes\\gke-ingress.yaml": {
+    "mtime": 1783563558.4149535,
+    "hash": "64ad1153e31f0b1b7bdcfad4d9fab564"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\infrastructure\\kubernetes\\hpa.yaml": {
     "mtime": 1782203511.2363253,
     "hash": "c336a7325f478c91962212f20a9c82c5"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\infrastructure\\kubernetes\\namespace.yaml": {
-    "mtime": 1782203264.2892377,
-    "hash": "5be35c50c08fd6b64a87d93c996f5d3a"
+    "mtime": 1783563632.7419186,
+    "hash": "77edc25906af68db337ca68c6193b981"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\infrastructure\\kubernetes\\deployments\\bank-import.yaml": {
     "mtime": 1782203422.5378566,

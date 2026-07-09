@@ -5,3 +5,10 @@ metadata:
   labels:
     name: senti
     environment: production
+    # Service Mesh (Track 3 completion pass): enables automatic Istio
+    # sidecar injection for every pod in this namespace. Istio's mesh
+    # mTLS becomes the transport-layer control alongside — not replacing
+    # — the existing manual PKI/mTLS (Track 1); see
+    # infrastructure/istio/peer-authentication.yaml for the STRICT mode
+    # policy this label's injection is paired with.
+    istio-injection: enabled

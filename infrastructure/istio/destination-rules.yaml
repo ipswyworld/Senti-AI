@@ -1,0 +1,83 @@
+# infrastructure/istio/destination-rules.yaml
+#
+# Service Mesh — circuit-breaking traffic policies. A mesh-wide default
+# via istio-system's global mesh config isn't how DestinationRule works
+# (it's always per-host), so this defines the policy once per the
+# highest-traffic/most failure-sensitive services (control-plane, the
+# public entry point; fee-engine, the calculation core nearly every
+# request touches; mpesa-service, the money-movement path where a
+# cascading failure has the highest real-world cost) as concrete,
+# working examples — the same policy block extends to the remaining
+# deployments in infrastructure/kubernetes/deployments/ the same way,
+# not attempted for all 14 in this pass to avoid 14 near-identical files
+# with no meaningful per-service difference yet.
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: control-plane-circuit-breaker
+  namespace: senti
+spec:
+  host: control-plane-svc.senti.svc.cluster.local
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 100
+      http:
+        http1MaxPendingRequests: 50
+        maxRequestsPerConnection: 10
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 30s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+    tls:
+      mode: ISTIO_MUTUAL
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: fee-engine-circuit-breaker
+  namespace: senti
+spec:
+  host: fee-engine-svc.senti.svc.cluster.local
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 150
+      http:
+        http1MaxPendingRequests: 75
+        maxRequestsPerConnection: 20
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 30s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+    tls:
+      mode: ISTIO_MUTUAL
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: mpesa-service-circuit-breaker
+  namespace: senti
+spec:
+  host: mpesa-service-svc.senti.svc.cluster.local
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 50
+      http:
+        # Lower pending-request ceiling than control-plane/fee-engine —
+        # a money-movement service backing up under load should shed
+        # load and fail fast rather than queue deeply, given the cost of
+        # a slow/stuck payment versus a fast, clear failure the caller
+        # can retry.
+        http1MaxPendingRequests: 20
+        maxRequestsPerConnection: 5
+    outlierDetection:
+      consecutive5xxErrors: 3
+      interval: 15s
+      baseEjectionTime: 60s
+      maxEjectionPercent: 50
+    tls:
+      mode: ISTIO_MUTUAL

@@ -218,14 +218,23 @@ pub async fn create_tenant(
     let country_str = body["country"].as_str().unwrap_or("KE");
     let industry_str = body["industry"].as_str().unwrap_or("other");
 
+    // Data residency (Track 3 completion pass): `country_str` was
+    // already being captured here and stored on tenant_profiles, but
+    // never actually used to tag the tenant's data_residency_region —
+    // a genuine pre-existing gap, fixed now rather than left silent.
+    let data_residency_region = senti_geography_truth::lookup(country_str)
+        .map(|p| p.data_residency_region.to_string())
+        .unwrap_or_else(|| "africa_east".to_string());
+
     let result: Result<_, sqlx::Error> = sqlx::query!(
-        r#"INSERT INTO tenants (tenant_id, name, tier, product_name, is_active)
-           VALUES ($1, $2, $3, $4, true)
+        r#"INSERT INTO tenants (tenant_id, name, tier, product_name, is_active, data_residency_region)
+           VALUES ($1, $2, $3, $4, true, $5)
            RETURNING tenant_id, name"#,
         tenant_id,
         name_str,
         tier_str,
-        "Senti Core"
+        "Senti Core",
+        data_residency_region,
     )
     .fetch_one(&state.pg)
     .await;

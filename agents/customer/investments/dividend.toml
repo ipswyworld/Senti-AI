@@ -26,3 +26,21 @@ retention_days = 365
 scopes            = ["customer_investments"]
 tier_required     = "personal"
 requires_approval = false
+
+[[tools]]
+tool_key      = "analytics.scenario_planner"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.budget"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.chart_trend"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

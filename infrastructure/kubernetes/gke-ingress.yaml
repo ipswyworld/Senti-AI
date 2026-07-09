@@ -1,0 +1,104 @@
+# infrastructure/kubernetes/gke-ingress.yaml
+#
+# GKE-specific: Cloud Armor + CDN + managed HTTPS for the public entry
+# point (control-plane-svc). Additive to the existing generic K8s
+# manifests (control-plane.yaml, etc.) — this file only adds GKE
+# annotations/resources, it doesn't replace anything. Only takes effect
+# when actually deployed to GKE (the BackendConfig/ManagedCertificate CRDs
+# are GKE-specific and would be no-ops / errors on a non-GKE cluster,
+# consistent with the existing manifests staying cloud-agnostic
+# elsewhere).
+
+# Cloud Armor security policy attachment — references a policy that must
+# be created via `gcloud compute security-policies create senti-waf-policy`
+# (or the GCP console) before this applies; Terraform doesn't manage the
+# policy rules themselves here, only the K8s-side attachment, since
+# WAF rule tuning is an operational/security-team activity distinct from
+# infra provisioning.
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: senti-backend-config
+  namespace: senti
+spec:
+  securityPolicy:
+    name: senti-waf-policy
+  timeoutSec: 30
+  connectionDraining:
+    drainingTimeoutSec: 60
+  healthCheck:
+    checkIntervalSec: 15
+    timeoutSec: 5
+    healthyThreshold: 2
+    unhealthyThreshold: 3
+    type: HTTP
+    requestPath: /health
+    port: 8000
+---
+# Attach the BackendConfig to the existing control-plane-svc via the
+# well-known GKE annotation — this is how Cloud Armor actually gets
+# wired to a specific Service without modifying that Service's own spec.
+apiVersion: v1
+kind: Service
+metadata:
+  name: control-plane-svc
+  namespace: senti
+  annotations:
+    cloud.google.com/backend-config: '{"default": "senti-backend-config"}'
+    cloud.google.com/neg: '{"ingress": true}' # container-native load balancing
+spec:
+  selector:
+    app: control-plane
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+      protocol: TCP
+  type: ClusterIP
+---
+# Managed HTTPS certificate — GCP auto-provisions and renews this once
+# DNS for the listed domain(s) points at the resulting Ingress IP.
+apiVersion: networking.gke.io/v1
+kind: ManagedCertificate
+metadata:
+  name: senti-managed-cert
+  namespace: senti
+spec:
+  domains:
+    - api.senti.ai
+---
+# GKE Ingress — provisions a Google Cloud Load Balancer with Cloud CDN
+# enabled, fronted by the managed cert and the Cloud Armor policy above.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: senti-ingress
+  namespace: senti
+  annotations:
+    kubernetes.io/ingress.class: "gce"
+    networking.gke.io/managed-certificates: senti-managed-cert
+    kubernetes.io/ingress.global-static-ip-name: senti-global-ip
+    networking.gke.io/v1beta1.FrontendConfig: senti-frontend-config
+spec:
+  rules:
+    - host: api.senti.ai
+      http:
+        paths:
+          - path: /*
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: control-plane-svc
+                port:
+                  number: 8000
+---
+# CDN + HTTPS-redirect policy for the Ingress above.
+apiVersion: networking.gke.io/v1beta1
+kind: FrontendConfig
+metadata:
+  name: senti-frontend-config
+  namespace: senti
+spec:
+  redirectToHttps:
+    enabled: true
+    responseCodeName: MOVED_PERMANENTLY_DEFAULT

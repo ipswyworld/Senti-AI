@@ -26,3 +26,21 @@ retention_days = 365
 scopes            = ["customer_data_bi"]
 tier_required     = "personal"
 requires_approval = false
+
+[[tools]]
+tool_key      = "analytics.kpi_calculator"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.dashboard_bi"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.chart_trend"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

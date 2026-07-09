@@ -26,3 +26,39 @@ retention_days = 365
 scopes            = ["customer_banking"]
 tier_required     = "personal"
 requires_approval = false
+
+[[tools]]
+tool_key      = "bank.car"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "bank.lcr"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "banking.open_banking_balance"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "banking.open_banking_transactions"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "payments.mpesa_stk_push"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.forex"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

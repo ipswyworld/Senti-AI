@@ -26,3 +26,27 @@ retention_days = 365
 scopes            = ["customer_compliance"]
 tier_required     = "business"
 requires_approval = false
+
+[[tools]]
+tool_key      = "compliance.aml_screen"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "compliance.kyc_verify"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "audit.aml_pattern"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "know.regulation_lookup"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

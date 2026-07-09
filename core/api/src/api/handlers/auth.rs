@@ -33,6 +33,12 @@ pub struct BusinessRegisterRequest {
     pub org_name: String,
     pub name:     String,
     pub email:    String,
+    /// ISO 3166-1 alpha-2 country the business is registering from —
+    /// drives `tenants.data_residency_region` via
+    /// `senti_geography_truth::lookup()`. Optional so existing callers
+    /// that don't send it keep working (defaults to Kenya, this
+    /// platform's home jurisdiction).
+    pub country_code: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -161,13 +167,27 @@ pub async fn business_register(
 ) -> Result<Json<AuthResponse>, AppError> {
     let user_hash = hashing::hash_pii(&req.email, &state.config.jwt_secret);
 
+    // Data residency (Track 3 completion pass): resolve the registering
+    // business's country to its data_residency_region via the real
+    // Geography Truth engine. An unrecognized/missing country code falls
+    // back to Kenya's region rather than leaving the tenant untagged —
+    // this platform's home jurisdiction is the sensible default, not an
+    // arbitrary one.
+    let country_code = req.country_code.as_deref().unwrap_or("KE");
+    let data_residency_region = senti_geography_truth::lookup(country_code)
+        .map(|p| p.data_residency_region.to_string())
+        .unwrap_or_else(|| senti_geography_truth::lookup("KE")
+            .map(|p| p.data_residency_region.to_string())
+            .unwrap_or_else(|| "africa_east".to_string()));
+
     // Create tenant
     let tenant_row = sqlx::query(
-        "INSERT INTO tenants (name, tier, product_name) \
-         VALUES ($1, 'business', 'Senti Business') \
+        "INSERT INTO tenants (name, tier, product_name, data_residency_region) \
+         VALUES ($1, 'business', 'Senti Business', $2) \
          RETURNING tenant_id"
     )
     .bind(&req.org_name)
+    .bind(&data_residency_region)
     .fetch_one(&state.pg)
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;

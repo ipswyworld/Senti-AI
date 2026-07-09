@@ -26,3 +26,15 @@ retention_days = 365
 scopes            = ["customer_energy"]
 tier_required     = "personal"
 requires_approval = false
+
+[[tools]]
+tool_key      = "analytics.cost_analysis"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.budget"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

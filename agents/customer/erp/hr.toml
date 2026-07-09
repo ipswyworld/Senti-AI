@@ -26,3 +26,15 @@ retention_days = 365
 scopes            = ["customer_erp"]
 tier_required     = "business"
 requires_approval = false
+
+[[tools]]
+tool_key      = "gen.csv_export"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "doc.ocr"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

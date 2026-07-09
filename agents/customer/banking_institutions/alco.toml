@@ -26,3 +26,27 @@ retention_days = 365
 scopes            = ["customer_banking_institutions"]
 tier_required     = "institutional"
 requires_approval = false
+
+[[tools]]
+tool_key      = "bank.car"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "bank.stress_test"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "compliance.aml_screen"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "audit.ratio_anomaly"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

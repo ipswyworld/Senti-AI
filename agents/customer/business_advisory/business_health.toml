@@ -26,3 +26,21 @@ retention_days = 365
 scopes            = ["customer_business_advisory"]
 tier_required     = "personal"
 requires_approval = false
+
+[[tools]]
+tool_key      = "analytics.profitability"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "analytics.cashflow_forecast"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.pdf_summary"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

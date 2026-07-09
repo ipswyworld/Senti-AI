@@ -26,3 +26,45 @@ retention_days = 365
 scopes            = ["customer_sacco"]
 tier_required     = "institutional"
 requires_approval = false
+
+[[tools]]
+tool_key      = "sacco.liquidity_ratio"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "sacco.dividend_calc"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "sacco.loan_decision"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "sacco.par_analysis"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.emi"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "compliance.kyc_verify"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "bank.roe"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

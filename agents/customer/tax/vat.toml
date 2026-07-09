@@ -26,3 +26,33 @@ retention_days = 365
 scopes            = ["customer_tax"]
 tier_required     = "personal"
 requires_approval = false
+
+[[tools]]
+tool_key      = "fee.paye"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.tot"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.vat"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "know.tax_rate_lookup"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.excel_paye_schedule"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

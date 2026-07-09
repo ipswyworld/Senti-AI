@@ -1,0 +1,21 @@
+# infrastructure/istio/peer-authentication.yaml
+#
+# Service Mesh — Track 3 completion pass. Enforces mesh-wide mutual TLS
+# between every sidecar-injected pod in the `senti` namespace (paired
+# with namespace.yaml's `istio-injection: enabled` label). STRICT mode
+# rejects any plaintext connection between mesh members outright — this
+# is the mesh-level transport control; it sits ALONGSIDE the existing
+# application-level PKI/mTLS (Track 1's rotated CA + 17 service certs,
+# still presented by each service itself), not replacing it in this
+# pass. Retiring the application-level certs in favor of relying on
+# Istio alone would be a real, separate migration to do deliberately
+# once the mesh has been running and verified in practice — not folded
+# into standing the mesh up for the first time.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: senti-mesh-mtls
+  namespace: senti
+spec:
+  mtls:
+    mode: STRICT

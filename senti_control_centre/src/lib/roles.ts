@@ -25,31 +25,31 @@ export const ROLES: Role[] = [
   // Executive Leadership
   { key: 'superadmin', name: 'Super Administrator', category: 'leadership', description: 'Full global system governance, policy creation, and system break-glass control.', riskLevel: 'critical', canOnboard: true, workstation: 'superadmin', requiresApproval: true },
   { key: 'founder', name: 'Founder', category: 'leadership', description: 'Co-founder with high-level strategy, execution authority, and system override clearance.', riskLevel: 'critical', canOnboard: true, workstation: 'ceo', requiresApproval: true },
-  { key: 'ceo', name: 'Chief Executive Officer', category: 'leadership', description: 'Executive dashboard access, business metrics, and high-level approval authority.', riskLevel: 'critical', canOnboard: false, workstation: 'ceo', requiresApproval: true },
+  { key: 'ceo', name: 'Chief Executive Officer', category: 'leadership', description: 'Executive dashboard access, business metrics, and high-level approval authority.', riskLevel: 'critical', canOnboard: true, workstation: 'ceo', requiresApproval: true },
   { key: 'coo', name: 'Chief Operating Officer', category: 'leadership', description: 'Day-to-day operations dashboard, system incident review, and scheduled jobs monitoring.', riskLevel: 'high', canOnboard: true, workstation: 'operations', requiresApproval: true },
-  { key: 'cto', name: 'Chief Technology Officer', category: 'leadership', description: 'System health, infrastructure architecture, deployments, and model registry management.', riskLevel: 'critical', canOnboard: false, workstation: 'cto', requiresApproval: true },
-  { key: 'cio', name: 'Chief Information Officer', category: 'leadership', description: 'Enterprise system planning, cloud infrastructure governance, and IT lifecycle management.', riskLevel: 'high', canOnboard: false, workstation: 'cto', requiresApproval: true },
-  { key: 'cfo', name: 'Chief Financial Officer', category: 'leadership', description: 'Revenue tracking, cost dashboards, invoicing, and high-risk payment approval.', riskLevel: 'critical', canOnboard: false, workstation: 'cfo', requiresApproval: true },
-  { key: 'cpo', name: 'Chief Product Officer', category: 'leadership', description: 'Product roadmap alignment, user telemetry dashboards, and platform release approval.', riskLevel: 'high', canOnboard: false, workstation: 'org_admin', requiresApproval: true },
-  { key: 'cdo', name: 'Chief Data Officer', category: 'leadership', description: 'Data warehouse architecture, business intelligence operations, and data pipeline governance.', riskLevel: 'high', canOnboard: false, workstation: 'data_ml', requiresApproval: true },
-  { key: 'caio', name: 'Chief AI Officer', category: 'leadership', description: 'AI swarm policies, dataset evaluation governance, and model training deployment permission.', riskLevel: 'high', canOnboard: false, workstation: 'data_ml', requiresApproval: true },
-  { key: 'ciso', name: 'Chief Information Security Officer', category: 'leadership', description: 'Manages security event monitoring, user sessions, key rotation, and audit logs.', riskLevel: 'critical', canOnboard: false, workstation: 'security', requiresApproval: true },
-  { key: 'cro', name: 'Chief Risk Officer', category: 'leadership', description: 'Enterprise risk tracking, compliance dashboards, and audit verification.', riskLevel: 'high', canOnboard: false, workstation: 'compliance', requiresApproval: true },
-  { key: 'cco', name: 'Chief Compliance Officer', category: 'leadership', description: 'Oversees legal holds, data retention, consent logs, and regulatory export vaults.', riskLevel: 'high', canOnboard: false, workstation: 'compliance', requiresApproval: true },
-  { key: 'clo', name: 'Chief Legal Officer', category: 'leadership', description: 'Corporate litigation oversight, contract compliance, and regulatory liaison.', riskLevel: 'high', canOnboard: false, workstation: 'compliance', requiresApproval: true },
-  { key: 'cmo', name: 'Chief Marketing Officer', category: 'leadership', description: 'Brand analytics, growth metrics, and customer acquisition campaigns tracker.', riskLevel: 'medium', canOnboard: false, workstation: 'org_admin', requiresApproval: false },
-  { key: 'cro_revenue', name: 'Chief Revenue Officer', category: 'leadership', description: 'SaaS licensing audits, revenue retention dashboard, and billing cycles.', riskLevel: 'high', canOnboard: false, workstation: 'cfo', requiresApproval: true },
-  { key: 'cco_customer', name: 'Chief Customer Officer', category: 'leadership', description: 'CSAT scores, escalation SLAs, support operations tracker.', riskLevel: 'medium', canOnboard: false, workstation: 'support', requiresApproval: false },
+  { key: 'cto', name: 'Chief Technology Officer', category: 'leadership', description: 'System health, infrastructure architecture, deployments, and model registry management.', riskLevel: 'critical', canOnboard: true, workstation: 'cto', requiresApproval: true },
+  { key: 'cio', name: 'Chief Information Officer', category: 'leadership', description: 'Enterprise system planning, cloud infrastructure governance, and IT lifecycle management.', riskLevel: 'high', canOnboard: true, workstation: 'cto', requiresApproval: true },
+  { key: 'cfo', name: 'Chief Financial Officer', category: 'leadership', description: 'Revenue tracking, cost dashboards, invoicing, and high-risk payment approval.', riskLevel: 'critical', canOnboard: true, workstation: 'cfo', requiresApproval: true },
+  { key: 'cpo', name: 'Chief Product Officer', category: 'leadership', description: 'Product roadmap alignment, user telemetry dashboards, and platform release approval.', riskLevel: 'high', canOnboard: true, workstation: 'org_admin', requiresApproval: true },
+  { key: 'cdo', name: 'Chief Data Officer', category: 'leadership', description: 'Data warehouse architecture, business intelligence operations, and data pipeline governance.', riskLevel: 'high', canOnboard: true, workstation: 'data_ml', requiresApproval: true },
+  { key: 'caio', name: 'Chief AI Officer', category: 'leadership', description: 'AI swarm policies, dataset evaluation governance, and model training deployment permission.', riskLevel: 'high', canOnboard: true, workstation: 'data_ml', requiresApproval: true },
+  { key: 'ciso', name: 'Chief Information Security Officer', category: 'leadership', description: 'Manages security event monitoring, user sessions, key rotation, and audit logs.', riskLevel: 'critical', canOnboard: true, workstation: 'security', requiresApproval: true },
+  { key: 'cro', name: 'Chief Risk Officer', category: 'leadership', description: 'Enterprise risk tracking, compliance dashboards, and audit verification.', riskLevel: 'high', canOnboard: true, workstation: 'compliance', requiresApproval: true },
+  { key: 'cco', name: 'Chief Compliance Officer', category: 'leadership', description: 'Oversees legal holds, data retention, consent logs, and regulatory export vaults.', riskLevel: 'high', canOnboard: true, workstation: 'compliance', requiresApproval: true },
+  { key: 'clo', name: 'Chief Legal Officer', category: 'leadership', description: 'Corporate litigation oversight, contract compliance, and regulatory liaison.', riskLevel: 'high', canOnboard: true, workstation: 'compliance', requiresApproval: true },
+  { key: 'cmo', name: 'Chief Marketing Officer', category: 'leadership', description: 'Brand analytics, growth metrics, and customer acquisition campaigns tracker.', riskLevel: 'medium', canOnboard: true, workstation: 'org_admin', requiresApproval: false },
+  { key: 'cro_revenue', name: 'Chief Revenue Officer', category: 'leadership', description: 'SaaS licensing audits, revenue retention dashboard, and billing cycles.', riskLevel: 'high', canOnboard: true, workstation: 'cfo', requiresApproval: true },
+  { key: 'cco_customer', name: 'Chief Customer Officer', category: 'leadership', description: 'CSAT scores, escalation SLAs, support operations tracker.', riskLevel: 'medium', canOnboard: true, workstation: 'support', requiresApproval: false },
 
   // Executive Office
   { key: 'exec_assistant', name: 'Executive Assistant', category: 'leadership', description: 'Assists leadership, coordinates calendars, drafts brief notes.', riskLevel: 'medium', canOnboard: false, workstation: 'ceo', requiresApproval: false },
   { key: 'strategy_manager', name: 'Strategy Manager', category: 'leadership', description: 'Strategic growth tracker, corporate development KPIs.', riskLevel: 'medium', canOnboard: false, workstation: 'ceo', requiresApproval: false },
-  { key: 'program_director', name: 'Program Director', category: 'leadership', description: 'Coordinates complex programs and multi-team releases.', riskLevel: 'medium', canOnboard: false, workstation: 'operations', requiresApproval: false },
+  { key: 'program_director', name: 'Program Director', category: 'leadership', description: 'Coordinates complex programs and multi-team releases.', riskLevel: 'medium', canOnboard: true, workstation: 'operations', requiresApproval: false },
   { key: 'portfolio_manager_exec', name: 'Portfolio Manager (Executive)', category: 'leadership', description: 'Oversees strategic initiatives and project budgeting.', riskLevel: 'high', canOnboard: false, workstation: 'cfo', requiresApproval: true },
   { key: 'biz_ops_manager', name: 'Business Operations Manager', category: 'leadership', description: 'Operations coordination and incident response helper.', riskLevel: 'medium', canOnboard: false, workstation: 'operations', requiresApproval: false },
 
   // Engineering
-  { key: 'engineering_director', name: 'Engineering Director', category: 'engineering', description: 'Strategic resource allocation, service health oversight.', riskLevel: 'high', canOnboard: false, workstation: 'cto', requiresApproval: true },
+  { key: 'engineering_director', name: 'Engineering Director', category: 'engineering', description: 'Strategic resource allocation, service health oversight.', riskLevel: 'high', canOnboard: true, workstation: 'cto', requiresApproval: true },
   { key: 'engineering_manager', name: 'Engineering Manager', category: 'engineering', description: 'Team execution, service dashboards, incident monitoring.', riskLevel: 'medium', canOnboard: false, workstation: 'engineering', requiresApproval: false },
   { key: 'software_architect', name: 'Software Architect', category: 'engineering', description: 'System design, interface consistency, service contracts.', riskLevel: 'high', canOnboard: false, workstation: 'engineering', requiresApproval: false },
   { key: 'backend_engineer', name: 'Backend Engineer', category: 'engineering', description: 'Writes robust backend handlers, coordinates with database migrations.', riskLevel: 'medium', canOnboard: false, workstation: 'engineering', requiresApproval: false },
@@ -77,7 +77,7 @@ export const ROLES: Role[] = [
   { key: 'technical_writer', name: 'Technical Writer', category: 'engineering', description: 'API documentation, wiki hub, system definitions.', riskLevel: 'low', canOnboard: false, workstation: 'engineering', requiresApproval: false },
 
   // AI & Machine Learning
-  { key: 'ai_director', name: 'AI Director', category: 'data_ml', description: 'Strategic AI model direction, swarm governance checks.', riskLevel: 'high', canOnboard: false, workstation: 'data_ml', requiresApproval: true },
+  { key: 'ai_director', name: 'AI Director', category: 'data_ml', description: 'Strategic AI model direction, swarm governance checks.', riskLevel: 'high', canOnboard: true, workstation: 'data_ml', requiresApproval: true },
   { key: 'ai_research_scientist', name: 'AI Research Scientist', category: 'data_ml', description: 'Swarm agent logic research, model evaluation methods.', riskLevel: 'medium', canOnboard: false, workstation: 'data_ml', requiresApproval: false },
   { key: 'ml_engineer', name: 'Machine Learning Engineer', category: 'data_ml', description: 'Schedules training jobs, evaluates validation sets, and registers models.', riskLevel: 'medium', canOnboard: false, workstation: 'data_ml', requiresApproval: false },
   { key: 'deep_learning_engineer', name: 'Deep Learning Engineer', category: 'data_ml', description: 'Neural network training, tensor calculations.', riskLevel: 'medium', canOnboard: false, workstation: 'data_ml', requiresApproval: false },
@@ -98,7 +98,7 @@ export const ROLES: Role[] = [
   { key: 'model_validation_engineer', name: 'Model Validation Engineer', category: 'data_ml', description: 'A/B testing configuration, model registration audits.', riskLevel: 'high', canOnboard: false, workstation: 'data_ml', requiresApproval: true },
 
   // Data Platform
-  { key: 'data_platform_director', name: 'Data Platform Director', category: 'data_ml', description: 'Big data strategy, data lake governance checks.', riskLevel: 'high', canOnboard: false, workstation: 'data_ml', requiresApproval: true },
+  { key: 'data_platform_director', name: 'Data Platform Director', category: 'data_ml', description: 'Big data strategy, data lake governance checks.', riskLevel: 'high', canOnboard: true, workstation: 'data_ml', requiresApproval: true },
   { key: 'data_architect', name: 'Data Architect', category: 'data_ml', description: 'Data structures design, schema registry mappings.', riskLevel: 'high', canOnboard: false, workstation: 'data_ml', requiresApproval: false },
   { key: 'data_engineer', name: 'Data Engineer', category: 'data_ml', description: 'Manages data pipelines, dataset versioning, and Kafka streaming architecture.', riskLevel: 'medium', canOnboard: false, workstation: 'data_ml', requiresApproval: false },
   { key: 'data_scientist', name: 'Data Scientist', category: 'data_ml', description: 'Creates data pipelines, analyzes tenant statistics, and runs evaluation jobs.', riskLevel: 'medium', canOnboard: false, workstation: 'data_ml', requiresApproval: false },
@@ -115,7 +115,7 @@ export const ROLES: Role[] = [
   { key: 'feature_store_engineer', name: 'Feature Store Engineer', category: 'data_ml', description: 'Maintains feature definitions for realtime ML lookups.', riskLevel: 'medium', canOnboard: false, workstation: 'data_ml', requiresApproval: false },
 
   // Product
-  { key: 'product_director', name: 'Product Director', category: 'product_business', description: 'Ensures feature execution, validates customer metrics.', riskLevel: 'high', canOnboard: false, workstation: 'org_admin', requiresApproval: true },
+  { key: 'product_director', name: 'Product Director', category: 'product_business', description: 'Ensures feature execution, validates customer metrics.', riskLevel: 'high', canOnboard: true, workstation: 'org_admin', requiresApproval: true },
   { key: 'senior_pm', name: 'Senior Product Manager', category: 'product_business', description: 'Coordinates feature flags, customer cohorts setup.', riskLevel: 'medium', canOnboard: false, workstation: 'org_admin', requiresApproval: false },
   { key: 'product_manager', name: 'Product Manager', category: 'product_business', description: 'Monages tenant analytics, feature flags, and marketplace integrations.', riskLevel: 'medium', canOnboard: false, workstation: 'org_admin', requiresApproval: false },
   { key: 'associate_pm', name: 'Associate Product Manager', category: 'product_business', description: 'Monitors analytics dashboards, writes changelogs.', riskLevel: 'low', canOnboard: false, workstation: 'org_admin', requiresApproval: false },
@@ -128,7 +128,7 @@ export const ROLES: Role[] = [
   { key: 'design_system_engineer', name: 'Design System Engineer', category: 'product_business', description: 'Designs common frontend component libraries.', riskLevel: 'low', canOnboard: false, workstation: 'org_admin', requiresApproval: false },
 
   // Finance
-  { key: 'finance_director', name: 'Finance Director', category: 'finance', description: 'Capital adequacy calculations validation, cfo reporting.', riskLevel: 'high', canOnboard: false, workstation: 'finance', requiresApproval: true },
+  { key: 'finance_director', name: 'Finance Director', category: 'finance', description: 'Capital adequacy calculations validation, cfo reporting.', riskLevel: 'high', canOnboard: true, workstation: 'finance', requiresApproval: true },
   { key: 'finance_manager', name: 'Finance Manager', category: 'finance', description: 'GL reconciliation monitoring, budget limits checks.', riskLevel: 'high', canOnboard: false, workstation: 'finance', requiresApproval: true },
   { key: 'financial_controller', name: 'Financial Controller', category: 'finance', description: 'Approves GL reconciliations, processes taxes payouts.', riskLevel: 'high', canOnboard: false, workstation: 'finance', requiresApproval: true },
   { key: 'accountant', name: 'Accountant', category: 'finance', description: 'Creates journals, reconciles invoices with bank statements.', riskLevel: 'medium', canOnboard: false, workstation: 'finance', requiresApproval: false },
@@ -144,7 +144,7 @@ export const ROLES: Role[] = [
   { key: 'procurement_manager', name: 'Procurement Manager', category: 'finance', description: 'Approves supplier contracts, audits AP aging.', riskLevel: 'high', canOnboard: false, workstation: 'finance', requiresApproval: true },
 
   // Markets
-  { key: 'markets_director', name: 'Markets Director', category: 'finance', description: 'Investment strategies, market risk compliance.', riskLevel: 'high', canOnboard: false, workstation: 'finance', requiresApproval: true },
+  { key: 'markets_director', name: 'Markets Director', category: 'finance', description: 'Investment strategies, market risk compliance.', riskLevel: 'high', canOnboard: true, workstation: 'finance', requiresApproval: true },
   { key: 'portfolio_manager', name: 'Portfolio Manager', category: 'finance', description: 'Asset allocation configs, treasury bond indices.', riskLevel: 'high', canOnboard: false, workstation: 'finance', requiresApproval: true },
   { key: 'quant_analyst', name: 'Quantitative Analyst', category: 'finance', description: 'Prepares pricing models, reviews market statistics.', riskLevel: 'medium', canOnboard: false, workstation: 'finance', requiresApproval: false },
   { key: 'quant_researcher', name: 'Quantitative Researcher', category: 'finance', description: 'Researches trading algorithms, models forex anomalies.', riskLevel: 'medium', canOnboard: false, workstation: 'finance', requiresApproval: false },
@@ -165,7 +165,7 @@ export const ROLES: Role[] = [
   { key: 'regulatory_specialist', name: 'Regulatory Specialist', category: 'security_governance', description: 'Ensures compliance with CBK and KRA guidelines.', riskLevel: 'medium', canOnboard: false, workstation: 'compliance', requiresApproval: false },
 
   // Compliance & Risk
-  { key: 'compliance_director', name: 'Compliance Director', category: 'security_governance', description: 'Global compliance strategies, regulatory relationship.', riskLevel: 'high', canOnboard: false, workstation: 'compliance', requiresApproval: true },
+  { key: 'compliance_director', name: 'Compliance Director', category: 'security_governance', description: 'Global compliance strategies, regulatory relationship.', riskLevel: 'high', canOnboard: true, workstation: 'compliance', requiresApproval: true },
   { key: 'compliance_manager', name: 'Compliance Manager', category: 'security_governance', description: 'Coordinates compliance check audits, data exports.', riskLevel: 'medium', canOnboard: false, workstation: 'compliance', requiresApproval: false },
   { key: 'compliance_officer', name: 'Compliance Officer', category: 'security_governance', description: 'Oversees legal holds, data retention, consent logs, and regulatory export vaults.', riskLevel: 'medium', canOnboard: false, workstation: 'compliance', requiresApproval: false },
   { key: 'aml_analyst', name: 'AML Analyst', category: 'security_governance', description: 'Monitors suspicious transactions list, files STRs.', riskLevel: 'medium', canOnboard: false, workstation: 'compliance', requiresApproval: false },
@@ -180,7 +180,7 @@ export const ROLES: Role[] = [
   { key: 'governance_officer', name: 'Governance Officer', category: 'security_governance', description: 'Maintains policy registry, tracks board approvals.', riskLevel: 'medium', canOnboard: false, workstation: 'compliance', requiresApproval: false },
 
   // Security
-  { key: 'security_director', name: 'Security Director', category: 'security_governance', description: 'Directs physical and cyber security teams.', riskLevel: 'high', canOnboard: false, workstation: 'security', requiresApproval: true },
+  { key: 'security_director', name: 'Security Director', category: 'security_governance', description: 'Directs physical and cyber security teams.', riskLevel: 'high', canOnboard: true, workstation: 'security', requiresApproval: true },
   { key: 'security_architect', name: 'Security Architect', category: 'security_governance', description: 'Designs network boundaries, IAM configurations.', riskLevel: 'high', canOnboard: false, workstation: 'security', requiresApproval: true },
   { key: 'security_engineer', name: 'Security Engineer', category: 'security_governance', description: 'Configures vulnerability scans, enforces PKI policies.', riskLevel: 'high', canOnboard: false, workstation: 'security', requiresApproval: true },
   { key: 'security_analyst', name: 'Security Analyst', category: 'security_governance', description: 'Monitors alerts, checks suspicious logins.', riskLevel: 'medium', canOnboard: false, workstation: 'security', requiresApproval: false },
@@ -194,7 +194,7 @@ export const ROLES: Role[] = [
   { key: 'pki_administrator', name: 'PKI Administrator', category: 'security_governance', description: 'Issues root certificates, manages KMS keys.', riskLevel: 'high', canOnboard: false, workstation: 'security', requiresApproval: true },
 
   // Infrastructure & Operations
-  { key: 'operations_director', name: 'Operations Director', category: 'engineering', description: 'Operational service agreements governance.', riskLevel: 'high', canOnboard: false, workstation: 'operations', requiresApproval: true },
+  { key: 'operations_director', name: 'Operations Director', category: 'engineering', description: 'Operational service agreements governance.', riskLevel: 'high', canOnboard: true, workstation: 'operations', requiresApproval: true },
   { key: 'operations_manager', name: 'Operations Manager', category: 'engineering', description: 'Coordinates incident manager queue and updates.', riskLevel: 'medium', canOnboard: false, workstation: 'operations', requiresApproval: false },
   { key: 'infrastructure_manager', name: 'Infrastructure Manager', category: 'engineering', description: 'Optimizes resources, plans cluster scaling.', riskLevel: 'high', canOnboard: false, workstation: 'cto', requiresApproval: true },
   { key: 'sysadmin', name: 'Systems Administrator', category: 'engineering', description: 'Checks server configurations, configures system packages.', riskLevel: 'medium', canOnboard: false, workstation: 'engineering', requiresApproval: false },
@@ -207,7 +207,7 @@ export const ROLES: Role[] = [
   { key: 'service_delivery_manager', name: 'Service Delivery Manager', category: 'engineering', description: 'Monitors uptime SLAs, publishes system notices.', riskLevel: 'low', canOnboard: false, workstation: 'operations', requiresApproval: false },
 
   // Research
-  { key: 'research_director', name: 'Research Director', category: 'product_business', description: 'Oversees research teams, evaluates new agent swarms.', riskLevel: 'medium', canOnboard: false, workstation: 'org_admin', requiresApproval: false },
+  { key: 'research_director', name: 'Research Director', category: 'product_business', description: 'Oversees research teams, evaluates new agent swarms.', riskLevel: 'medium', canOnboard: true, workstation: 'org_admin', requiresApproval: false },
   { key: 'research_scientist', name: 'Research Scientist', category: 'product_business', description: 'Researches autonomous learning methods.', riskLevel: 'low', canOnboard: false, workstation: 'org_admin', requiresApproval: false },
   { key: 'financial_researcher', name: 'Financial Researcher', category: 'finance', description: 'Models macro indicators, writes market reports.', riskLevel: 'low', canOnboard: false, workstation: 'finance', requiresApproval: false },
   { key: 'economic_researcher', name: 'Economic Researcher', category: 'finance', description: 'Studies financial policies impact on SACCO models.', riskLevel: 'low', canOnboard: false, workstation: 'finance', requiresApproval: false },
@@ -216,7 +216,7 @@ export const ROLES: Role[] = [
   { key: 'knowledge_curator', name: 'Knowledge Curator', category: 'product_business', description: 'Reviews articles draft, categorizes wiki posts.', riskLevel: 'low', canOnboard: false, workstation: 'org_admin', requiresApproval: false },
 
   // Customer Success
-  { key: 'customer_success_director', name: 'Customer Success Director', category: 'customer_support', description: 'CS metrics tracking, SLA compliance coordination.', riskLevel: 'medium', canOnboard: false, workstation: 'support', requiresApproval: false },
+  { key: 'customer_success_director', name: 'Customer Success Director', category: 'customer_support', description: 'CS metrics tracking, SLA compliance coordination.', riskLevel: 'medium', canOnboard: true, workstation: 'support', requiresApproval: false },
   { key: 'customer_success_manager', name: 'Customer Success Manager', category: 'customer_support', description: 'Manages enterprise customer relationships.', riskLevel: 'low', canOnboard: false, workstation: 'support', requiresApproval: false },
   { key: 'customer_success_specialist', name: 'Customer Success Specialist', category: 'customer_support', description: 'Helps customers configure workflows templates.', riskLevel: 'low', canOnboard: false, workstation: 'support', requiresApproval: false },
   { key: 'customer_support_manager', name: 'Customer Support Manager', category: 'customer_support', description: 'Coordinates support agent queues and rosters.', riskLevel: 'medium', canOnboard: false, workstation: 'support', requiresApproval: false },
@@ -228,7 +228,7 @@ export const ROLES: Role[] = [
   { key: 'solutions_consultant', name: 'Solutions Consultant', category: 'customer_support', description: 'Designs custom architecture solutions.', riskLevel: 'low', canOnboard: false, workstation: 'support', requiresApproval: false },
 
   // Sales
-  { key: 'sales_director', name: 'Sales Director', category: 'product_business', description: 'Directs sales strategies, reviews revenue targets.', riskLevel: 'medium', canOnboard: false, workstation: 'org_admin', requiresApproval: false },
+  { key: 'sales_director', name: 'Sales Director', category: 'product_business', description: 'Directs sales strategies, reviews revenue targets.', riskLevel: 'medium', canOnboard: true, workstation: 'org_admin', requiresApproval: false },
   { key: 'enterprise_ae', name: 'Enterprise Account Executive', category: 'product_business', description: 'Coordinates deals, updates enterprise quotes.', riskLevel: 'low', canOnboard: false, workstation: 'org_admin', requiresApproval: false },
   { key: 'account_manager', name: 'Account Manager', category: 'product_business', description: 'Coordinates expansions, renewals metrics.', riskLevel: 'low', canOnboard: false, workstation: 'org_admin', requiresApproval: false },
   { key: 'biz_dev_manager', name: 'Business Development Manager', category: 'product_business', description: 'Identifies new integrations partners.', riskLevel: 'low', canOnboard: false, workstation: 'org_admin', requiresApproval: false },
@@ -237,7 +237,7 @@ export const ROLES: Role[] = [
   { key: 'sales_ops_analyst', name: 'Sales Operations Analyst', category: 'product_business', description: 'Tracks pipelines conversions and growth velocity.', riskLevel: 'low', canOnboard: false, workstation: 'org_admin', requiresApproval: false },
 
   // Marketing
-  { key: 'marketing_director', name: 'Marketing Director', category: 'product_business', description: 'Marketing budgets coordination, growth campaigns.', riskLevel: 'medium', canOnboard: false, workstation: 'org_admin', requiresApproval: false },
+  { key: 'marketing_director', name: 'Marketing Director', category: 'product_business', description: 'Marketing budgets coordination, growth campaigns.', riskLevel: 'medium', canOnboard: true, workstation: 'org_admin', requiresApproval: false },
   { key: 'product_marketing_manager', name: 'Product Marketing Manager', category: 'product_business', description: 'Prepares features launches, writes case studies.', riskLevel: 'low', canOnboard: false, workstation: 'org_admin', requiresApproval: false },
   { key: 'growth_marketing_manager', name: 'Growth Marketing Manager', category: 'product_business', description: 'Optimizes acquisition funnel, runs target ads.', riskLevel: 'low', canOnboard: false, workstation: 'org_admin', requiresApproval: false },
   { key: 'digital_marketing_specialist', name: 'Digital Marketing Specialist', category: 'product_business', description: 'Manages social communications and target ads.', riskLevel: 'low', canOnboard: false, workstation: 'org_admin', requiresApproval: false },

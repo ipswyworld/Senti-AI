@@ -48,6 +48,28 @@ pub async fn invite_member(
     let db = &state.pg;
     let user_id = Uuid::new_v4();
 
+    // canOnboard enforcement (migration 20250101000042) — every role
+    // requested for this NEW hire must be onboarding-capable. This is a
+    // server-side gate independent of the frontend dropdown filter
+    // (senti_control_centre's Team.tsx), so a non-onboarding role can't
+    // be assigned at invite time even via a direct API call.
+    if req.role_keys.is_empty() {
+        return (StatusCode::BAD_REQUEST, Json(json!({"error": "at_least_one_role_key_required"}))).into_response();
+    }
+    let non_onboardable: Vec<String> = {
+        let rows = sqlx::query!(
+            "SELECT role_key FROM platform_roles WHERE role_key = ANY($1) AND can_onboard = FALSE",
+            &req.role_keys,
+        ).fetch_all(db).await.unwrap_or_default();
+        rows.into_iter().map(|r| r.role_key).collect()
+    };
+    if !non_onboardable.is_empty() {
+        return (StatusCode::FORBIDDEN, Json(json!({
+            "error": "role_not_onboarding_capable",
+            "roles": non_onboardable,
+        }))).into_response();
+    }
+
     let work_email = req.work_email.to_lowercase().trim().to_string();
     let first_name = req.first_name.trim().to_string();
     let last_name = req.last_name.trim().to_string();
