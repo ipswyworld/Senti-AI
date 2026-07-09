@@ -1,36 +1,43 @@
 """
 LLM Worker — port 8100
-Ollama client. Narration only.
-Receives pre-computed FEE results.
-Wraps them in natural language.
-Never invents numbers.
+Narration only. Receives pre-computed FEE results. Wraps them in natural
+language. Never invents numbers.
+
+Talks to whichever backend MODEL_BACKEND selects (model_backends/) —
+Ollama by default, or any OpenAI-compatible server (vLLM, TGI, llama.cpp
+server, LM Studio, ...) via MODEL_BACKEND=openai_compatible. See
+model_backends/__init__.py for the env vars each backend reads.
 
 Track 1 Phase 2.11: this worker used to hard-fail (500/502/504) on any
-Ollama hiccup — a single timeout or transient HTTP error meant the whole
+backend hiccup — a single timeout or transient HTTP error meant the whole
 request failed, even when the caller already had a fully correct
 pre-computed FEE result sitting right there in `req.fee_results` and only
 needed a prose wrapper around it. Added: a bounded retry with exponential
 backoff for transient errors, an in-process circuit breaker so a truly-down
-Ollama fails fast instead of piling up 30s timeouts, and — the important
+backend fails fast instead of piling up 30s timeouts, and — the important
 behavioral change — `/narrate` now returns 200 with a plain-text degraded
-response whenever `fee_results` is present and the LLM path is unavailable,
+response whenever `fee_results` is present and the backend is unavailable,
 instead of a 500/502/504. A user who already has the right VAT/PAYE/EMI/etc
 number should never see an error just because the prose layer is down.
+This resilience logic is backend-agnostic by design — it catches
+ModelBackendError, not any one backend's specific exception types, so it
+behaves identically regardless of which server is actually running behind
+MODEL_BACKEND.
 """
 import os
 import time
 import asyncio
-import httpx
 import logging
 from fastapi import FastAPI, HTTPException
 from contracts import LlmRequest, NarrationResponse
 from dotenv import load_dotenv
+from model_backends import get_backend, ModelBackendError
 
 load_dotenv()
 
-OLLAMA_URL   = os.getenv("OLLAMA_URL", "http://localhost:11434")
 SENTI_MODEL  = os.getenv("SENTI_MODEL", "senti-shujaa")
 LLM_TIMEOUT  = 30.0
+backend      = get_backend()
 
 # ── Retry policy ────────────────────────────────────────────────
 MAX_RETRIES        = 2          # total attempts = 1 + MAX_RETRIES
@@ -147,26 +154,13 @@ def _degraded_narration(req: LlmRequest, reason: str) -> NarrationResponse:
     return NarrationResponse(narration=text, model_version="degraded-fallback", tokens_used=0)
 
 
-async def _call_ollama_once(payload: dict) -> dict:
-    async with httpx.AsyncClient(timeout=LLM_TIMEOUT) as client:
-        r = await client.post(f"{OLLAMA_URL}/api/generate", json=payload)
-        r.raise_for_status()
-        return r.json()
-
-
 @app.get("/health")
 async def health():
-    # Check if Ollama is reachable
-    try:
-        async with httpx.AsyncClient(timeout=3.0) as client:
-            r = await client.get(f"{OLLAMA_URL}/api/tags")
-            ollama_ok = r.status_code == 200
-    except Exception:
-        ollama_ok = False
-
+    backend_ok = await backend.health()
     return {
-        "status":          "ok" if ollama_ok else "degraded",
-        "ollama":          "up" if ollama_ok else "down",
+        "status":          "ok" if backend_ok else "degraded",
+        "backend":         backend.name,
+        "backend_up":      backend_ok,
         "model":           SENTI_MODEL,
         "circuit_breaker": _breaker._state,
     }
@@ -182,23 +176,20 @@ async def narrate(req: LlmRequest) -> NarrationResponse:
         raise HTTPException(status_code=503, detail="LLM narration temporarily unavailable (circuit open)")
 
     prompt = build_prompt(req)
-    payload = {
-        "model":   SENTI_MODEL,
-        "prompt":  prompt,
-        "system":  SYSTEM_PROMPT,
-        "stream":  False,
-        "options": {
-            "temperature":  0.1,
-            "num_predict":  req.max_tokens,
-            "stop":         ["[USER", "[CONTEXT", "[PRE-COMPUTED"],
-        },
-    }
+    stop_sequences = ["[USER", "[CONTEXT", "[PRE-COMPUTED"]
 
     last_exc: Exception = None
     for attempt in range(MAX_RETRIES + 1):
         try:
-            data = await _call_ollama_once(payload)
-            narration = data.get("response", "").strip()
+            result = await backend.generate(
+                prompt=prompt,
+                system=SYSTEM_PROMPT,
+                max_tokens=req.max_tokens,
+                temperature=0.1,
+                stop=stop_sequences,
+                timeout_secs=LLM_TIMEOUT,
+            )
+            narration = result.text.strip()
             if not narration:
                 # Not a transient network error — retrying the identical
                 # prompt is unlikely to help and burns the retry budget.
@@ -211,19 +202,13 @@ async def narrate(req: LlmRequest) -> NarrationResponse:
             _breaker.record_success()
             return NarrationResponse(
                 narration=narration,
-                model_version=SENTI_MODEL,
-                tokens_used=data.get("eval_count", 0),
+                model_version=result.model_version,
+                tokens_used=result.tokens_used,
             )
 
-        except httpx.TimeoutException as e:
+        except ModelBackendError as e:
             last_exc = e
-            logger.warning("LLM timeout after %.1fs (attempt %d/%d)", LLM_TIMEOUT, attempt + 1, MAX_RETRIES + 1)
-        except httpx.HTTPStatusError as e:
-            last_exc = e
-            logger.error("Ollama HTTP error (attempt %d/%d): %s", attempt + 1, MAX_RETRIES + 1, e)
-        except httpx.HTTPError as e:
-            last_exc = e
-            logger.error("Ollama connection error (attempt %d/%d): %s", attempt + 1, MAX_RETRIES + 1, e)
+            logger.warning("%s backend error (attempt %d/%d): %s", backend.name, attempt + 1, MAX_RETRIES + 1, e)
 
         if attempt < MAX_RETRIES:
             await asyncio.sleep(RETRY_BASE_DELAY_S * (2 ** attempt))
@@ -233,13 +218,9 @@ async def narrate(req: LlmRequest) -> NarrationResponse:
     _breaker.record_failure()
 
     if req.fee_results:
-        return _degraded_narration(req, f"Ollama unreachable after {MAX_RETRIES + 1} attempts: {last_exc}")
+        return _degraded_narration(req, f"{backend.name} unreachable after {MAX_RETRIES + 1} attempts: {last_exc}")
 
-    if isinstance(last_exc, httpx.TimeoutException):
-        raise HTTPException(status_code=504, detail=f"LLM timeout after {LLM_TIMEOUT}s (retried {MAX_RETRIES} times)")
-    if isinstance(last_exc, httpx.HTTPStatusError):
-        raise HTTPException(status_code=502, detail=f"Ollama error: {last_exc}")
-    raise HTTPException(status_code=500, detail=str(last_exc) if last_exc else "Unknown LLM worker error")
+    raise HTTPException(status_code=502, detail=f"{backend.name} backend error: {last_exc}")
 
 
 if __name__ == "__main__":

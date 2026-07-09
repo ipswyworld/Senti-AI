@@ -3,20 +3,24 @@ Intent Worker — port 8103
 Semantic intent proposal for ambiguous queries.
 Rust gate accepts or rejects the proposal.
 This worker only proposes — never decides.
+
+Talks to whichever backend MODEL_BACKEND selects (model_backends/) —
+Ollama by default, or any OpenAI-compatible server via
+MODEL_BACKEND=openai_compatible.
 """
 import os
-import httpx
 import json
 import logging
 from fastapi import FastAPI, HTTPException
 from contracts import IntentRequest, IntentProposalResponse, IntentAlternative, VALID_INTENTS
 from dotenv import load_dotenv
+from model_backends import get_backend, ModelBackendError
 
 load_dotenv()
 
-OLLAMA_URL  = os.getenv("OLLAMA_URL", "http://localhost:11434")
 SENTI_MODEL = os.getenv("SENTI_MODEL", "senti-shujaa")
 TIMEOUT     = 10.0
+backend     = get_backend()
 
 logger = logging.getLogger("intent_worker")
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "info").upper())
@@ -46,7 +50,8 @@ Rules:
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "model": SENTI_MODEL}
+    backend_ok = await backend.health()
+    return {"status": "ok" if backend_ok else "degraded", "backend": backend.name, "model": SENTI_MODEL}
 
 
 @app.post("/classify", response_model=IntentProposalResponse)
@@ -57,20 +62,16 @@ async def classify(req: IntentRequest) -> IntentProposalResponse:
         "Classify this query (JSON only):"
     )
 
-    payload = {
-        "model":   SENTI_MODEL,
-        "prompt":  prompt,
-        "system":  INTENT_SYSTEM,
-        "stream":  False,
-        "format":  "json",
-        "options": {"temperature": 0.0, "num_predict": 150},
-    }
-
     try:
-        async with httpx.AsyncClient(timeout=TIMEOUT) as client:
-            r = await client.post(f"{OLLAMA_URL}/api/generate", json=payload)
-            r.raise_for_status()
-            raw = r.json().get("response", "").strip()
+        result = await backend.generate(
+            prompt=prompt,
+            system=INTENT_SYSTEM,
+            max_tokens=150,
+            temperature=0.0,
+            json_mode=True,
+            timeout_secs=TIMEOUT,
+        )
+        raw = result.text.strip()
 
         parsed     = json.loads(raw)
         intent     = str(parsed.get("intent", "GeneralQuery"))
@@ -106,8 +107,9 @@ async def classify(req: IntentRequest) -> IntentProposalResponse:
             confidence=0.3,
             alternatives=[],
         )
-    except httpx.TimeoutException:
-        raise HTTPException(status_code=504, detail="Intent worker timeout")
+    except ModelBackendError as e:
+        logger.error("Intent worker %s backend error: %s", backend.name, e)
+        raise HTTPException(status_code=504, detail=f"Intent worker {backend.name} backend error: {e}")
     except Exception as e:
         logger.error("Intent worker error: %s", e)
         raise HTTPException(status_code=500, detail=str(e))

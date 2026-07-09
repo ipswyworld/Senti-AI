@@ -1,0 +1,12 @@
+# Shared across all 5 workers in this directory (llm/embedding/rlm/intent/
+# summary). Mirrors the models/senti_ml/Dockerfile.worker convention of one
+# requirements.txt for every worker sharing this build context, rather than
+# per-worker files — most of the FastAPI/httpx/pydantic baseline is common
+# to all five; only embedding_worker.py needs sentence-transformers/qdrant.
+fastapi>=0.110,<1.0
+uvicorn[standard]>=0.29,<1.0
+httpx>=0.27,<1.0
+pydantic>=2.0,<3.0
+python-dotenv>=1.0,<2.0
+sentence-transformers>=2.2,<3.0
+qdrant-client>=1.7,<2.0

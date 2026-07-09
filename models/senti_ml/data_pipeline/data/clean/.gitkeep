@@ -1,0 +1,2 @@
+Drop scraper output (.jsonl / .jsonl.gz) here. See ../../README.md for the schema.
+This file exists only so the empty directory is tracked in git.

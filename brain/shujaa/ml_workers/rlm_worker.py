@@ -3,20 +3,24 @@ RLM Worker — port 8102
 Structured analysis drafts via LLM.
 All output schema-validated before returning.
 Rust treats this as hostile input until validated.
+
+Talks to whichever backend MODEL_BACKEND selects (model_backends/) —
+Ollama by default, or any OpenAI-compatible server via
+MODEL_BACKEND=openai_compatible.
 """
 import os
-import httpx
 import json
 import logging
 from fastapi import FastAPI, HTTPException
 from contracts import RlmRequest, AnalysisDraftResponse, VALID_DOMAINS
 from dotenv import load_dotenv
+from model_backends import get_backend, ModelBackendError
 
 load_dotenv()
 
-OLLAMA_URL  = os.getenv("OLLAMA_URL", "http://localhost:11434")
 SENTI_MODEL = os.getenv("SENTI_MODEL", "senti-shujaa")
 RLM_TIMEOUT = 30.0
+backend     = get_backend()
 
 logger = logging.getLogger("rlm_worker")
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "info").upper())
@@ -54,7 +58,8 @@ def build_rlm_prompt(req: RlmRequest) -> str:
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "model": SENTI_MODEL}
+    backend_ok = await backend.health()
+    return {"status": "ok" if backend_ok else "degraded", "backend": backend.name, "model": SENTI_MODEL}
 
 
 @app.post("/analyze", response_model=AnalysisDraftResponse)
@@ -65,28 +70,16 @@ async def analyze(req: RlmRequest) -> AnalysisDraftResponse:
             detail=f"Invalid domain '{req.domain}'. Valid: {sorted(VALID_DOMAINS)}"
         )
 
-    payload = {
-        "model":   SENTI_MODEL,
-        "prompt":  build_rlm_prompt(req),
-        "system":  RLM_SYSTEM,
-        "stream":  False,
-        "format":  "json",          # Ollama JSON mode
-        "options": {
-            "temperature": 0.05,    # very low — want structured output
-            "num_predict": 300,
-        },
-    }
-
     try:
-        async with httpx.AsyncClient(timeout=RLM_TIMEOUT) as client:
-            r = await client.post(
-                f"{OLLAMA_URL}/api/generate",
-                json=payload,
-            )
-            r.raise_for_status()
-            data = r.json()
-
-        raw_text = data.get("response", "").strip()
+        result = await backend.generate(
+            prompt=build_rlm_prompt(req),
+            system=RLM_SYSTEM,
+            max_tokens=300,
+            temperature=0.05,   # very low — want structured output
+            json_mode=True,
+            timeout_secs=RLM_TIMEOUT,
+        )
+        raw_text = result.text.strip()
 
         # Parse JSON from response
         try:
@@ -123,11 +116,12 @@ async def analyze(req: RlmRequest) -> AnalysisDraftResponse:
             justification=justif,
             confidence=confidence,
             evidence=evidence[:5],   # max 5 evidence items
-            model_version=SENTI_MODEL,
+            model_version=result.model_version,
         )
 
-    except httpx.TimeoutException:
-        raise HTTPException(status_code=504, detail="RLM timeout")
+    except ModelBackendError as e:
+        logger.error("RLM %s backend error: %s", backend.name, e)
+        raise HTTPException(status_code=504, detail=f"RLM {backend.name} backend error: {e}")
     except HTTPException:
         raise
     except Exception as e:

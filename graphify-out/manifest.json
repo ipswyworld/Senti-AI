@@ -967,6 +967,22 @@
     "mtime": 1781801369.8017793,
     "hash": "e8a5726c3f623aaaef8302f26da50ffb"
   },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\adapters\\__init__.py": {
+    "mtime": 1783612770.8631897,
+    "hash": "40814479cffcded4edbb46769444664d"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\cognitive_core\\__init__.py": {
+    "mtime": 1783617279.8754518,
+    "hash": "b77a712d2f88dfe4c83007651c288dff"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\evaluation\\__init__.py": {
+    "mtime": 1783613408.673253,
+    "hash": "51598c64c795f501db6d4976ea377a7f"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\memory_bridge\\__init__.py": {
+    "mtime": 1783613131.8820226,
+    "hash": "4ac59424fd7ea0c0134b4e5bfb8fd53e"
+  },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\ml_workers\\contracts.py": {
     "mtime": 1781465418.8291798,
     "hash": "a0e30044fb3335f39f88e08bf5085171"
@@ -984,20 +1000,76 @@
     "hash": "d2a4c5e41d68c236cf851c4a1f859f38"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\ml_workers\\intent_worker.py": {
-    "mtime": 1781465433.121238,
-    "hash": "e6f476632bdf60269f31bb861ae9c950"
+    "mtime": 1783610323.2650957,
+    "hash": "355dde4ff90250dd89d4c73ead89bdba"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\ml_workers\\llm_worker.py": {
-    "mtime": 1783491681.4707901,
-    "hash": "482f00993c02076726140b3c7945a3f7"
+    "mtime": 1783610283.4938881,
+    "hash": "56c0dd3ac144ac1f5d94c552744c4917"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\ml_workers\\rlm_worker.py": {
-    "mtime": 1781465429.8019779,
-    "hash": "4b40a027ae939c79a4d0b04137238c68"
+    "mtime": 1783610361.2022936,
+    "hash": "2f54dbf3e0e400a77eee044b919410c5"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\ml_workers\\summary_worker.py": {
-    "mtime": 1781465436.9542024,
-    "hash": "1bdefe44a590ca46702fce04b116c211"
+    "mtime": 1783610378.5289319,
+    "hash": "74460907eba8621eaccad5c5df270c10"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\ml_workers\\model_backends\\base.py": {
+    "mtime": 1783610184.9511337,
+    "hash": "29dbed2cf696c0a6b6df52d0cdff1ad1"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\ml_workers\\model_backends\\ollama_backend.py": {
+    "mtime": 1783610196.5419118,
+    "hash": "602b21ac2a16b6c7e0a9e4109a9e948f"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\ml_workers\\model_backends\\openai_compatible_backend.py": {
+    "mtime": 1783610214.8168097,
+    "hash": "64c205e658328d4567c58826a4baa652"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\ml_workers\\model_backends\\__init__.py": {
+    "mtime": 1783610227.085983,
+    "hash": "3f62d89e8134a7c3f60f2170ee62c27b"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\narration\\__init__.py": {
+    "mtime": 1783612905.2981029,
+    "hash": "b3437a75d6f8232aa08a7294eba75576"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\ollama\\build_model.py": {
+    "mtime": 1783610679.580304,
+    "hash": "1335dd5c7e997a23808c82b5b91cf97f"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\perception\\__init__.py": {
+    "mtime": 1783617011.8693779,
+    "hash": "d58c536d1d272d85ee08edfa7fef3537"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\planning\\__init__.py": {
+    "mtime": 1783616845.8317347,
+    "hash": "a4483bdead132d5b22cd0ce809f91c88"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\policy\\__init__.py": {
+    "mtime": 1783612865.0210516,
+    "hash": "62b19d286731745489abac1746e84cd2"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\reasoning\\__init__.py": {
+    "mtime": 1783616648.2036018,
+    "hash": "6022d411b6bb1ccf57c3c4c787a6f428"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\reflection\\__init__.py": {
+    "mtime": 1783617070.714519,
+    "hash": "b22549892bed3e76b34e2c48d17f0c6f"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\self_model\\__init__.py": {
+    "mtime": 1783612819.790515,
+    "hash": "481bf13c0393ba91a1449c5aa61229ac"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\tool_use\\__init__.py": {
+    "mtime": 1783613029.9088418,
+    "hash": "b73e21fdcdd5ba85fe846ffc2037f8cf"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\truth_validation\\__init__.py": {
+    "mtime": 1783617205.4899,
+    "hash": "7c3f67fd06214e187f72753cbdc10743"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\connectors\\ai\\mcp\\client\\src\\main.rs": {
     "mtime": 1782832545.0298622,
@@ -3367,6 +3439,10 @@
     "mtime": 1782158661.652834,
     "hash": "c6b0acf91ce701e1a24cff99882dc8e8"
   },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\data_pipeline\\validate_scrape.py": {
+    "mtime": 1783610121.2123876,
+    "hash": "41070c638f33df7f6cc7d6391b8c7063"
+  },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\enterprise\\scheduler.py": {
     "mtime": 1782991917.2661018,
     "hash": "8fbe8642052c3b47844afd987bba415e"
@@ -3682,6 +3758,10 @@
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\training\\build_dataset.py": {
     "mtime": 1781689395.9799361,
     "hash": "01f9b10cd0cbaae490439745d70a5056"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\training\\evaluate.py": {
+    "mtime": 1783613356.9218602,
+    "hash": "1d6701e3e47c9357f46c8edc7543d732"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\training\\fee_engine.py": {
     "mtime": 1781688961.4618967,
@@ -5240,8 +5320,8 @@
     "hash": "a80595d15eb007607ea3ea5a42812c22"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\docker-compose.yml": {
-    "mtime": 1783545907.704664,
-    "hash": "b03b9ee3c23f1c6656fc0642427633e6"
+    "mtime": 1783611055.0097017,
+    "hash": "0d8e299d56fb8dd4dcfcd30d33896d7b"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\MIGRATION_LOG.md": {
     "mtime": 1782798793.1907425,
@@ -5342,6 +5422,10 @@
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\audit\\CHARTER.md": {
     "mtime": 1783451076.3953488,
     "hash": "1f8a98462d4dfa1b2568a9e975134c60"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\ml_workers\\requirements.txt": {
+    "mtime": 1783610853.7900438,
+    "hash": "845b86303fca4483ce7c2aad0dd18f8c"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\brain\\shujaa\\orchestration\\CHARTER.md": {
     "mtime": 1783451184.6637597,
@@ -5654,6 +5738,10 @@
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\requirements.txt": {
     "mtime": 1781931696.616326,
     "hash": "901df09e0b3d6c663a698c6559076adf"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\data_pipeline\\README.md": {
+    "mtime": 1783610007.5536747,
+    "hash": "7ae00f22eceab9f32f45b54db229ecb7"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\training\\requirements_training.txt": {
     "mtime": 1781688920.0482655,

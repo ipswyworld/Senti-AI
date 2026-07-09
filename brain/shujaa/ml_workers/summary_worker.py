@@ -2,20 +2,24 @@
 Summary Worker — port 8104
 Thread context compression.
 Called when thread reaches 20 messages or 10k tokens.
+
+Talks to whichever backend MODEL_BACKEND selects (model_backends/) —
+Ollama by default, or any OpenAI-compatible server via
+MODEL_BACKEND=openai_compatible.
 """
 import os
-import httpx
 import json
 import logging
 from fastapi import FastAPI, HTTPException
 from contracts import SummaryRequest, SummaryResponse
 from dotenv import load_dotenv
+from model_backends import get_backend, ModelBackendError
 
 load_dotenv()
 
-OLLAMA_URL  = os.getenv("OLLAMA_URL", "http://localhost:11434")
 SENTI_MODEL = os.getenv("SENTI_MODEL", "senti-shujaa")
 TIMEOUT     = 15.0
+backend     = get_backend()
 
 logger = logging.getLogger("summary_worker")
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "info").upper())
@@ -39,7 +43,8 @@ Omit: pleasantries, repeated questions, system messages."""
 
 @app.get("/health")
 async def health():
-    return {"status": "ok"}
+    backend_ok = await backend.health()
+    return {"status": "ok" if backend_ok else "degraded", "backend": backend.name}
 
 
 @app.post("/compress", response_model=SummaryResponse)
@@ -57,20 +62,16 @@ async def compress(req: SummaryRequest) -> SummaryResponse:
         "Produce updated summary JSON:"
     )
 
-    payload = {
-        "model":   SENTI_MODEL,
-        "prompt":  prompt,
-        "system":  SUMMARY_SYSTEM,
-        "stream":  False,
-        "format":  "json",
-        "options": {"temperature": 0.1, "num_predict": 300},
-    }
-
     try:
-        async with httpx.AsyncClient(timeout=TIMEOUT) as client:
-            r = await client.post(f"{OLLAMA_URL}/api/generate", json=payload)
-            r.raise_for_status()
-            parsed = json.loads(r.json().get("response", "{}"))
+        result = await backend.generate(
+            prompt=prompt,
+            system=SUMMARY_SYSTEM,
+            max_tokens=300,
+            temperature=0.1,
+            json_mode=True,
+            timeout_secs=TIMEOUT,
+        )
+        parsed = json.loads(result.text or "{}")
 
         summary   = str(parsed.get("updated_summary", req.current_summary)).strip()
         key_facts = [str(f) for f in parsed.get("key_facts", [])[:5] if f]

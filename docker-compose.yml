@@ -28,6 +28,7 @@ volumes:
   kafka-data:
   qdrant-data:
   clickhouse-data:
+  ollama-data:
 
 services:
 
@@ -275,7 +276,13 @@ services:
       test: ["CMD-SHELL", "curl -sf http://localhost:8302/health || exit 1"]
       <<: *hc-defaults
     logging: *default-logging
-        reservations: { memory: 512m,  cpus: "0.5" }
+    # Pre-existing bug found while adding the Shujaa ml_worker services
+    # below: this was a dangling `reservations:` line with no `deploy:`/
+    # `resources:` parent, which broke YAML parsing for the entire file.
+    # Values kept as-is (not guessed) — only the structure was broken.
+    deploy:
+      resources:
+        reservations: { memory: 512m, cpus: "0.5" }
 
   # -- CURRENCY WORKER (port 8311) -------------------------------
   currency_worker:
@@ -507,6 +514,177 @@ services:
       test: ["CMD-SHELL", "curl -sf --cert /etc/senti/pki/certs/senti-validation-service/tls.crt --key /etc/senti/pki/certs/senti-validation-service/tls.key --cacert /etc/senti/pki/ca/ca.crt https://localhost:8321/health || exit 1"]
       <<: *hc-defaults
     logging: *default-logging
+
+  # -- SHUJAA ML WORKERS (brain/shujaa/ml_workers/) ---------------
+  # core/api's HttpInferenceClient (adapters/inference_client.rs) calls
+  # these 5 over HTTP when USE_ML_WORKERS=true; StubInferenceClient is used
+  # otherwise (see core/api/src/main.rs). None of these existed in
+  # docker-compose before — the worker source was real and tested, but had
+  # no Dockerfile and no service entry, so USE_ML_WORKERS=true had nothing
+  # to actually connect to in a `docker compose up` deployment.
+  #
+  # llm/intent/rlm/summary all default to the "ollama" backend (see
+  # brain/shujaa/ml_workers/model_backends/) and depend on the ollama
+  # service below. Set MODEL_BACKEND=openai_compatible and
+  # MODEL_BACKEND_URL to point any of them at a different server (vLLM,
+  # TGI, llama.cpp server, ...) instead — no image rebuild required, since
+  # the backend selection happens via env var at process startup.
+
+  ollama:
+    image: ollama/ollama:latest
+    <<: *default-restart
+    volumes:
+      - ollama-data:/root/.ollama
+    ports:
+      - "11434:11434"
+    networks:
+      - senti-net
+    healthcheck:
+      # No curl in the ollama image — `ollama list` exits non-zero if the
+      # server itself isn't responding, which is what we actually care
+      # about here (the same signal curl-against-/health would give on
+      # every other service in this file).
+      test: ["CMD-SHELL", "ollama list || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:       { memory: 8g, cpus: "4.0" }
+        reservations: { memory: 1g, cpus: "0.5" }
+
+  llm_worker:
+    build:
+      context:    .
+      dockerfile: brain/shujaa/ml_workers/Dockerfile
+    <<: *default-restart
+    env_file: .env
+    environment:
+      MODEL_BACKEND: "${SHUJAA_MODEL_BACKEND:-ollama}"
+      OLLAMA_URL:    "http://ollama:11434"
+      SENTI_MODEL:   "${SENTI_MODEL:-senti-shujaa}"
+      PORT:          "8100"
+      WORKER_MODULE: "llm_worker"
+    ports:
+      - "8100:8100"
+    networks:
+      - senti-net
+    depends_on:
+      ollama: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8100/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:       { memory: 512m, cpus: "0.5" }
+        reservations: { memory: 128m, cpus: "0.1" }
+
+  embedding_worker:
+    build:
+      context:    .
+      dockerfile: brain/shujaa/ml_workers/Dockerfile
+    <<: *default-restart
+    env_file: .env
+    environment:
+      QDRANT_URL:      "http://qdrant:6333"
+      EMBEDDING_MODEL: "${EMBEDDING_MODEL:-all-MiniLM-L6-v2}"
+      PORT:            "8101"
+      WORKER_MODULE:   "embedding_worker"
+    ports:
+      - "8101:8101"
+    networks:
+      - senti-net
+    depends_on:
+      qdrant: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8101/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:       { memory: 2g,   cpus: "1.0" }
+        reservations: { memory: 512m, cpus: "0.25" }
+
+  rlm_worker:
+    build:
+      context:    .
+      dockerfile: brain/shujaa/ml_workers/Dockerfile
+    <<: *default-restart
+    env_file: .env
+    environment:
+      MODEL_BACKEND: "${SHUJAA_MODEL_BACKEND:-ollama}"
+      OLLAMA_URL:    "http://ollama:11434"
+      SENTI_MODEL:   "${SENTI_MODEL:-senti-shujaa}"
+      PORT:          "8102"
+      WORKER_MODULE: "rlm_worker"
+    ports:
+      - "8102:8102"
+    networks:
+      - senti-net
+    depends_on:
+      ollama: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8102/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:       { memory: 512m, cpus: "0.5" }
+        reservations: { memory: 128m, cpus: "0.1" }
+
+  intent_worker:
+    build:
+      context:    .
+      dockerfile: brain/shujaa/ml_workers/Dockerfile
+    <<: *default-restart
+    env_file: .env
+    environment:
+      MODEL_BACKEND: "${SHUJAA_MODEL_BACKEND:-ollama}"
+      OLLAMA_URL:    "http://ollama:11434"
+      SENTI_MODEL:   "${SENTI_MODEL:-senti-shujaa}"
+      PORT:          "8103"
+      WORKER_MODULE: "intent_worker"
+    ports:
+      - "8103:8103"
+    networks:
+      - senti-net
+    depends_on:
+      ollama: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8103/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:       { memory: 512m, cpus: "0.5" }
+        reservations: { memory: 128m, cpus: "0.1" }
+
+  summary_worker:
+    build:
+      context:    .
+      dockerfile: brain/shujaa/ml_workers/Dockerfile
+    <<: *default-restart
+    env_file: .env
+    environment:
+      MODEL_BACKEND: "${SHUJAA_MODEL_BACKEND:-ollama}"
+      OLLAMA_URL:    "http://ollama:11434"
+      SENTI_MODEL:   "${SENTI_MODEL:-senti-shujaa}"
+      PORT:          "8104"
+      WORKER_MODULE: "summary_worker"
+    ports:
+      - "8104:8104"
+    networks:
+      - senti-net
+    depends_on:
+      ollama: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8104/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:       { memory: 512m, cpus: "0.5" }
+        reservations: { memory: 128m, cpus: "0.1" }
 
   # -- NGINX REVERSE PROXY ---------------------------------------
   nginx:

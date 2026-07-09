@@ -1,0 +1,45 @@
+# Ollama Modelfile for senti-shujaa - every ml_workers/ worker that uses the
+# "ollama" backend (the default; see ../ml_workers/model_backends/) expects
+# a model tagged exactly `senti-shujaa` to exist. This file is what defines
+# that tag. Build it with build_model.py in this directory, not `ollama
+# create` directly - the script fills in FROM for you (see below for why).
+#
+# FROM is deliberately a placeholder, not a real path, because there is no
+# trained checkpoint yet - the whole point of Track 4's current phase (data
+# scraping + synthetic generation) is to produce one. Two real uses for this
+# file before that exists:
+#
+#   1. Bootstrap/testing: point FROM at a real base model already in
+#      Ollama's library (e.g. qwen2.5:7b, matching the base model discussed
+#      for Shujaa) so the ml_workers/ HTTP path can be exercised end-to-end
+#      today, before any fine-tuning has happened. Quality will be generic
+#      Qwen, not Senti-tuned, but every worker's request/response plumbing,
+#      circuit breaker, and JSON-mode handling can be verified for real.
+#   2. Production: once training produces a real checkpoint (GGUF format -
+#      convert from whatever Kaggle/HF format the training run outputs),
+#      point FROM at that file instead.
+#
+# build_model.py handles both cases via its --from argument; this file's
+# FROM line is a placeholder that the script always overrides, not
+# something to edit by hand and forget to update.
+FROM PLACEHOLDER_REPLACED_BY_BUILD_SCRIPT
+
+# Matches the temperature/stop-sequence conventions ml_workers/llm_worker.py
+# already sends per-request. Setting them here too means `ollama run
+# senti-shujaa` for manual testing (bypassing the workers entirely) behaves
+# consistently with what the real request path does.
+PARAMETER temperature 0.1
+PARAMETER num_ctx 4096
+PARAMETER stop "[USER"
+PARAMETER stop "[CONTEXT"
+PARAMETER stop "[PRE-COMPUTED"
+
+# Fallback only - every real request through ml_workers/ sends its own
+# `system` field per-call (see llm_worker.py's SYSTEM_PROMPT,
+# intent_worker.py's INTENT_SYSTEM, etc.), which overrides this. This exists
+# so `ollama run senti-shujaa` without going through a worker still gets
+# reasonable default behavior rather than no persona at all.
+SYSTEM """You are Senti AI — finance intelligence for Kenya. Never invent \
+numbers or figures. Respond in the language the user wrote in (English, \
+Swahili, or Sheng). Refuse clearly on requests related to tax evasion, \
+fraud, bribery, or money laundering. Be concise."""
