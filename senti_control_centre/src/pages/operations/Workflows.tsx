@@ -40,7 +40,7 @@ export default function Workflows() {
           { key: 'rule_id', header: 'Rule ID', type: 'text', sortable: true },
           { key: 'event_trigger', header: 'Event Trigger', type: 'text', sortable: true },
           { key: 'action', header: 'Action Target', type: 'text' },
-          { key: 'is_active', header: 'Status', render: (val: any) => val ? <span style={{ color: '#00C896', fontWeight: 'bold' }}>Active</span> : <span style={{ color: '#FF3858' }}>Inactive</span> },
+          { key: 'is_active', header: 'Status', render: (val: any) => val ? <span style={{ color: 'var(--accent-green-text)', fontWeight: 'bold' }}>Active</span> : <span style={{ color: 'var(--accent-red-text)' }}>Inactive</span> },
           { key: 'rule_id', header: 'Actions', render: (id: any, row: any) => (
             <Btn
               size="sm"

@@ -43,7 +43,7 @@ export default function SystemConfig() {
                 style={{display:'flex',alignItems:'center',gap:12,padding:'10px 0',
                   borderBottom:'1px solid rgba(10,24,40,.5)'}}>
                 <div style={{flex:1}}>
-                  <div style={{fontFamily:'monospace',fontSize:11,color:'#3B7FFF',marginBottom:2}}>{item.key}</div>
+                  <div style={{fontFamily:'monospace',fontSize:11,color:'var(--accent-blue-text)',marginBottom:2}}>{item.key}</div>
                   <div style={{fontSize:10,color:'var(--text-muted)'}}>{item.description}</div>
                 </div>
                 {editing === item.key ? (

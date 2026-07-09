@@ -39,7 +39,7 @@ export default function FeatureFlags() {
         columns={[
           { key: 'key', header: 'Flag Key', type: 'text', sortable: true },
           { key: 'description', header: 'Description', type: 'text' },
-          { key: 'is_active', header: 'Status', render: (val: any) => val ? <span style={{ color: '#00C896', fontWeight: 'bold' }}>Enabled</span> : <span style={{ color: '#FF3858' }}>Disabled</span> },
+          { key: 'is_active', header: 'Status', render: (val: any) => val ? <span style={{ color: 'var(--accent-green-text)', fontWeight: 'bold' }}>Enabled</span> : <span style={{ color: 'var(--accent-red-text)' }}>Disabled</span> },
           { key: 'key', header: 'Actions', render: (key: any, row: any) => (
             <Btn
               size="sm"

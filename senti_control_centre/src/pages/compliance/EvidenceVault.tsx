@@ -21,7 +21,7 @@ export default function EvidenceVault() {
           { key: 'id', header: 'Doc ID', type: 'text', sortable: true },
           { key: 'doc_type', header: 'Document Type', type: 'text', sortable: true },
           { key: 'storage_path', header: 'File Path', type: 'text' },
-          { key: 'hash_sha256', header: 'SHA-256 Digest', render: (v: any) => <span style={{ fontFamily: 'monospace', fontSize: 10, color: '#3B7FFF' }}>{v ? `${v.substring(0, 16)}...` : '—'}</span> },
+          { key: 'hash_sha256', header: 'SHA-256 Digest', render: (v: any) => <span style={{ fontFamily: 'monospace', fontSize: 10, color: 'var(--accent-blue-text)' }}>{v ? `${v.substring(0, 16)}...` : '—'}</span> },
           { key: 'created_at', header: 'Uploaded Time', type: 'date', sortable: true }
         ]}
       />

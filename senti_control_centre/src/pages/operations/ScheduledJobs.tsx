@@ -64,7 +64,7 @@ export default function ScheduledJobs() {
                   onMouseLeave={e=>(e.currentTarget.style.background='')}>
                   <td style={{padding:'10px',color:'var(--text-primary)',fontWeight:600}}>{job.name}</td>
                   <td style={{padding:'10px'}}>
-                    <span style={{fontFamily:'monospace',fontSize:10,color:'#3B7FFF'}}>{job.schedule}</span>
+                    <span style={{fontFamily:'monospace',fontSize:10,color:'var(--accent-blue-text)'}}>{job.schedule}</span>
                   </td>
                   <td style={{padding:'10px',fontSize:10,color:'var(--text-muted)'}}>
                     {job.last_run_at ? new Date(job.last_run_at).toLocaleTimeString() : '—'}

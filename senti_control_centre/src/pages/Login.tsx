@@ -110,7 +110,7 @@ export default function Login() {
           <div style={{fontFamily:'"Syne",sans-serif',fontSize:28,fontWeight:800,color:'var(--text-primary)'}}>
             Senti AI
           </div>
-          <div style={{fontSize:11,color:'#F5A000',fontWeight:700,textTransform:'uppercase',
+          <div style={{fontSize:11,color:'var(--accent-amber-text)',fontWeight:700,textTransform:'uppercase',
             letterSpacing:'.12em',marginTop:4}}>
             Superadmin Control Room
           </div>
@@ -148,7 +148,7 @@ export default function Login() {
 
               {error && (
                 <div style={{background:'rgba(255,56,88,.1)',border:'1px solid rgba(255,56,88,.2)',
-                  borderRadius:6,padding:'10px 12px',fontSize:12,color:'#FF3858',marginBottom:16}}>
+                  borderRadius:6,padding:'10px 12px',fontSize:12,color:'var(--accent-red-text)',marginBottom:16}}>
                   {error}
                 </div>
               )}
@@ -181,7 +181,7 @@ export default function Login() {
               </div>
               {error && (
                 <div style={{background:'rgba(255,56,88,.1)',border:'1px solid rgba(255,56,88,.2)',
-                  borderRadius:6,padding:'10px 12px',fontSize:12,color:'#FF3858',marginBottom:16}}>
+                  borderRadius:6,padding:'10px 12px',fontSize:12,color:'var(--accent-red-text)',marginBottom:16}}>
                   {error}
                 </div>
               )}

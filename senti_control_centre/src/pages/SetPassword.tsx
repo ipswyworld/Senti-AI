@@ -101,7 +101,7 @@ export default function SetPassword() {
           <div style={{ fontFamily: '"Syne", sans-serif', fontSize: 28, fontWeight: 800, color: 'var(--text-primary)' }}>
             Senti AI
           </div>
-          <div style={{ fontSize: 11, color: '#F5A000', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.12em', marginTop: 4 }}>
+          <div style={{ fontSize: 11, color: 'var(--accent-amber-text)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.12em', marginTop: 4 }}>
             Account Provisioning
           </div>
         </div>
@@ -110,7 +110,7 @@ export default function SetPassword() {
           {error && !invitation ? (
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontSize: '36px', marginBottom: '12px' }}>⚠️</div>
-              <h3 style={{ fontSize: 16, fontWeight: 700, color: '#FF3858', marginBottom: 8, fontFamily: '"Syne", sans-serif' }}>Invalid Invitation Link</h3>
+              <h3 style={{ fontSize: 16, fontWeight: 700, color: 'var(--accent-red-text)', marginBottom: 8, fontFamily: '"Syne", sans-serif' }}>Invalid Invitation Link</h3>
               <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 20 }}>
                 This link is expired, invalid, or has already been used to set a password. Please request another invitation.
               </p>
@@ -121,7 +121,7 @@ export default function SetPassword() {
           ) : success ? (
             <div style={{ textAlign: 'center', padding: '10px 0' }}>
               <div style={{ fontSize: '36px', marginBottom: '12px' }}>🎉</div>
-              <h3 style={{ fontSize: 16, fontWeight: 700, color: '#00C896', marginBottom: 8, fontFamily: '"Syne", sans-serif' }}>Password Created!</h3>
+              <h3 style={{ fontSize: 16, fontWeight: 700, color: 'var(--accent-green-text)', marginBottom: 8, fontFamily: '"Syne", sans-serif' }}>Password Created!</h3>
               <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                 Your account is now active. Redirecting to login...
               </p>
@@ -139,7 +139,7 @@ export default function SetPassword() {
                 <div style={{ background: 'var(--bg-hover)', borderRadius: 8, padding: '10px 12px', fontSize: 11, border: '1px solid var(--border-color)', marginBottom: 16 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
                     <span style={{ color: 'var(--text-muted)' }}>Staff Role:</span>
-                    <span style={{ color: '#3B7FFF', fontWeight: 600 }}>{invitation.role.toUpperCase()}</span>
+                    <span style={{ color: 'var(--accent-blue-text)', fontWeight: 600 }}>{invitation.role.toUpperCase()}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: 'var(--text-muted)' }}>Employee ID:</span>
@@ -163,7 +163,7 @@ export default function SetPassword() {
               </div>
 
               {error && (
-                <div style={{ background: 'rgba(255,56,88,.1)', border: '1px solid rgba(255,56,88,.2)', borderRadius: 6, padding: '10px 12px', fontSize: 12, color: '#FF3858', marginBottom: 16 }}>
+                <div style={{ background: 'rgba(255,56,88,.1)', border: '1px solid rgba(255,56,88,.2)', borderRadius: 6, padding: '10px 12px', fontSize: 12, color: 'var(--accent-red-text)', marginBottom: 16 }}>
                   {error}
                 </div>
               )}

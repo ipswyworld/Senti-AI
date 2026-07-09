@@ -42,7 +42,7 @@ export default function AuditChain() {
             {isFetching ? 'Verifying Cryptographic Signatures...' : 'Verify Entire Audit Chain'}
           </Btn>
           {verifyData && (
-            <span style={{ fontSize: 12, fontWeight: 'bold', color: verifyData.verified ? '#00C896' : '#FF3858' }}>
+            <span style={{ fontSize: 12, fontWeight: 'bold', color: verifyData.verified ? 'var(--accent-green-text)' : 'var(--accent-red-text)' }}>
               {verifyData.verified ? `✓ Chain verified: ${verifyData.count} items match` : `✗ Violation: mismatch at entry ${verifyData.failed_index}`}
             </span>
           )}
@@ -58,7 +58,7 @@ export default function AuditChain() {
           { key: 'actor', header: 'Actor', type: 'text' },
           { key: 'timestamp', header: 'Time', type: 'date', sortable: true },
           { key: 'previous_hash', header: 'Parent Block Hash', render: (v: any) => <span style={{ fontFamily: 'monospace', fontSize: 10, color: 'var(--text-muted)' }}>{v ? `${v.substring(0, 12)}...` : '—'}</span> },
-          { key: 'hash', header: 'SHA256 Hash Signature', render: (v: any) => <span style={{ fontFamily: 'monospace', fontSize: 10, color: '#00C896' }}>{v ? `${v.substring(0, 12)}...` : '—'}</span> },
+          { key: 'hash', header: 'SHA256 Hash Signature', render: (v: any) => <span style={{ fontFamily: 'monospace', fontSize: 10, color: 'var(--accent-green-text)' }}>{v ? `${v.substring(0, 12)}...` : '—'}</span> },
         ]}
       />
     </>

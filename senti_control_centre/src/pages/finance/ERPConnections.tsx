@@ -56,9 +56,9 @@ export default function ERPConnections() {
           {key:'total_records_synced',header:'Records',type:'number'},
           {key:'conflicts_pending',   header:'Conflicts',
             render:(v:any)=><span style={{fontFamily:'monospace',fontSize:12,fontWeight:700,
-              color:v>0?'#F5A000':'#00C896'}}>{v}</span>},
+              color:v>0?'var(--accent-amber-text)':'var(--accent-green-text)'}}>{v}</span>},
           {key:'last_error',    header:'Last Error',
-            render:(v:any)=>v?<span style={{fontSize:9,color:'#FF3858',maxWidth:120,overflow:'hidden',
+            render:(v:any)=>v?<span style={{fontSize:9,color:'var(--accent-red-text)',maxWidth:120,overflow:'hidden',
               textOverflow:'ellipsis',display:'block',whiteSpace:'nowrap'}}>{v}</span>:<span style={{color:'var(--text-muted)'}}>—</span>},
         ]}
         actions={[

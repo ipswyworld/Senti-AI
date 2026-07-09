@@ -4068,44 +4068,44 @@
     "hash": "8713c30ee8a513bdb0520c0439c66057"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\App.tsx": {
-    "mtime": 1783343808.0983994,
-    "hash": "af48f33ea8c6567734dc6cc45935eb57"
-  },
-  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\ControlPanel.tsx": {
-    "mtime": 1782464969.3880754,
-    "hash": "fd2b00674f82fdc257d93bbe284478a5"
+    "mtime": 1783584245.7407403,
+    "hash": "1ed2bf1da75950cd8bf7c0fcf5c571e4"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\main.tsx": {
     "mtime": 1782463139.5785255,
     "hash": "6860e7b41c1b1d407213bac9fc51721e"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\components\\CommandPalette.tsx": {
-    "mtime": 1783348464.4188511,
-    "hash": "af6c3edd6e57dc6733576f4296591a4f"
+    "mtime": 1783583933.3638139,
+    "hash": "05a14137ddbf00b2341b46384ae7a47f"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\components\\PermissionGuard.tsx": {
-    "mtime": 1783348523.6786976,
-    "hash": "38ecfd645417453633f34ba748fd4e34"
+    "mtime": 1783584266.4258003,
+    "hash": "4d7e1ce785e40e64eb2819ef6acb6f7f"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\components\\WorkInboxBell.tsx": {
-    "mtime": 1783343880.6454399,
-    "hash": "e1195b221824ce80f69444f244e57c07"
+    "mtime": 1783582403.8956435,
+    "hash": "a119d485990259aa807e93acc9a94cd0"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\components\\common\\ConfirmDialog.tsx": {
-    "mtime": 1782464969.3946147,
-    "hash": "caa580e92bb68a8774062c3c629eec28"
+    "mtime": 1783581837.7936554,
+    "hash": "69d827ee0bf5305d7f7c81b8368e5af7"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\components\\common\\DataTable.tsx": {
-    "mtime": 1782464969.3961494,
-    "hash": "13c6f9eec570e752343095ebda92b4e9"
+    "mtime": 1783584225.0043325,
+    "hash": "1368277e4cc4c504b5a92fd153de674d"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\components\\common\\MetricCard.tsx": {
-    "mtime": 1782464825.0757253,
-    "hash": "787478a7b31783b8af1f56512259ce48"
+    "mtime": 1783584474.6960387,
+    "hash": "ba3c35366c3205d129eb2eec40b15181"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\components\\common\\PageHeader.tsx": {
-    "mtime": 1782464969.4020057,
-    "hash": "1eb073a0c51a8df3cc5a9099f04b3d67"
+    "mtime": 1783584534.9149377,
+    "hash": "97a22abc144d7d4cf1fd25862cb446f8"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\components\\common\\ToastStack.tsx": {
+    "mtime": 1783584504.0223494,
+    "hash": "dbec8fcd3deb096c3a292978b549532d"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\hooks\\usePermissions.ts": {
     "mtime": 1783348470.286458,
@@ -4115,13 +4115,9 @@
     "mtime": 1782460557.6285818,
     "hash": "554e39b51e6aa216338f50b1832e526f"
   },
-  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\layouts\\DashboardLayout.tsx": {
-    "mtime": 1782464969.4091387,
-    "hash": "c3e7bd7827dab0a4568d0a990df75e2f"
-  },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\layouts\\WorkstationLayout.tsx": {
-    "mtime": 1783526650.1046848,
-    "hash": "88c74825bad7983ac0f2bbb0ec2f0fb9"
+    "mtime": 1783584523.6851583,
+    "hash": "9ac1a1ecaec9b2140421115f5ac64779"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\lib\\api.ts": {
     "mtime": 1782470855.2556605,
@@ -4140,24 +4136,24 @@
     "hash": "8055b6b1d0e6f139b4fa93bf25f056d4"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\Dashboard.tsx": {
-    "mtime": 1783346182.5787592,
-    "hash": "b8322ab3c945a592d6472ea9b690c359"
+    "mtime": 1783584577.7624798,
+    "hash": "46e3890e3b555dae2e6d7d6eb5fa9e64"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\Login.tsx": {
-    "mtime": 1782472716.3922844,
-    "hash": "a4fef4f2381fde909091877c3233a260"
+    "mtime": 1783584282.573513,
+    "hash": "46e00fecc4652fffcb54d3b871c1d8b2"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\MyDay.tsx": {
-    "mtime": 1783343887.3198829,
-    "hash": "bb9fe4476ddb6d7d12dbb0bf0ae744e8"
+    "mtime": 1783584554.914994,
+    "hash": "a1f155118b1c6a0ce8d6464b3d281b10"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\analytics\\CostDashboard.tsx": {
     "mtime": 1782464969.4245496,
     "hash": "f62a09e35ccd9fe7a6c503d68aab095f"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\analytics\\Revenue.tsx": {
-    "mtime": 1782464969.4293861,
-    "hash": "9e51035a3e40a0116faf49c457b45bc0"
+    "mtime": 1783584307.8189802,
+    "hash": "21b142b0a1ebd19d8434f519679be7ef"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\analytics\\TenantAnalytics.tsx": {
     "mtime": 1782463293.10077,
@@ -4172,20 +4168,20 @@
     "hash": "0b3dcf9a53ab8e788e5401dcaa421766"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\compliance\\Consent.tsx": {
-    "mtime": 1782463225.6714797,
-    "hash": "6f8c331abc97371b033f1b42287deada"
+    "mtime": 1783584322.8988807,
+    "hash": "115d40a3f4efcabf3e6763a16329e447"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\compliance\\DataRetention.tsx": {
     "mtime": 1782463231.3050022,
     "hash": "e299e682a704a816d616954f3d43f0b0"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\compliance\\EvidenceVault.tsx": {
-    "mtime": 1782463236.5557132,
-    "hash": "848e19923643311ce1c81f4a4ff311bb"
+    "mtime": 1783583750.1263757,
+    "hash": "5499fc8c63b67474032bd8e8ddd8d0b1"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\compliance\\LegalHolds.tsx": {
-    "mtime": 1782464969.446017,
-    "hash": "0c731ca3c55b01d46d22e67026bc49c7"
+    "mtime": 1783584291.5813444,
+    "hash": "484a66e836597cc444b4b8a07f56ac3f"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\compliance\\RegulatorExports.tsx": {
     "mtime": 1782464969.4480326,
@@ -4196,8 +4192,8 @@
     "hash": "2328a10c0c7b68277d0b8db2ac514f0a"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\finance\\ERPConnections.tsx": {
-    "mtime": 1782464969.4505658,
-    "hash": "651f0d707965dc0b735832b44dd9a1d8"
+    "mtime": 1783584380.906632,
+    "hash": "464eea008d2b92eade97cd398fdafdef"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\finance\\MarketsOverview.tsx": {
     "mtime": 1782463303.332181,
@@ -4212,20 +4208,20 @@
     "hash": "351b3ccef689214f90b1a6c4266f6198"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\infrastructure\\KafkaConsole.tsx": {
-    "mtime": 1782464969.4576728,
-    "hash": "95451ff4dc31625dc0873076f67b2a70"
+    "mtime": 1783584586.3051908,
+    "hash": "0f277fa27c5af945773783123b34c74e"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\infrastructure\\NodeRegistry.tsx": {
-    "mtime": 1782464969.4640384,
-    "hash": "1416acfcfce1485c2e4707447d88219c"
+    "mtime": 1783584616.4068344,
+    "hash": "a84d9283b9cac5a475bc4a0ced4e2659"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\infrastructure\\ServiceHealth.tsx": {
-    "mtime": 1782464969.4690447,
-    "hash": "f7041eca70736adde734c1c7443a1824"
+    "mtime": 1783584597.2843015,
+    "hash": "efc2ecd93fa896d3b26fcc0c1c486208"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\ml\\ABTesting.tsx": {
-    "mtime": 1782463163.8259673,
-    "hash": "5b70395c0f42abe897f95976fc521485"
+    "mtime": 1783584315.2170572,
+    "hash": "e363a3aaa60b2000dc93675d6a7cb0d5"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\ml\\Evaluation.tsx": {
     "mtime": 1782464969.474461,
@@ -4252,32 +4248,32 @@
     "hash": "c99c913c45aad4fc279725cda0093d31"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\operations\\Incidents.tsx": {
-    "mtime": 1782464969.488387,
-    "hash": "f12e666fe494342a60b2de835a8d214a"
+    "mtime": 1783584420.1236475,
+    "hash": "9defdd0148446dcfb891c157be9c8b76"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\operations\\Notifications.tsx": {
     "mtime": 1782463265.3877838,
     "hash": "666e46c907c052259f8f8c7a01b6267a"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\operations\\ScheduledJobs.tsx": {
-    "mtime": 1782464969.492893,
-    "hash": "4db3796a3f9f98d85924d3855a45695b"
+    "mtime": 1783583769.9063115,
+    "hash": "1849837d083efa3481772c5fefab44c9"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\operations\\Team.tsx": {
-    "mtime": 1783563190.3210187,
-    "hash": "4488c12bbb2b9714a93d826670391cc8"
+    "mtime": 1783584633.619828,
+    "hash": "6656807a29f0eb23a5f38d7becdaa958"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\operations\\Workflows.tsx": {
-    "mtime": 1782463257.557138,
-    "hash": "c6b26008dc1585ac9d60c4b610ef209d"
+    "mtime": 1783584412.862438,
+    "hash": "92d4d88441e9a6a951bc954ec8035410"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\platform\\Approvals.tsx": {
-    "mtime": 1782463179.4407933,
-    "hash": "c5fbfa6d540ad3c07c4cb850774250ed"
+    "mtime": 1783581700.2512112,
+    "hash": "2c390e373fa7a17b7e332b678d37f259"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\platform\\FeatureFlags.tsx": {
-    "mtime": 1782463191.159122,
-    "hash": "1f8f80ddc48bc6946e064f0e0f270cf1"
+    "mtime": 1783584388.9488566,
+    "hash": "b044b7a2b4e437c68cd8d5b811f50c77"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\platform\\Marketplace.tsx": {
     "mtime": 1782464969.5014482,
@@ -4288,16 +4284,16 @@
     "hash": "f7719f962ab41a61ba819c14fb77653c"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\platform\\Tenants.tsx": {
-    "mtime": 1782464969.5109353,
-    "hash": "1abf5e21ddeb404de3b128021952ff70"
+    "mtime": 1783583776.9199102,
+    "hash": "deb1af6a10c202ee68fa094b39adf34f"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\platform\\Users.tsx": {
     "mtime": 1782464969.5129397,
     "hash": "a821f33703961cba61b06adcc073884c"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\security\\AuditChain.tsx": {
-    "mtime": 1782464969.5180073,
-    "hash": "185e3865faed4ade23686cad8c1143ff"
+    "mtime": 1783584624.219643,
+    "hash": "7fca3c35eb2713105b29a06e9ccd0bf5"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\security\\KeyRotation.tsx": {
     "mtime": 1782463201.5288346,
@@ -4312,8 +4308,8 @@
     "hash": "a688713487c0c2f39a0a8d3d1e5f1026"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\security\\SecurityEvents.tsx": {
-    "mtime": 1782464969.5240614,
-    "hash": "4065f164c9efd5e949aa1a875079e3f3"
+    "mtime": 1783583784.446576,
+    "hash": "60466e83b6f6d4f4984575fa1d6e7c39"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\security\\Sessions.tsx": {
     "mtime": 1782464969.526587,
@@ -4324,12 +4320,12 @@
     "hash": "61f059007b83f4935ddc577aebfcf5c5"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\settings\\KillSwitches.tsx": {
-    "mtime": 1782464969.5296001,
-    "hash": "fe4a9e71caadb910207ece1985b3d67e"
+    "mtime": 1783584337.804407,
+    "hash": "230bc48e9a9ef4d413770f94ecea595b"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\pages\\settings\\SystemConfig.tsx": {
-    "mtime": 1782464969.5321093,
-    "hash": "41f03269440343905b01aecaf60bbbc6"
+    "mtime": 1783583791.3469543,
+    "hash": "32a50afbb12f7346eec7bac84a2cbee2"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\stores\\authStore.ts": {
     "mtime": 1782460505.6528926,
@@ -4340,8 +4336,8 @@
     "hash": "e171edb8d9721a942d3569a95e3796f3"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\src\\types\\index.ts": {
-    "mtime": 1782460429.3638797,
-    "hash": "b43f6ee41a7fc7cbd7739757203ac8bb"
+    "mtime": 1783582545.3460746,
+    "hash": "0cbd60a6bed01c1d9587c6c6b59bfb42"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\shared\\python_lib\\intent.py": {
     "mtime": 1783545768.8429978,
@@ -5151,6 +5147,10 @@
     "mtime": 1782794714.1383526,
     "hash": "d41d8cd98f00b204e9800998ecf8427e"
   },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\DESIGN.md": {
+    "mtime": 1783584781.3074584,
+    "hash": "d669fd2e345ad678e33ad5de98b38481"
+  },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\docker-compose.prod.yml": {
     "mtime": 1782203250.209677,
     "hash": "a80595d15eb007607ea3ea5a42812c22"
@@ -5174,6 +5174,10 @@
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\PHASE1_AUDIT.md": {
     "mtime": 1782816904.0877426,
     "hash": "882c59b69003446e729b60f795324e1d"
+  },
+  "C:\\Users\\LENOVO\\Desktop\\senti_v2\\PRODUCT.md": {
+    "mtime": 1783579944.765138,
+    "hash": "8f15a9f0d643287a35bed5f80317796f"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\README.md": {
     "mtime": 1782794714.1319005,
@@ -55872,8 +55876,8 @@
     "hash": "428bf5256da8c42e650d972fbce87117"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\senti_control_centre\\index.html": {
-    "mtime": 1782463120.9401212,
-    "hash": "1be41362bd9849ab0ea4322936de2b2c"
+    "mtime": 1783582178.4215024,
+    "hash": "74b1570e31d2420caa0f2df63279de19"
   },
   "C:\\Users\\LENOVO\\Desktop\\senti_v2\\shared\\CHARTER.md": {
     "mtime": 1783545713.9891286,

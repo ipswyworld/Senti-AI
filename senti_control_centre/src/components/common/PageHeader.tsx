@@ -29,7 +29,7 @@ export function Btn({
   disabled?:boolean;
 }) {
   const bg  = { primary:'#3B7FFF', danger:'rgba(255,56,88,.15)', ghost:'transparent', success:'#00C896' };
-  const col = { primary:'white',   danger:'#FF3858',             ghost:'var(--text-muted)',     success:'#030810' };
+  const col = { primary:'white',   danger:'var(--accent-red-text)', ghost:'var(--text-muted)',     success:'#030810' };
   const bdr = { primary:'none',    danger:'1px solid rgba(255,56,88,.3)', ghost:'1px solid var(--border-color)', success:'none'};
   const pad = { sm:'5px 10px', md:'8px 16px', lg:'10px 22px' };
   const fsz = { sm:10, md:11, lg:13 };
@@ -85,7 +85,7 @@ export function Input({ value, onChange, placeholder, type = 'text', disabled }:
   return (
     <input value={value} onChange={onChange} placeholder={placeholder} type={type} disabled={disabled}
       style={{width:'100%',background:'var(--bg-primary)',border:'1px solid var(--border-color)',borderRadius:7,
-        color:'var(--text-primary)',fontFamily:'Inter,sans-serif',fontSize:12,padding:'8px 11px',outline:'none',
+        color:'var(--text-primary)',fontFamily:'Inter,sans-serif',fontSize:12,padding:'8px 11px',
         boxSizing:'border-box'}}
     />
   );
@@ -95,7 +95,7 @@ export function Select({ value, onChange, children, disabled }: any) {
   return (
     <select value={value} onChange={onChange} disabled={disabled}
       style={{width:'100%',background:'var(--bg-primary)',border:'1px solid var(--border-color)',borderRadius:7,
-        color:'var(--text-primary)',fontFamily:'Inter,sans-serif',fontSize:12,padding:'8px 11px',outline:'none'}}>
+        color:'var(--text-primary)',fontFamily:'Inter,sans-serif',fontSize:12,padding:'8px 11px'}}>
       {children}
     </select>
   );

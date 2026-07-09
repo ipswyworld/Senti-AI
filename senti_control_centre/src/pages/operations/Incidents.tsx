@@ -7,7 +7,8 @@ import { DataTable, Badge } from '../../components/common/DataTable';
 import { MetricCard } from '../../components/common/MetricCard';
 import { PageHeader, Btn, Modal, FormField, Input, Select } from '../../components/common/PageHeader';
 import { useNotificationStore } from '../../stores/notificationStore';
-import type { IncidentSeverity, IncidentStatus } from '../../types';
+import { useAuthStore } from '../../stores/authStore';
+import type { IncidentSeverity } from '../../types';
 
 const STATUS_TRANSITIONS: Record<string, string[]> = {
   open:          ['acknowledged', 'investigating'],
@@ -20,6 +21,7 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
 export default function Incidents() {
   const qc       = useQueryClient();
   const addNotif = useNotificationStore(s => s.add);
+  const user     = useAuthStore(s => s.user);
   const [filter, setFilter]  = useState('open,acknowledged,investigating');
   const [create, setCreate]  = useState(false);
   const [selected,setSelected] = useState<any>(null);
@@ -103,7 +105,7 @@ export default function Incidents() {
               <div style={{display:'flex',flexWrap:'wrap',gap:2}}>
                 {(Array.isArray(v)?v:[]).slice(0,3).map((s:string,i:number)=>(
                   <span key={i} style={{fontSize:8,padding:'1px 5px',borderRadius:3,
-                    background:'rgba(59,127,255,.1)',color:'#3B7FFF',border:'1px solid rgba(59,127,255,.2)'}}>{s}</span>
+                    background:'rgba(59,127,255,.1)',color:'var(--accent-blue-text)',border:'1px solid rgba(59,127,255,.2)'}}>{s}</span>
                 ))}
               </div>
             )},
@@ -119,7 +121,7 @@ export default function Incidents() {
       {/* Create Incident */}
       <Modal open={create} onClose={() => setCreate(false)} title="Declare Incident">
         <div style={{background:'rgba(255,56,88,.08)',border:'1px solid rgba(255,56,88,.2)',
-          borderRadius:6,padding:'10px 12px',fontSize:11,color:'#FF3858',marginBottom:14}}>
+          borderRadius:6,padding:'10px 12px',fontSize:11,color:'var(--accent-red-text)',marginBottom:14}}>
           Declaring an incident triggers notifications to the on-call rotation and escalation chain.
         </div>
         <div className="grid-2">
@@ -198,7 +200,7 @@ export default function Incidents() {
                     variant={newStatus==='resolved'?'success':'primary'}
                     onClick={() => updateMut.mutate({
                       id: selected.incident_id,
-                      body: { status: newStatus, note, actor: 'superadmin' },
+                      body: { status: newStatus, note, actor: user?.display_name ?? user?.user_id ?? 'unknown' },
                     })}>
                     {updateMut.isPending ? '...' : `Mark ${newStatus}`}
                   </Btn>

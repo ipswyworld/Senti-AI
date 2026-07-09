@@ -477,7 +477,7 @@ export interface TableColumn<T = any> {
   sortable?: boolean;
   width?:    string;
   render?:   (value: any, row: T) => React.ReactNode;
-  badgeMap?: Record<string, { label: string; variant: string }>;
+  badgeMap?: Record<string, { label: string; variant?: string }>;
 }
 
 export interface TableAction<T = any> {

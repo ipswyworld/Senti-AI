@@ -59,7 +59,7 @@ export default function LegalHolds() {
 
       <Modal open={create} onClose={() => setCreate(false)} title="Place Legal Hold">
         <div style={{background:'rgba(245,160,0,.08)',border:'1px solid rgba(245,160,0,.2)',
-          borderRadius:6,padding:'10px 12px',fontSize:11,color:'#F5A000',marginBottom:14}}>
+          borderRadius:6,padding:'10px 12px',fontSize:11,color:'var(--accent-amber-text)',marginBottom:14}}>
           A legal hold prevents all data deletion and anonymization for the specified tenant. Consult legal before proceeding.
         </div>
         <FormField label="Tenant">

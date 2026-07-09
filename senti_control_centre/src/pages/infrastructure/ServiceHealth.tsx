@@ -49,7 +49,7 @@ export default function ServiceHealth() {
                   onMouseEnter={e=>(e.currentTarget.style.background='rgba(6,12,24,.5)')}
                   onMouseLeave={e=>(e.currentTarget.style.background='')}>
                   <td style={{padding:'9px 10px',fontFamily:'monospace',color:'var(--text-primary)'}}>{s.name}</td>
-                  <td style={{padding:'9px 10px',fontFamily:'monospace',color:'#3B7FFF'}}>{s.port}</td>
+                  <td style={{padding:'9px 10px',fontFamily:'monospace',color:'var(--accent-blue-text)'}}>{s.port}</td>
                   <td style={{padding:'9px 10px'}}><Badge variant={s.status}>{s.status}</Badge></td>
                   <td style={{padding:'9px 10px',fontSize:10,color:'var(--text-muted)'}}>{s.node || '—'}</td>
                   {[s.latency_p50,s.latency_p95,s.latency_p99].map((v,i)=>(
@@ -58,11 +58,11 @@ export default function ServiceHealth() {
                     </td>
                   ))}
                   <td style={{padding:'9px 10px',fontFamily:'monospace',fontSize:11,
-                    color: s.error_rate > 1 ? '#FF3858' : s.error_rate > 0.5 ? '#F5A000' : '#00C896'}}>
+                    color: s.error_rate > 1 ? 'var(--accent-red-text)' : s.error_rate > 0.5 ? 'var(--accent-amber-text)' : 'var(--accent-green-text)'}}>
                     {s.error_rate != null ? `${s.error_rate.toFixed(2)}%` : '—'}
                   </td>
                   <td style={{padding:'9px 10px',fontFamily:'monospace',fontSize:11,
-                    color: s.uptime_pct >= 99.9 ? '#00C896' : s.uptime_pct >= 99 ? '#F5A000' : '#FF3858'}}>
+                    color: s.uptime_pct >= 99.9 ? 'var(--accent-green-text)' : s.uptime_pct >= 99 ? 'var(--accent-amber-text)' : 'var(--accent-red-text)'}}>
                     {s.uptime_pct != null ? `${s.uptime_pct.toFixed(2)}%` : '—'}
                   </td>
                   <td style={{padding:'9px 10px',fontFamily:'monospace',color:'var(--text-muted)',fontSize:10}}>

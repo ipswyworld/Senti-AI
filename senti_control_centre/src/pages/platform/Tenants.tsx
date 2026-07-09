@@ -113,7 +113,7 @@ export default function Tenants() {
         columns={[
           {key:'name',        header:'Tenant',    type:'text', sortable:true,
             render:(v:any,r:any)=>(
-              <span style={{color:'#3B7FFF',cursor:'pointer',fontWeight:600,fontSize:12}}
+              <span style={{color:'var(--accent-blue-text)',cursor:'pointer',fontWeight:600,fontSize:12}}
                 onClick={()=>navigate(`/platform/tenants/${r.tenant_id}`)}>
                 {v}
               </span>

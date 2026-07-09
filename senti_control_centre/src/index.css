@@ -6,22 +6,73 @@
   --border-color: #0A1828;
   --text-primary: #D0E8FF;
   --text-secondary: #B0C8E0;
-  --text-muted: #3A5570;
+  /* Was #3A5570 (~2.6:1 against --bg-primary, below even the 3:1 large-text
+     floor). Lightened to clear the 4.5:1 WCAG AA body-text bar PRODUCT.md
+     commits to — this token is the system's most-used de-emphasis color
+     (nav labels, timestamps, hints, disabled states), so the fix matters
+     everywhere at once. */
+  --text-muted: #6B8AA8;
   --bg-hover: rgba(59,127,255,0.06);
   --bg-active: rgba(59,127,255,0.12);
+  --accent-blue: #3B7FFF;
+  /* Text-safe variants — see the light-mode override below for why
+     these need to differ per theme. All four status/accent hues
+     already clear 4.5:1 as text against this dark background, so dark
+     mode just aliases the originals. */
+  --accent-blue-text: var(--accent-blue);
+  --accent-green-text: #00C896;
+  --accent-amber-text: #F5A000;
+  --accent-red-text: #FF3858;
 }
 
 :root.light-mode {
-  /* Light theme variables */
-  --bg-primary: #F4F6F9;
-  --bg-secondary: #FFFFFF;
+  /* Light theme — a deliberate second experience, not an inverted
+     palette. PRODUCT.md's anti-references explicitly rule out generic
+     SaaS-cream admin dashboards, so this stays in the same cool
+     blue-gray family as the dark theme (never warm/cream) and keeps
+     dark mode's structural logic: --bg-secondary reads as more
+     "recessed" than --bg-primary in both themes, so the sidebar still
+     sits visually behind the content in either mode. --text-primary is
+     a near-black navy (the same ink family as dark mode's near-black
+     bg, inverted) rather than a soft gray, to keep the terminal/console
+     precision instead of drifting toward generic-admin softness.
+     --text-muted was measured directly with a browser contrast check
+     against --bg-primary: the original #7E97B0 sat at ~2.9:1, a first
+     revision at #5B7089 landed at 4.40:1 (just under the 4.5:1 floor),
+     and #4F6B84 is what actually clears it, at 4.82:1. */
+  --bg-primary: #EAEFF5;
+  --bg-secondary: #DEE6EF;
   --bg-card: #FFFFFF;
-  --border-color: #D1D9E0;
-  --text-primary: #091A2E;
-  --text-secondary: #3B536B;
-  --text-muted: #7E97B0;
-  --bg-hover: rgba(59,127,255,0.08);
-  --bg-active: rgba(59,127,255,0.15);
+  --border-color: #C2CEDC;
+  --text-primary: #0B1524;
+  --text-secondary: #33465C;
+  --text-muted: #4F6B84;
+  --bg-hover: rgba(59,127,255,0.07);
+  --bg-active: rgba(59,127,255,0.14);
+  /* The shared #3B7FFF Signal Blue, measured as text, only hits 3.21:1
+     against this theme's light background (a medium-brightness blue
+     reads fine on a near-black field but not on a near-white one — the
+     same hex genuinely can't serve as legible text color on both ends
+     of the lightness scale). This darker shade is the same blue family,
+     used only where the color IS the text/foreground (active nav,
+     links) or is IS the text-on-color case (white-on-button); it clears
+     5.19:1 as text and gives white button labels 6.00:1, both real
+     regressions fixed versus the shared token measured at 3.21/3.71:1.
+     Backgrounds, borders, and translucent fills keep using the shared
+     --accent-blue unchanged since those aren't text-contrast cases.
+
+     The same measurement was repeated for the three status colors,
+     each of which is used as Badge/inline text throughout the app and
+     each of which fails far worse than blue against a light background
+     (all three were tuned only against #040810): green #00C896 measured
+     1.87:1, amber #F5A000 measured 1.83:1, red #FF3858 measured 3.05:1
+     — none close to passing. These are deepened shades of the same
+     three hues, each clearing 4.5:1 against both --bg-primary and
+     --bg-card. */
+  --accent-blue-text: #2A5CCC;
+  --accent-green-text: #007A55;
+  --accent-amber-text: #8A5C00;
+  --accent-red-text: #C81E42;
 }
 
 body {
@@ -32,4 +83,46 @@ body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Focus-visible ring — a real gap flagged in the design critique: 26
+   occurrences of `outline:'none'` as a React inline style across the
+   app (only 1 with any compensating `:focus` style, none with
+   `:focus-visible`). Inline styles otherwise beat any external
+   stylesheet rule regardless of selector specificity, which is exactly
+   why this is `!important` — a deliberate, standard accessibility
+   override, not a specificity workaround to "clean up" later. Two of
+   the highest-traffic offenders (Input/Select in
+   components/common/PageHeader.tsx) had their inline `outline:'none'`
+   removed directly instead of relying on the override; this rule is the
+   safety net for the rest. */
+.ds-focus-ring:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+[role="option"]:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent-blue) !important;
+  outline-offset: 2px;
+}
+
+/* Reduced motion — PRODUCT.md commits to respecting prefers-reduced-motion
+   "throughout"; no rule anywhere in the codebase actually did before this.
+   Targets the live-pulse keyframe and any future .ds-animate-* utility
+   without requiring every component to add its own media query. */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

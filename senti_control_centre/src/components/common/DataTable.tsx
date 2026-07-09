@@ -101,7 +101,7 @@ export function DataTable<T extends Record<string, any>>({
       case 'number':
         return <span style={{fontFamily:'monospace'}}>{Number(val || 0).toLocaleString()}</span>;
       case 'currency':
-        return <span style={{fontFamily:'monospace',color:'#00C896'}}>KES {Number(val || 0).toLocaleString()}</span>;
+        return <span style={{fontFamily:'monospace',color:'var(--accent-green-text)'}}>KES {Number(val || 0).toLocaleString()}</span>;
       case 'boolean':
         return <Badge variant={val ? 'green' : 'red'}>{val ? 'Yes' : 'No'}</Badge>;
       case 'progress':
@@ -120,7 +120,7 @@ export function DataTable<T extends Record<string, any>>({
           <div style={{display:'flex',flexWrap:'wrap',gap:3}}>
             {(Array.isArray(val) ? val : []).map((t: string, i: number) =>
               <span key={i} style={{fontSize:8,fontWeight:700,padding:'1px 5px',borderRadius:3,
-                background:'rgba(59,127,255,.1)',color:'#3B7FFF',border:'1px solid rgba(59,127,255,.2)'}}>
+                background:'rgba(59,127,255,.1)',color:'var(--accent-blue-text)',border:'1px solid rgba(59,127,255,.2)'}}>
                 {t}
               </span>
             )}
@@ -150,7 +150,7 @@ export function DataTable<T extends Record<string, any>>({
                 onClick={() => onBulkAction?.(sorted.filter((_,i)=>selected.has(i)), a.key)}
                 style={{fontSize:9,fontWeight:700,padding:'4px 8px',borderRadius:5,cursor:'pointer',border:'none',
                   background: a.variant==='danger' ? 'rgba(255,56,88,.15)' : '#3B7FFF',
-                  color: a.variant==='danger' ? '#FF3858' : 'white'}}>
+                  color: a.variant==='danger' ? 'var(--accent-red-text)' : 'white'}}>
                 {a.label}
               </button>
             ))}
@@ -207,7 +207,7 @@ export function DataTable<T extends Record<string, any>>({
             {loading ? (
               Array.from({length:5}).map((_,i)=>(
                 <tr key={i}>
-                  {selectable && <td><div className="skeleton" /></td>}
+                  {selectable && <td><div style={{height:12,width:12,background:'var(--border-color)',borderRadius:3,animation:'pulse 1.5s infinite'}} /></td>}
                   {columns.map((_c,j)=>(
                     <td key={j} style={{padding:'10px'}}>
                       <div style={{height:12,background:'var(--border-color)',borderRadius:4,
@@ -219,7 +219,7 @@ export function DataTable<T extends Record<string, any>>({
               ))
             ) : error ? (
               <tr><td colSpan={columns.length + (selectable?1:0) + (actions?1:0)}
-                style={{padding:'32px',textAlign:'center',color:'#FF3858',fontSize:12}}>
+                style={{padding:'32px',textAlign:'center',color:'var(--accent-red-text)',fontSize:12}}>
                 Error: {error}
               </td></tr>
             ) : sorted.length === 0 ? (
@@ -253,7 +253,7 @@ export function DataTable<T extends Record<string, any>>({
                             cursor:'pointer',border:'none',fontFamily:'inherit',
                             background: a.variant==='danger' ? 'rgba(255,56,88,.12)' :
                                         a.variant==='primary' ? '#3B7FFF' : 'var(--bg-primary)',
-                            color: a.variant==='danger' ? '#FF3858' :
+                            color: a.variant==='danger' ? 'var(--accent-red-text)' :
                                    a.variant==='primary' ? 'white' : 'var(--text-secondary)',
                             borderWidth: a.variant==='ghost'||!a.variant ? 1 : 0,
                             borderStyle:'solid',
@@ -298,42 +298,49 @@ export function DataTable<T extends Record<string, any>>({
 // ── BADGE ─────────────────────────────────────────────────────
 export function Badge({ children, variant }: { children: React.ReactNode; variant?: string }) {
   const styles: Record<string, {bg:string;color:string;border:string}> = {
-    green:     {bg:'rgba(0,200,150,.12)',   color:'#00C896', border:'rgba(0,200,150,.2)'},
-    red:       {bg:'rgba(255,56,88,.1)',    color:'#FF3858', border:'rgba(255,56,88,.2)'},
-    amber:     {bg:'rgba(245,160,0,.12)',   color:'#F5A000', border:'rgba(245,160,0,.25)'},
-    blue:      {bg:'rgba(59,127,255,.12)',  color:'#3B7FFF', border:'rgba(59,127,255,.2)'},
-    purple:    {bg:'rgba(168,85,247,.12)',  color:'#A855F7', border:'rgba(168,85,247,.2)'},
+    green:     {bg:'rgba(0,200,150,.12)',   color:'var(--accent-green-text)', border:'rgba(0,200,150,.2)'},
+    red:       {bg:'rgba(255,56,88,.1)',    color:'var(--accent-red-text)', border:'rgba(255,56,88,.2)'},
+    amber:     {bg:'rgba(245,160,0,.12)',   color:'var(--accent-amber-text)', border:'rgba(245,160,0,.25)'},
+    // "blue" and "purple" used to render as literal accent/decorative
+    // colors here, but neither is a status per DESIGN.md's Status-Only
+    // Rule (amber=tag, green=live/success, red=danger — Signal Blue is
+    // interactive-state only, never a categorical badge color). Kept as
+    // keys so existing callers passing variant="blue"/"purple" don't
+    // break; both now render the same neutral gray as an unrecognized
+    // variant would.
+    blue:      {bg:'rgba(74,97,120,.12)',   color:'var(--text-muted)', border:'rgba(74,97,120,.2)'},
+    purple:    {bg:'rgba(74,97,120,.12)',   color:'var(--text-muted)', border:'rgba(74,97,120,.2)'},
     gray:      {bg:'rgba(74,97,120,.12)',   color:'var(--text-muted)', border:'rgba(74,97,120,.2)'},
     // Named variants
-    active:    {bg:'rgba(0,200,150,.12)',   color:'#00C896', border:'rgba(0,200,150,.2)'},
-    healthy:   {bg:'rgba(0,200,150,.12)',   color:'#00C896', border:'rgba(0,200,150,.2)'},
-    running:   {bg:'rgba(0,200,150,.12)',   color:'#00C896', border:'rgba(0,200,150,.2)'},
-    pending:   {bg:'rgba(245,160,0,.12)',   color:'#F5A000', border:'rgba(245,160,0,.25)'},
-    suspended: {bg:'rgba(255,56,88,.1)',    color:'#FF3858', border:'rgba(255,56,88,.2)'},
-    down:      {bg:'rgba(255,56,88,.1)',    color:'#FF3858', border:'rgba(255,56,88,.2)'},
-    degraded:  {bg:'rgba(245,160,0,.12)',   color:'#F5A000', border:'rgba(245,160,0,.25)'},
-    critical:  {bg:'rgba(255,56,88,.15)',   color:'#FF3858', border:'rgba(255,56,88,.3)'},
-    high:      {bg:'rgba(245,160,0,.12)',   color:'#F5A000', border:'rgba(245,160,0,.2)'},
-    medium:    {bg:'rgba(59,127,255,.12)',  color:'#3B7FFF', border:'rgba(59,127,255,.2)'},
-    low:       {bg:'rgba(0,200,150,.08)',   color:'#00C896', border:'rgba(0,200,150,.15)'},
-    personal:  {bg:'rgba(0,200,150,.08)',   color:'#00C896', border:'rgba(0,200,150,.15)'},
-    business:  {bg:'rgba(59,127,255,.12)',  color:'#3B7FFF', border:'rgba(59,127,255,.2)'},
-    institutional:{bg:'rgba(168,85,247,.12)',color:'#A855F7',border:'rgba(168,85,247,.2)'},
-    trial:     {bg:'rgba(245,160,0,.12)',   color:'#F5A000', border:'rgba(245,160,0,.2)'},
-    P0:        {bg:'rgba(255,56,88,.2)',    color:'#FF3858', border:'rgba(255,56,88,.3)'},
-    P1:        {bg:'rgba(255,56,88,.12)',   color:'#FF3858', border:'rgba(255,56,88,.2)'},
-    P2:        {bg:'rgba(245,160,0,.12)',   color:'#F5A000', border:'rgba(245,160,0,.2)'},
-    P3:        {bg:'rgba(59,127,255,.12)',  color:'#3B7FFF', border:'rgba(59,127,255,.2)'},
-    resolved:  {bg:'rgba(0,200,150,.12)',   color:'#00C896', border:'rgba(0,200,150,.2)'},
-    paid:      {bg:'rgba(0,200,150,.12)',   color:'#00C896', border:'rgba(0,200,150,.2)'},
-    failed:    {bg:'rgba(255,56,88,.1)',    color:'#FF3858', border:'rgba(255,56,88,.2)'},
+    active:    {bg:'rgba(0,200,150,.12)',   color:'var(--accent-green-text)', border:'rgba(0,200,150,.2)'},
+    healthy:   {bg:'rgba(0,200,150,.12)',   color:'var(--accent-green-text)', border:'rgba(0,200,150,.2)'},
+    running:   {bg:'rgba(0,200,150,.12)',   color:'var(--accent-green-text)', border:'rgba(0,200,150,.2)'},
+    pending:   {bg:'rgba(245,160,0,.12)',   color:'var(--accent-amber-text)', border:'rgba(245,160,0,.25)'},
+    suspended: {bg:'rgba(255,56,88,.1)',    color:'var(--accent-red-text)', border:'rgba(255,56,88,.2)'},
+    down:      {bg:'rgba(255,56,88,.1)',    color:'var(--accent-red-text)', border:'rgba(255,56,88,.2)'},
+    degraded:  {bg:'rgba(245,160,0,.12)',   color:'var(--accent-amber-text)', border:'rgba(245,160,0,.25)'},
+    critical:  {bg:'rgba(255,56,88,.15)',   color:'var(--accent-red-text)', border:'rgba(255,56,88,.3)'},
+    high:      {bg:'rgba(245,160,0,.12)',   color:'var(--accent-amber-text)', border:'rgba(245,160,0,.2)'},
+    medium:    {bg:'rgba(74,97,120,.12)',   color:'var(--text-muted)', border:'rgba(74,97,120,.2)'},
+    low:       {bg:'rgba(0,200,150,.08)',   color:'var(--accent-green-text)', border:'rgba(0,200,150,.15)'},
+    personal:  {bg:'rgba(0,200,150,.08)',   color:'var(--accent-green-text)', border:'rgba(0,200,150,.15)'},
+    business:  {bg:'rgba(74,97,120,.12)',   color:'var(--text-muted)', border:'rgba(74,97,120,.2)'},
+    institutional:{bg:'rgba(74,97,120,.12)',color:'var(--text-muted)',border:'rgba(74,97,120,.2)'},
+    trial:     {bg:'rgba(245,160,0,.12)',   color:'var(--accent-amber-text)', border:'rgba(245,160,0,.2)'},
+    P0:        {bg:'rgba(255,56,88,.2)',    color:'var(--accent-red-text)', border:'rgba(255,56,88,.3)'},
+    P1:        {bg:'rgba(255,56,88,.12)',   color:'var(--accent-red-text)', border:'rgba(255,56,88,.2)'},
+    P2:        {bg:'rgba(245,160,0,.12)',   color:'var(--accent-amber-text)', border:'rgba(245,160,0,.2)'},
+    P3:        {bg:'rgba(74,97,120,.12)',   color:'var(--text-muted)', border:'rgba(74,97,120,.2)'},
+    resolved:  {bg:'rgba(0,200,150,.12)',   color:'var(--accent-green-text)', border:'rgba(0,200,150,.2)'},
+    paid:      {bg:'rgba(0,200,150,.12)',   color:'var(--accent-green-text)', border:'rgba(0,200,150,.2)'},
+    failed:    {bg:'rgba(255,56,88,.1)',    color:'var(--accent-red-text)', border:'rgba(255,56,88,.2)'},
     cancelled: {bg:'rgba(74,97,120,.12)',   color:'var(--text-muted)', border:'rgba(74,97,120,.2)'},
-    compliant: {bg:'rgba(0,200,150,.12)',   color:'#00C896', border:'rgba(0,200,150,.2)'},
-    review_needed:{bg:'rgba(245,160,0,.12)',color:'#F5A000', border:'rgba(245,160,0,.2)'},
-    non_compliant:{bg:'rgba(255,56,88,.1)', color:'#FF3858', border:'rgba(255,56,88,.2)'},
-    ok:        {bg:'rgba(0,200,150,.12)',   color:'#00C896', border:'rgba(0,200,150,.2)'},
-    error:     {bg:'rgba(255,56,88,.1)',    color:'#FF3858', border:'rgba(255,56,88,.2)'},
-    warn:      {bg:'rgba(245,160,0,.12)',   color:'#F5A000', border:'rgba(245,160,0,.2)'},
+    compliant: {bg:'rgba(0,200,150,.12)',   color:'var(--accent-green-text)', border:'rgba(0,200,150,.2)'},
+    review_needed:{bg:'rgba(245,160,0,.12)',color:'var(--accent-amber-text)', border:'rgba(245,160,0,.2)'},
+    non_compliant:{bg:'rgba(255,56,88,.1)', color:'var(--accent-red-text)', border:'rgba(255,56,88,.2)'},
+    ok:        {bg:'rgba(0,200,150,.12)',   color:'var(--accent-green-text)', border:'rgba(0,200,150,.2)'},
+    error:     {bg:'rgba(255,56,88,.1)',    color:'var(--accent-red-text)', border:'rgba(255,56,88,.2)'},
+    warn:      {bg:'rgba(245,160,0,.12)',   color:'var(--accent-amber-text)', border:'rgba(245,160,0,.2)'},
   };
   const s = styles[variant || String(children)?.toLowerCase()] || styles.gray;
   return (

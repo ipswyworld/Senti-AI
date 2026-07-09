@@ -27,8 +27,8 @@ export default function ABTesting() {
           { key: 'control', header: 'Control Variant', type: 'text' },
           { key: 'candidate', header: 'Candidate Variant', type: 'text' },
           { key: 'metric', header: 'Target Metric', type: 'text' },
-          { key: 'uplift', header: 'Uplift', render: (v: any) => <span style={{ color: '#00C896', fontWeight: 700 }}>{v}</span> },
-          { key: 'confidence', header: 'Confidence', render: (v: any) => <span style={{ color: '#3B7FFF' }}>{v}</span> },
+          { key: 'uplift', header: 'Uplift', render: (v: any) => <span style={{ color: 'var(--accent-green-text)', fontWeight: 700 }}>{v}</span> },
+          { key: 'confidence', header: 'Confidence', render: (v: any) => <span style={{ color: 'var(--accent-blue-text)' }}>{v}</span> },
           { key: 'status', header: 'Status', type: 'badge',
             badgeMap: { running: { label: 'Running', variant: 'blue' }, completed: { label: 'Completed', variant: 'green' } } }
         ]}

@@ -9,9 +9,9 @@ import { getRoleByKey } from '../lib/roles';
 import { AccessDeniedPage } from '../components/PermissionGuard';
 import { CommandPalette } from '../components/CommandPalette';
 import { WorkInboxBell } from '../components/WorkInboxBell';
+import { ToastStack } from '../components/common/ToastStack';
 
 const STYLE = `
-  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
   *{margin:0;padding:0;box-sizing:border-box}
   body{font-family:"Inter",sans-serif;background:var(--bg-primary);color:var(--text-secondary);min-height:100vh}
   .shell{display:grid;grid-template-columns:220px 1fr;height:100vh;overflow:hidden}
@@ -21,15 +21,15 @@ const STYLE = `
   .content-scroll{flex:1;overflow-y:auto;padding:24px 28px;background:var(--bg-primary)}
   .sb-brand{padding:14px 14px 10px;border-bottom:1px solid var(--border-color);flex-shrink:0}
   .sb-logo{font-family:"Syne",sans-serif;font-size:16px;font-weight:800;color:var(--text-primary)}
-  .sb-tag{font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#F5A000;margin-top:1px}
-  .sb-role-tag{font-size:8px;font-weight:600;background:rgba(59,127,255,0.15);color:#3B7FFF;border:1px solid rgba(59,127,255,0.25);padding:1px 4px;border-radius:3px;display:inline-block;margin-top:4px;text-transform:uppercase}
+  .sb-tag{font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--accent-amber-text);margin-top:1px}
+  .sb-role-tag{font-size:8px;font-weight:600;background:rgba(59,127,255,0.15);color:var(--accent-blue-text);border:1px solid rgba(59,127,255,0.25);padding:1px 4px;border-radius:3px;display:inline-block;margin-top:4px;text-transform:uppercase}
   .sb-nav{flex:1;overflow-y:auto;padding:6px 5px}
   .sb-nav::-webkit-scrollbar{width:3px}
   .sb-nav::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:2px}
   .nav-section-label{font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--text-muted);padding:8px 8px 3px;user-select:none}
   .nav-item{display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:6px;cursor:pointer;font-size:11px;font-weight:500;color:var(--text-secondary);margin-bottom:1px;transition:all .12s;text-decoration:none;white-space:nowrap}
   .nav-item:hover{background:var(--bg-hover);color:var(--text-primary)}
-  .nav-item.active{background:var(--bg-active);color:#3B7FFF;font-weight:700}
+  .nav-item.active{background:var(--bg-active);color:var(--accent-blue-text);font-weight:700}
   .nav-icon{width:14px;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
   .sb-footer{padding:10px 14px;border-top:1px solid var(--border-color);flex-shrink:0}
   .notif-bell{position:relative;cursor:pointer;background:none;border:none;color:var(--text-secondary);font-size:16px;padding:4px}
@@ -272,7 +272,7 @@ export function WorkstationLayout() {
                   width: 26,
                   height: 26,
                   borderRadius: '50%',
-                  background: 'linear-gradient(135deg,#3B7FFF,#00C896)',
+                  background: 'var(--accent-blue)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -319,10 +319,10 @@ export function WorkstationLayout() {
               <div className="live-dot" />
               <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>Live</span>
               <span style={{ fontSize: 10, color: 'var(--text-muted)', marginLeft: 8 }}>|</span>
-              <button onClick={() => setPaletteOpen(true)}
-                style={{background:'#060C18',border:'1px solid #0A1828',borderRadius:8,color:'#3A5570',
+              <button className="ds-focus-ring" onClick={() => setPaletteOpen(true)}
+                style={{background:'var(--bg-card)',border:'1px solid var(--border-color)',borderRadius:8,color:'var(--text-muted)',
                   fontSize:11,padding:'4px 14px',cursor:'pointer',display:'flex',alignItems:'center',gap:8}}>
-                🔍 Search or jump to... <span style={{opacity:.5}}>⌘K</span>
+                Search or jump to... <span style={{opacity:.5}}>⌘K</span>
               </button>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -332,9 +332,9 @@ export function WorkstationLayout() {
                     fontSize: 9,
                     fontWeight: 700,
                     padding: '2px 8px',
-                    borderRadius: 20,
+                    borderRadius: 10,
                     background: 'rgba(245,160,0,.15)',
-                    color: '#F5A000',
+                    color: 'var(--accent-amber-text)',
                     border: '1px solid rgba(245,160,0,.25)'
                   }}
                 >
@@ -358,7 +358,7 @@ export function WorkstationLayout() {
                 }}
                 title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               >
-                {theme === 'dark' ? '☀️' : '🌙'}
+                {theme === 'dark' ? '☀' : '☾'}
               </button>
 
               {/* Inbox Bell */}
@@ -386,7 +386,6 @@ export function WorkstationLayout() {
                       background: 'var(--bg-card)',
                       border: '1px solid var(--border-color)',
                       borderRadius: 10,
-                      boxShadow: '0 10px 40px rgba(0,0,0,.5)',
                       zIndex: 100,
                       overflow: 'hidden'
                     }}
@@ -427,9 +426,11 @@ export function WorkstationLayout() {
                               alignItems: 'flex-start'
                             }}
                           >
-                            <span style={{ fontSize: 14, flexShrink: 0 }}>
-                              {n.type === 'error' ? '🔴' : n.type === 'warning' ? '🟡' : n.type === 'success' ? '🟢' : '🔵'}
-                            </span>
+                            <span style={{
+                              width: 8, height: 8, borderRadius: '50%', flexShrink: 0, marginTop: 4,
+                              background: n.type === 'error' ? '#FF3858' : n.type === 'warning' ? '#F5A000' : n.type === 'success' ? '#00C896' : 'var(--accent-blue)',
+                            }} />
+
                             <div style={{ flex: 1 }}>
                               <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-primary)' }}>
                                 {n.title}
@@ -472,6 +473,7 @@ export function WorkstationLayout() {
       </div>
       
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <ToastStack />
     </>
   );
 }

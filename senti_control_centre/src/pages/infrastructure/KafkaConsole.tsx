@@ -59,7 +59,7 @@ export default function KafkaConsole() {
             {key:'total_lag',header:'Consumer Lag',
               render:(v:any)=>(
                 <span style={{fontFamily:'monospace',fontSize:12,fontWeight:700,
-                  color: v>1000?'#FF3858':v>100?'#F5A000':'#00C896'}}>
+                  color: v>1000?'var(--accent-red-text)':v>100?'var(--accent-amber-text)':'var(--accent-green-text)'}}>
                   {Number(v).toLocaleString()}
                 </span>
               )},

@@ -70,7 +70,7 @@ export default function Dashboard() {
       }}>
         <div style={{
           fontFamily: 'monospace', fontSize: 48, fontWeight: 700,
-          color: h.overall_score >= 90 ? '#00C896' : h.overall_score >= 70 ? '#F5A000' : '#FF3858'
+          color: h.overall_score >= 90 ? 'var(--accent-green-text)' : h.overall_score >= 70 ? 'var(--accent-amber-text)' : 'var(--accent-red-text)'
         }}>
           {h.overall_score}
         </div>
@@ -96,7 +96,7 @@ export default function Dashboard() {
         display: 'flex', justifyItems: 'center', justifyContent: 'space-between'
       }}>
         Service Health Status
-        <span style={{ fontSize: 10, color: '#3B7FFF', cursor: 'pointer' }}
+        <span style={{ fontSize: 10, color: 'var(--accent-blue-text)', cursor: 'pointer' }}
           onClick={() => navigate('/infrastructure/health')}>View all →</span>
       </div>
       {(h.services || []).slice(0, 8).map((svc: any) => (
@@ -127,7 +127,7 @@ export default function Dashboard() {
         display: 'flex', justifyItems: 'center', justifyContent: 'space-between'
       }}>
         Recent Security Events
-        <span style={{ fontSize: 10, color: '#3B7FFF', cursor: 'pointer' }}
+        <span style={{ fontSize: 10, color: 'var(--accent-blue-text)', cursor: 'pointer' }}
           onClick={() => navigate('/security/events')}>View all →</span>
       </div>
       {(events?.events || []).slice(0, 6).map((evt: any) => (
@@ -158,7 +158,7 @@ export default function Dashboard() {
         display: 'flex', justifyItems: 'center', justifyContent: 'space-between'
       }}>
         Kafka Consumer Lag
-        <span style={{ fontSize: 10, color: '#3B7FFF', cursor: 'pointer' }}
+        <span style={{ fontSize: 10, color: 'var(--accent-blue-text)', cursor: 'pointer' }}
           onClick={() => navigate('/infrastructure/kafka')}>View →</span>
       </div>
       {Object.entries(h.kafka_lag || {}).map(([topic, lag]: any) => (
@@ -173,7 +173,7 @@ export default function Dashboard() {
           }}>{topic}</span>
           <span style={{
             fontFamily: 'monospace', fontSize: 11,
-            color: lag > 1000 ? '#FF3858' : lag > 100 ? '#F5A000' : '#00C896'
+            color: lag > 1000 ? 'var(--accent-red-text)' : lag > 100 ? 'var(--accent-amber-text)' : 'var(--accent-green-text)'
           }}>
             {Number(lag).toLocaleString()}
           </span>
@@ -194,7 +194,7 @@ export default function Dashboard() {
         display: 'flex', justifyItems: 'center', justifyContent: 'space-between'
       }}>
         Revenue Summary
-        <span style={{ fontSize: 10, color: '#3B7FFF', cursor: 'pointer' }}
+        <span style={{ fontSize: 10, color: 'var(--accent-blue-text)', cursor: 'pointer' }}
           onClick={() => navigate('/analytics/revenue')}>View →</span>
       </div>
       {[
@@ -212,8 +212,8 @@ export default function Dashboard() {
           <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{row.label}</span>
           <span style={{
             fontFamily: 'monospace', fontSize: 12, fontWeight: 600,
-            color: row.label === 'Churn Rate' && row.value > 5 ? '#FF3858' :
-              row.label === 'MRR Growth' && row.value > 0 ? '#00C896' : 'var(--text-primary)'
+            color: row.label === 'Churn Rate' && row.value > 5 ? 'var(--accent-red-text)' :
+              row.label === 'MRR Growth' && row.value > 0 ? 'var(--accent-green-text)' : 'var(--text-primary)'
           }}>
             {row.value == null ? '—' :
               row.format === 'kes' ? `KES ${Number(row.value).toLocaleString()}` :
@@ -229,11 +229,11 @@ export default function Dashboard() {
     openIncidents > 0 ? (
       <div className="card" style={{ borderColor: 'rgba(255,56,88,.2)', marginBottom: 16 }}>
         <div style={{
-          fontSize: 12, fontWeight: 700, color: '#FF3858', marginBottom: 12,
+          fontSize: 12, fontWeight: 700, color: 'var(--accent-red-text)', marginBottom: 12,
           display: 'flex', justifyItems: 'center', justifyContent: 'space-between'
         }}>
           Open Incidents Outages
-          <span style={{ fontSize: 10, color: '#3B7FFF', cursor: 'pointer' }}
+          <span style={{ fontSize: 10, color: 'var(--accent-blue-text)', cursor: 'pointer' }}
             onClick={() => navigate('/operations/incidents')}>Manage →</span>
         </div>
         {(incs.incidents || []).map((inc: any) => (

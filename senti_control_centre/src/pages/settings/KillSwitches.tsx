@@ -38,7 +38,7 @@ export default function KillSwitches() {
       <PageHeader title="Kill Switches" subtitle="Emergency platform controls — use with extreme caution" />
 
       <div style={{background:'rgba(255,56,88,.06)',border:'1px solid rgba(255,56,88,.2)',
-        borderRadius:8,padding:'12px 16px',marginBottom:18,fontSize:12,color:'#FF3858'}}>
+        borderRadius:8,padding:'12px 16px',marginBottom:18,fontSize:12,color:'var(--accent-red-text)'}}>
         Kill switches immediately affect live user traffic. Every activation is permanently audit-logged with your employee ID and timestamp. Coordinate with SRE before use.
       </div>
 
@@ -51,14 +51,14 @@ export default function KillSwitches() {
               style={{display:'flex',alignItems:'center',gap:16,padding:'14px 0',
                 borderBottom:'1px solid rgba(10,24,40,.5)'}}>
               <div style={{flex:1}}>
-                <div style={{fontSize:12,fontWeight:700,color: sw.enabled ? '#FF3858' : 'var(--text-primary)',marginBottom:3}}>
+                <div style={{fontSize:12,fontWeight:700,color: sw.enabled ? 'var(--accent-red-text)' : 'var(--text-primary)',marginBottom:3}}>
                   {sw.name}
                   {sw.enabled && <span style={{marginLeft:8,fontSize:9,fontWeight:700,padding:'1px 6px',borderRadius:3,
-                    background:'rgba(255,56,88,.2)',color:'#FF3858'}}>ACTIVE</span>}
+                    background:'rgba(255,56,88,.2)',color:'var(--accent-red-text)'}}>ACTIVE</span>}
                 </div>
                 <div style={{fontSize:10,color:'var(--text-muted)'}}>{sw.description}</div>
                 {sw.enabled && sw.activated_at && (
-                  <div style={{fontSize:9,color:'#FF3858',marginTop:3}}>
+                  <div style={{fontSize:9,color:'var(--accent-red-text)',marginTop:3}}>
                     Activated {new Date(sw.activated_at).toLocaleString()} by {sw.activated_by}
                   </div>
                 )}

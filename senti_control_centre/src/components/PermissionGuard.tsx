@@ -78,7 +78,7 @@ export function AccessDeniedPage({ requiredCapability, requiredSection }: Access
         Access Denied
       </h1>
       <p style={{ fontSize: '13px', maxWidth: '400px', color: 'var(--text-muted)', marginBottom: '24px', lineHeight: 1.5 }}>
-        Your template environment does not possess the required <span style={{ color: '#FF3858', fontWeight: 600 }}>{missingInfo}</span> context.
+        Your template environment does not possess the required <span style={{ color: 'var(--accent-red-text)', fontWeight: 600 }}>{missingInfo}</span> context.
       </p>
       <div style={{ display: 'flex', gap: '12px' }}>
         <button
@@ -88,7 +88,7 @@ export function AccessDeniedPage({ requiredCapability, requiredSection }: Access
           style={{
             background: 'var(--bg-active)',
             border: '1px solid rgba(59, 127, 255, 0.3)',
-            color: '#3B7FFF',
+            color: 'var(--accent-blue-text)',
             padding: '8px 16px',
             borderRadius: '6px',
             fontSize: '11px',
@@ -104,7 +104,7 @@ export function AccessDeniedPage({ requiredCapability, requiredSection }: Access
           style={{
             background: 'rgba(255, 56, 88, 0.1)',
             border: '1px solid rgba(255, 56, 88, 0.25)',
-            color: '#FF3858',
+            color: 'var(--accent-red-text)',
             padding: '8px 16px',
             borderRadius: '6px',
             fontSize: '11px',

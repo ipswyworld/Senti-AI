@@ -169,9 +169,9 @@ export default function Team() {
             key: 'status', 
             header: 'Status', 
             render: (v: any) => {
-              if (v === 'active') return <span style={{ color: '#00C896', fontWeight: 600 }}>Active</span>;
-              if (v === 'pending') return <span style={{ color: '#F5A000', fontWeight: 600 }}>Pending Setup</span>;
-              return <span style={{ color: '#FF3858' }}>Inactive</span>;
+              if (v === 'active') return <span style={{ color: 'var(--accent-green-text)', fontWeight: 600 }}>Active</span>;
+              if (v === 'pending') return <span style={{ color: 'var(--accent-amber-text)', fontWeight: 600 }}>Pending Setup</span>;
+              return <span style={{ color: 'var(--accent-red-text)' }}>Inactive</span>;
             }
           }
         ]}
@@ -217,7 +217,7 @@ export default function Team() {
                       style={{
                         fontSize: 9, fontWeight: 700, padding: '4px 10px', borderRadius: 6, cursor: 'pointer', border: 'none',
                         background: hasRole ? 'rgba(255,56,88,.15)' : '#3B7FFF',
-                        color: hasRole ? '#FF3858' : 'white', width: 70, flexShrink: 0
+                        color: hasRole ? 'var(--accent-red-text)' : 'white', width: 70, flexShrink: 0
                       }}
                     >
                       {hasRole ? 'Revoke' : 'Assign'}

@@ -47,7 +47,7 @@ export default function Revenue() {
               <tr key={t.tier} style={{borderBottom:'1px solid rgba(10,24,40,.6)'}}>
                 <td style={{padding:'9px 10px',color:'var(--text-primary)',fontWeight:600}}>{t.tier}</td>
                 <td style={{padding:'9px 10px',fontFamily:'monospace',color:'var(--text-secondary)'}}>{t.count}</td>
-                <td style={{padding:'9px 10px',fontFamily:'monospace',color:'#00C896'}}>KES {Number(t.mrr).toLocaleString()}</td>
+                <td style={{padding:'9px 10px',fontFamily:'monospace',color:'var(--accent-green-text)'}}>KES {Number(t.mrr).toLocaleString()}</td>
                 <td style={{padding:'9px 10px',fontFamily:'monospace',color:'var(--text-muted)'}}>
                   {r.mrr_kes && t.mrr ? `${((t.mrr/r.mrr_kes)*100).toFixed(1)}%` : '—'}
                 </td>

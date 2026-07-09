@@ -28,7 +28,7 @@ export function WorkInboxBell({ userId }: { userId?: string }) {
 
   return (
     <div style={{position:'relative'}}>
-      <button onClick={() => setOpen(!open)} style={{background:'none',border:'none',color:'#3A5570',
+      <button className="ds-focus-ring" onClick={() => setOpen(!open)} style={{background:'none',border:'none',color:'var(--text-muted)',
         cursor:'pointer',fontSize:16,position:'relative'}}>
         📥
         {items.length > 0 && (
@@ -38,25 +38,25 @@ export function WorkInboxBell({ userId }: { userId?: string }) {
         )}
       </button>
       {open && (
-        <div style={{position:'absolute',right:0,top:'calc(100% + 8px)',width:340,background:'#060C18',
-          border:'1px solid #0A1828',borderRadius:10,boxShadow:'0 10px 40px rgba(0,0,0,.5)',zIndex:100,
+        <div style={{position:'absolute',right:0,top:'calc(100% + 8px)',width:340,background:'var(--bg-card)',
+          border:'1px solid var(--border-color)',borderRadius:10,zIndex:100,
           maxHeight:400,overflowY:'auto'}}>
-          <div style={{padding:'10px 14px',borderBottom:'1px solid #0A1828',fontSize:12,fontWeight:700,color:'#D0E8FF'}}>
+          <div style={{padding:'10px 14px',borderBottom:'1px solid var(--border-color)',fontSize:12,fontWeight:700,color:'var(--text-primary)'}}>
             Work Inbox
           </div>
           {items.length === 0 ? (
-            <div style={{padding:'24px',textAlign:'center',color:'#3A5570',fontSize:11}}>Inbox zero. Nice.</div>
+            <div style={{padding:'24px',textAlign:'center',color:'var(--text-muted)',fontSize:11}}>Inbox zero. Nice.</div>
           ) : items.map((item: any) => (
-            <div key={item.item_id} style={{padding:'10px 14px',borderBottom:'1px solid rgba(10,24,40,.6)'}}>
-              <div style={{fontSize:11,fontWeight:600,color:'#D0E8FF'}}>{item.title}</div>
-              {item.summary && <div style={{fontSize:10,color:'#3A5570',marginTop:2}}>{item.summary}</div>}
+            <div key={item.item_id} style={{padding:'10px 14px',borderBottom:'1px solid var(--border-color)'}}>
+              <div style={{fontSize:11,fontWeight:600,color:'var(--text-primary)'}}>{item.title}</div>
+              {item.summary && <div style={{fontSize:10,color:'var(--text-muted)',marginTop:2}}>{item.summary}</div>}
               <div style={{display:'flex',gap:6,marginTop:6}}>
                 <button onClick={() => actionMut.mutate(item.item_id)}
                   style={{fontSize:9,fontWeight:700,padding:'3px 8px',borderRadius:4,border:'none',
                     background:'#3B7FFF',color:'white',cursor:'pointer'}}>Action</button>
-                <button onClick={() => dismissMut.mutate(item.item_id)}
-                  style={{fontSize:9,fontWeight:700,padding:'3px 8px',borderRadius:4,border:'1px solid #0A1828',
-                    background:'transparent',color:'#3A5570',cursor:'pointer'}}>Dismiss</button>
+                <button className="ds-focus-ring" onClick={() => dismissMut.mutate(item.item_id)}
+                  style={{fontSize:9,fontWeight:700,padding:'3px 8px',borderRadius:4,border:'1px solid var(--border-color)',
+                    background:'transparent',color:'var(--text-muted)',cursor:'pointer'}}>Dismiss</button>
               </div>
             </div>
           ))}

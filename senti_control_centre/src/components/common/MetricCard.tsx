@@ -10,10 +10,10 @@ interface MetricCardProps {
 
 export function MetricCard({ label, value, sub, color = 'default', onClick }: MetricCardProps) {
   const colors = {
-    green:   '#00C896',
-    amber:   '#F5A000',
-    red:     '#FF3858',
-    blue:    '#3B7FFF',
+    green:   'var(--accent-green-text)',
+    amber:   'var(--accent-amber-text)',
+    red:     'var(--accent-red-text)',
+    blue:    'var(--accent-blue-text)',
     default: 'var(--text-primary)',
   };
   return (

@@ -112,9 +112,9 @@ export default function NodeRegistry() {
                     <div style={{fontSize:12,fontWeight:700,color:'var(--text-primary)'}}>{node.node_id}</div>
                     <div style={{fontSize:9,color:'var(--text-muted)',fontWeight:500}}>{node.role}</div>
                   </div>
-                  <span style={{fontSize:7,fontWeight:700,padding:'1px 5px',borderRadius:3,
+                  <span style={{fontSize:8,fontWeight:700,padding:'1px 5px',borderRadius:3,
                     background:`rgba(${node.provider_type==='aws'?'255,153,0':node.provider_type==='gcp'?'52,168,83':'59,127,255'},.15)`,
-                    color: PROVIDER_COLORS[node.provider_type] || '#3B7FFF',
+                    color: PROVIDER_COLORS[node.provider_type] || 'var(--accent-blue-text)',
                     border:`1px solid ${PROVIDER_COLORS[node.provider_type] || '#3B7FFF'}33`}}>
                     {node.provider_type?.replace('_',' ')}
                   </span>
@@ -131,17 +131,18 @@ export default function NodeRegistry() {
                       <span style={{fontFamily:'monospace',fontSize:9,color:'var(--text-secondary)'}}>{(m.val||0).toFixed(1)}%</span>
                     </div>
                     <div style={{height:3,background:'var(--border-color)',borderRadius:2,overflow:'hidden'}}>
-                      <div style={{height:'100%',width:`${Math.min(node.online ? m.val : 0,100)}%`,
-                        background:barColor(m.val||0),borderRadius:2,transition:'width .3s'}} />
+                      <div style={{height:'100%',width:'100%',transformOrigin:'left',
+                        transform:`scaleX(${Math.min(node.online ? m.val : 0,100)/100})`,
+                        background:barColor(m.val||0),borderRadius:2,transition:'transform .3s'}} />
                     </div>
                   </div>
                 ))}
 
                 <div style={{display:'flex',flexWrap:'wrap',gap:3,margin:'8px 0'}}>
                   {(node.services||[]).map((s: any) => (
-                    <span key={s.name} style={{fontSize:7,fontWeight:700,padding:'1px 5px',borderRadius:3,
+                    <span key={s.name} style={{fontSize:8,fontWeight:700,padding:'1px 5px',borderRadius:3,
                       background: s.healthy?'rgba(0,200,150,.1)':'rgba(255,56,88,.1)',
-                      color: s.healthy?'#00C896':'#FF3858',
+                      color: s.healthy?'var(--accent-green-text)':'var(--accent-red-text)',
                       border:`1px solid ${s.healthy?'rgba(0,200,150,.2)':'rgba(255,56,88,.2)'}`}}>
                       {s.name}
                     </span>
@@ -185,9 +186,9 @@ export default function NodeRegistry() {
             <div key={i} style={{display:'flex',gap:10,padding:'6px 0',
               borderBottom:'1px solid rgba(10,24,40,.5)',fontSize:11,alignItems:'center'}}>
               <span style={{fontFamily:'monospace',fontSize:9,color:'var(--text-muted)',width:60}}>{l.time}</span>
-              <span style={{color:'#3B7FFF',fontWeight:600,width:120,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{l.node}</span>
+              <span style={{color:'var(--accent-blue-text)',fontWeight:600,width:120,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{l.node}</span>
               <span style={{flex:1,color:'var(--text-secondary)'}}>{l.action}</span>
-              <span style={{color:l.ok?'#00C896':'#FF3858',fontSize:9,fontWeight:700}}>{l.ok?'OK':'FAIL'}</span>
+              <span style={{color:l.ok?'var(--accent-green-text)':'var(--accent-red-text)',fontSize:9,fontWeight:700}}>{l.ok?'OK':'FAIL'}</span>
             </div>
           ))}
         </div>
@@ -200,11 +201,11 @@ export default function NodeRegistry() {
           <>
             <div style={{display:'flex',gap:6,marginBottom:14}}>
               <span style={{fontSize:8,fontWeight:700,padding:'2px 6px',borderRadius:3,
-                background:'rgba(59,127,255,.1)',color:'#3B7FFF',border:'1px solid rgba(59,127,255,.2)'}}>
+                background:'rgba(59,127,255,.1)',color:'var(--accent-blue-text)',border:'1px solid rgba(59,127,255,.2)'}}>
                 {cmdModal.provider_type}
               </span>
               <span style={{fontSize:8,fontWeight:700,padding:'2px 6px',borderRadius:3,
-                background:'rgba(0,200,150,.1)',color:'#00C896',border:'1px solid rgba(0,200,150,.2)'}}>
+                background:'rgba(0,200,150,.1)',color:'var(--accent-green-text)',border:'1px solid rgba(0,200,150,.2)'}}>
                 {cmdModal.role}
               </span>
             </div>

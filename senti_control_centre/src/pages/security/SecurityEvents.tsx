@@ -54,7 +54,7 @@ export default function SecurityEvents() {
           {key:'created_at',  header:'Time',     type:'date', sortable:true},
           {key:'severity',    header:'Severity', type:'badge'},
           {key:'event_type',  header:'Type',
-            render:(v:any)=><span style={{fontFamily:'monospace',fontSize:10,color:'#3B7FFF'}}>{v?.replace(/_/g,' ')}</span>},
+            render:(v:any)=><span style={{fontFamily:'monospace',fontSize:10,color:'var(--accent-blue-text)'}}>{v?.replace(/_/g,' ')}</span>},
           {key:'source_ip',   header:'Source IP',
             render:(v:any)=><span style={{fontFamily:'monospace',fontSize:10,color:'var(--text-secondary)'}}>{v||'—'}</span>},
           {key:'endpoint',    header:'Endpoint',

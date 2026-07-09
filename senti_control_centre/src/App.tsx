@@ -99,7 +99,7 @@ function TenantDetail() {
   });
 
   if (dl) return <div style={{color:'var(--text-muted)',padding:24}}>Loading tenant...</div>;
-  if (!detail) return <div style={{color:'#FF3858',padding:24}}>Tenant not found</div>;
+  if (!detail) return <div style={{color:'var(--accent-red-text)',padding:24}}>Tenant not found</div>;
 
   return (
     <div>

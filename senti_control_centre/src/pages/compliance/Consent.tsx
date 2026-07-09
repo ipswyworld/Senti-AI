@@ -21,7 +21,7 @@ export default function Consent() {
           { key: 'user_id', header: 'User Hash ID', type: 'text', sortable: true },
           { key: 'purpose', header: 'Consent Purpose', type: 'text' },
           { key: 'granted_at', header: 'Granted Time', type: 'date', sortable: true },
-          { key: 'withdrawn_at', header: 'Withdrawn Time', render: (v: any) => v ? <span style={{ color: '#FF3858' }}>{new Date(v).toLocaleDateString()}</span> : <span style={{ color: '#00C896' }}>Active</span> }
+          { key: 'withdrawn_at', header: 'Withdrawn Time', render: (v: any) => v ? <span style={{ color: 'var(--accent-red-text)' }}>{new Date(v).toLocaleDateString()}</span> : <span style={{ color: 'var(--accent-green-text)' }}>Active</span> }
         ]}
       />
     </>
