@@ -1,0 +1,19 @@
+[package]
+name    = "senti-shared"
+version = "0.1.0"
+edition = "2021"
+
+# The Rust-side counterpart to shared/python_lib/ - both read the same
+# shared/schemas/*.json, so a Rust crate that only needs to validate an
+# intent name or a tool name doesn't have to depend on the full `fee` or
+# `core` crates just for that. fee/src/types.rs and
+# core/src/tools/registry.rs stay authoritative; this crate (like the
+# Python side) is a validation reader, not a second definition.
+[dependencies]
+serde       = { workspace = true }
+serde_json  = { workspace = true }
+once_cell   = { workspace = true }
+thiserror   = { workspace = true }
+
+[lints]
+workspace = true

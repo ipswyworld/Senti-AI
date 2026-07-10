@@ -9,6 +9,9 @@ from .yfinance_source  import YFinanceSource
 from .fred_source      import FREDSource
 from .news_source      import NewsAPISource
 from .finnhub_source   import FinnhubSource
+from .coingecko_source import CoinGeckoSource
+from .symbol_registry  import classify_asset, AssetClass
+from .provenance       import score_provenance, ProvenanceRecord
 
 logger = logging.getLogger("markets.source_registry")
 
@@ -30,6 +33,7 @@ class SourceRegistry:
             "fred":      FREDSource(),
             "newsapi":   NewsAPISource(),
             "finnhub":   FinnhubSource(),
+            "coingecko": CoinGeckoSource(),
         }
 
     # ── PRICE DATA ────────────────────────────────────────────────
@@ -37,7 +41,22 @@ class SourceRegistry:
     async def fetch_ohlcv(
         self, symbol: str, timeframe: str, start: datetime, end: datetime
     ) -> list[OHLCV]:
-        """Route OHLCV requests. yfinance is primary for all assets."""
+        """Route OHLCV requests by asset class: crypto goes to CoinGecko
+        (yfinance's crypto coverage is inconsistent and CoinGecko is the
+        purpose-built source for it), everything else stays on yfinance
+        as primary, matching the prior single-source behavior for
+        equities/ETFs/indices/forex/commodities/bonds."""
+        asset_class = classify_asset(symbol)
+        if asset_class == AssetClass.CRYPTO:
+            coingecko = self.sources.get("coingecko")
+            if coingecko:
+                data = await coingecko.fetch_ohlcv(symbol, timeframe, start, end)
+                if data:
+                    return data
+                logger.warning(f"No OHLCV data from coingecko for crypto symbol {symbol}")
+            # fall through to yfinance as a last resort even for crypto -
+            # some crypto tickers (e.g. major pairs) do resolve there too
+
         source = self.sources.get("yfinance")
         if not source:
             return []
@@ -48,11 +67,53 @@ class SourceRegistry:
         return []
 
     async def fetch_multi_latest(self, symbols: list[str]) -> dict[str, float]:
-        """Fetch latest prices for multiple symbols."""
+        """Fetch latest prices for multiple symbols, split by asset class
+        between yfinance (non-crypto) and coingecko (crypto), then merged -
+        a single blended call would silently drop crypto tickers yfinance
+        can't reliably price."""
+        crypto_symbols = [s for s in symbols if classify_asset(s) == AssetClass.CRYPTO]
+        other_symbols  = [s for s in symbols if s not in crypto_symbols]
+
+        results: dict[str, float] = {}
+
+        if other_symbols:
+            yf = self.sources.get("yfinance")
+            if isinstance(yf, YFinanceSource):
+                results.update(await yf.fetch_multi_latest(other_symbols))
+
+        if crypto_symbols:
+            cg = self.sources.get("coingecko")
+            if isinstance(cg, CoinGeckoSource):
+                results.update(await cg.fetch_multi_latest(crypto_symbols))
+
+        return results
+
+    async def fetch_corporate_actions(self, symbol: str) -> dict:
+        """Dividend/split history for `symbol`. Wires
+        yfinance_source.py's existing fetch_corporate_actions (real,
+        already implemented, but never routed through the registry
+        before this) - not reimplemented here."""
         yf = self.sources.get("yfinance")
-        if isinstance(yf, YFinanceSource):
-            return await yf.fetch_multi_latest(symbols)
-        return {}
+        if isinstance(yf, YFinanceSource) and hasattr(yf, "fetch_corporate_actions"):
+            return await yf.fetch_corporate_actions(symbol)
+        return {"dividends": {}, "splits": {}}
+
+    async def fetch_ohlcv_with_provenance(
+        self, symbol: str, timeframe: str, start: datetime, end: datetime
+    ) -> tuple[list[OHLCV], ProvenanceRecord]:
+        """Same as fetch_ohlcv, but also returns a provenance/quality
+        assessment of the most recent bar - the real "freshness/provenance
+        scoring on every feed" meta-capability Track 2's own Markets spec
+        calls for, applied at the point of use rather than left as a
+        theoretical module nothing calls."""
+        data = await self.fetch_ohlcv(symbol, timeframe, start, end)
+        if not data:
+            record = score_provenance(source="none", source_type="price", data_timestamp=None)
+            return data, record
+
+        latest = max(data, key=lambda bar: bar.ts)
+        record = score_provenance(source=latest.source, source_type="price", data_timestamp=latest.ts)
+        return data, record
 
     # ── FUNDAMENTALS ──────────────────────────────────────────────
 

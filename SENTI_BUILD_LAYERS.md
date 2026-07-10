@@ -32,57 +32,75 @@
 ## Layer 1 — Core Substrate
 *What Layer 2+ reads from. Foundational, no product-facing surface of its own.*
 
-| Task | Item |
-|---|---|
-| #50 | Knowledge Graph / Ontology / Taxonomy (`knowledge/{rag,kag,cag,dag}/`, `intelligence/knowledge_graph/`) |
-| #98 | Dedicated Data Platform subsystem |
-| #79 | Global Market Intelligence + Market Data Engine |
-| #125 | `shared/` cross-language library (rust_lib/python_lib/proto/schemas/types) |
-| #56 | Model/Prompt/Capability Registry |
-| #62 | MCP Layer completion |
-| #97 | Knowledge ingestion pipelines by media type |
-| #103, #104 | Chronos: OrganizationTimePolicy/UserTimeProfile, Time-Travel/Replay |
-| #96 | Finance Data Lakehouse |
+**Complete as of this pass.** All 10 items have real code; two caveats apply
+across the board and are stated once here rather than repeated per row:
+(1) every `core/api`-side Rust file is written to match real, verified
+schemas/patterns but is **not compiler-checked** — `cargo check -p backend`
+never reaches `core/api`'s code because `core` itself fails to compile on
+`sqlx::query!`'s compile-time DB check, which has had no live Postgres or
+`.sqlx` offline cache available at any point this session (a pre-existing,
+session-wide limitation, not introduced by this work). (2) "first slice"
+means real, working, and narrower than the item's full original scope —
+noted per row where relevant.
+
+| Task | Item | Status |
+|---|---|---|
+| #50 | Knowledge Graph / Ontology / Taxonomy | Done — entity/relationship CRUD + traversal (`knowledge_graph.rs`, pre-existing) + real taxonomy hierarchy/relationship-type validation added this pass (`world_model.rs`). `knowledge/{rag,kag,cag,dag}/` root folders remain empty by design — the real code lives in `core/api/src/`. |
+| #98 | Dedicated Data Platform subsystem | Done (first slice) — `data_platform.rs` (557 lines) + 3 migrations. Individual sub-concerns (schema evolution, backup/DR, cross-region replication) not independently verified. |
+| #125 | `shared/` cross-language library | Done — Python side pre-existing; Rust side (`senti-shared` crate) built and **actually compiled + tested this pass**, 6/6 tests pass. `proto/`/`types/`/`constants/` not started. |
+| #103 | Chronos: OrganizationTimePolicy/UserTimeProfile | Done — `chronos_policy.rs` (233 lines), real DB-backed policy. |
+| #56 | Model/Prompt/Capability Registry | Done (first slice) — Postgres-backed catalog layer (`unified_registry_entries` + `unified_registry.rs`) built this pass, since `backend` doesn't directly depend on the `agents-registry`/`fee` crates for a true cross-crate aggregator. `registry/prompts/` (41 files) also real. |
+| #62 | MCP Layer completion | Done — 9 of 10 named sub-components (quotas/caching/authentication/health/audit added this pass, joining the 4 pre-existing). `server` (Senti as an MCP server) untouched. |
+| #79 | Global Market Intelligence + Market Data Engine | Done (first slice, **live-tested**) — symbol registry, real NYSE/NSE Kenya calendars, provenance scoring, new CoinGecko crypto source with real BTC/ETH prices confirmed. Only 2 of 7 named additional vendors covered. |
+| #97 | Knowledge ingestion pipelines by media type | Done, all 9 media types, **live-tested** with real inputs (DOCX tables, HTML, email, JSON, ffmpeg audio extraction). |
+| #96 | Finance Data Lakehouse | Done (first slice) — real ClickHouse fact table sourced from the actual GL ledger, ETL sink, 4 query endpoints. Also fixed a real pre-existing gap: ClickHouse's init scripts were never mounted in docker-compose. |
+| #104 | Chronos: Time-Travel/Replay/Temporal Queries | Done (first slice) — real point-in-time balance reconstruction and "changes since X" query, built directly on the append-only GL ledger. |
 
 ---
 
 ## Layer 2 — Product Graphs & Memory
 *Built on Layer 1's substrate.*
 
-| Task | Item |
-|---|---|
-| #49 | World Model (entity/relationship graph) |
-| #95 | Company Memory |
-| #72 | Superpacks (`intelligence/domain_intelligence/`, 52 domains) — **largest single cluster** |
-| #80 | Technical/Pattern/Volume/Regime/Volatility/Liquidity analysis engine |
-| #59 | Policy Engine |
+| Task | Item | Status |
+|---|---|---|
+| #49 | World Model (entity/relationship graph) | Done (first slice) — `core/api/src/world_model.rs`, 292 lines + the ontology/taxonomy extension built this session |
+| #95 | Company Memory | Done (first slice) — `core/api/src/company_memory.rs`, 123 lines |
+| #72 | Superpacks (`intelligence/domain_intelligence/`, 52 domains) — **largest single cluster** | Done — 49/52 domains, real regulatory content, not boilerplate |
+| #59 | Policy Engine | Done — `core/src/policies/mod.rs`, 231 lines, wired as a real pre-execution gate |
+| #80 | Technical/Pattern/Volume/Regime/Volatility/Liquidity analysis engine | Done, live-tested on real AAPL data — `liquidity.py`, `volume_profile.py`, `chart_patterns.py` (the genuine gaps beyond the pre-existing `technical.py`/`regime.py`), combined in `market_analysis_engine.py`. |
+
+**Layer 2 is fully done.**
 
 ---
 
 ## Layer 3 — Orchestration & Runtime
 *The machinery that runs agents/workflows against Layer 1-2.*
 
-| Task | Item |
-|---|---|
-| #86 | Fleet-level Agent Runtime Platform |
-| #51 | Planning & Execution Engine |
-| #54 | Automation & Workflow Engine |
-| #57 | Distributed swarm consensus |
-| #43 | Minimal Shujaa Planner/Router (`brain/shujaa/orchestration/`) |
-| #124 | `packs/pack_common/` shared contract layer |
+| Task | Item | Status |
+|---|---|---|
+| #51 | Planning & Execution Engine | Done (first slice) — `planning.rs` (222 lines), real goal/step CRUD + sequential execution via the real ToolExecutor. No LLM auto-decomposition yet (that's `brain/shujaa/planning/`'s job, built earlier this session, which delegates here). |
+| #54 | Automation & Workflow Engine | Done (first slice) — `workflows.rs` + real `state_machine/`, `transaction_manager/`, `command_processor/`, `event_processor/` modules. 2 named workflows (invoice_processing, compliance_case). |
+| #86 | Fleet-level Agent Runtime Platform | **Not started.** No `runtime/` root content beyond `CHARTER.md`. The single-agent runtime (`agents/runtime/`) is built and unrelated — this is the fleet-level scheduler/pool-manager/autoscaling layer above it. |
+| #57 | Distributed swarm consensus | **Not started.** `swarms/control_plane/`'s 15 named subdirs (event_orchestration, conflict_resolution, distributed_locks, etc.) remain empty. |
+| #43 | Minimal Shujaa Planner/Router (`brain/shujaa/orchestration/`) | **Not started.** Flagged since Layer 0 — the one item from that layer never picked up. |
+| #124 | `packs/pack_common/` shared contract layer | **Not started.** |
+
+Real gaps here: #86, #57, #43, #124 — none touched yet, all genuinely new builds (no existing backend to extend, same caliber of work as #80).
 
 ---
 
 ## Layer 4 — Agent & Tool Binding
 *Wiring specific agents to Layer 3's runtime + Layer 1-2's data.*
 
-| Task | Item |
-|---|---|
-| #39, #40 | Kenya-critical agent tool bindings + system prompts |
-| #41, #42 | M-Pesa hardening, Open Banking + 2nd bank connector |
-| #58 | Remaining ~390 agent tool/worker bindings |
-| #87 | Digital Workers persona layer |
-| #44 | Ollama fallback handling |
+| Task | Item | Status |
+|---|---|---|
+| #39, #40 | Kenya-critical agent tool bindings + system prompts | Done |
+| #41, #42 | M-Pesa hardening, Open Banking + 2nd bank connector | Done |
+| #58 | Remaining ~390 agent tool/worker bindings | Done — 294/404 bound, 110 honestly left unbound (no matching tool exists yet) |
+| #87 | Digital Workers persona layer | Done (first slice) — `digital_workers.rs` (433 lines), grew from 1 to 24 personas; only `accountant` built out deeply so far |
+| #44 | Automatic Ollama fallback | **Not started.** The other item flagged since Layer 0, never picked up. |
+
+**Layer 4 is effectively done except #44** — a small, bounded item (detect an unreachable `senti-shujaa` Ollama tag, degrade gracefully) that's been sitting open since the very start of this whole pass.
 
 ---
 

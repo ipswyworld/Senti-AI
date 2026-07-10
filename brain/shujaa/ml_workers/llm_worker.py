@@ -31,7 +31,7 @@ import logging
 from fastapi import FastAPI, HTTPException
 from contracts import LlmRequest, NarrationResponse
 from dotenv import load_dotenv
-from model_backends import get_backend, ModelBackendError
+from model_backends import get_backend, ModelBackendError, CircuitBreaker, CircuitBreakerConfig
 
 load_dotenv()
 
@@ -64,57 +64,13 @@ RULES YOU MUST FOLLOW:
 7. Be concise. Answer the question. No filler text."""
 
 
-class _CircuitBreaker:
-    """
-    Simple three-state breaker (closed / open / half-open), module-level
-    (single-process worker — no shared state needed across processes).
-    Not thread-safe against true concurrent mutation races, but FastAPI's
-    default single-worker asyncio event loop means this is fine: no two
-    coroutines mutate `_state` between an `await` boundary here.
-    """
-    def __init__(self, failure_threshold: int, cooldown_s: float):
-        self.failure_threshold = failure_threshold
-        self.cooldown_s        = cooldown_s
-        self._consecutive_failures = 0
-        self._state       = "closed"   # closed | open | half_open
-        self._opened_at    = 0.0
+# _CircuitBreaker used to be defined inline here (Track 1 Phase 2.11) -
+# now lives in model_backends/resilience.py so intent_worker/rlm_worker/
+# summary_worker share the exact same implementation instead of each
+# needing its own copy (or, as was actually the case until Track 1
+# [AI/LLM Infrastructure] #2, having none at all). Behavior unchanged.
 
-    def allow_request(self) -> bool:
-        if self._state == "open":
-            if time.monotonic() - self._opened_at >= self.cooldown_s:
-                self._state = "half_open"
-                logger.info("Circuit breaker half-open — allowing one probe request")
-                return True
-            return False
-        return True
-
-    def record_success(self):
-        if self._state != "closed":
-            logger.info("Circuit breaker closed — Ollama recovered")
-        self._consecutive_failures = 0
-        self._state = "closed"
-
-    def record_failure(self):
-        self._consecutive_failures += 1
-        if self._state == "half_open":
-            # Probe failed — back to open, restart the cooldown.
-            self._state = "open"
-            self._opened_at = time.monotonic()
-            logger.warning("Circuit breaker probe failed — reopening")
-        elif self._consecutive_failures >= self.failure_threshold and self._state == "closed":
-            self._state = "open"
-            self._opened_at = time.monotonic()
-            logger.warning(
-                "Circuit breaker OPEN after %d consecutive Ollama failures — "
-                "failing fast for %.0fs", self._consecutive_failures, self.cooldown_s,
-            )
-
-    @property
-    def is_open(self) -> bool:
-        return self._state == "open"
-
-
-_breaker = _CircuitBreaker(CB_FAILURE_THRESHOLD, CB_COOLDOWN_S)
+_breaker = CircuitBreaker(CircuitBreakerConfig(CB_FAILURE_THRESHOLD, CB_COOLDOWN_S), name="llm_worker")
 
 
 def build_prompt(req: LlmRequest) -> str:
@@ -162,7 +118,7 @@ async def health():
         "backend":         backend.name,
         "backend_up":      backend_ok,
         "model":           SENTI_MODEL,
-        "circuit_breaker": _breaker._state,
+        "circuit_breaker": _breaker.state,
     }
 
 

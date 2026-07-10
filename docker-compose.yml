@@ -132,6 +132,13 @@ services:
       CLICKHOUSE_DB:       senti_analytics
     volumes:
       - clickhouse-data:/var/lib/clickhouse
+      # init.sql (operational telemetry schema) and finance_lakehouse.sql
+      # (Track 2 [Data/Analytics] #2's fact table + materialized views)
+      # weren't actually mounted anywhere before this - ClickHouse runs
+      # every *.sql file in this directory alphabetically on first start,
+      # so both apply automatically now instead of needing a manual
+      # clickhouse-client run against a fresh container.
+      - ./data/warehouse/clickhouse:/docker-entrypoint-initdb.d:ro
     ports:
       - "8123:8123"
       - "9000:9000"

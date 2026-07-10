@@ -22,8 +22,12 @@ import os
 from .base import ModelBackend, GenerateResult, ModelBackendError
 from .ollama_backend import OllamaBackend
 from .openai_compatible_backend import OpenAICompatibleBackend
+from .resilience import CircuitBreaker, CircuitBreakerConfig
 
-__all__ = ["ModelBackend", "GenerateResult", "ModelBackendError", "get_backend"]
+__all__ = [
+    "ModelBackend", "GenerateResult", "ModelBackendError", "get_backend",
+    "CircuitBreaker", "CircuitBreakerConfig",
+]
 
 
 def get_backend() -> ModelBackend:

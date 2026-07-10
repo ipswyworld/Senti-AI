@@ -700,6 +700,7 @@ dependencies = [
  "senti-chronos",
  "serde",
  "serde_json",
+ "sha2",
  "sqlx",
  "thiserror 1.0.69",
  "tokio",
@@ -3600,6 +3601,16 @@ dependencies = [
  "subtle",
  "thiserror 1.0.69",
  "tokio",
+]
+
+[[package]]
+name = "senti-shared"
+version = "0.1.0"
+dependencies = [
+ "once_cell",
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
 ]
 
 [[package]]

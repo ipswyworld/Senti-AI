@@ -34,6 +34,183 @@ pub fn canonical_entity_schemas() -> Vec<(&'static str, Vec<&'static str>)> {
     ]
 }
 
+// ── ONTOLOGY / TAXONOMY (Track 2 [AI/LLM Infrastructure] #2) ─────────
+//
+// canonical_entity_schemas() above validates properties per type, flat -
+// it has no concept of one type being a specialization of another, and
+// nothing validates which relationship_type is meaningful between which
+// pair of entity types (kg_relationships accepts any relationship_type
+// string between any two entities today). This section adds both: a real
+// type hierarchy (taxonomy) and relationship-type constraints (ontology),
+// following the same "Rust function, not a migration" pattern the entity
+// schemas above already established and explicitly justified - kept
+// consistent rather than introducing a second, DB-persisted ontology
+// system alongside it.
+//
+// Types chosen to match what's already real elsewhere in this codebase:
+// bank/sacco (connectors/banking/*, agents/customer/{banking,sacco}/),
+// regulator (CBK/SASRA/KRA - referenced throughout compliance.rs and
+// jurisdictions/*/legal_pack.json), account/transaction (the concepts
+// sentinel.rs's detection queries and company_memory.rs already operate
+// over, even though neither persisted them as typed KG entities before).
+
+/// (child_type, parent_type) - a real is-a hierarchy, not just a flat
+/// list. `is_subtype_of` walks this to answer "is a Bank a
+/// FinancialInstitution" without every caller needing to know the full
+/// chain.
+pub fn entity_type_hierarchy() -> Vec<(&'static str, &'static str)> {
+    vec![
+        ("business",             "organization"),
+        ("financial_institution","organization"),
+        ("bank",                 "financial_institution"),
+        ("sacco",                "financial_institution"),
+        ("regulator",            "organization"),
+        ("account",              "financial_instrument"),
+        ("transaction",          "financial_event"),
+        ("tax_obligation",       "financial_event"),
+    ]
+}
+
+/// Walks entity_type_hierarchy() from `child` to see whether `ancestor`
+/// appears anywhere in its parent chain - e.g. is_subtype_of("bank",
+/// "organization") is true via bank -> financial_institution ->
+/// organization, not just a direct-parent check. Bounded to 10 hops so a
+/// misconfigured cyclic hierarchy (a real risk if this list is edited by
+/// hand later) fails closed (returns false) rather than looping forever.
+pub fn is_subtype_of(child: &str, ancestor: &str) -> bool {
+    if child == ancestor {
+        return true;
+    }
+    let hierarchy = entity_type_hierarchy();
+    let mut current = child.to_string();
+    for _ in 0..10 {
+        match hierarchy.iter().find(|(c, _)| *c == current) {
+            Some((_, parent)) => {
+                if *parent == ancestor {
+                    return true;
+                }
+                current = parent.to_string();
+            }
+            None => return false,
+        }
+    }
+    false
+}
+
+#[derive(Debug, Clone)]
+pub struct RelationshipTypeSchema {
+    pub relationship_type: &'static str,
+    /// Entity type (or ancestor type, via is_subtype_of) the relationship
+    /// must originate from.
+    pub from_type:          &'static str,
+    /// Entity type (or ancestor type) the relationship must point to.
+    pub to_type:             &'static str,
+    pub cardinality:        &'static str, // "one_to_one" | "one_to_many" | "many_to_many"
+}
+
+/// Canonical relationship types - which entity type pairs a given
+/// relationship_type is meaningful between. Grounded in relationships
+/// this codebase's own logic already assumes exist even though nothing
+/// validated them before: sentinel.rs's ownership-chain detection queries
+/// assume an "owns"/"controls" edge between businesses/persons;
+/// world_model's own inferred_ownership_chain (below) is generic over
+/// relationship_type precisely because nothing constrained what a valid
+/// one looked like until now.
+pub fn canonical_relationship_schemas() -> Vec<RelationshipTypeSchema> {
+    vec![
+        RelationshipTypeSchema { relationship_type: "owns",           from_type: "person",   to_type: "business",              cardinality: "many_to_many" },
+        RelationshipTypeSchema { relationship_type: "owns",           from_type: "business", to_type: "business",              cardinality: "many_to_many" },
+        RelationshipTypeSchema { relationship_type: "controls",       from_type: "person",   to_type: "organization",          cardinality: "many_to_many" },
+        RelationshipTypeSchema { relationship_type: "employs",        from_type: "business", to_type: "person",                cardinality: "one_to_many"  },
+        RelationshipTypeSchema { relationship_type: "regulates",      from_type: "regulator",to_type: "organization",          cardinality: "one_to_many"  },
+        RelationshipTypeSchema { relationship_type: "holds_account_at", from_type: "person",  to_type: "financial_institution", cardinality: "many_to_many" },
+        RelationshipTypeSchema { relationship_type: "issued_by",      from_type: "financial_instrument", to_type: "organization", cardinality: "one_to_many" },
+        RelationshipTypeSchema { relationship_type: "owes",           from_type: "business", to_type: "tax_obligation",        cardinality: "one_to_many"  },
+        RelationshipTypeSchema { relationship_type: "owes",           from_type: "person",   to_type: "tax_obligation",        cardinality: "one_to_many"  },
+    ]
+}
+
+#[derive(Debug, Serialize)]
+pub struct RelationshipValidation {
+    pub relationship_type:  String,
+    pub is_canonical:       bool,
+    pub from_type_valid:    Option<bool>,
+    pub to_type_valid:      Option<bool>,
+    pub cardinality:        Option<String>,
+}
+
+/// Validate a proposed relationship against the ontology - like
+/// validate_entity_schema, this doesn't block kg_relationships from
+/// accepting something non-canonical (the substrate stays permissive),
+/// it gives a caller a real signal about whether "owns" from a
+/// "tax_obligation" to a "person" (backwards, and a type pairing that
+/// doesn't appear above) actually matches how "owns" is meant to be used
+/// elsewhere in the graph.
+pub fn validate_relationship_schema(
+    relationship_type: &str,
+    from_entity_type: &str,
+    to_entity_type: &str,
+) -> RelationshipValidation {
+    let schemas = canonical_relationship_schemas();
+    let matching: Vec<&RelationshipTypeSchema> = schemas.iter()
+        .filter(|s| s.relationship_type == relationship_type)
+        .collect();
+
+    if matching.is_empty() {
+        return RelationshipValidation {
+            relationship_type: relationship_type.to_string(),
+            is_canonical: false, from_type_valid: None, to_type_valid: None, cardinality: None,
+        };
+    }
+
+    // A relationship_type can have more than one valid (from, to) pairing
+    // above (e.g. "owns" from either person or business) - valid if ANY
+    // schema entry matches, using taxonomy so a subtype (e.g. "bank")
+    // satisfies a schema declared against its ancestor ("financial_institution").
+    let exact_match = matching.iter().find(|s| {
+        is_subtype_of(from_entity_type, s.from_type) && is_subtype_of(to_entity_type, s.to_type)
+    });
+
+    match exact_match {
+        Some(s) => RelationshipValidation {
+            relationship_type: relationship_type.to_string(),
+            is_canonical: true, from_type_valid: Some(true), to_type_valid: Some(true),
+            cardinality: Some(s.cardinality.to_string()),
+        },
+        None => {
+            // Canonical relationship_type exists, but this specific type
+            // pairing doesn't match any of its schema entries - report
+            // which side(s) failed against the first schema entry, so the
+            // caller gets an actionable signal rather than just "invalid".
+            let first = matching[0];
+            RelationshipValidation {
+                relationship_type: relationship_type.to_string(),
+                is_canonical: true,
+                from_type_valid: Some(is_subtype_of(from_entity_type, first.from_type)),
+                to_type_valid: Some(is_subtype_of(to_entity_type, first.to_type)),
+                cardinality: Some(first.cardinality.to_string()),
+            }
+        }
+    }
+}
+
+/// HTTP handler counterpart to validate_relationship_schema, matching
+/// validate_entity_schema's own handler shape immediately above it.
+pub async fn validate_relationship_endpoint(
+    Json(payload): Json<ValidateRelationshipPayload>,
+) -> Json<RelationshipValidation> {
+    Json(validate_relationship_schema(
+        &payload.relationship_type, &payload.from_entity_type, &payload.to_entity_type,
+    ))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ValidateRelationshipPayload {
+    pub relationship_type: String,
+    pub from_entity_type:  String,
+    pub to_entity_type:    String,
+}
+
 #[derive(Debug, Serialize)]
 pub struct SchemaValidation {
     pub entity_type:      String,

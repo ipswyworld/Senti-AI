@@ -2,7 +2,7 @@ use axum::{Router, routing::{get, post, put, delete, patch}};
 use axum::middleware as axum_middleware;
 use crate::AppState;
 use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments, momo};
-use crate::{enterprise, compliance, integrations, chronos_policy, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, decision_engine_api, digital_workers, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation};
+use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation};
 use super::{team, admin, proxy, workspace, my_day, command_palette, work_inbox, decision_log, knowledge_hub, activity_timeline};
 
 
@@ -265,6 +265,21 @@ pub fn build(state: AppState) -> Router {
         // World Model first slice (Track 2 Wave 3.18)
         .route("/api/v2/world-model/schemas/:entity_type/validate", post(world_model::validate_entity_schema))
         .route("/api/v2/world-model/entities/:entity_id/chain/:relationship_type", get(world_model::inferred_ownership_chain))
+        // World Model ontology/taxonomy extension (Track 2 [AI/LLM Infrastructure] #2)
+        .route("/api/v2/world-model/relationships/validate", post(world_model::validate_relationship_endpoint))
+        // Finance Data Lakehouse (Track 2 [Data/Analytics] #2)
+        .route("/api/v2/finance-lakehouse/revenue/daily",         get(finance_lakehouse::daily_net_position))
+        .route("/api/v2/finance-lakehouse/by-source/:period",     get(finance_lakehouse::monthly_by_source))
+        .route("/api/v2/finance-lakehouse/by-account-type/:period", get(finance_lakehouse::monthly_by_account_type))
+        .route("/api/v2/finance-lakehouse/sync",                  post(finance_lakehouse::trigger_sync))
+        // Chronos Time-Travel / Replay (Track 2 [DevOps/Security] #4)
+        .route("/api/v2/chronos/accounts/:account_id/balance-as-of", get(chronos_time_travel::account_balance_as_of))
+        .route("/api/v2/chronos/snapshot",                            get(chronos_time_travel::business_snapshot_as_of))
+        .route("/api/v2/chronos/changes-since",                       get(chronos_time_travel::changes_since))
+        // Unified Model/Prompt/Capability Registry (Track 2 [AI/LLM Infrastructure] #8)
+        .route("/api/v2/registry/entries",           post(unified_registry::register_entry))
+        .route("/api/v2/registry/search",            get(unified_registry::search))
+        .route("/api/v2/registry/kind/:kind",         get(unified_registry::list_by_kind))
         // Decision Engine (Track 2 Wave 3.20)
         .route("/api/v2/decisions/rank",              post(decision_engine_api::rank_candidates))
         // Digital Workers first persona (Track 2 Wave 3.21)

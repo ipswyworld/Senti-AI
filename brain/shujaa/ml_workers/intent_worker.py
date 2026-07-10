@@ -14,7 +14,7 @@ import logging
 from fastapi import FastAPI, HTTPException
 from contracts import IntentRequest, IntentProposalResponse, IntentAlternative, VALID_INTENTS
 from dotenv import load_dotenv
-from model_backends import get_backend, ModelBackendError
+from model_backends import get_backend, ModelBackendError, CircuitBreaker, CircuitBreakerConfig
 
 load_dotenv()
 
@@ -26,6 +26,13 @@ logger = logging.getLogger("intent_worker")
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "info").upper())
 
 app = FastAPI(title="Senti Intent Worker", version="2.0.0")
+
+# Track 1 [AI/LLM Infrastructure] #2: this worker had NO circuit breaker
+# before this - confirmed by checking directly, not assumed - meaning a
+# down Ollama meant every single /classify call ate a fresh 10s timeout
+# before hard-failing with a 504, instead of failing fast. Reuses the
+# same breaker model_backends/resilience.py extracted from llm_worker.py.
+_breaker = CircuitBreaker(CircuitBreakerConfig(failure_threshold=5, cooldown_s=30.0), name="intent_worker")
 
 INTENT_SYSTEM = f"""You classify financial queries for Senti AI Kenya.
 Return ONLY valid JSON with these exact intent codes:
@@ -51,11 +58,31 @@ Rules:
 @app.get("/health")
 async def health():
     backend_ok = await backend.health()
-    return {"status": "ok" if backend_ok else "degraded", "backend": backend.name, "model": SENTI_MODEL}
+    return {
+        "status": "ok" if backend_ok else "degraded", "backend": backend.name, "model": SENTI_MODEL,
+        "circuit_breaker": _breaker.state,
+    }
+
+
+def _degraded_classification(reason: str) -> IntentProposalResponse:
+    """GeneralQuery/low-confidence is already this worker's own established
+    fallback shape for "couldn't reliably classify" (see the JSON-parse
+    failure branch below) - a down backend gets the exact same honest
+    signal rather than a distinct error path, and it composes naturally
+    with brain/shujaa/orchestration/'s own confidence-threshold fallback
+    to cognitive_core.think() (a low-confidence classification routes to
+    reasoning either way, regardless of why the confidence is low)."""
+    logger.warning("Returning degraded classification (%s)", reason)
+    return IntentProposalResponse(proposed_intent="GeneralQuery", confidence=0.0, alternatives=[])
 
 
 @app.post("/classify", response_model=IntentProposalResponse)
 async def classify(req: IntentRequest) -> IntentProposalResponse:
+    # Circuit open: fail fast rather than piling up multi-second timeouts
+    # against a backend we already know is down.
+    if not _breaker.allow_request():
+        return _degraded_classification("circuit breaker open")
+
     prompt = (
         f"Context: {req.context_hint}\n"
         f"Query: {req.query}\n\n"
@@ -94,6 +121,7 @@ async def classify(req: IntentRequest) -> IntentProposalResponse:
                     confidence=max(0.0, min(1.0, alt_conf)),
                 ))
 
+        _breaker.record_success()
         return IntentProposalResponse(
             proposed_intent=intent,
             confidence=confidence,
@@ -101,15 +129,17 @@ async def classify(req: IntentRequest) -> IntentProposalResponse:
         )
 
     except (json.JSONDecodeError, KeyError, ValueError):
-        # Fallback to GeneralQuery on any parsing failure
+        # Fallback to GeneralQuery on any parsing failure - not a backend
+        # connectivity problem, so this doesn't count against the breaker.
         return IntentProposalResponse(
             proposed_intent="GeneralQuery",
             confidence=0.3,
             alternatives=[],
         )
     except ModelBackendError as e:
-        logger.error("Intent worker %s backend error: %s", backend.name, e)
-        raise HTTPException(status_code=504, detail=f"Intent worker {backend.name} backend error: {e}")
+        logger.warning("Intent worker %s backend error: %s", backend.name, e)
+        _breaker.record_failure()
+        return _degraded_classification(f"backend error: {e}")
     except Exception as e:
         logger.error("Intent worker error: %s", e)
         raise HTTPException(status_code=500, detail=str(e))

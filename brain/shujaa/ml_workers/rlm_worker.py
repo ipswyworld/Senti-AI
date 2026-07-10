@@ -14,7 +14,7 @@ import logging
 from fastapi import FastAPI, HTTPException
 from contracts import RlmRequest, AnalysisDraftResponse, VALID_DOMAINS
 from dotenv import load_dotenv
-from model_backends import get_backend, ModelBackendError
+from model_backends import get_backend, ModelBackendError, CircuitBreaker, CircuitBreakerConfig
 
 load_dotenv()
 
@@ -26,6 +26,11 @@ logger = logging.getLogger("rlm_worker")
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "info").upper())
 
 app = FastAPI(title="Senti RLM Worker", version="2.0.0")
+
+# Track 1 [AI/LLM Infrastructure] #2: this worker had NO circuit breaker
+# or graceful fallback before this - confirmed by checking directly, not
+# assumed - a down backend meant a hard 504 on every /analyze call.
+_breaker = CircuitBreaker(CircuitBreakerConfig(failure_threshold=5, cooldown_s=30.0), name="rlm_worker")
 
 RLM_SYSTEM = """You are a specialist analysis engine for Senti AI.
 You produce structured analysis in strict JSON format.
@@ -59,7 +64,27 @@ def build_rlm_prompt(req: RlmRequest) -> str:
 @app.get("/health")
 async def health():
     backend_ok = await backend.health()
-    return {"status": "ok" if backend_ok else "degraded", "backend": backend.name, "model": SENTI_MODEL}
+    return {
+        "status": "ok" if backend_ok else "degraded", "backend": backend.name, "model": SENTI_MODEL,
+        "circuit_breaker": _breaker.state,
+    }
+
+
+def _degraded_analysis(reason: str) -> AnalysisDraftResponse:
+    """A confidence-0.0, explicitly-labeled degraded draft - RLM_SYSTEM's
+    own prompt already tells the model "confidence below 0.5: say so in
+    decision_draft," so a backend-unavailable response follows the exact
+    same convention the Rust caller already knows to treat cautiously,
+    rather than a distinct 504 error path it would need separate handling
+    for."""
+    logger.warning("Returning degraded analysis (%s)", reason)
+    return AnalysisDraftResponse(
+        decision_draft=f"Unable to analyze — reasoning backend unavailable ({reason}).",
+        justification="The RLM backend could not be reached; no analysis was performed.",
+        confidence=0.0,
+        evidence=[],
+        model_version="degraded-fallback",
+    )
 
 
 @app.post("/analyze", response_model=AnalysisDraftResponse)
@@ -69,6 +94,11 @@ async def analyze(req: RlmRequest) -> AnalysisDraftResponse:
             status_code=400,
             detail=f"Invalid domain '{req.domain}'. Valid: {sorted(VALID_DOMAINS)}"
         )
+
+    # Circuit open: fail fast rather than piling up multi-second timeouts
+    # against a backend we already know is down.
+    if not _breaker.allow_request():
+        return _degraded_analysis("circuit breaker open")
 
     try:
         result = await backend.generate(
@@ -111,6 +141,7 @@ async def analyze(req: RlmRequest) -> AnalysisDraftResponse:
         # Clamp confidence to valid range
         confidence = max(0.0, min(1.0, confidence))
 
+        _breaker.record_success()
         return AnalysisDraftResponse(
             decision_draft=decision,
             justification=justif,
@@ -120,8 +151,9 @@ async def analyze(req: RlmRequest) -> AnalysisDraftResponse:
         )
 
     except ModelBackendError as e:
-        logger.error("RLM %s backend error: %s", backend.name, e)
-        raise HTTPException(status_code=504, detail=f"RLM {backend.name} backend error: {e}")
+        logger.warning("RLM %s backend error: %s", backend.name, e)
+        _breaker.record_failure()
+        return _degraded_analysis(f"backend error: {e}")
     except HTTPException:
         raise
     except Exception as e:
