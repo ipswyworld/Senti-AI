@@ -42,6 +42,7 @@ members = [
     "platform/chronos/wasm",
     "platform/geography_truth",
     "shared/rust_lib",
+    "runtime",
 ]
 
 [workspace.lints.clippy]

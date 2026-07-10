@@ -26,3 +26,9 @@ retention_days = 365
 scopes            = ["internal"]
 tier_required     = "internal"
 requires_approval = false
+
+[[tools]]
+tool_key      = "team.infra_service_lookup"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000

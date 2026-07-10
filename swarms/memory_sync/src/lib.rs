@@ -2,6 +2,7 @@
 // Senti Memory Integration Library
 
 pub mod types;
+pub mod store;
 pub mod gateway;
 pub mod manager;
 pub mod working_memory;
@@ -31,6 +32,7 @@ pub mod errors;
 pub use errors::MemorySyncError;
 pub use events::MemoryEvent;
 pub use types::MemoryType;
+pub use store::{MemoryStore, MemoryEntry};
 pub use gateway::MemoryGateway;
 pub use manager::MemoryManager;
 pub use working_memory::WorkingMemory;

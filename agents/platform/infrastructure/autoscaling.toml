@@ -26,3 +26,33 @@ retention_days = 365
 scopes            = ["internal"]
 tier_required     = "internal"
 requires_approval = false
+
+[[tools]]
+tool_key      = "platform.health_report"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "platform.queue_status"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "platform.pool_stats"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "platform.fleet_dispatch_check"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "platform.cost_metrics"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

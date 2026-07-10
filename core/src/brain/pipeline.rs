@@ -21,7 +21,41 @@ pub struct PipelineResult {
     pub tool_calls: Vec<ToolCall>,
 }
 
+/// Track 2 [Backend] #52: Trust & Explainability, wired uniformly onto
+/// every path through the pipeline. `process_inner` (below) has 8
+/// distinct return points across ~450 lines - rather than editing each
+/// one individually (real risk of missing one, or a copy-paste mistake
+/// in a function this size), this thin wrapper is the single place
+/// every path funnels through before reaching a caller, so the trust
+/// assessment genuinely covers every response shape (refusal, FEE
+/// fact, tool-result fact, MCP result, advisory, conversational) with
+/// one call, not eight.
 pub async fn process(
+    conversation_id: Uuid,
+    user_hash:  &str,
+    query:      &str,
+    meta:       &MetaState,
+    memory:     &dyn MemoryStore,
+    inference:  &dyn InferenceClient,
+    audit:      &dyn AuditSink,
+    pg:         &sqlx::PgPool,
+    redis:      &deadpool_redis::Pool,
+) -> Result<PipelineResult, CoreError> {
+    let mut result = process_inner(conversation_id, user_hash, query, meta, memory, inference, audit, pg, redis).await?;
+
+    let trust = result.response.trust_assessment();
+    if trust.hallucination_risk == crate::brain::explainability::HallucinationRisk::High {
+        result.response.warnings.push(Warning {
+            severity: WarningSeverity::Info,
+            message: trust.summary,
+            rule_ref: Some("trust_and_explainability".to_string()),
+        });
+    }
+
+    Ok(result)
+}
+
+async fn process_inner(
     conversation_id: Uuid,
     user_hash:  &str,
     query:      &str,

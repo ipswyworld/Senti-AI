@@ -57,10 +57,7 @@ pub async fn account_balance_as_of(
 ) -> Result<Json<PointInTimeBalance>, AppError> {
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
     let as_of = NaiveDate::parse_from_str(&q.as_of, "%Y-%m-%d")
-        .map_err(|_| AppError::ValidationError {
-            field: "as_of".to_string(),
-            reason: "must be YYYY-MM-DD".to_string(),
-        })?;
+        .map_err(|_| AppError::Validation("as_of must be YYYY-MM-DD".to_string()))?;
 
     let account = sqlx::query!(
         r#"SELECT account_name, account_type FROM gl_accounts WHERE account_id = $1"#,
@@ -103,7 +100,7 @@ pub async fn business_snapshot_as_of(
 ) -> Result<Json<Vec<PointInTimeBalance>>, AppError> {
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
     let as_of = NaiveDate::parse_from_str(&q.as_of, "%Y-%m-%d")
-        .map_err(|_| AppError::ValidationError { field: "as_of".to_string(), reason: "must be YYYY-MM-DD".to_string() })?;
+        .map_err(|_| AppError::Validation("as_of must be YYYY-MM-DD".to_string()))?;
 
     let rows = sqlx::query!(
         r#"SELECT
@@ -168,7 +165,7 @@ pub async fn changes_since(
 ) -> Result<Json<Vec<ChangeEvent>>, AppError> {
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
     let since = NaiveDate::parse_from_str(&q.since, "%Y-%m-%d")
-        .map_err(|_| AppError::ValidationError { field: "since".to_string(), reason: "must be YYYY-MM-DD".to_string() })?;
+        .map_err(|_| AppError::Validation("since must be YYYY-MM-DD".to_string()))?;
 
     let rows = sqlx::query!(
         r#"SELECT journal_id, entry_number, date, narration, source, total_debit, total_credit,

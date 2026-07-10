@@ -244,6 +244,10 @@ impl ToolExecutor {
                 let out = formula.compute(&input).map_err(|e: fee::ComputeError| CoreError::Internal(e.to_string()))?;
                 serde_json::to_value(out).map_err(|e| CoreError::Internal(format!("Failed to serialize debt minimization result: {}", e)))
             }
+            // Track 2 [Backend] #58 — platform.*/team.* tool categories,
+            // real dispatch bodies in platform_ops.rs/team_ops.rs.
+            name if name.starts_with("platform.") => super::platform_ops::execute(name, params).await,
+            name if name.starts_with("team.") => super::team_ops::execute(name, params, pg).await,
             _ => {
                 // Map tool name to intent
                 let intent_str = match tool_name {

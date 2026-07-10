@@ -2,7 +2,7 @@ use axum::{Router, routing::{get, post, put, delete, patch}};
 use axum::middleware as axum_middleware;
 use crate::AppState;
 use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments, momo};
-use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation};
+use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations};
 use super::{team, admin, proxy, workspace, my_day, command_palette, work_inbox, decision_log, knowledge_hub, activity_timeline};
 
 
@@ -282,6 +282,19 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/registry/kind/:kind",         get(unified_registry::list_by_kind))
         // Decision Engine (Track 2 Wave 3.20)
         .route("/api/v2/decisions/rank",              post(decision_engine_api::rank_candidates))
+        // Track 2 [Backend] #52 — Trust & Explainability Layer
+        .route("/api/v2/trust/assess",                 post(explainability_api::assess_trust))
+        // Track 2 [AI/LLM Infrastructure] #61 — Identity Graph
+        .route("/api/v2/identity/resolve",               post(identity_graph::resolve))
+        .route("/api/v2/identity/clusters/:cluster_id",   get(identity_graph::get_cluster))
+        .route("/api/v2/identity/needs-review",            get(identity_graph::list_needs_review))
+        // Track 2 [AI/LLM Infrastructure] #53 — Simulation Engine / Digital Twin
+        .route("/api/v2/digital-twin/project",              post(digital_twin::project_scenarios))
+        // Layer 6 #69 — Sentinel alerts/responses/playbooks
+        .route("/api/v2/sentinel/alerts",                     post(sentinel_operations::create_alert).get(sentinel_operations::list_open_alerts))
+        .route("/api/v2/sentinel/alerts/:alert_id",             patch(sentinel_operations::update_alert))
+        .route("/api/v2/sentinel/playbooks/start",                post(sentinel_operations::start_playbook_run))
+        .route("/api/v2/sentinel/playbooks/runs/:run_id/advance",  post(sentinel_operations::advance_playbook_step))
         // Digital Workers first persona (Track 2 Wave 3.21)
         .route("/api/v2/digital-workers",              get(digital_workers::list_personas))
         .route("/api/v2/digital-workers/:key",         get(digital_workers::get_persona))
@@ -295,9 +308,16 @@ pub fn build(state: AppState) -> Router {
         // Continuous Learning System (Track 2 Wave 3.26)
         .route("/api/v2/rule-candidates",              post(continuous_learning::propose_rule).get(continuous_learning::list_rule_candidates))
         .route("/api/v2/rule-candidates/:id/advance",  post(continuous_learning::advance_rule))
-        // Wave 5 — Plugin SDK
+        // Open Items follow-up — the real automatic learning loop
+        .route("/api/v2/rule-candidates/observe",       post(continuous_learning::record_correction))
+        .route("/api/v2/rule-candidates/active/:source_type", get(continuous_learning::check_active_rules))
+        // Wave 5 — Plugin SDK (now validated + event-logged against
+        // core::pack_common - Open Items: packs/pack_common/)
         .route("/api/v2/plugins",                      post(plugin_sdk::install_plugin).get(plugin_sdk::list_plugins))
         .route("/api/v2/plugins/:id",                  delete(plugin_sdk::uninstall_plugin))
+        .route("/api/v2/plugins/:id/activate",          post(plugin_sdk::activate_plugin))
+        .route("/api/v2/plugins/:id/deactivate",        post(plugin_sdk::deactivate_plugin))
+        .route("/api/v2/plugins/:id/history",           get(plugin_sdk::plugin_history))
         // Wave 5 — Semantic Command System
         .route("/api/v2/commands/resolve",             post(semantic_commands::resolve_command))
         .route("/api/v2/commands",                     post(semantic_commands::register_command))

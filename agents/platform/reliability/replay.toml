@@ -26,3 +26,21 @@ retention_days = 365
 scopes            = ["internal"]
 tier_required     = "internal"
 requires_approval = false
+
+[[tools]]
+tool_key      = "platform.recovery_decide"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "platform.consensus_elect_leader"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "platform.consensus_quorum_vote"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

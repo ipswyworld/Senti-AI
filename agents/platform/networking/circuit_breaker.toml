@@ -26,3 +26,21 @@ retention_days = 365
 scopes            = ["internal"]
 tier_required     = "internal"
 requires_approval = false
+
+[[tools]]
+tool_key      = "platform.circuit_breaker"
+required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "platform.distributed_lock"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "platform.agent_registry_lookup"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

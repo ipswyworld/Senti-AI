@@ -52,6 +52,18 @@ pub enum ResponseType {
 }
 
 impl StructuredResponse {
+    /// Track 2 [Backend] #52: Trust & Explainability - direct wiring of
+    /// explainability::assess() onto the type it was always meant to
+    /// analyze. Confirmed by grep before writing this: nothing called
+    /// explainability::assess/assess_response anywhere in the repo
+    /// before this method existed - the heuristic was real and tested
+    /// but genuinely unreachable. Any caller holding a StructuredResponse
+    /// (or a brain::pipeline::PipelineResult, which wraps one) can now
+    /// get its trust assessment with one call.
+    pub fn trust_assessment(&self) -> crate::brain::explainability::TrustAssessment {
+        crate::brain::explainability::assess(&self.confidence)
+    }
+
     pub fn refusal(message: String) -> Self {
         Self {
             fact_section: None,

@@ -25,7 +25,18 @@ deadpool-redis = { workspace = true }
 base64      = "0.22"
 sha2        = { version = "0.10" }
 
-
+# Track 2 [Backend] #58: platform.* tool category dispatches into real,
+# already-built infra rather than duplicating it - senti-agent-runtime
+# (single-agent health/memory/recovery/metrics/audit, agents/runtime/),
+# senti-fleet-runtime (pool/scheduler/resource, runtime/), senti-swarm-
+# control (consensus/mission_planner/queues, swarms/control_plane/).
+# None of the three depend back on `core` (confirmed before adding this,
+# not assumed) - no dependency cycle.
+senti-agent-runtime = { path = "../agents/runtime" }
+senti-fleet-runtime  = { path = "../runtime" }
+senti-swarm-control  = { path = "../swarms/control_plane" }
+senti-agent-registry = { path = "../agents/registry" }
+serde_yaml  = "0.9"
 
 [lints]
 workspace = true

@@ -2,10 +2,20 @@
 // Track 2 Wave 5: Plugin SDK — third-party agents/dashboards/connectors/
 // workflows/industry packs, registered against the real MCP Layer (Wave
 // 1.8) and Capability Registry (Wave 1.9) rather than a parallel system.
+//
+// Now wired to core::pack_common (Open Items: packs/pack_common/) - the
+// original version of this file accepted any manifest/plugin_type with
+// zero validation and had no lifecycle event trail (confirmed directly
+// before this change, not assumed). install_plugin now rejects an
+// invalid manifest instead of silently persisting it; every lifecycle
+// transition (install/activate/deactivate/uninstall) writes a real
+// pack_events row. activate_plugin/deactivate_plugin are new - only
+// uninstall (which just flipped is_active permanently) existed before.
 use axum::extract::{State, Path};
 use axum::Json;
 use serde::Deserialize;
 use uuid::Uuid;
+use senti_core::pack_common::{validate_manifest, PackValidationError, PackEventKind, events};
 use crate::{AppState, error::AppError, auth::Claims};
 
 #[derive(Debug, Deserialize)]
@@ -13,10 +23,16 @@ pub struct InstallPluginPayload {
     pub plugin_key:        String,
     pub display_name:      String,
     pub description:       Option<String>,
-    pub plugin_type:       String, // agent|dashboard|connector|workflow|industry_pack
+    pub plugin_type:       String, // see core::pack_common::PackCategory::from_str_loose for the full valid set
     pub version:           Option<String>,
     pub manifest:          Option<serde_json::Value>,
     pub mcp_connection_id: Option<Uuid>,
+}
+
+impl From<PackValidationError> for AppError {
+    fn from(e: PackValidationError) -> Self {
+        AppError::ValidationError { field: "manifest".to_string(), reason: e.to_string() }
+    }
 }
 
 pub async fn install_plugin(
@@ -27,8 +43,25 @@ pub async fn install_plugin(
     let tenant_id = claims.tenant_id.clone();
     let installed_by = claims.sub.clone();
     let plugin_id = Uuid::new_v4();
-    let version = payload.version.unwrap_or_else(|| "1.0.0".to_string());
-    let manifest = payload.manifest.unwrap_or_else(|| serde_json::json!({}));
+    let version = payload.version.clone().unwrap_or_else(|| "1.0.0".to_string());
+    let manifest = payload.manifest.clone().unwrap_or_else(|| serde_json::json!({}));
+
+    // Validate against the real pack_common contract before persisting
+    // anything - fills in pack_key/display_name/category/version from
+    // the top-level request fields if the nested manifest omitted them,
+    // so a caller isn't forced to duplicate the same values in two
+    // places, then validates the merged result for real.
+    let merged = {
+        let mut m = manifest.clone();
+        if let Some(obj) = m.as_object_mut() {
+            obj.entry("pack_key").or_insert_with(|| serde_json::json!(payload.plugin_key));
+            obj.entry("display_name").or_insert_with(|| serde_json::json!(payload.display_name));
+            obj.entry("category").or_insert_with(|| serde_json::json!(payload.plugin_type));
+            obj.entry("version").or_insert_with(|| serde_json::json!(version));
+        }
+        m
+    };
+    validate_manifest(&merged)?;
 
     sqlx::query!(
         r#"INSERT INTO plugins (plugin_id, tenant_id, plugin_key, display_name, description, plugin_type, version, manifest, mcp_connection_id, installed_by)
@@ -39,6 +72,12 @@ pub async fn install_plugin(
     .execute(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    // Best-effort event log - a failed write here shouldn't roll back a
+    // successful install (see pack_common::events' own doc comment).
+    if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::Installed, None, installed_by.as_deref()).await {
+        tracing::warn!("failed to record pack_events row for install of {}: {}", plugin_id, e);
+    }
 
     Ok(Json(serde_json::json!({ "plugin_id": plugin_id, "status": "installed" })))
 }
@@ -63,12 +102,57 @@ pub async fn list_plugins(
     })).collect()))
 }
 
-pub async fn uninstall_plugin(
+/// New - activate/deactivate didn't exist before as distinct actions,
+/// only uninstall (a one-way flip of is_active with no way back short of
+/// reinstalling). A pack a tenant wants to temporarily disable without
+/// losing its configuration/manifest needs this distinction.
+pub async fn activate_plugin(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
+    Path(plugin_id): Path<Uuid>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    sqlx::query!("UPDATE plugins SET is_active = TRUE WHERE plugin_id = $1", plugin_id)
+        .execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::Activated, None, claims.sub.as_deref()).await {
+        tracing::warn!("failed to record pack_events row for activate of {}: {}", plugin_id, e);
+    }
+    Ok(Json(serde_json::json!({ "plugin_id": plugin_id, "status": "active" })))
+}
+
+pub async fn deactivate_plugin(
+    State(state): State<AppState>,
+    claims: Claims,
     Path(plugin_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     sqlx::query!("UPDATE plugins SET is_active = FALSE WHERE plugin_id = $1", plugin_id)
         .execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::Deactivated, None, claims.sub.as_deref()).await {
+        tracing::warn!("failed to record pack_events row for deactivate of {}: {}", plugin_id, e);
+    }
+    Ok(Json(serde_json::json!({ "plugin_id": plugin_id, "status": "inactive" })))
+}
+
+pub async fn uninstall_plugin(
+    State(state): State<AppState>,
+    claims: Claims,
+    Path(plugin_id): Path<Uuid>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    sqlx::query!("UPDATE plugins SET is_active = FALSE WHERE plugin_id = $1", plugin_id)
+        .execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::Uninstalled, None, claims.sub.as_deref()).await {
+        tracing::warn!("failed to record pack_events row for uninstall of {}: {}", plugin_id, e);
+    }
     Ok(Json(serde_json::json!({ "plugin_id": plugin_id, "status": "uninstalled" })))
+}
+
+/// New - exposes the real event history pack_common::events now writes;
+/// nothing surfaced this before since the events themselves didn't exist.
+pub async fn plugin_history(
+    State(state): State<AppState>,
+    _claims: Claims,
+    Path(plugin_id): Path<Uuid>,
+) -> Result<Json<Vec<events::PackEventRow>>, AppError> {
+    let rows = events::history(&state.pg, plugin_id).await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    Ok(Json(rows))
 }

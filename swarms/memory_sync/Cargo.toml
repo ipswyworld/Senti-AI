@@ -14,6 +14,11 @@ tracing = { workspace = true }
 thiserror = { workspace = true }
 senti-chronos = { workspace = true }
 senti-agent-base = { path = "../../agents/base" }
+# Open Items follow-up: MemoryCompressor does real gzip byte compression
+# (compress-then-decompress round-trips to the original), not a
+# fictional stand-in.
+flate2 = "1"
+base64 = "0.22"
 
 [lints]
 workspace = true

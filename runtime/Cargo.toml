@@ -1,0 +1,29 @@
+[package]
+name = "senti-fleet-runtime"
+version = "0.1.0"
+edition = "2021"
+
+# runtime/CHARTER.md's canonical decision: this crate is the fleet/pool
+# layer ABOVE agents/runtime's single-agent execution engine - stateless
+# instantiation, pooled borrow/reset/return, per-tenant backpressure,
+# agent versioning. Depends on senti-agent-runtime rather than
+# duplicating its RuntimeManager/AgentScheduler.
+#
+# Honest scope note, inherited from the crate it wraps: agents/runtime's
+# own lib.rs documents that it is part of the dormant "System B" runtime
+# - core/api has zero Cargo dependency on it, confirmed there before this
+# crate was written. This crate is real, tested code, but it inherits
+# that same dormancy until System B's fate (connect/replace/repurpose) is
+# decided - it is not wired into any live HTTP path today.
+[dependencies]
+tokio               = { workspace = true }
+serde               = { workspace = true }
+serde_json          = { workspace = true }
+uuid                = { workspace = true }
+chrono              = { workspace = true }
+thiserror           = { workspace = true }
+tracing             = { workspace = true }
+senti-agent-runtime = { path = "../agents/runtime" }
+
+[lints]
+workspace = true

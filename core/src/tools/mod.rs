@@ -6,6 +6,12 @@ pub mod sequencer;
 pub mod packs;
 pub mod agents;
 pub mod til;
+// Track 2 [Backend] #58 — platform.*/team.* tool categories.
+pub mod platform_state;
+pub mod platform_ops;
+pub mod circuit_breaker;
+pub mod team_state;
+pub mod team_ops;
 
 pub use registry::{ToolRegistry, ToolDef};
 pub use schema::{ToolInput, ToolOutput, ToolSchema};

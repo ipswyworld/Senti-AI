@@ -1,38 +1,159 @@
 // swarms/control_plane/src/mission_dispatcher.rs
-// MissionDispatcher definition and execution routing logic
+//
+// Open Items follow-up: every method here used to just log and return
+// Ok(()) unconditionally - no real state, no real transition checking
+// (confirmed by reading the file directly before this fix). Real fix:
+// a genuine Arc<Mutex<HashMap>> mission-status state machine with real
+// valid-transition enforcement, matching the pattern
+// agents/runtime::manager::RuntimeManager and this crate's own
+// consensus.rs already established this session.
 
-use crate::errors::SwarmControlError;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 use uuid::Uuid;
+use crate::errors::SwarmControlError;
 
-pub struct MissionDispatcher;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum MissionDispatchState {
+    Queued,
+    Dispatched,
+    Running,
+    Paused,
+    Completed,
+    Failed,
+    Cancelled,
+}
+
+fn is_valid_transition(from: MissionDispatchState, to: MissionDispatchState) -> bool {
+    use MissionDispatchState::*;
+    match from {
+        Queued => matches!(to, Dispatched | Cancelled),
+        Dispatched => matches!(to, Running | Failed | Cancelled),
+        Running => matches!(to, Completed | Failed | Paused | Cancelled),
+        Paused => matches!(to, Running | Cancelled),
+        Failed => matches!(to, Queued), // retry re-queues
+        Completed | Cancelled => false, // terminal
+    }
+}
+
+#[derive(Clone)]
+pub struct MissionDispatcher {
+    state: Arc<Mutex<HashMap<Uuid, MissionDispatchState>>>,
+}
+
+impl Default for MissionDispatcher {
+    fn default() -> Self { Self::new() }
+}
 
 impl MissionDispatcher {
     pub fn new() -> Self {
-        Self
+        Self { state: Arc::new(Mutex::new(HashMap::new())) }
     }
 
-    pub async fn dispatch_mission(&self, mission_id: Uuid) -> Result<(), SwarmControlError> {
-        tracing::info!("Dispatching mission: {}", mission_id);
+    fn transition(&self, mission_id: Uuid, to: MissionDispatchState) -> Result<(), SwarmControlError> {
+        let mut map = self.state.lock().map_err(|_| SwarmControlError::Internal)?;
+        let current = map.get(&mission_id).copied();
+        let allowed = match current {
+            None => matches!(to, MissionDispatchState::Queued), // first-ever transition must be Queued
+            Some(from) => is_valid_transition(from, to),
+        };
+        if !allowed {
+            tracing::warn!("Rejected mission {} transition {:?} -> {:?}", mission_id, current, to);
+            return Err(SwarmControlError::Validation);
+        }
+        map.insert(mission_id, to);
+        tracing::info!("Mission {} transitioned to {:?}", mission_id, to);
         Ok(())
+    }
+
+    pub fn status(&self, mission_id: Uuid) -> Result<Option<MissionDispatchState>, SwarmControlError> {
+        Ok(self.state.lock().map_err(|_| SwarmControlError::Internal)?.get(&mission_id).copied())
     }
 
     pub async fn queue_mission(&self, mission_id: Uuid) -> Result<(), SwarmControlError> {
-        tracing::info!("Queuing mission: {}", mission_id);
-        Ok(())
+        self.transition(mission_id, MissionDispatchState::Queued)
     }
 
+    pub async fn dispatch_mission(&self, mission_id: Uuid) -> Result<(), SwarmControlError> {
+        self.transition(mission_id, MissionDispatchState::Dispatched)
+    }
+
+    pub async fn mark_running(&self, mission_id: Uuid) -> Result<(), SwarmControlError> {
+        self.transition(mission_id, MissionDispatchState::Running)
+    }
+
+    pub async fn mark_completed(&self, mission_id: Uuid) -> Result<(), SwarmControlError> {
+        self.transition(mission_id, MissionDispatchState::Completed)
+    }
+
+    pub async fn mark_failed(&self, mission_id: Uuid) -> Result<(), SwarmControlError> {
+        self.transition(mission_id, MissionDispatchState::Failed)
+    }
+
+    /// Real retry - only valid from Failed (matches
+    /// is_valid_transition's Failed -> Queued rule), so retrying a
+    /// mission that never actually failed is correctly rejected.
     pub async fn retry_failed_mission(&self, mission_id: Uuid) -> Result<(), SwarmControlError> {
-        tracing::info!("Retrying failed mission: {}", mission_id);
-        Ok(())
+        self.transition(mission_id, MissionDispatchState::Queued)
     }
 
     pub async fn cancel_mission(&self, mission_id: Uuid) -> Result<(), SwarmControlError> {
-        tracing::info!("Cancelling mission: {}", mission_id);
-        Ok(())
+        self.transition(mission_id, MissionDispatchState::Cancelled)
+    }
+
+    pub async fn pause_mission(&self, mission_id: Uuid) -> Result<(), SwarmControlError> {
+        self.transition(mission_id, MissionDispatchState::Paused)
     }
 
     pub async fn resume_paused_mission(&self, mission_id: Uuid) -> Result<(), SwarmControlError> {
-        tracing::info!("Resuming paused mission: {}", mission_id);
-        Ok(())
+        self.transition(mission_id, MissionDispatchState::Running)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+
+    #[tokio::test]
+    async fn full_happy_path_lifecycle_succeeds() {
+        let d = MissionDispatcher::new();
+        let id = Uuid::new_v4();
+        d.queue_mission(id).await.unwrap();
+        d.dispatch_mission(id).await.unwrap();
+        d.mark_running(id).await.unwrap();
+        d.mark_completed(id).await.unwrap();
+        assert_eq!(d.status(id).unwrap(), Some(MissionDispatchState::Completed));
+    }
+
+    #[tokio::test]
+    async fn cannot_dispatch_a_mission_that_was_never_queued() {
+        let d = MissionDispatcher::new();
+        let id = Uuid::new_v4();
+        let err = d.dispatch_mission(id).await.unwrap_err();
+        assert_eq!(err, SwarmControlError::Validation);
+    }
+
+    #[tokio::test]
+    async fn cannot_transition_out_of_a_terminal_state() {
+        let d = MissionDispatcher::new();
+        let id = Uuid::new_v4();
+        d.queue_mission(id).await.unwrap();
+        d.cancel_mission(id).await.unwrap();
+        assert!(d.dispatch_mission(id).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn retry_only_valid_from_failed_state() {
+        let d = MissionDispatcher::new();
+        let id = Uuid::new_v4();
+        d.queue_mission(id).await.unwrap();
+        // Not failed yet - retry should be rejected.
+        assert!(d.retry_failed_mission(id).await.is_err());
+
+        d.dispatch_mission(id).await.unwrap();
+        d.mark_failed(id).await.unwrap();
+        assert!(d.retry_failed_mission(id).await.is_ok());
+        assert_eq!(d.status(id).unwrap(), Some(MissionDispatchState::Queued));
     }
 }

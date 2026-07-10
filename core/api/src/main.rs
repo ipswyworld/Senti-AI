@@ -51,6 +51,10 @@ mod geography_truth_api;
 mod security_center;
 mod sentinel_simulation;
 mod collaboration_ws;
+mod explainability_api;
+mod identity_graph;
+mod digital_twin;
+mod sentinel_operations;
 
 
 

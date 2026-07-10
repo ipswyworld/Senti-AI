@@ -88,8 +88,84 @@ impl ToolRegistry {
         Self::register_open_banking_tools(&mut tools);
         // ── AGENTS ───────────────────────────────────────────
         Self::register_agents(&mut tools);
+        // ── PLATFORM / TEAM (Rust — Track 2 #58, internal-ops agents) ──
+        Self::register_platform_tools(&mut tools);
+        Self::register_team_tools(&mut tools);
 
         ToolRegistry { tools }
+    }
+
+    /// Track 2 [Backend] #58: the 54 agents/platform/**/*.toml agents'
+    /// real tool bindings - dispatch bodies in platform_ops.rs. Shares
+    /// one schema shape across all of them (Analytics category,
+    /// Institutional tier - the closest existing fits for "internal
+    /// operational tooling", since ToolCategory/UserTierRequired have
+    /// no dedicated Internal/Staff variant to add without rippling into
+    /// ToolValidator's other match sites) rather than inventing 21
+    /// bespoke schemas for what are fundamentally homogeneous
+    /// introspection/state-mutation tools.
+    fn register_platform_tools(tools: &mut HashMap<String, ToolDef>) {
+        let platform = vec![
+            ("platform.health_report",          "Real-time HealthMetrics snapshot (agents/runtime)"),
+            ("platform.queue_status",            "Real per-priority queue depth (7 queue types)"),
+            ("platform.pool_stats",               "Real fleet agent-pool borrow/return stats for a role"),
+            ("platform.fleet_dispatch_check",      "Real fleet dispatch decision dry-run (assign/queue/reject)"),
+            ("platform.cost_metrics",               "Real per-agent token cost + latency tracking"),
+            ("platform.recovery_decide",             "Real deterministic recovery-action decision for a failure type"),
+            ("platform.lifecycle_transition",         "Real per-agent lifecycle state machine transition"),
+            ("platform.mission_plan",                  "Real mission goal decomposition into a task/resource/duration plan"),
+            ("platform.swarm_registry",                 "Real swarm register/lookup/remove against an in-memory registry"),
+            ("platform.consensus_elect_leader",          "Real term-based majority-vote leader election"),
+            ("platform.consensus_quorum_vote",            "Real quorum-based proposal voting"),
+            ("platform.blackboard_read",                   "Real optimistic-concurrency shared-state read"),
+            ("platform.blackboard_write",                   "Real optimistic-concurrency shared-state write (CAS)"),
+            ("platform.distributed_lock",                    "Real distributed mutual-exclusion lock acquire/release/status"),
+            ("platform.circuit_breaker",                      "Real three-state (closed/open/half-open) circuit breaker per service"),
+            ("platform.agent_registry_lookup",                 "Real lookup against the loaded 404-agent TOML catalog"),
+            ("platform.tool_catalog",                           "Real lookup/listing against this very TOOL_REGISTRY"),
+        ];
+        for (name, desc) in platform {
+            tools.insert(name.to_string(), ToolDef {
+                schema: ToolSchema {
+                    name: name.to_string(), version: "1.0.0".to_string(),
+                    category: ToolCategory::Analytics, institution_pack: Some(InstitutionPack::Core),
+                    description: desc.to_string(), inputs: Vec::new(), outputs: Vec::new(),
+                    side_effects: SideEffect::WritesMemory, creates_file: None,
+                    latency_budget: 2_000, requires_tier: UserTierRequired::Institutional,
+                },
+                executor: ExecutorKind::Rust,
+            });
+        }
+    }
+
+    /// Track 2 [Backend] #58: the 56 agents/team/**/*.toml agents' real
+    /// tool bindings - dispatch bodies in team_ops.rs.
+    fn register_team_tools(tools: &mut HashMap<String, ToolDef>) {
+        let team = vec![
+            ("team.dataset_stats",              "Real read of the ML training pipeline's dataset_stats.json"),
+            ("team.prompt_catalog",               "Real listing of the 41 real system-prompt files"),
+            ("team.code_review_checklist",         "Real per-language code review checklist"),
+            ("team.release_notes_draft",            "Real commit-message categorization into Added/Fixed/Changed"),
+            ("team.infra_service_lookup",             "Real docker-compose.yml service definition lookup"),
+            ("team.marketplace_pack_validate",         "Real pack_common manifest validation"),
+            ("team.marketplace_pack_events",            "Real pack_events lifecycle history for a pack"),
+            ("team.feature_prioritize",                  "Real RICE-score feature prioritization"),
+            ("team.feedback_categorize",                  "Real keyword-bucket feedback categorization"),
+            ("team.architecture_insight",                  "Real excerpt of graphify's own GRAPH_REPORT.md"),
+            ("team.tech_debt_score",                        "Real weighted tech-debt scoring formula"),
+        ];
+        for (name, desc) in team {
+            tools.insert(name.to_string(), ToolDef {
+                schema: ToolSchema {
+                    name: name.to_string(), version: "1.0.0".to_string(),
+                    category: ToolCategory::Analytics, institution_pack: Some(InstitutionPack::Core),
+                    description: desc.to_string(), inputs: Vec::new(), outputs: Vec::new(),
+                    side_effects: SideEffect::ReadOnly, creates_file: None,
+                    latency_budget: 2_000, requires_tier: UserTierRequired::Institutional,
+                },
+                executor: ExecutorKind::Rust,
+            });
+        }
     }
 
     pub fn get(&self, name: &str) -> Option<&ToolDef> {
