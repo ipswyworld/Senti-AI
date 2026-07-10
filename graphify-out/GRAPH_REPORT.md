@@ -1,16 +1,16 @@
-# Graph Report - senti_v2  (2026-07-09)
+# Graph Report - senti_v2  (2026-07-10)
 
 ## Corpus Check
-- 1342 files · ~1,827,949 words
+- 1342 files · ~1,845,996 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 20903 nodes · 28093 edges · 2617 communities detected
+- 20903 nodes · 28093 edges · 2623 communities detected
 - Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 4540 edges (avg confidence: 0.79)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `65b188af`
+- Built from commit: `3e8f5279`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -159,10 +159,10 @@
 - [[_COMMUNITY_Community 141|Community 141]]
 - [[_COMMUNITY_Community 142|Community 142]]
 - [[_COMMUNITY_Community 143|Community 143]]
-- [[_COMMUNITY_Community 144|Community 144]]
 - [[_COMMUNITY_Community 145|Community 145]]
 - [[_COMMUNITY_Community 146|Community 146]]
 - [[_COMMUNITY_Community 147|Community 147]]
+- [[_COMMUNITY_Community 148|Community 148]]
 - [[_COMMUNITY_Community 149|Community 149]]
 - [[_COMMUNITY_Community 150|Community 150]]
 - [[_COMMUNITY_Community 151|Community 151]]
@@ -361,7 +361,6 @@
 - [[_COMMUNITY_Community 344|Community 344]]
 - [[_COMMUNITY_Community 345|Community 345]]
 - [[_COMMUNITY_Community 346|Community 346]]
-- [[_COMMUNITY_Community 347|Community 347]]
 - [[_COMMUNITY_Community 348|Community 348]]
 - [[_COMMUNITY_Community 349|Community 349]]
 - [[_COMMUNITY_Community 350|Community 350]]
@@ -424,10 +423,10 @@
 - [[_COMMUNITY_Community 407|Community 407]]
 - [[_COMMUNITY_Community 408|Community 408]]
 - [[_COMMUNITY_Community 409|Community 409]]
+- [[_COMMUNITY_Community 410|Community 410]]
 - [[_COMMUNITY_Community 411|Community 411]]
 - [[_COMMUNITY_Community 412|Community 412]]
 - [[_COMMUNITY_Community 413|Community 413]]
-- [[_COMMUNITY_Community 414|Community 414]]
 - [[_COMMUNITY_Community 415|Community 415]]
 - [[_COMMUNITY_Community 416|Community 416]]
 - [[_COMMUNITY_Community 417|Community 417]]
@@ -447,9 +446,9 @@
 - [[_COMMUNITY_Community 431|Community 431]]
 - [[_COMMUNITY_Community 432|Community 432]]
 - [[_COMMUNITY_Community 433|Community 433]]
+- [[_COMMUNITY_Community 434|Community 434]]
 - [[_COMMUNITY_Community 435|Community 435]]
 - [[_COMMUNITY_Community 436|Community 436]]
-- [[_COMMUNITY_Community 437|Community 437]]
 - [[_COMMUNITY_Community 438|Community 438]]
 - [[_COMMUNITY_Community 439|Community 439]]
 - [[_COMMUNITY_Community 440|Community 440]]
@@ -460,10 +459,10 @@
 - [[_COMMUNITY_Community 445|Community 445]]
 - [[_COMMUNITY_Community 446|Community 446]]
 - [[_COMMUNITY_Community 447|Community 447]]
+- [[_COMMUNITY_Community 448|Community 448]]
 - [[_COMMUNITY_Community 449|Community 449]]
 - [[_COMMUNITY_Community 450|Community 450]]
 - [[_COMMUNITY_Community 451|Community 451]]
-- [[_COMMUNITY_Community 452|Community 452]]
 - [[_COMMUNITY_Community 453|Community 453]]
 - [[_COMMUNITY_Community 454|Community 454]]
 - [[_COMMUNITY_Community 455|Community 455]]
@@ -471,10 +470,10 @@
 - [[_COMMUNITY_Community 457|Community 457]]
 - [[_COMMUNITY_Community 458|Community 458]]
 - [[_COMMUNITY_Community 459|Community 459]]
+- [[_COMMUNITY_Community 460|Community 460]]
 - [[_COMMUNITY_Community 461|Community 461]]
 - [[_COMMUNITY_Community 462|Community 462]]
 - [[_COMMUNITY_Community 463|Community 463]]
-- [[_COMMUNITY_Community 464|Community 464]]
 - [[_COMMUNITY_Community 465|Community 465]]
 - [[_COMMUNITY_Community 466|Community 466]]
 - [[_COMMUNITY_Community 467|Community 467]]
@@ -2263,7 +2262,7 @@
 - [[_COMMUNITY_Community 2250|Community 2250]]
 - [[_COMMUNITY_Community 2251|Community 2251]]
 - [[_COMMUNITY_Community 2252|Community 2252]]
-- [[_COMMUNITY_Community 2254|Community 2254]]
+- [[_COMMUNITY_Community 2253|Community 2253]]
 - [[_COMMUNITY_Community 2255|Community 2255]]
 - [[_COMMUNITY_Community 2256|Community 2256]]
 - [[_COMMUNITY_Community 2257|Community 2257]]
@@ -2274,8 +2273,8 @@
 - [[_COMMUNITY_Community 2262|Community 2262]]
 - [[_COMMUNITY_Community 2263|Community 2263]]
 - [[_COMMUNITY_Community 2264|Community 2264]]
+- [[_COMMUNITY_Community 2265|Community 2265]]
 - [[_COMMUNITY_Community 2266|Community 2266]]
-- [[_COMMUNITY_Community 2267|Community 2267]]
 - [[_COMMUNITY_Community 2268|Community 2268]]
 - [[_COMMUNITY_Community 2269|Community 2269]]
 - [[_COMMUNITY_Community 2270|Community 2270]]
@@ -2298,10 +2297,10 @@
 - [[_COMMUNITY_Community 2287|Community 2287]]
 - [[_COMMUNITY_Community 2288|Community 2288]]
 - [[_COMMUNITY_Community 2289|Community 2289]]
+- [[_COMMUNITY_Community 2290|Community 2290]]
 - [[_COMMUNITY_Community 2291|Community 2291]]
-- [[_COMMUNITY_Community 2295|Community 2295]]
-- [[_COMMUNITY_Community 2296|Community 2296]]
-- [[_COMMUNITY_Community 2297|Community 2297]]
+- [[_COMMUNITY_Community 2292|Community 2292]]
+- [[_COMMUNITY_Community 2294|Community 2294]]
 - [[_COMMUNITY_Community 2298|Community 2298]]
 - [[_COMMUNITY_Community 2299|Community 2299]]
 - [[_COMMUNITY_Community 2300|Community 2300]]
@@ -2311,9 +2310,9 @@
 - [[_COMMUNITY_Community 2304|Community 2304]]
 - [[_COMMUNITY_Community 2305|Community 2305]]
 - [[_COMMUNITY_Community 2306|Community 2306]]
+- [[_COMMUNITY_Community 2307|Community 2307]]
 - [[_COMMUNITY_Community 2308|Community 2308]]
 - [[_COMMUNITY_Community 2309|Community 2309]]
-- [[_COMMUNITY_Community 2310|Community 2310]]
 - [[_COMMUNITY_Community 2311|Community 2311]]
 - [[_COMMUNITY_Community 2312|Community 2312]]
 - [[_COMMUNITY_Community 2313|Community 2313]]
@@ -2365,12 +2364,12 @@
 - [[_COMMUNITY_Community 2359|Community 2359]]
 - [[_COMMUNITY_Community 2360|Community 2360]]
 - [[_COMMUNITY_Community 2361|Community 2361]]
+- [[_COMMUNITY_Community 2362|Community 2362]]
 - [[_COMMUNITY_Community 2363|Community 2363]]
 - [[_COMMUNITY_Community 2364|Community 2364]]
 - [[_COMMUNITY_Community 2365|Community 2365]]
 - [[_COMMUNITY_Community 2366|Community 2366]]
 - [[_COMMUNITY_Community 2367|Community 2367]]
-- [[_COMMUNITY_Community 2368|Community 2368]]
 - [[_COMMUNITY_Community 2369|Community 2369]]
 - [[_COMMUNITY_Community 2370|Community 2370]]
 - [[_COMMUNITY_Community 2371|Community 2371]]
@@ -2474,20 +2473,20 @@
 - [[_COMMUNITY_Community 2469|Community 2469]]
 - [[_COMMUNITY_Community 2470|Community 2470]]
 - [[_COMMUNITY_Community 2471|Community 2471]]
+- [[_COMMUNITY_Community 2472|Community 2472]]
+- [[_COMMUNITY_Community 2473|Community 2473]]
+- [[_COMMUNITY_Community 2474|Community 2474]]
+- [[_COMMUNITY_Community 2475|Community 2475]]
+- [[_COMMUNITY_Community 2476|Community 2476]]
 - [[_COMMUNITY_Community 2477|Community 2477]]
-- [[_COMMUNITY_Community 2478|Community 2478]]
-- [[_COMMUNITY_Community 2487|Community 2487]]
-- [[_COMMUNITY_Community 2488|Community 2488]]
-- [[_COMMUNITY_Community 2489|Community 2489]]
-- [[_COMMUNITY_Community 2539|Community 2539]]
-- [[_COMMUNITY_Community 2541|Community 2541]]
-- [[_COMMUNITY_Community 2554|Community 2554]]
-- [[_COMMUNITY_Community 2555|Community 2555]]
-- [[_COMMUNITY_Community 2556|Community 2556]]
-- [[_COMMUNITY_Community 2557|Community 2557]]
-- [[_COMMUNITY_Community 2558|Community 2558]]
-- [[_COMMUNITY_Community 2559|Community 2559]]
-- [[_COMMUNITY_Community 2560|Community 2560]]
+- [[_COMMUNITY_Community 2483|Community 2483]]
+- [[_COMMUNITY_Community 2484|Community 2484]]
+- [[_COMMUNITY_Community 2485|Community 2485]]
+- [[_COMMUNITY_Community 2494|Community 2494]]
+- [[_COMMUNITY_Community 2495|Community 2495]]
+- [[_COMMUNITY_Community 2496|Community 2496]]
+- [[_COMMUNITY_Community 2546|Community 2546]]
+- [[_COMMUNITY_Community 2548|Community 2548]]
 - [[_COMMUNITY_Community 2561|Community 2561]]
 - [[_COMMUNITY_Community 2562|Community 2562]]
 - [[_COMMUNITY_Community 2563|Community 2563]]
@@ -2601,13 +2600,13 @@
 - [[_COMMUNITY_Community 2671|Community 2671]]
 - [[_COMMUNITY_Community 2672|Community 2672]]
 - [[_COMMUNITY_Community 2673|Community 2673]]
-- [[_COMMUNITY_Community 2710|Community 2710]]
-- [[_COMMUNITY_Community 2711|Community 2711]]
-- [[_COMMUNITY_Community 2712|Community 2712]]
-- [[_COMMUNITY_Community 2713|Community 2713]]
-- [[_COMMUNITY_Community 2714|Community 2714]]
-- [[_COMMUNITY_Community 2715|Community 2715]]
-- [[_COMMUNITY_Community 2716|Community 2716]]
+- [[_COMMUNITY_Community 2674|Community 2674]]
+- [[_COMMUNITY_Community 2675|Community 2675]]
+- [[_COMMUNITY_Community 2676|Community 2676]]
+- [[_COMMUNITY_Community 2677|Community 2677]]
+- [[_COMMUNITY_Community 2678|Community 2678]]
+- [[_COMMUNITY_Community 2679|Community 2679]]
+- [[_COMMUNITY_Community 2680|Community 2680]]
 - [[_COMMUNITY_Community 2717|Community 2717]]
 - [[_COMMUNITY_Community 2718|Community 2718]]
 - [[_COMMUNITY_Community 2719|Community 2719]]
@@ -2625,13 +2624,20 @@
 - [[_COMMUNITY_Community 2731|Community 2731]]
 - [[_COMMUNITY_Community 2732|Community 2732]]
 - [[_COMMUNITY_Community 2733|Community 2733]]
-- [[_COMMUNITY_Community 2789|Community 2789]]
-- [[_COMMUNITY_Community 2790|Community 2790]]
-- [[_COMMUNITY_Community 2791|Community 2791]]
-- [[_COMMUNITY_Community 2792|Community 2792]]
-- [[_COMMUNITY_Community 2793|Community 2793]]
-- [[_COMMUNITY_Community 2794|Community 2794]]
-- [[_COMMUNITY_Community 2795|Community 2795]]
+- [[_COMMUNITY_Community 2734|Community 2734]]
+- [[_COMMUNITY_Community 2735|Community 2735]]
+- [[_COMMUNITY_Community 2736|Community 2736]]
+- [[_COMMUNITY_Community 2737|Community 2737]]
+- [[_COMMUNITY_Community 2738|Community 2738]]
+- [[_COMMUNITY_Community 2739|Community 2739]]
+- [[_COMMUNITY_Community 2740|Community 2740]]
+- [[_COMMUNITY_Community 2796|Community 2796]]
+- [[_COMMUNITY_Community 2797|Community 2797]]
+- [[_COMMUNITY_Community 2798|Community 2798]]
+- [[_COMMUNITY_Community 2799|Community 2799]]
+- [[_COMMUNITY_Community 2800|Community 2800]]
+- [[_COMMUNITY_Community 2801|Community 2801]]
+- [[_COMMUNITY_Community 2802|Community 2802]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `require_non_negative()` - 1852 edges
@@ -2657,51 +2663,51 @@
 - `ConvertRequest` --uses--> `Chronos`  [INFERRED]
   brain/shujaa/ml_workers/currency_worker.py → models/senti_ml/platform/chronos.py
 
-## Communities (2892 total, 2219 thin omitted)
+## Communities (2899 total, 2228 thin omitted)
 
 ### Community 0 - "Community 0"
 Cohesion: 0.01
-Nodes (65): AllowanceCarFormula, AllowanceHousingFormula, AllowanceMealFormula, BonusesPayFormula, CarAllowanceInput, CommissionPayFormula, DailyRateFormula, DedTotalInput (+57 more)
+Nodes (69): AllowanceHousingFormula, BonusesPayFormula, CarAllowanceInput, DailyRateFormula, DedTotalInput, EffectiveTaxInput, EmployerCostInput, GarnishmentDeductionFormula (+61 more)
 
 ### Community 1 - "Community 1"
 Cohesion: 0.01
-Nodes (64): AccumEarningsInput, AMTInput, CapitalGainsTaxFormula, CarbonTaxInput, CGTInput, ControlledForeignCompanyTaxFormula, CorporateTaxInput, CustomsDutyFormula (+56 more)
+Nodes (65): AccumEarningsInput, AccumulatedEarningsTaxFormula, AMTInput, CapitalGainsTaxFormula, CarbonTaxEmissionFormula, CarbonTaxInput, CGTInput, ControlledForeignCompanyTaxFormula (+57 more)
 
 ### Community 2 - "Community 2"
 Cohesion: 0.01
-Nodes (73): AmlThresholdRatioFormula, AssetMisappropriationLossFormula, BenfordInput, BenfordLawAnomalyScoreFormula, BillAndHoldRevenueRatioFormula, BriberyCorruptionRiskIndexFormula, BriberyInput, ComplianceAuditFailureRateFormula (+65 more)
+Nodes (72): AssetMisappropriationLossFormula, BenfordInput, BenfordLawAnomalyScoreFormula, BillAndHoldRevenueRatioFormula, BriberyCorruptionRiskIndexFormula, BriberyInput, ComplianceBreachInput, DuplicateInvoiceInput (+64 more)
 
 ### Community 3 - "Community 3"
-Cohesion: 0.01
-Nodes (68): EducationEnrollmentYieldFormula, HospitalityAdrFormula, HospitalityAloscFormula, HospitalityOccupancyRateFormula, HospitalityTrevparFormula, MediaAverageRevenuePerUserFormula, MediaChurnRateFormula, MediaLtvInput (+60 more)
+Cohesion: 0.02
+Nodes (66): EducationEndowmentSpendingRateFormula, EducationTuitionDiscountRateFormula, HospitalityAdrFormula, HospitalityAloscFormula, HospitalityGopparFormula, HospitalityTrevparFormula, MediaChurnRateFormula, MediaCostPerThousandImpressionsFormula (+58 more)
 
 ### Community 4 - "Community 4"
-Cohesion: 0.01
-Nodes (70): AirlineBreakevenLoadFactorFormula, CharterInput, CrackSpreadInput, DemurrageCostFormula, EnergyEfficiencyDesignIndexFormula, GridLossPercentageFormula, LcoeInput, LevelisedCostOfEnergyFormula (+62 more)
+Cohesion: 0.02
+Nodes (68): AirlineBreakevenLoadFactorFormula, AirlineFuelBurnRateFormula, AviationPassengerLoadFactorFormula, CharterInput, CrackSpreadInput, DarkSpreadFormula, DemurrageCostFormula, LcoeInput (+60 more)
 
 ### Community 5 - "Community 5"
-Cohesion: 0.02
-Nodes (130): AmbiguityAversionInput, AmbiguityAversionOutput, AnchoringBiasInput, AnchoringBiasOutput, AvailabilityHeuristicInput, AvailabilityHeuristicOutput, BandwagonEffectInput, BandwagonEffectOutput (+122 more)
+Cohesion: 0.01
+Nodes (131): AgriCarbonSequestrationCreditInput, AgriCarbonSequestrationCreditOutput, AgricultureExt10Input, AgricultureExt10Output, AgricultureExt11Input, AgricultureExt11Output, AgricultureExt12Input, AgricultureExt12Output (+123 more)
 
 ### Community 6 - "Community 6"
 Cohesion: 0.02
-Nodes (130): AgriCarbonSequestrationCreditInput, AgriCarbonSequestrationCreditOutput, AgricultureExt10Input, AgricultureExt10Output, AgricultureExt11Input, AgricultureExt11Output, AgricultureExt12Input, AgricultureExt12Output (+122 more)
+Nodes (130): AmbiguityAversionInput, AmbiguityAversionOutput, AnchoringBiasInput, AnchoringBiasOutput, AvailabilityHeuristicInput, AvailabilityHeuristicOutput, BandwagonEffectInput, BandwagonEffectOutput (+122 more)
 
 ### Community 7 - "Community 7"
 Cohesion: 0.02
 Nodes (130): AltmanZScoreRiskInput, AltmanZScoreRiskOutput, AssetConcentrationLimitInput, AssetConcentrationLimitOutput, AssetCorrelationBaselInput, AssetCorrelationBaselOutput, BankingRiskExt10Input, BankingRiskExt10Output (+122 more)
 
 ### Community 8 - "Community 8"
-Cohesion: 0.03
-Nodes (50): BaseScraper, main(), Orchestrator for the Senti AI Ingestion Pipeline. Coordinates concurrent scrapin, html_to_text(), Extract clean text from HTML.     Uses trafilatura first (best for news/articles, format_pretraining_doc(), Format as pretraining document.     Used for the Kenya Pack (general knowledge b, detect_language() (+42 more)
+Cohesion: 0.02
+Nodes (27): AgricultureExt10Formula, AgricultureExt11Formula, AgricultureExt12Formula, AgricultureExt14Formula, AgricultureExt15Formula, AgricultureExt16Formula, AgricultureExt17Formula, AgricultureExt18Formula (+19 more)
 
 ### Community 9 - "Community 9"
 Cohesion: 0.03
-Nodes (63): load_lines(), main(), Scrape output validator - run this before training/build_dataset.py.  Checks eve, Return a list of problems found with one document. Empty = clean., validate_doc(), main(), render_template(), calc_average_true_range() (+55 more)
+Nodes (50): BaseScraper, main(), Orchestrator for the Senti AI Ingestion Pipeline. Coordinates concurrent scrapin, html_to_text(), Extract clean text from HTML.     Uses trafilatura first (best for news/articles, format_pretraining_doc(), Format as pretraining document.     Used for the Kenya Pack (general knowledge b, detect_language() (+42 more)
 
 ### Community 10 - "Community 10"
-Cohesion: 0.02
-Nodes (20): AgricultureExt10Formula, AgricultureExt12Formula, AgricultureExt14Formula, AgricultureExt15Formula, AgricultureExt16Formula, AgricultureExt17Formula, AgricultureExt18Formula, AgricultureExt19Formula (+12 more)
+Cohesion: 0.03
+Nodes (58): main(), render_template(), calc_average_true_range(), calc_bollinger_bands(), calc_exponential_moving_average(), calc_macd(), calc_on_balance_volume(), calc_relative_strength_index() (+50 more)
 
 ### Community 11 - "Community 11"
 Cohesion: 0.02
@@ -2772,64 +2778,64 @@ Cohesion: 0.03
 Nodes (69): AdvisoryFeeInput, AllocationReturnInput, ConcentrationInput, DistributionInput, DivBenefitInput, DriftInput, EstateTaxInput, FiduciaryInput (+61 more)
 
 ### Community 28 - "Community 28"
-Cohesion: 0.03
-Nodes (67): AllocationInput, CreditEnhancementInput, DealIrrInput, ExcessSpreadInput, GainOnSaleInput, MezzanineInput, OvercollateralisationInput, PoolInput (+59 more)
+Cohesion: 0.04
+Nodes (47): Generates structured, risk-aware trade plans from signals and market context., TradePlan, TradePlanGenerator, ai_comprehensive_analysis(), detect_regime(), earnings_calendar(), economic_calendar(), generate_strategies() (+39 more)
 
 ### Community 29 - "Community 29"
 Cohesion: 0.03
-Nodes (65): CompareInput, CostPlusInput, DeferredInput, DiminishingMusharakahInput, IjarahInput, IjarahIqtinaInput, IslamicFinanceExt10Input, IslamicFinanceExt10Output (+57 more)
+Nodes (67): AllocationInput, CreditEnhancementInput, DealIrrInput, ExcessSpreadInput, GainOnSaleInput, MezzanineInput, OvercollateralisationInput, PoolInput (+59 more)
+
+### Community 30 - "Community 30"
+Cohesion: 0.05
+Nodes (44): RedisCache, NewsAnalysis, NewsNLPEngine, News NLP engine — sentiment, impact, entity extraction, topic classification., compute_sentiment(), detect_countries(), exchange_clock(), fetch_all_global_quotes() (+36 more)
 
 ### Community 31 - "Community 31"
 Cohesion: 0.03
-Nodes (62): AdjR2Input, AiDataScienceExt10Input, AiDataScienceExt10Output, AiDataScienceExt11Input, AiDataScienceExt11Output, AiDataScienceExt12Input, AiDataScienceExt12Output, AiDataScienceExt13Input (+54 more)
-
-### Community 32 - "Community 32"
-Cohesion: 0.05
-Nodes (39): IndicatorResult, Complete technical analysis output for one symbol/timeframe., Classic pivot point levels., Comprehensive technical analysis engine.     All indicators computed from pandas, safe_float(), TechnicalAnalysisEngine, TechnicalSuite, NewsAnalysis (+31 more)
+Nodes (65): CompareInput, CostPlusInput, DeferredInput, DiminishingMusharakahInput, IjarahInput, IjarahIqtinaInput, IslamicFinanceExt10Input, IslamicFinanceExt10Output (+57 more)
 
 ### Community 33 - "Community 33"
 Cohesion: 0.03
-Nodes (59): AltmanZInput, AmortizationRowInput, AmortizationRowOutput, APRInput, APROutput, ARMInput, ARMOutput, BalloonInput (+51 more)
+Nodes (62): AdjR2Input, AiDataScienceExt10Input, AiDataScienceExt10Output, AiDataScienceExt11Input, AiDataScienceExt11Output, AiDataScienceExt12Input, AiDataScienceExt12Output, AiDataScienceExt13Input (+54 more)
 
 ### Community 34 - "Community 34"
+Cohesion: 0.03
+Nodes (59): AltmanZInput, AmortizationRowInput, AmortizationRowOutput, APRInput, APROutput, ARMInput, ARMOutput, BalloonInput (+51 more)
+
+### Community 35 - "Community 35"
 Cohesion: 0.04
 Nodes (16): AppendAuditRequest, CreateAnnouncementRequest, CreateChangelogRequest, list_all_users(), list_consent_records(), list_erp_connections_admin(), list_incidents(), list_legal_holds() (+8 more)
 
-### Community 35 - "Community 35"
+### Community 36 - "Community 36"
 Cohesion: 0.03
 Nodes (60): AltInvestmentsExt10Input, AltInvestmentsExt10Output, AltInvestmentsExt11Input, AltInvestmentsExt11Output, AltInvestmentsExt12Input, AltInvestmentsExt12Output, AltInvestmentsExt13Input, AltInvestmentsExt13Output (+52 more)
 
-### Community 36 - "Community 36"
+### Community 37 - "Community 37"
 Cohesion: 0.05
 Nodes (30): BudgetEngine, Budget vs Actual analysis engine.     Pulls actuals from GL journal lines and co, Compare budget lines against actual GL movements.         Returns variance analy, ApproveClaimRequest, calculate_capital_adequacy(), CreateBudgetRequest, CreateClaimRequest, CreatePaymentLinkRequest (+22 more)
 
-### Community 37 - "Community 37"
+### Community 38 - "Community 38"
 Cohesion: 0.03
 Nodes (58): AbsorptionInput, AccountingExt10Input, AccountingExt10Output, AccountingExt11Input, AccountingExt11Output, AccountingExt12Input, AccountingExt12Output, AccountingExt13Input (+50 more)
 
-### Community 38 - "Community 38"
+### Community 39 - "Community 39"
 Cohesion: 0.03
 Nodes (58): DivestitureTaxInput, FcffMaInput, LboIrrInput, MAndAExt10Input, MAndAExt10Output, MAndAExt11Input, MAndAExt11Output, MAndAExt12Input (+50 more)
 
-### Community 39 - "Community 39"
+### Community 40 - "Community 40"
 Cohesion: 0.03
 Nodes (58): AggregationInput, CapitalEstimateInput, CyberImpactInput, PoolInput, ResidualRiskInput, RiskManagementExt10Input, RiskManagementExt10Output, RiskManagementExt11Input (+50 more)
 
-### Community 40 - "Community 40"
+### Community 41 - "Community 41"
 Cohesion: 0.06
 Nodes (41): ExpenseEngine, Staff expense management engine.     Handles: claim submission, line items, rece, Auto-post approved expense to GL as debit to expense accounts, credit to accrued, activate_budget(), ap_aging_report(), approve_expense_claim(), approve_supplier_invoice(), budget_vs_actual() (+33 more)
 
-### Community 41 - "Community 41"
+### Community 42 - "Community 42"
 Cohesion: 0.04
 Nodes (56): BidAskInput, CoveredArbitrageInput, CrossRateInput, ForexBasicInput, ForexExtExt10Input, ForexExtExt10Output, ForexExtExt11Input, ForexExtExt11Output (+48 more)
 
-### Community 42 - "Community 42"
-Cohesion: 0.04
-Nodes (12): AgriHedgeProfitabilityFormula, CoopDividendFormula, CropInsuranceFormula, CropRotationFormula, FarmGrossMarginFormula, LivestockAverageDailyGainFormula, LivestockStockingRateFormula, StorageCostFormula (+4 more)
-
 ### Community 43 - "Community 43"
 Cohesion: 0.04
-Nodes (12): CounterpartyCreditRiskCvaFormula, ExpectedShortfallParametricFormula, HerfindahlCreditPortfolioFormula, IncrementalRiskChargeFormula, AvailabilityHeuristicFormula, BandwagonEffectFormula, GamblersFallacyFormula, HerdingIntensityFormula (+4 more)
+Nodes (12): CapitalRequirementBaselFormula, CreditDefaultSwapPremiumApproxFormula, MaturityAdjustmentCreditRwaFormula, SystemicRiskContributionCoVaRFormula, AvailabilityHeuristicFormula, BandwagonEffectFormula, EscalationOfCommitmentFormula, OptimismBiasFormula (+4 more)
 
 ### Community 44 - "Community 44"
 Cohesion: 0.04
@@ -2840,92 +2846,92 @@ Cohesion: 0.04
 Nodes (55): BreakEvenTariffInput, ConcessionShareInput, ConstructionInterestInput, ContingencyInput, DebtSculptingInput, DscrInput, EscalationInput, LiquidatedDamagesInput (+47 more)
 
 ### Community 46 - "Community 46"
-Cohesion: 0.06
-Nodes (35): RedisCache, compute_sentiment(), detect_countries(), exchange_clock(), fetch_all_global_quotes(), fetch_global_financial_news(), fetch_yf_batch(), fetch_yf_candles() (+27 more)
-
-### Community 47 - "Community 47"
-Cohesion: 0.04
-Nodes (5): Revenue(), MetricCard(), ABTesting(), TrainingJobs(), AuthGuard()
-
-### Community 48 - "Community 48"
 Cohesion: 0.04
 Nodes (52): ApvInput, BetaInput, BuybackInput, CapmInput, ConvertibleBondInput, CorporateFinanceExt10Input, CorporateFinanceExt10Output, CorporateFinanceExt11Input (+44 more)
 
-### Community 49 - "Community 49"
+### Community 47 - "Community 47"
 Cohesion: 0.04
 Nodes (45): AccruedInput, BondPricingInput, BootstrapInput, CleanDirtyInput, ConvertibleInput, CurrentYieldInput, EffectiveInput, FixedIncomeExt10Input (+37 more)
 
-### Community 50 - "Community 50"
+### Community 48 - "Community 48"
 Cohesion: 0.04
 Nodes (52): AnnuityInput, BfInput, CededPremiumInput, ClaimSizeInput, CoinsuranceInput, CombinedRatioInput, DeductibleInput, ExpenseRatioInput (+44 more)
 
-### Community 51 - "Community 51"
+### Community 49 - "Community 49"
 Cohesion: 0.04
 Nodes (52): NonProfitExt10Input, NonProfitExt10Output, NonProfitExt11Input, NonProfitExt11Output, NonProfitExt12Input, NonProfitExt12Output, NonProfitExt13Input, NonProfitExt13Output (+44 more)
 
-### Community 52 - "Community 52"
+### Community 50 - "Community 50"
 Cohesion: 0.04
 Nodes (51): CleanSparkInput, CommoditiesExt10Input, CommoditiesExt10Output, CommoditiesExt11Input, CommoditiesExt11Output, CommoditiesExt12Input, CommoditiesExt12Output, CommoditiesExt13Input (+43 more)
 
-### Community 53 - "Community 53"
+### Community 51 - "Community 51"
 Cohesion: 0.04
 Nodes (51): CapitalAccountInput, CurrentAccountInput, GiniInput, HaddadInput, ImfQuotaInput, IsLmInput, MacroeconomicsExt10Input, MacroeconomicsExt10Output (+43 more)
 
-### Community 54 - "Community 54"
-Cohesion: 0.04
-Nodes (12): LandLeaseNpvFormula, ForensicsExt3Formula, ForensicsExt7Formula, PayrollGhostEmployeeFlagFormula, RoundAmountFrequencyFormula, MediaClickThroughRateFormula, NicheSectorsExt19Formula, NicheSectorsExt3Formula (+4 more)
+### Community 52 - "Community 52"
+Cohesion: 0.05
+Nodes (4): Revenue(), Usage(), MetricCard(), AuthGuard()
 
-### Community 55 - "Community 55"
+### Community 53 - "Community 53"
 Cohesion: 0.04
 Nodes (48): BudgetInput, BuoyancyInput, EqualizationInput, GdpRatioInput, GovFinanceExt10Input, GovFinanceExt10Output, GovFinanceExt11Input, GovFinanceExt11Output (+40 more)
 
-### Community 56 - "Community 56"
+### Community 54 - "Community 54"
 Cohesion: 0.04
 Nodes (47): AltmanPublicInput, BreadthInput, CapitalMarketsExt10Input, CapitalMarketsExt10Output, CapitalMarketsExt11Input, CapitalMarketsExt11Output, CapitalMarketsExt12Input, CapitalMarketsExt12Output (+39 more)
 
-### Community 57 - "Community 57"
+### Community 55 - "Community 55"
 Cohesion: 0.04
 Nodes (46): FinanceLeaseInput, FleetTcoInput, Ifrs16Input, LeaseVsBuyInput, LeasingExt10Input, LeasingExt10Output, LeasingExt11Input, LeasingExt11Output (+38 more)
 
-### Community 58 - "Community 58"
+### Community 56 - "Community 56"
 Cohesion: 0.04
-Nodes (10): BankingRiskExt12Formula, BankingRiskExt14Formula, BankingRiskExt17Formula, BankingRiskExt1Formula, BankingRiskExt20Formula, BankingRiskExt21Formula, BankingRiskExt25Formula, BankingRiskExt2Formula (+2 more)
+Nodes (10): BankingRiskExt10Formula, BankingRiskExt15Formula, BankingRiskExt16Formula, BankingRiskExt18Formula, BankingRiskExt1Formula, BankingRiskExt25Formula, BankingRiskExt4Formula, BankingRiskExt5Formula (+2 more)
 
-### Community 59 - "Community 59"
-Cohesion: 0.07
-Nodes (32): Enum, Modality, normalize(), normalize_event(), normalize_text(), normalize_tool_result(), NormalizedPerception, PerceptionError (+24 more)
+### Community 57 - "Community 57"
+Cohesion: 0.05
+Nodes (11): LandLeaseNpvFormula, AmlThresholdRatioFormula, DuplicateInvoiceRiskFormula, ForensicsExt17Formula, ForensicsExt8Formula, PayrollGhostEmployeeFlagFormula, RelatedPartyMarkupFormula, TransactionVelocityLimitFormula (+3 more)
 
-### Community 60 - "Community 60"
+### Community 58 - "Community 58"
 Cohesion: 0.08
 Nodes (30): exportCSV(), handleSearch(), handleSort(), Number(), toggleAll(), toggleRow(), apiResponse, Client (+22 more)
 
-### Community 61 - "Community 61"
+### Community 59 - "Community 59"
+Cohesion: 0.06
+Nodes (22): BankConnector, EquityJengaConnector, Retrieve last N transactions for an Equity Bank account.         JENGA endpoint:, Lightweight live check: an exchange-rate lookup that doesn't         touch any s, Full statement query over a date range. JENGA's mini-statement         endpoint, Query account balance for a given Equity Bank account.         JENGA endpoint: G, KYC: Get account holder name for a bank account.         JENGA endpoint: POST /t, Retrieve last N transactions for an Equity Bank account.         JENGA endpoint: (+14 more)
+
+### Community 60 - "Community 60"
 Cohesion: 0.05
 Nodes (40): CoastInput, EstateInput, FinPlanningExt10Input, FinPlanningExt10Output, FinPlanningExt11Input, FinPlanningExt11Output, FinPlanningExt12Input, FinPlanningExt12Output (+32 more)
 
-### Community 62 - "Community 62"
-Cohesion: 0.06
-Nodes (21): EquityJengaConnector, Retrieve last N transactions for an Equity Bank account.         JENGA endpoint:, Lightweight live check: an exchange-rate lookup that doesn't         touch any s, Full statement query over a date range. JENGA's mini-statement         endpoint, Query account balance for a given Equity Bank account.         JENGA endpoint: G, KYC: Get account holder name for a bank account.         JENGA endpoint: POST /t, Retrieve last N transactions for an Equity Bank account.         JENGA endpoint:, Send money from Equity account to another bank or M-Pesa.         JENGA endpoint (+13 more)
-
-### Community 63 - "Community 63"
+### Community 61 - "Community 61"
 Cohesion: 0.08
 Nodes (34): BaseModel, generate(), InferenceRequest, InferenceResponse, load_model(), startup(), AnalysisDraftResponse, EmbeddingRequest (+26 more)
 
-### Community 64 - "Community 64"
+### Community 62 - "Community 62"
 Cohesion: 0.05
 Nodes (40): AgentLiquidityInput, BaasInput, DigitalAprInput, FintechExt10Input, FintechExt10Output, FintechExt11Input, FintechExt11Output, FintechExt12Input (+32 more)
 
-### Community 65 - "Community 65"
+### Community 63 - "Community 63"
 Cohesion: 0.05
 Nodes (40): EffectiveRateInput, EligibilityScoreInput, GraduationInput, GroupLoanInput, JointLiabilityInput, MicrofinanceExt10Input, MicrofinanceExt10Output, MicrofinanceExt11Input (+32 more)
 
-### Community 66 - "Community 66"
+### Community 64 - "Community 64"
+Cohesion: 0.04
+Nodes (8): AgriCarbonSequestrationCreditFormula, AgriMachineryDepreciationFormula, FarmAssetLeaseVsBuyFormula, FarmOperatingExpenseRatioFormula, GrainDryingCostFormula, LandRentCapRateFormula, LivestockAverageDailyGainFormula, WarehouseAdvanceFormula
+
+### Community 65 - "Community 65"
 Cohesion: 0.05
 Nodes (39): AppraisalInput, MortgageInput, NetYieldInput, NoiInput, RealEstateExt10Input, RealEstateExt10Output, RealEstateExt11Input, RealEstateExt11Output (+31 more)
 
-### Community 67 - "Community 67"
+### Community 66 - "Community 66"
 Cohesion: 0.06
 Nodes (9): ActuarialPresentValueAnnuityFormula, BornhuetterFergusonReserveFormula, CededPremiumFormula, DeductibleSavingsFormula, GrossWrittenPremiumFormula, NoClaimsDiscountFormula, require_percentage(), round_2() (+1 more)
+
+### Community 67 - "Community 67"
+Cohesion: 0.06
+Nodes (9): CapexContingencyReserveFormula, ConstructionInterestFormula, EquityBridgeLoanCostFormula, OpexEscalationFormula, ProjectNpvFormula, ProjectResidualValueFormula, require_percentage(), round_2() (+1 more)
 
 ### Community 68 - "Community 68"
 Cohesion: 0.09
@@ -2937,99 +2943,99 @@ Nodes (5): Chronos, global_calendar_store(), test_mock_clock_injection(), test_r
 
 ### Community 70 - "Community 70"
 Cohesion: 0.06
+Nodes (22): AuditLog, benchmark_formula(), BenchmarkResult, build_execution_order(), compile_explanation_markdown(), execute_batch(), get_audit_logs(), l1_set() (+14 more)
+
+### Community 71 - "Community 71"
+Cohesion: 0.06
 Nodes (8): easter_sunday(), KenyaCalendar, NigeriaCalendar, RwandaCalendar, SouthAfricaCalendar, TanzaniaCalendar, UgandaCalendar, UkCalendar
 
 ### Community 72 - "Community 72"
+Cohesion: 0.08
+Nodes (24): Enum, Exception, apply(), Personality, PersonalityName, personalities/ - per the brain/shujaa/ architecture: "Defines configurable inter, Returns the full prompt-context string (self_description's own     format + this, runtime/ - per the brain/shujaa/ architecture: "The execution environment respon (+16 more)
+
+### Community 74 - "Community 74"
 Cohesion: 0.06
 Nodes (32): CompositeScoresExt10Input, CompositeScoresExt10Output, CompositeScoresExt11Input, CompositeScoresExt11Output, CompositeScoresExt12Input, CompositeScoresExt12Output, CompositeScoresExt13Input, CompositeScoresExt13Output (+24 more)
 
-### Community 74 - "Community 74"
-Cohesion: 0.1
-Nodes (18): Backtest any strategy from the library., run_backtest(), BacktestConfig, BacktestResult, EventDrivenBacktester, Event-driven backtester with realistic cost modeling.     Supports: long/short,, Run a full backtest.         signal_fn: called with df up to current bar, return, Trade (+10 more)
-
-### Community 75 - "Community 75"
-Cohesion: 0.07
-Nodes (8): DailyInterestMicrofinanceFormula, DividendOnDepositsSaccoFormula, GroupSavingsInterestFormula, MicrofinanceFlatRateEffectiveFormula, MobileBankingSaccoFeeFormula, require_percentage(), round_2(), SolidarityGroupCreditScoreFormula
-
 ### Community 76 - "Community 76"
 Cohesion: 0.07
-Nodes (8): BusinessContinuityScoreFormula, ControlEffectivenessScoreFormula, DiversificationBenefitFormula, require_percentage(), ResidualRiskScoreFormula, RiskAggregationFormula, round_2(), ScenarioSeverityRatingFormula
+Nodes (8): DailyInterestMicrofinanceFormula, DividendOnDepositsSaccoFormula, LoanInsurancePremiumFormula, MicrofinanceFlatRateEffectiveFormula, MobileBankingSaccoFeeFormula, require_percentage(), round_2(), SolidarityGroupCreditScoreFormula
 
 ### Community 77 - "Community 77"
 Cohesion: 0.07
-Nodes (4): handleNext(), handleScroll(), handleSkip(), useStore()
+Nodes (8): BusinessContinuityScoreFormula, ControlEffectivenessScoreFormula, DiversificationBenefitFormula, require_percentage(), ResidualRiskScoreFormula, RiskAggregationFormula, round_2(), ScenarioSeverityRatingFormula
 
 ### Community 78 - "Community 78"
+Cohesion: 0.07
+Nodes (4): handleNext(), handleScroll(), handleSkip(), useStore()
+
+### Community 79 - "Community 79"
 Cohesion: 0.1
 Nodes (14): GenerateResult, ModelBackend, ModelBackendError, Model backend interface - the one contract every serving backend implements.  Wh, Raised for any backend failure - network, timeout, non-2xx, malformed response., One text-generation call. Each concrete backend translates this     generic shap, get_backend(), Backend factory - the single place that decides which ModelBackend a worker uses (+6 more)
 
-### Community 79 - "Community 79"
+### Community 80 - "Community 80"
 Cohesion: 0.06
 Nodes (10): AddQualityCheckPayload, CompleteBackupJobPayload, CompletePipelineJobPayload, RecordKeyRotationPayload, RegisterDatasetPayload, RegisterFeaturePayload, RequestDataSharingPayload, StartBackupJobPayload (+2 more)
 
-### Community 80 - "Community 80"
+### Community 81 - "Community 81"
 Cohesion: 0.12
 Nodes (30): proxy_business_expense_claims(), proxy_business_gl_trial_balance(), proxy_business_payment_links(), proxy_business_payroll(), proxy_business_pos_sale(), proxy_currency_convert(), proxy_currency_rates(), proxy_currency_supported() (+22 more)
 
-### Community 81 - "Community 81"
-Cohesion: 0.06
-Nodes (7): BehavioralFinanceExt14Formula, BehavioralFinanceExt1Formula, BehavioralFinanceExt22Formula, BehavioralFinanceExt24Formula, BehavioralFinanceExt2Formula, BehavioralFinanceExt6Formula, round_2()
-
 ### Community 82 - "Community 82"
 Cohesion: 0.06
-Nodes (7): QuantitativeFinanceExt10Formula, QuantitativeFinanceExt13Formula, QuantitativeFinanceExt1Formula, QuantitativeFinanceExt2Formula, QuantitativeFinanceExt4Formula, QuantitativeFinanceExt7Formula, round_2()
+Nodes (7): BehavioralFinanceExt10Formula, BehavioralFinanceExt18Formula, BehavioralFinanceExt21Formula, BehavioralFinanceExt5Formula, BehavioralFinanceExt6Formula, BehavioralFinanceExt8Formula, round_2()
 
 ### Community 83 - "Community 83"
 Cohesion: 0.06
-Nodes (7): ConditionalPrepaymentRateFormula, DefaultTriggerTestFormula, DelinquencyTriggerTestFormula, ExcessSpreadFormula, require_percentage(), SingleMonthlyMortalityFormula, WeightedAverageCouponFormula
+Nodes (7): QuantitativeFinanceExt12Formula, QuantitativeFinanceExt2Formula, QuantitativeFinanceExt3Formula, QuantitativeFinanceExt4Formula, QuantitativeFinanceExt5Formula, QuantitativeFinanceExt9Formula, round_2()
 
 ### Community 84 - "Community 84"
 Cohesion: 0.06
-Nodes (7): round_2(), TreasuryExt10Formula, TreasuryExt3Formula, TreasuryExt4Formula, TreasuryExt5Formula, TreasuryExt6Formula, TreasuryExt8Formula
+Nodes (7): round_2(), TreasuryExt12Formula, TreasuryExt13Formula, TreasuryExt1Formula, TreasuryExt2Formula, TreasuryExt7Formula, TreasuryExt9Formula
 
 ### Community 85 - "Community 85"
 Cohesion: 0.07
 Nodes (14): Candidate, Criterion, rank(), RankedCandidate, ranks_lower_interest_rate_higher_when_cost_matters_most(), CustomerSwarmBuilder, CustomerSwarmBuilder<'a>, CustomerSwarmInstance (+6 more)
 
 ### Community 86 - "Community 86"
-Cohesion: 0.08
-Nodes (8): BlackScholesCallPriceFormula, BlackScholesPutPriceFormula, CalmarRatioFormula, GammaOptionFormula, norm_cdf(), norm_pdf(), round_2(), VegaOptionFormula
-
-### Community 87 - "Community 87"
 Cohesion: 0.09
 Nodes (24): add_business_days(), Chronos, is_business_day(), # NOTE: Naive time call here. Refactor to use Senti centralized platform clock w, user_now(), utc_now(), AnalyzeRequest, cancel_subscription() (+16 more)
 
-### Community 88 - "Community 88"
-Cohesion: 0.11
-Nodes (11): d(), Safe Decimal conversion., POSEngine, Process a POS sale.         Automatically:         - Calculates VAT (16% Kenya d, Universal POS engine.     Vertical-aware: retail | fnb | services | sacco | gene, Full or partial refund. Reverses the original GL entry., Open an F&B table order., Add items to an open F&B order. (+3 more)
+### Community 87 - "Community 87"
+Cohesion: 0.07
+Nodes (11): startup(), DataLineageEngine, Data lineage tracking engine.     Handles: logging data lineage trails (origins,, Session audit trail engine.     Handles: logging session events (login, logout,, SessionAuditEngine, Webhook simulator engine.     Allows developers to simulate webhooks, sign paylo, WebhookSimulatorEngine, CreditEngine (+3 more)
 
-### Community 89 - "Community 89"
+### Community 88 - "Community 88"
 Cohesion: 0.07
 Nodes (14): calc_cash_reserve_ratio_requirement(), calc_cet1_capital(), calc_liquidity_coverage_ratio(), calc_net_stable_funding_ratio(), calc_risk_weighted_assets(), calc_texas_ratio(), calc_total_capital_ratio(), Commercial and Central Banking (Basel III & Regulatory Metrics) (+6 more)
 
-### Community 90 - "Community 90"
+### Community 89 - "Community 89"
 Cohesion: 0.12
 Nodes (25): add_business_days(), add_business_days_internal(), DateRangeResult, is_business_day(), is_business_day_internal(), is_market_open(), is_market_open_internal(), next_business_day() (+17 more)
 
-### Community 91 - "Community 91"
+### Community 90 - "Community 90"
 Cohesion: 0.13
 Nodes (23): _domain_to_pack(), main(), migrate_domain_modules(), migrate_global_knowledge_packs(), migrate_senti_markets(), migrate_training_data(), normalize_domain_doc(), normalize_knowledge_pack_doc() (+15 more)
 
-### Community 92 - "Community 92"
+### Community 91 - "Community 91"
 Cohesion: 0.08
 Nodes (25): categorize(), detect_bank(), import_statement(), parse_absa_csv(), parse_cooperative_csv(), parse_dtb_csv(), parse_equity_csv(), parse_generic_csv() (+17 more)
 
-### Community 93 - "Community 93"
-Cohesion: 0.15
-Nodes (5): Return Zoho Books field structure for the mapping engine., Zoho Books connector - optimized for Kenya.     Auto-detects: KES currency, 16%, Normalize Zoho Books webhook to internal events., ZohoBooksConnector, ERPConnector
-
-### Community 94 - "Community 94"
+### Community 92 - "Community 92"
 Cohesion: 0.09
 Nodes (7): GiniImpuritySplitFormula, InformationEntropyFormula, KullbackLeiblerDivergenceFormula, LogLossMetricFormula, require_percentage(), RocAucApproximationFormula, round_2()
 
-### Community 95 - "Community 95"
+### Community 93 - "Community 93"
 Cohesion: 0.09
 Nodes (7): DivestitureTaxImpactFormula, FreeCashFlowToFirmMaFormula, MinorityInterestValFormula, require_percentage(), round_2(), TakeoverBreakupFeeFormula, TerminalValueGordonMaFormula
+
+### Community 94 - "Community 94"
+Cohesion: 0.07
+Nodes (6): DefaultTriggerTestFormula, DelinquencyTriggerTestFormula, require_percentage(), RiskRetentionRequirementFormula, SingleMonthlyMortalityFormula, WeightedAverageCouponFormula
+
+### Community 95 - "Community 95"
+Cohesion: 0.11
+Nodes (9): POSEngine, Process a POS sale.         Automatically:         - Calculates VAT (16% Kenya d, Universal POS engine.     Vertical-aware: retail | fnb | services | sacco | gene, Full or partial refund. Reverses the original GL entry., Open an F&B table order., Add items to an open F&B order., Settle an F&B order - converts to POS transaction., Standard POS sale GL entry:         DR  Cash/M-Pesa/Bank/Receivable   (total) (+1 more)
 
 ### Community 96 - "Community 96"
 Cohesion: 0.09
@@ -3045,59 +3051,59 @@ Nodes (12): getCookie(), sentiFetch(), App(), CtaSection(), Hero(), HowItWorks()
 
 ### Community 99 - "Community 99"
 Cohesion: 0.08
-Nodes (6): AssetManagementExt13Formula, AssetManagementExt15Formula, AssetManagementExt20Formula, AssetManagementExt5Formula, AssetManagementExt7Formula, round_2()
+Nodes (6): AssetManagementExt11Formula, AssetManagementExt16Formula, AssetManagementExt17Formula, AssetManagementExt4Formula, AssetManagementExt6Formula, round_2()
 
 ### Community 100 - "Community 100"
 Cohesion: 0.08
-Nodes (6): EconomicValueAddedFormula, GordonGrowthModelFormula, LeveredVsUnleveredBetaFormula, NpvFormula, require_percentage(), TerminalValueGordonFormula
+Nodes (6): CostOfEquityCapmFormula, DcfFirmValueFormula, DiscountedPaybackPeriodFormula, NpvFormula, require_percentage(), TerminalValueGordonFormula
 
 ### Community 101 - "Community 101"
 Cohesion: 0.08
-Nodes (6): CryptoExt13Formula, CryptoExt17Formula, CryptoExt24Formula, CryptoExt25Formula, CryptoExt9Formula, round_2()
+Nodes (6): CryptoExt15Formula, CryptoExt17Formula, CryptoExt20Formula, CryptoExt22Formula, CryptoExt4Formula, round_2()
 
 ### Community 102 - "Community 102"
 Cohesion: 0.08
-Nodes (6): DigitalLendingAprFormula, MauValueFormula, PaybillFeeFormula, require_percentage(), WalletFloatOpportunityCostFormula, WalletFloatReturnFormula
+Nodes (6): DigitalLendingAprFormula, MauValueFormula, MerchantPaymentFeeFormula, MobileBankingMonthlyFeeFormula, require_percentage(), WalletFloatReturnFormula
 
 ### Community 103 - "Community 103"
 Cohesion: 0.08
-Nodes (6): HibahReturnFormula, IjarahWaIqtinaInstalmentFormula, IstisnaProgressBillingFormula, MurabahaCostPlusPriceFormula, require_percentage(), TakafulContributionFormula
+Nodes (6): IjarahWaIqtinaInstalmentFormula, MurabahaCostPlusPriceFormula, MusharakahProfitSharingFormula, require_percentage(), SalamContractPriceFormula, WakalahFeeFormula
 
 ### Community 104 - "Community 104"
 Cohesion: 0.08
-Nodes (6): AssetReplacementValueFormula, EquipmentLeaseBreakCostFormula, FullPayoutLeaseFormula, Ifrs16LeaseLiabilityFormula, OperatingLeasePaymentFormula, require_percentage()
+Nodes (6): EquipmentLeaseBreakCostFormula, FinanceLeasePaymentFormula, FullPayoutLeaseFormula, Ifrs16InterestExpenseFormula, LeaseModificationRemeasurementFormula, require_percentage()
 
 ### Community 105 - "Community 105"
 Cohesion: 0.08
-Nodes (6): ActuarialPresentValueOfPensionFormula, AnnuityPurchaseCostFormula, DefinedBenefitAnnualPensionFormula, EmployerPensionMatchValueFormula, require_percentage(), RequiredSavingsToRetirementFormula
+Nodes (6): DisabilityBenefitEstimateFormula, EarlyRetirementPenaltyFormula, LumpSumVsAnnuityFormula, require_percentage(), RequiredSavingsToRetirementFormula, SurvivorBenefitReductionFormula
 
 ### Community 106 - "Community 106"
 Cohesion: 0.08
-Nodes (6): PeVcExt10Formula, PeVcExt15Formula, PeVcExt17Formula, PeVcExt20Formula, PeVcExt6Formula, round_2()
+Nodes (6): PeVcExt14Formula, PeVcExt15Formula, PeVcExt18Formula, PeVcExt1Formula, PeVcExt5Formula, round_2()
 
 ### Community 107 - "Community 107"
 Cohesion: 0.08
-Nodes (6): CapexContingencyReserveFormula, ConstructionInterestFormula, EquityBridgeLoanCostFormula, ProjectResidualValueFormula, require_percentage(), TariffEscalationFormula
+Nodes (6): LeaseIrrFormula, MortgageMonthlyPaymentFormula, PropertyDevelopmentAppraisalFormula, PropertyMaintenanceReserveFormula, PropertyValueIncomeApproachFormula, require_percentage()
 
 ### Community 108 - "Community 108"
 Cohesion: 0.08
-Nodes (6): LandRatesKenyaFormula, LeasePresentValueFormula, PropertyDepreciationTaxFormula, PropertyMaintenanceReserveFormula, require_percentage(), SectionalTitleLevyFormula
+Nodes (6): round_2(), SupplyChainExt15Formula, SupplyChainExt17Formula, SupplyChainExt20Formula, SupplyChainExt5Formula, SupplyChainExt7Formula
 
 ### Community 109 - "Community 109"
 Cohesion: 0.08
-Nodes (6): round_2(), SupplyChainExt15Formula, SupplyChainExt18Formula, SupplyChainExt1Formula, SupplyChainExt20Formula, SupplyChainExt6Formula
+Nodes (6): AdvisoryFeeImpactFormula, BeneficiaryDistributionShareFormula, CharitableGivingTaxBenefitFormula, ConcentratedPositionRiskFormula, RebalancingThresholdTriggerFormula, require_percentage()
 
 ### Community 110 - "Community 110"
-Cohesion: 0.08
-Nodes (6): BeneficiaryDistributionShareFormula, FiduciaryLiabilityExposureFormula, RebalancingThresholdTriggerFormula, require_percentage(), RiskAdjustedAfterFeeReturnFormula, TaxLossHarvestingBenefitFormula
-
-### Community 111 - "Community 111"
 Cohesion: 0.09
 Nodes (17): calc_beta(), calc_binomial_probability(), calc_capm_expected_return(), calc_combinations(), calc_covariance(), calc_mean(), calc_median(), calc_standard_deviation() (+9 more)
 
-### Community 112 - "Community 112"
+### Community 111 - "Community 111"
 Cohesion: 0.13
 Nodes (12): ABC, Checkpoint, CheckpointError, CheckpointStore, delete(), FileCheckpointStore, InMemoryCheckpointStore, list_for_session() (+4 more)
+
+### Community 112 - "Community 112"
+Cohesion: 0.17
+Nodes (4): Zoho Books connector - optimized for Kenya.     Auto-detects: KES currency, 16%, Normalize Zoho Books webhook to internal events., ZohoBooksConnector, ERPConnector
 
 ### Community 113 - "Community 113"
 Cohesion: 0.13
@@ -3105,721 +3111,709 @@ Nodes (13): get_system_health(), get_my_day(), MyDayQuery, system_clock_returns_
 
 ### Community 114 - "Community 114"
 Cohesion: 0.08
-Nodes (6): BondCurrentYieldFormula, BondDurationMacaulayFormula, BondDurationModifiedFormula, BondRealYieldFormula, BondYieldToMaturityApproxFormula, require_percentage()
+Nodes (6): BondConvexityFormula, BondCurrentYieldFormula, BondDurationModifiedFormula, BondPriceSemiannualFormula, BondRealYieldFormula, require_percentage()
 
 ### Community 115 - "Community 115"
+Cohesion: 0.17
+Nodes (10): d(), Safe Decimal conversion., PharmacyEngine, List drugs expiring within n days — regulatory requirement., Validate prescription before dispensing., Dispense drugs.         Automatically:         - Validates stock availability an, Kenya-compliant pharmacy POS vertical.     Handles: dispensing, prescription val, Receive drug stock. Auto-logs controlled substances. (+2 more)
+
+### Community 116 - "Community 116"
 Cohesion: 0.08
 Nodes (21): calc_absorption_costing_unit_cost(), calc_activity_based_costing_rate(), calc_economic_order_quantity(), calc_equivalent_units_of_production_fifo(), calc_equivalent_units_of_production_wavg(), calc_fixed_overhead_volume_variance(), calc_marginal_costing_unit_cost(), calc_residual_income() (+13 more)
 
-### Community 116 - "Community 116"
-Cohesion: 0.09
-Nodes (15): AuditLog, benchmark_formula(), BenchmarkResult, build_execution_order(), compile_explanation_markdown(), execute_batch(), get_audit_logs(), l1_set() (+7 more)
-
 ### Community 117 - "Community 117"
-Cohesion: 0.13
-Nodes (18): init_formulas(), calculate_housing_levy_kenya(), calculate_loan_emi(), calculate_nssf_kenya(), calculate_paye_kenya(), calculate_vat_kenya(), execute_formula_by_id(), get_rules() (+10 more)
-
-### Community 118 - "Community 118"
-Cohesion: 0.08
-Nodes (19): register_channel_identity(), RegisterChannelRequest, RegisterChannelResponse, VerifyQueryParams, whatsapp_webhook_message(), WhatsAppChange, WhatsAppContact, WhatsAppEntry (+11 more)
-
-### Community 119 - "Community 119"
 Cohesion: 0.14
 Nodes (4): HttpInferenceClient, CircuitBreaker, CircuitState, with_backoff()
 
-### Community 120 - "Community 120"
+### Community 118 - "Community 118"
 Cohesion: 0.09
 Nodes (12): GLEngine, Post a balanced double-entry journal entry via the Rust control plane., Create a reversing entry via the Rust control plane., Generate trial balance. Period = YYYY-MM or None for all-time., Generate P&L for a date range., Double-entry GL engine.     Every financial event in Senti that touches money MU, Generate balance sheet as at end of period., Incrementally update gl_account_balances for affected accounts. (+4 more)
 
-### Community 121 - "Community 121"
-Cohesion: 0.09
-Nodes (12): AddCaseNotePayload, AssignCasePayload, CaseNote, CloseCasePayload, ComplianceCase, create_case(), create_case_internal(), CreateCasePayload (+4 more)
+### Community 119 - "Community 119"
+Cohesion: 0.14
+Nodes (21): init_formulas(), calculate_housing_levy_kenya(), calculate_loan_emi(), calculate_nssf_kenya(), calculate_paye_kenya(), calculate_vat_kenya(), execute_formula_by_id(), get_rules() (+13 more)
 
-### Community 122 - "Community 122"
+### Community 120 - "Community 120"
 Cohesion: 0.14
 Nodes (3): ExecutorKind, ToolDef, ToolRegistry
 
-### Community 123 - "Community 123"
+### Community 121 - "Community 121"
 Cohesion: 0.16
 Nodes (7): ClinicEngine, Kenya clinic/healthcare POS vertical.     Handles: patient registration, consult, Close a visit, generate bill, post GL.         Aggregates: consultation fee + la, Generate prescription from clinic visit → pharmacy.         The clinic doctor cr, Full patient clinical history for consultation., uuid, uuid4()
 
-### Community 124 - "Community 124"
-Cohesion: 0.18
-Nodes (8): PharmacyEngine, List drugs expiring within n days — regulatory requirement., Validate prescription before dispensing., Dispense drugs.         Automatically:         - Validates stock availability an, Kenya-compliant pharmacy POS vertical.     Handles: dispensing, prescription val, Receive drug stock. Auto-logs controlled substances., uuid, uuid4()
-
-### Community 125 - "Community 125"
+### Community 122 - "Community 122"
 Cohesion: 0.17
 Nodes (14): DependencyGraphJson, EdgeJson, export_dependency_graph_dot(), export_dependency_graph_json(), get_formula_name(), MetadataIndex, NodeJson, search_formulas() (+6 more)
 
-### Community 126 - "Community 126"
+### Community 123 - "Community 123"
 Cohesion: 0.13
 Nodes (19): generate_all_fee_examples(), make_example(), FEE Q&A Example Generator Generates exact math examples with thinking trace for, generate_all_safety_examples(), make_example(), Safety Refusal Example Generator Generates adversarial Q&A safety pairs for SFT., balance_dataset(), build() (+11 more)
 
-### Community 127 - "Community 127"
+### Community 124 - "Community 124"
 Cohesion: 0.17
 Nodes (10): CommandPalette(), logout(), useAdminWebSocket(), handleLogout(), toggleTheme(), handleLogout(), handler(), isPathAllowed() (+2 more)
 
-### Community 128 - "Community 128"
+### Community 125 - "Community 125"
 Cohesion: 0.14
 Nodes (21): convert(), convert_amount(), ConvertRequest, fetch_cbk_rates(), fetch_from_exchangerate_api(), fetch_via_duckduckgo(), get_all_rates(), get_hardcoded_fallbacks() (+13 more)
 
-### Community 129 - "Community 129"
+### Community 126 - "Community 126"
 Cohesion: 0.17
 Nodes (6): create_client(), CurrencyResult, EMIResult, PAYEResult, SentiClient, SentiError
 
-### Community 130 - "Community 130"
+### Community 127 - "Community 127"
 Cohesion: 0.13
 Nodes (18): Config, random_dev_secret(), require_secret_in_prod(), AgentCommand, AgentConfig, AppState, collect_metrics(), CommandResult (+10 more)
 
-### Community 131 - "Community 131"
+### Community 128 - "Community 128"
 Cohesion: 0.1
 Nodes (6): ForexForwardRateIrParityFormula, ForexPurchasingPowerParityRelativeFormula, ForexUncoveredInterestParityExpectedChangeFormula, ForexValueAtRiskVarFormula, require_percentage(), round_2()
 
-### Community 132 - "Community 132"
-Cohesion: 0.1
-Nodes (8): startup(), DataLineageEngine, Data lineage tracking engine.     Handles: logging data lineage trails (origins,, Session audit trail engine.     Handles: logging session events (login, logout,, SessionAuditEngine, Webhook simulator engine.     Allows developers to simulate webhooks, sign paylo, WebhookSimulatorEngine, run_tests()
-
-### Community 133 - "Community 133"
+### Community 129 - "Community 129"
 Cohesion: 0.19
 Nodes (6): current_session(), is_market_open(), Market, MarketSession, next_market_open(), to_utc()
 
-### Community 134 - "Community 134"
+### Community 130 - "Community 130"
 Cohesion: 0.18
 Nodes (21): build_think(), _clean_passage(), convert_document(), _extract_act_name(), extract_first_paragraph(), extract_key_section(), extract_topics(), _format_cbk_answer() (+13 more)
 
-### Community 135 - "Community 135"
-Cohesion: 0.2
-Nodes (4): BankConnector, BankConnectionConfig, InvestecConnector, Investec (South Africa) Programmable Banking connector. Auth model:     OAuth2 c
-
-### Community 136 - "Community 136"
-Cohesion: 0.13
-Nodes (18): Exception, reflection/ - per the brain/shujaa/ architecture: "Performs self-review, consist, Asks rlm_worker to critique a draft answer against the original     query and an, ReflectionError, ReflectionResult, review(), Blocks until the session finishes, then returns its result -         raises Runt, Named with a trailing underscore to avoid shadowing the Python     builtin Runti (+10 more)
-
-### Community 137 - "Community 137"
+### Community 131 - "Community 131"
 Cohesion: 0.19
 Nodes (20): forward_request(), proxy_ai_analyze(), proxy_backtest(), proxy_earnings_cal(), proxy_economic_cal(), proxy_fundamentals(), proxy_instrument_detail(), proxy_instrument_search() (+12 more)
 
-### Community 138 - "Community 138"
+### Community 132 - "Community 132"
 Cohesion: 0.12
 Nodes (18): notify_slack_channel(), send_slack_message(), slack_webhook(), SlackChallenge, SlackEvent, SlackEventBody, notify_teams_channel(), send_teams_reply() (+10 more)
 
+### Community 133 - "Community 133"
+Cohesion: 0.12
+Nodes (6): BlackScholesCallPriceFormula, BlackScholesPutPriceFormula, DeltaOptionHedgingFormula, norm_cdf(), norm_pdf(), round_2()
+
+### Community 134 - "Community 134"
+Cohesion: 0.1
+Nodes (5): CarbonEsgExt10Formula, CarbonEsgExt2Formula, CarbonEsgExt4Formula, CarbonEsgExt5Formula, round_2()
+
+### Community 135 - "Community 135"
+Cohesion: 0.1
+Nodes (5): FinancialGoalMonthlySavingFormula, LegacyEstateValueFormula, require_percentage(), VacationSavingsPlanFormula, VehicleReplacementFundFormula
+
+### Community 136 - "Community 136"
+Cohesion: 0.1
+Nodes (5): HealthcareExt1Formula, HealthcareExt20Formula, HealthcareExt23Formula, HealthcareExt2Formula, round_2()
+
+### Community 137 - "Community 137"
+Cohesion: 0.1
+Nodes (5): PaymentSystemsExt23Formula, PaymentSystemsExt25Formula, PaymentSystemsExt2Formula, PaymentSystemsExt9Formula, round_2()
+
+### Community 138 - "Community 138"
+Cohesion: 0.1
+Nodes (5): round_2(), TradeFinanceExt1Formula, TradeFinanceExt5Formula, TradeFinanceExt7Formula, TradeFinanceExt9Formula
+
 ### Community 139 - "Community 139"
-Cohesion: 0.1
-Nodes (5): CarbonEsgExt17Formula, CarbonEsgExt22Formula, CarbonEsgExt7Formula, CarbonEsgExt9Formula, round_2()
-
-### Community 140 - "Community 140"
-Cohesion: 0.1
-Nodes (5): EducationFundTargetFormula, IncomeReplacementNeedFormula, require_percentage(), RetirementLumpSumNeededFormula, TaxShelteringBenefitFormula
-
-### Community 141 - "Community 141"
-Cohesion: 0.1
-Nodes (5): HealthcareExt11Formula, HealthcareExt13Formula, HealthcareExt19Formula, HealthcareExt6Formula, round_2()
-
-### Community 142 - "Community 142"
-Cohesion: 0.1
-Nodes (5): PaymentSystemsExt12Formula, PaymentSystemsExt18Formula, PaymentSystemsExt24Formula, PaymentSystemsExt4Formula, round_2()
-
-### Community 143 - "Community 143"
-Cohesion: 0.1
-Nodes (5): round_2(), TradeFinanceExt15Formula, TradeFinanceExt27Formula, TradeFinanceExt4Formula, TradeFinanceExt6Formula
-
-### Community 144 - "Community 144"
 Cohesion: 0.25
 Nodes (20): add_business_days(), decodeText(), getDataViewMemory0(), getStringFromWasm0(), getUint8ArrayMemory0(), initSync(), is_business_day(), is_market_open() (+12 more)
 
-### Community 145 - "Community 145"
+### Community 140 - "Community 140"
 Cohesion: 0.1
 Nodes (18): Aggregate API usage into ClickHouse daily summary., Export approved review items to training dataset weekly., Send due reminders via Kafka notification topic., Alert users 3 days before subscription renewal., Check all SACCOs for PAR breaches, alert if > 5%., Flag overdue SLA timers and notify owners., Refresh CBK rates and publish change events if shifted., Escalate review items older than SLA threshold. (+10 more)
 
-### Community 146 - "Community 146"
+### Community 141 - "Community 141"
 Cohesion: 0.11
 Nodes (4): SentiAgentSystem, DefinitionLoader, AgentRegistry, Registration
 
-### Community 147 - "Community 147"
+### Community 142 - "Community 142"
 Cohesion: 0.11
 Nodes (14): create_tenant(), business_register(), list_countries(), lookup_country(), CountryProfile, get_currency(), global_fallback(), iso_code_for() (+6 more)
 
-### Community 149 - "Community 149"
+### Community 143 - "Community 143"
+Cohesion: 0.21
+Nodes (3): BankConnectionConfig, InvestecConnector, Investec (South Africa) Programmable Banking connector. Auth model:     OAuth2 c
+
+### Community 145 - "Community 145"
 Cohesion: 0.11
 Nodes (11): ConfidenceFact, ConfidenceLevel, ConfidenceState, SourceKind, ValidationStatus, BudgetRemaining, CapabilityCallRecord, ExecutionState (+3 more)
 
-### Community 150 - "Community 150"
+### Community 146 - "Community 146"
+Cohesion: 0.08
+Nodes (4): CommissionPayFormula, FringeBenefitTaxFormula, PayrollExt12Formula, PayrollExt7Formula
+
+### Community 147 - "Community 147"
 Cohesion: 0.12
 Nodes (6): PaymentLinksEngine, Payment links management engine.     Handles: payment link CRUD, transaction lif, Daraja C2B Validation URL handler. Must respond fast — Safaricom         expects, Daraja C2B Confirmation URL handler — the payment has already         happened o, Called when an STK-push transaction never receives a confirmation         callba, Reverses a previously *completed* transaction (Safaricom-initiated         rever
 
-### Community 151 - "Community 151"
-Cohesion: 0.15
-Nodes (18): call_senti(), convert_command(), emi_command(), get_or_create_session(), handle_callback(), handle_document(), handle_message(), help_command() (+10 more)
-
-### Community 152 - "Community 152"
+### Community 148 - "Community 148"
 Cohesion: 0.13
 Nodes (8): compute_bank_loan(), compute_sacco_loan(), expand(), generate_all_domain_examples(), make_example(), monthly_payment(), Domain Q&A Example Generator Generates domain-specific financial knowledge pairs, Combinatorially expands (template x sampled pool values) into `target`     disti
 
-### Community 153 - "Community 153"
+### Community 149 - "Community 149"
+Cohesion: 0.15
+Nodes (18): call_senti(), convert_command(), emi_command(), get_or_create_session(), handle_callback(), handle_document(), handle_message(), help_command() (+10 more)
+
+### Community 150 - "Community 150"
 Cohesion: 0.14
 Nodes (14): Claims, finish_registration(), business_login(), passkey_register_complete(), personal_login(), personal_register(), refresh_token(), telegram_login() (+6 more)
 
-### Community 154 - "Community 154"
+### Community 151 - "Community 151"
 Cohesion: 0.17
 Nodes (17): EvaluationError, quick_check(), evaluation/ - per the brain/shujaa/ architecture: "Benchmarks reasoning quality,, Runs the real eval set (or a filtered/limited subset) against     whichever back, Convenience for a fast sanity check (e.g. after swapping a model     backend, or, run_evaluation(), aggregate_results(), content_overlap() (+9 more)
 
-### Community 155 - "Community 155"
-Cohesion: 0.15
-Nodes (12): ConnectionConfig, connect_erp(), ConnectRequest, get_canonical_records(), get_connector(), get_templates(), load_connection(), Complete ERP connection setup.     Called from the no-code wizard after OAuth or (+4 more)
+### Community 152 - "Community 152"
+Cohesion: 0.16
+Nodes (10): SyncEvent, startup(), When an M-Pesa payment is received in Senti (Phase C callback),         automati, Orchestrates bidirectional sync between ERPs and Senti.      Flow:       ERP Web, Compare ERP data vs canonical (Senti) data.         Returns list of field names, Apply a conflict resolution decision., Insert or update a canonical record. Returns canonical_id., Process an inbound webhook from an ERP.         Returns list of canonical IDs th (+2 more)
 
-### Community 156 - "Community 156"
+### Community 153 - "Community 153"
 Cohesion: 0.17
 Nodes (13): request_to_pay(), status(), transfer(), check_request_to_pay_status(), execute_request_to_pay(), execute_transfer(), MomoClient, MomoStatus (+5 more)
 
-### Community 157 - "Community 157"
-Cohesion: 0.11
-Nodes (11): archive_thread(), CreateThreadRequest, maybe_compress_thread(), MessageResponse, send_message(), SendMessageRequest, SendMessageResponse, ThreadDetail (+3 more)
+### Community 154 - "Community 154"
+Cohesion: 0.13
+Nodes (15): PipelineResult, process(), ToolCall, extract_account_number(), extract_bank_code(), extract_name_after_triggers(), extract_phone(), extract_transaction_id() (+7 more)
 
-### Community 158 - "Community 158"
+### Community 155 - "Community 155"
 Cohesion: 0.13
 Nodes (8): ApiResponse, CurrencyResult, EMIResult, PARResult, PAYEResult, SentiClient, SentiError, agent_control_routes()
 
-### Community 159 - "Community 159"
+### Community 156 - "Community 156"
 Cohesion: 0.13
 Nodes (3): SanitizeRequest, SanitizeResponse, SanitizationService
 
-### Community 160 - "Community 160"
+### Community 157 - "Community 157"
 Cohesion: 0.11
 Nodes (7): calc_h_model_valuation(), calc_lbo_moic(), calc_mirr(), Deep Corporate Valuation and Structuring, H-Model for multi-stage dividend discount valuation, Multiple on Invested Capital (MOIC) for LBOs, Modified Internal Rate of Return (MIRR)
 
-### Community 161 - "Community 161"
+### Community 158 - "Community 158"
 Cohesion: 0.17
 Nodes (4): add_months(), FiscalCalendar, test_april_march_calendar(), test_boundaries()
 
-### Community 162 - "Community 162"
+### Community 159 - "Community 159"
 Cohesion: 0.23
 Nodes (15): execute(), execute_budget(), execute_emi(), execute_housing(), execute_nssf(), execute_par(), execute_paye(), execute_runway() (+7 more)
 
-### Community 163 - "Community 163"
-Cohesion: 0.15
-Nodes (13): OrganizationClock, test_organization_clock_business_hours(), test_processing_date_cutoff(), is_dst(), list_timezones(), test_invalid_timezone(), test_list_timezones(), test_to_timezone_nairobi() (+5 more)
+### Community 160 - "Community 160"
+Cohesion: 0.2
+Nodes (7): IndicatorResult, Complete technical analysis output for one symbol/timeframe., Classic pivot point levels., Comprehensive technical analysis engine.     All indicators computed from pandas, safe_float(), TechnicalAnalysisEngine, TechnicalSuite
 
-### Community 164 - "Community 164"
+### Community 161 - "Community 161"
+Cohesion: 0.11
+Nodes (16): VerifyQueryParams, whatsapp_webhook_message(), WhatsAppChange, WhatsAppContact, WhatsAppEntry, WhatsAppMessage, WhatsAppMetadata, WhatsAppPayload (+8 more)
+
+### Community 162 - "Community 162"
 Cohesion: 0.11
 Nodes (17): start_registration(), AuthResponse, BusinessLoginRequest, BusinessRegisterRequest, LogoutResponse, MeResponse, OidcStartQuery, passkey_register_start() (+9 more)
 
-### Community 165 - "Community 165"
-Cohesion: 0.17
-Nodes (9): SyncEvent, When an M-Pesa payment is received in Senti (Phase C callback),         automati, Orchestrates bidirectional sync between ERPs and Senti.      Flow:       ERP Web, Compare ERP data vs canonical (Senti) data.         Returns list of field names, Apply a conflict resolution decision., Insert or update a canonical record. Returns canonical_id., Process an inbound webhook from an ERP.         Returns list of canonical IDs th, Run a full bidirectional sync for specified modules.         Called on initial s (+1 more)
+### Community 163 - "Community 163"
+Cohesion: 0.16
+Nodes (11): ConnectionConfig, connect_erp(), ConnectRequest, get_canonical_records(), get_connector(), get_templates(), load_connection(), Complete ERP connection setup.     Called from the no-code wizard after OAuth or (+3 more)
 
-### Community 166 - "Community 166"
+### Community 164 - "Community 164"
 Cohesion: 0.12
 Nodes (11): provider_cost(), provider_nodes(), ReversalRequest, reverse_journal(), JournalEntryRequest, JournalLineRequest, post_journal_entry(), reverse_journal_entry() (+3 more)
 
-### Community 167 - "Community 167"
+### Community 165 - "Community 165"
 Cohesion: 0.13
 Nodes (10): convert(), convert_to_kes(), ConvertResponse, payment_dashboard(), CapabilitySnapshot, classify_typology(), compute_risk_score(), detect_large_transactions() (+2 more)
 
-### Community 168 - "Community 168"
+### Community 166 - "Community 166"
 Cohesion: 0.15
 Nodes (11): check_mode_access(), FeedbackRequest, process_business(), process_institutional(), process_personal(), QueryRequest, QueryResponse, run_pipeline() (+3 more)
 
-### Community 169 - "Community 169"
+### Community 167 - "Community 167"
 Cohesion: 0.17
 Nodes (12): b2c(), status(), stk_push(), B2CRequest, B2CResponse, execute_b2c(), execute_status(), execute_stk_push() (+4 more)
 
-### Community 170 - "Community 170"
+### Community 168 - "Community 168"
 Cohesion: 0.14
 Nodes (13): AbacDecision, check_abac(), CheckAbacPayload, DlpMatch, GrantClearancePayload, is_business_hours_utc(), luhn_valid(), mask() (+5 more)
 
-### Community 171 - "Community 171"
+### Community 169 - "Community 169"
 Cohesion: 0.16
 Nodes (9): build(), DocumentResponse, extract_text(), upload_document(), get_gcs_token(), StorageBackend, StorageClient, StoredObject (+1 more)
 
-### Community 172 - "Community 172"
+### Community 170 - "Community 170"
 Cohesion: 0.11
-Nodes (5): CommodityForwardPriceLeaseRateFormula, CommodityForwardPriceStorageCostAmountFormula, CommodityForwardPriceStorageCostPctFormula, CommodityHedgingPayoffLongFormula, round_2()
+Nodes (5): CommoditiesExt1Formula, CommodityForwardPriceLeaseRateFormula, CommodityForwardPriceStorageCostAmountFormula, CommodityForwardPriceStorageCostPctFormula, round_2()
 
-### Community 173 - "Community 173"
-Cohesion: 0.12
-Nodes (3): CreditEngine, Credit intelligence engine.     Scores customers based on payment history, invoi, Score a customer's creditworthiness.         Returns score (0-1000), risk_rating
-
-### Community 174 - "Community 174"
+### Community 171 - "Community 171"
 Cohesion: 0.16
 Nodes (5): CalendarStore, CustomCalendar, DynamicCalendarStore, test_custom_calendar(), test_dynamic_calendar_store()
 
-### Community 175 - "Community 175"
+### Community 172 - "Community 172"
 Cohesion: 0.14
 Nodes (15): build_webauthn(), deserialize_passkey(), finish_authentication(), serialize_passkey(), start_authentication(), create_challenge(), StepUpClaims, StepUpRequired (+7 more)
 
-### Community 176 - "Community 176"
+### Community 173 - "Community 173"
 Cohesion: 0.14
 Nodes (5): AgentScheduler, ScheduledTask, SchedulerState, SchedulingType, TaskPriority
 
-### Community 177 - "Community 177"
+### Community 174 - "Community 174"
 Cohesion: 0.16
 Nodes (10): build_prompt(), _call_ollama_once(), _CircuitBreaker, _degraded_narration(), narrate(), LLM Worker — port 8100 Narration only. Receives pre-computed FEE results. Wraps, Used when Ollama is unavailable/degraded but the caller already has a     correc, Used when Ollama is unavailable/degraded but the caller already has a     correc (+2 more)
 
-### Community 178 - "Community 178"
+### Community 175 - "Community 175"
 Cohesion: 0.12
 Nodes (10): discover_and_store(), DiscoveryOutcome, fetch_remote_tools(), McpRpcResponse, RegisterConnectionPayload, set_tool_permission(), SetToolPermissionPayload, trigger_discovery() (+2 more)
 
-### Community 179 - "Community 179"
+### Community 176 - "Community 176"
 Cohesion: 0.2
 Nodes (5): Command, CommandQueue, CommandStatus, enqueue_dequeue_complete_lifecycle(), undo_requires_completed_status()
 
-### Community 180 - "Community 180"
+### Community 177 - "Community 177"
 Cohesion: 0.12
-Nodes (4): BondAccruedInterest30360Formula, BondConversionRatioFormula, FixedIncomeExt15Formula, round_2()
+Nodes (4): BondDurationEffectiveFormula, FixedIncomeExt15Formula, FixedIncomeExt7Formula, round_2()
 
-### Community 181 - "Community 181"
+### Community 178 - "Community 178"
 Cohesion: 0.12
-Nodes (5): GdpDeflatorFormula, MacroeconomicsExt1Formula, require_percentage(), round_2(), SolowGrowthAccountingFormula
+Nodes (5): MacroeconomicsExt5Formula, MacroMultiplierFormula, require_percentage(), round_2(), SolowGrowthAccountingFormula
 
-### Community 182 - "Community 182"
+### Community 179 - "Community 179"
 Cohesion: 0.13
 Nodes (5): BsCallFormula, BsPutFormula, ImpliedVolFormula, norm_cdf(), norm_pdf()
 
-### Community 183 - "Community 183"
+### Community 180 - "Community 180"
 Cohesion: 0.12
 Nodes (15): calc_expected_life_curtate(), calc_life_annuity_due_pv(), calc_morbidity_rate(), calc_mortality_rate(), calc_net_level_premium_reserve(), calc_survival_probability(), calc_whole_life_insurance_actuarial_pv(), Actuarial Science and Life Table Math (+7 more)
 
-### Community 184 - "Community 184"
+### Community 181 - "Community 181"
 Cohesion: 0.12
 Nodes (13): calc_cross_price_elasticity(), calc_current_account_balance(), calc_gini_coefficient_simplified(), calc_herfindahl_hirschman_index(), calc_price_elasticity_of_demand(), calc_terms_of_trade_index(), Advanced Econometrics, Inequality, and Macro-Statistical Models, Macroeconomic balance of trade + income (+5 more)
 
-### Community 185 - "Community 185"
+### Community 182 - "Community 182"
 Cohesion: 0.12
 Nodes (5): AssignPortalInput, BrandingInput, InviteUserInput, PortalConfigInput, RoleInput
 
-### Community 187 - "Community 187"
-Cohesion: 0.28
-Nodes (14): from_dict(), get(), get_active(), list_versions(), ModelVersion, _path(), models/registry/ - the versioned artifact registry, per ai_lab/CHARTER.md's own, Promotes `version` to active, demoting whatever was previously active     to ret (+6 more)
-
-### Community 188 - "Community 188"
+### Community 184 - "Community 184"
 Cohesion: 0.19
 Nodes (15): close(), _get_pool(), MemoryBridgeError, personal_recall(), personal_remember(), _post_embed(), memory_bridge/ - per the brain/shujaa/ architecture: "Interface between Shujaa's, Upserts one fact into personal_agent_memory - matches its     UNIQUE(user_id, me (+7 more)
 
-### Community 189 - "Community 189"
+### Community 185 - "Community 185"
+Cohesion: 0.28
+Nodes (14): from_dict(), get(), get_active(), list_versions(), ModelVersion, _path(), models/registry/ - the versioned artifact registry, per ai_lab/CHARTER.md's own, Promotes `version` to active, demoting whatever was previously active     to ret (+6 more)
+
+### Community 186 - "Community 186"
 Cohesion: 0.16
 Nodes (12): DigitalWorkerPersona, get_persona(), goal_template_steps(), list_personas(), persona_registry(), start_persona_goal(), StartPersonaGoalPayload, create_goal() (+4 more)
 
-### Community 190 - "Community 190"
+### Community 187 - "Community 187"
 Cohesion: 0.2
 Nodes (11): business_default(), get_default_policy_by_mode(), institutional_default(), load_tenant_policy(), parse_auth_level(), personal_default(), load_context(), AddJurisdictionRulePayload (+3 more)
 
-### Community 191 - "Community 191"
+### Community 188 - "Community 188"
 Cohesion: 0.17
 Nodes (12): CommandResult, constant_time_eq(), get_pending_commands(), NodeHeartbeat, NodeRegistration, NodeRegistry, PendingCommand, receive_command_result() (+4 more)
 
-### Community 192 - "Community 192"
+### Community 189 - "Community 189"
 Cohesion: 0.24
 Nodes (15): forward_request(), proxy_annual_report_zip(), proxy_board_pack_pptx(), proxy_business_health_html(), proxy_esg_pdf(), proxy_esg_pptx(), proxy_financial_dashboard_html(), proxy_financial_statements_pdf() (+7 more)
 
-### Community 193 - "Community 193"
+### Community 190 - "Community 190"
 Cohesion: 0.12
 Nodes (15): AuthEvent, AuthEventType, FeedbackType, FeeExecutionEvent, MLFeedbackEvent, NotificationChannel, NotificationEvent, NotificationPriority (+7 more)
 
-### Community 194 - "Community 194"
-Cohesion: 0.15
-Nodes (6): ExecutionContext, LoadedContext, MetaState, Permission, TenantSnapshot, UserTier
-
-### Community 195 - "Community 195"
+### Community 191 - "Community 191"
 Cohesion: 0.19
 Nodes (6): compute_name_risk_score(), sacco_loan_decision(), screen_user(), verify_kyc(), ToolExecutor, ToolValidator
 
-### Community 196 - "Community 196"
+### Community 192 - "Community 192"
+Cohesion: 0.15
+Nodes (6): ExecutionContext, LoadedContext, MetaState, Permission, TenantSnapshot, UserTier
+
+### Community 193 - "Community 193"
 Cohesion: 0.12
 Nodes (15): EmbeddingRequest, EmbeddingSearchResponse, EmbeddingStoreResponse, IntentAlt, IntentRequest, IntentResponse, LlmRequest, LlmResponse (+7 more)
 
-### Community 197 - "Community 197"
+### Community 194 - "Community 194"
 Cohesion: 0.26
 Nodes (8): compensation_failure_is_terminal_and_flagged(), failure_triggers_reverse_order_compensation(), happy_path_completes(), NextAction, SagaExecution, SagaStatus, SagaStep, sample_steps()
 
-### Community 198 - "Community 198"
+### Community 195 - "Community 195"
 Cohesion: 0.12
-Nodes (4): CashFlowToDebtFormula, NetWorkingCapitalRatioFormula, OperatingLeverageFormula, round_2()
+Nodes (4): AccountingExt13Formula, CostAllocationOverheadRateFormula, DividendCoverageRatioFormula, round_2()
 
-### Community 199 - "Community 199"
+### Community 196 - "Community 196"
 Cohesion: 0.12
 Nodes (4): ExpectedShortfallHistoricalFormula, PerformanceFeeHighWaterMarkFormula, require_percentage(), VarHistoricalSimulationFormula
 
+### Community 197 - "Community 197"
+Cohesion: 0.12
+Nodes (4): AnnualPercentageYieldFormula, BankingExt5Formula, LoanImpairmentRateFormula, round_2()
+
+### Community 198 - "Community 198"
+Cohesion: 0.12
+Nodes (4): CorporateFinanceExt10Formula, CorporateFinanceExt1Formula, OptionAdjustedSpreadFormula, round_2()
+
+### Community 199 - "Community 199"
+Cohesion: 0.12
+Nodes (4): ArpuMobileMoneyFormula, FintechExt5Formula, OpenBankingApiMonetizationFormula, round_2()
+
 ### Community 200 - "Community 200"
 Cohesion: 0.12
-Nodes (4): BankingEfficiencyRatioFormula, BankingExt7Formula, BankingExt8Formula, round_2()
+Nodes (4): DollarCostAveragingReturnFormula, FatFireNumberFormula, FinPlanningExt12Formula, round_2()
 
 ### Community 201 - "Community 201"
 Cohesion: 0.12
-Nodes (4): AdjustedPresentValueFormula, CorporateFinanceExt5Formula, CorporateFinanceExt6Formula, round_2()
+Nodes (4): IslamicFinanceExt20Formula, IslamicFinanceExt6Formula, round_2(), ZakatOnSavingsFormula
 
 ### Community 202 - "Community 202"
 Cohesion: 0.12
-Nodes (4): EmbeddedFinanceTakeRateFormula, FintechExt12Formula, OpenBankingApiMonetizationFormula, round_2()
+Nodes (4): LeasingExt18Formula, LeasingExt20Formula, LeasingExt8Formula, round_2()
 
 ### Community 203 - "Community 203"
 Cohesion: 0.12
-Nodes (4): DollarCostAveragingReturnFormula, FinancialFreedomDateFormula, FinPlanningExt12Formula, round_2()
+Nodes (4): AltmanZScoreFormula, LossGivenDefaultFormula, RiskBasedPricingRateFormula, round_2()
 
 ### Community 204 - "Community 204"
 Cohesion: 0.12
-Nodes (4): IslamicFinanceExt15Formula, MurabahaDeferredPaymentFormula, MusharakahLossSharingFormula, round_2()
+Nodes (4): MarketsExt18Formula, MarketsExt24Formula, MarketsExt6Formula, round_2()
 
 ### Community 205 - "Community 205"
 Cohesion: 0.12
-Nodes (4): LeasingExt19Formula, LeasingExt1Formula, LeasingExt5Formula, round_2()
+Nodes (4): PensionFundingRatioFormula, PensionsExt11Formula, PensionsExt7Formula, round_2()
 
 ### Community 206 - "Community 206"
 Cohesion: 0.12
-Nodes (4): CreditLossRateFormula, LendingExt7Formula, LoanFrictionCostsFormula, round_2()
+Nodes (4): DiscretionarySpendingRatioFormula, HouseholdBudgetAllocationFormula, round_2(), VehicleTrueOwnershipCostFormula
 
 ### Community 207 - "Community 207"
 Cohesion: 0.12
-Nodes (4): MarketsExt1Formula, MarketsExt27Formula, MarketsExt5Formula, round_2()
+Nodes (4): round_2(), WealthManagementExt11Formula, WealthManagementExt2Formula, WealthManagementExt3Formula
 
 ### Community 208 - "Community 208"
-Cohesion: 0.12
-Nodes (4): PensionFundingRatioFormula, PensionsExt13Formula, PensionsExt14Formula, round_2()
-
-### Community 209 - "Community 209"
-Cohesion: 0.12
-Nodes (4): AssetToDebtRatioFormula, PersonalDebtServiceRatioFormula, round_2(), SafeWithdrawalAmountFormula
-
-### Community 210 - "Community 210"
-Cohesion: 0.12
-Nodes (4): ProjectFinanceExt12Formula, ProjectFinanceExt18Formula, ProjectFinanceExt2Formula, round_2()
-
-### Community 211 - "Community 211"
-Cohesion: 0.12
-Nodes (4): round_2(), StructuredFinanceExt14Formula, StructuredFinanceExt6Formula, StructuredFinanceExt8Formula
-
-### Community 212 - "Community 212"
-Cohesion: 0.12
-Nodes (4): round_2(), WealthManagementExt12Formula, WealthManagementExt23Formula, WealthManagementExt6Formula
-
-### Community 213 - "Community 213"
 Cohesion: 0.15
 Nodes (8): Real-time cash position across all treasury accounts., Generate a cash flow forecast for a period.         Based on: outstanding invoic, Treasury management engine.     Tracks all cash positions across bank accounts,, Record a cash receipt into a treasury account., Record a cash payment out of a treasury account., Transfer between two treasury accounts. Returns (out_id, in_id)., Mark transactions as reconciled and compute variance., TreasuryEngine
 
-### Community 214 - "Community 214"
+### Community 209 - "Community 209"
 Cohesion: 0.12
 Nodes (13): calc_effective_duration(), calc_forward_rate(), calc_option_adjusted_spread(), calc_pv_basis_point(), calc_spread_duration(), calc_z_spread_approx(), Deep Fixed Income and Yield Curve Analytics, OAS = Z-Spread - Option Cost (for callable bonds) (+5 more)
 
-### Community 216 - "Community 216"
+### Community 211 - "Community 211"
 Cohesion: 0.12
 Nodes (13): calc_catering_levy_kenya(), calc_fringe_benefit_tax_kenya(), calc_kebs_standardization_mark_fee_kenya(), calc_nita_industrial_training_levy_kenya(), calc_rule_of_78s_unearned_interest(), calc_tourism_fund_levy_kenya(), Foundational Mathematics and Specific Kenyan Levies, Used for calculating interest rebates on early loan payoffs (often used in auto (+5 more)
 
-### Community 217 - "Community 217"
+### Community 212 - "Community 212"
 Cohesion: 0.17
 Nodes (8): CombinedFormulaRegistry, DummyCore, get_stats(), Senti Unified Formula Registry Provides access to all 500+ formulas. Imports:, Load 32 core methods from registry.py, Wraps follow up functions in the standard registry metadata wrapper, Load 350 deduplicated V1 formulas from directory, Dynamically add 330 follow-up formulas to reach 500+
 
-### Community 218 - "Community 218"
+### Community 213 - "Community 213"
 Cohesion: 0.17
 Nodes (8): CombinedFormulaRegistry, DummyCore, get_stats(), Senti Unified Formula Registry Provides access to all 500+ formulas. Imports:, Load 32 core methods from registry.py, Wraps follow up functions in the standard registry metadata wrapper, Load 350 deduplicated V1 formulas from directory, Dynamically add 330 follow-up formulas to reach 500+
 
-### Community 219 - "Community 219"
+### Community 214 - "Community 214"
 Cohesion: 0.17
 Nodes (3): getLastPart(), ptr(), GCPAdapter
 
-### Community 220 - "Community 220"
+### Community 215 - "Community 215"
 Cohesion: 0.19
 Nodes (14): BalanceRequest, _connector_for(), get_account_balance(), get_account_balance_v2(), get_account_transactions(), get_account_transactions_v2(), get_jenga_token(), Get JENGA API bearer token. (+6 more)
 
-### Community 221 - "Community 221"
-Cohesion: 0.23
-Nodes (14): _call(), create_entity(), create_relationship(), Entity, _entity_from_dict(), find_path(), get_entity(), get_neighbors() (+6 more)
-
-### Community 222 - "Community 222"
+### Community 216 - "Community 216"
 Cohesion: 0.13
 Nodes (3): BankConnector, Normalize Kenya phone number to +254 format., Abstract base for all bank / open-banking connectors. Every connector     must i
 
-### Community 223 - "Community 223"
+### Community 217 - "Community 217"
+Cohesion: 0.23
+Nodes (14): _call(), create_entity(), create_relationship(), Entity, _entity_from_dict(), find_path(), get_entity(), get_neighbors() (+6 more)
+
+### Community 218 - "Community 218"
 Cohesion: 0.16
 Nodes (12): create_entity(), CreateEntityPayload, CreateRelationshipPayload, Entity, fetch_neighbors(), find_entity_by_canonical_key(), find_path(), get_neighbors() (+4 more)
 
-### Community 224 - "Community 224"
+### Community 219 - "Community 219"
+Cohesion: 0.14
+Nodes (9): AddCaseNotePayload, AssignCasePayload, CaseNote, CloseCasePayload, ComplianceCase, create_case(), create_case_internal(), CreateCasePayload (+1 more)
+
+### Community 220 - "Community 220"
 Cohesion: 0.14
 Nodes (9): ActivateRequest, CategoryMeta, connect_mcp(), ConnectMcpRequest, discover_mcp_tools(), MarketplaceItem, MarketplacePage, MarketplaceQuery (+1 more)
 
-### Community 225 - "Community 225"
-Cohesion: 0.18
-Nodes (12): PipelineResult, process(), ToolCall, extract_account_number(), extract_bank_code(), extract_name_after_triggers(), extract_phone(), extract_transaction_id() (+4 more)
-
-### Community 226 - "Community 226"
+### Community 221 - "Community 221"
 Cohesion: 0.13
 Nodes (14): CreatedFile, FieldDef, FieldType, FieldValidation, FileFormat, FileOutput, InstitutionPack, SideEffect (+6 more)
 
-### Community 227 - "Community 227"
+### Community 222 - "Community 222"
 Cohesion: 0.13
 Nodes (6): DslSimpleInterestFormula, DslSimpleInterestInput, DslSimpleInterestOutput, MonthlyBudgetFormula, MonthlyBudgetInput, MonthlyBudgetOutput
 
-### Community 228 - "Community 228"
-Cohesion: 0.11
-Nodes (3): AirlineFuelBurnRateFormula, RenewableCurtailmentRateFormula, SectorFinanceExt6Formula
+### Community 223 - "Community 223"
+Cohesion: 0.13
+Nodes (4): ExcessSpreadFormula, round_2(), StructuredFinanceExt4Formula, StructuredFinanceExt6Formula
 
-### Community 229 - "Community 229"
-Cohesion: 0.11
-Nodes (3): ForensicsExt17Formula, ForensicsExt2Formula, InsiderTradingVolatilityFormula
-
-### Community 230 - "Community 230"
-Cohesion: 0.11
-Nodes (3): HospitalityRevparFormula, NicheSectorsExt10Formula, NicheSectorsExt13Formula
-
-### Community 231 - "Community 231"
+### Community 224 - "Community 224"
 Cohesion: 0.13
 Nodes (4): SQLite-based URL tracker. Enables resume after interruption. Never re-scrapes su, Add URL to queue. Returns True if new., Queue multiple (url, source) pairs. Returns count of new., Tracker
 
-### Community 233 - "Community 233"
+### Community 226 - "Community 226"
 Cohesion: 0.14
 Nodes (5): Central registry for all market data sources.     Handles: routing, fallback, he, Route OHLCV requests. yfinance is primary for all assets., Fetch latest prices for multiple symbols., Fetch news from multiple sources, deduplicate, rank., SourceRegistry
 
-### Community 234 - "Community 234"
+### Community 227 - "Community 227"
 Cohesion: 0.13
 Nodes (10): calc_execution_slippage(), calc_half_kelly_criterion(), calc_information_coefficient(), calc_order_book_imbalance(), calc_time_weighted_average_price(), Algorithmic Trading and Market Microstructure, Calculates slippage in absolute terms and basis points (bps), OIB = (Bid Vol - Ask Vol) / (Bid Vol + Ask Vol). Range [-1, 1] (+2 more)
 
-### Community 235 - "Community 235"
+### Community 228 - "Community 228"
 Cohesion: 0.13
 Nodes (13): calc_ijarah_rental_yield(), calc_mudarabah_profit_share(), calc_murabaha_selling_price(), calc_musharakah_profit_loss(), calc_zakat_agriculture_ushr(), calc_zakat_wealth(), Islamic Finance and Shariah-Compliant Math, Murabaha: Cost-plus financing (+5 more)
 
-### Community 236 - "Community 236"
+### Community 229 - "Community 229"
 Cohesion: 0.13
 Nodes (11): calc_european_waterfall_step1_return_of_capital(), calc_european_waterfall_step2_preferred_return(), calc_european_waterfall_step3_catch_up(), calc_european_waterfall_step4_carried_interest(), calc_promote_real_estate(), Private Equity and Real Estate Waterfall Distributions, Step 1: 100% of distributions go to LPs until invested capital is returned., Step 2: 100% to LPs until hurdle rate (preferred return) is met. (+3 more)
 
-### Community 239 - "Community 239"
+### Community 232 - "Community 232"
 Cohesion: 0.22
 Nodes (4): getRoleByKey(), getRolesByCategory(), toLocaleString(), toLocaleTimeString()
 
-### Community 240 - "Community 240"
+### Community 233 - "Community 233"
 Cohesion: 0.15
 Nodes (10): ApiKeyResponse, create_api_key(), create_webhook(), CreateKeyRequest, CreateWebhookRequest, EndpointStat, generate_api_key(), generate_webhook_secret() (+2 more)
 
-### Community 241 - "Community 241"
+### Community 234 - "Community 234"
 Cohesion: 0.25
 Nodes (8): ChaosRunner, main(), Kill PostgreSQL and verify replica promotion (requires HA setup)., Rotate JWT secret while load test is running - verify zero auth failures., Kill a random worker service and verify recovery., Simulate Kafka network partition using iptables., Fill Redis memory to test eviction and circuit breaker behavior., run()
 
-### Community 242 - "Community 242"
+### Community 235 - "Community 235"
 Cohesion: 0.16
 Nodes (3): formatKES(), formatRelativeDate(), getTimeGreeting()
 
-### Community 243 - "Community 243"
+### Community 236 - "Community 236"
 Cohesion: 0.18
 Nodes (8): from_dict(), parse(), permissive_default(), PolicySnapshot, policy/ - per the brain/shujaa/ architecture: "Central runtime policy engine gov, Mirrors self_model.parse()'s shape for consistency. Today     policy_field will, Mirrors core/src/self_model/policy_snapshot.rs::PolicySnapshot     field-for-fie, Not in the Rust original (which only ever checked blocked_         capabilities
 
-### Community 244 - "Community 244"
+### Community 237 - "Community 237"
 Cohesion: 0.23
 Nodes (13): _call_core_api(), create_and_track_goal(), decompose_goal(), DecomposedPlan, DecomposedStep, execute_next_step(), get_goal(), _parse_steps() (+5 more)
 
-### Community 245 - "Community 245"
+### Community 238 - "Community 238"
+Cohesion: 0.14
+Nodes (11): main(), compile_directory(), DslDoc, DslExplanation, DslExplanationStep, DslFormula, DslInput, DslOutput (+3 more)
+
+### Community 239 - "Community 239"
 Cohesion: 0.2
 Nodes (8): RlsConnection, RlsContext, collaboration_ws_handler(), CollabRoom, encode_full_state(), get_or_create_room(), handle_collab_socket(), persist_state()
 
-### Community 246 - "Community 246"
-Cohesion: 0.22
-Nodes (4): main(), Compiler, compile_directory(), parse_file()
-
-### Community 247 - "Community 247"
+### Community 240 - "Community 240"
 Cohesion: 0.3
 Nodes (13): amount_over_threshold_needs_step_up(), blocked_capability_denied_even_if_not_kill_switched(), evaluate(), kill_switch_overrides_everything(), low_amount_allowed_without_step_up(), not_in_allow_list_denied(), PolicyDecision, PolicyLayer (+5 more)
 
-### Community 250 - "Community 250"
+### Community 243 - "Community 243"
 Cohesion: 0.23
 Nodes (11): black_scholes_call(), black_scholes_put(), _d1_d2(), option_delta_call(), option_delta_put(), option_gamma(), option_theta_call(), option_theta_put() (+3 more)
 
-### Community 252 - "Community 252"
+### Community 245 - "Community 245"
 Cohesion: 0.14
 Nodes (7): calc_liquidation_preference_payout(), calc_option_pool_drag(), calc_safe_conversion_best_method(), Venture Capital and Startup Cap Table Math, Option pool is typically carved out of the pre-money valuation, effectively lowe, Calculates whether the Cap or the Discount is better for the SAFE investor, Calculates VC payout in a downside or modest exit
 
-### Community 253 - "Community 253"
+### Community 246 - "Community 246"
 Cohesion: 0.19
 Nodes (9): format_instruction_doc(), format_superpack_doc(), Format cleaned documents into training-ready JSONL. Two formats: pretraining (ra, Format as instruction-following example with reasoning trace.     Used for fine-, Format for superpack classifier training., Stream 2 Generator: Domain Classification Data. Generates (query, domain, releva, Async wrapper for the generator to run in orchestrator., run_generation_async() (+1 more)
 
-### Community 254 - "Community 254"
+### Community 247 - "Community 247"
 Cohesion: 0.16
 Nodes (7): extract_from_header(), is_revoked(), is_user_globally_revoked(), revoke(), validate_api_key(), constant_time_eq(), csrf_middleware()
 
-### Community 255 - "Community 255"
+### Community 248 - "Community 248"
 Cohesion: 0.15
 Nodes (6): MemoryAccess, MemoryContext, MemoryProvider, MemoryReference, MemoryState, MemorySynchronizer
 
-### Community 256 - "Community 256"
+### Community 249 - "Community 249"
+Cohesion: 0.24
+Nodes (12): Modality, normalize(), normalize_event(), normalize_text(), normalize_tool_result(), NormalizedPerception, PerceptionError, perception/ - per the brain/shujaa/ architecture: "Responsible for transforming (+4 more)
+
+### Community 250 - "Community 250"
 Cohesion: 0.26
 Nodes (12): deterministic_bucket(), evaluate_flag(), EvaluateQuery, flag(), global_off_means_off_regardless_of_rollout(), GlobalFeatureFlag, hundred_percent_rollout_always_on(), is_enabled() (+4 more)
 
-### Community 257 - "Community 257"
+### Community 251 - "Community 251"
 Cohesion: 0.29
 Nodes (12): forward_request(), proxy_bank_import(), proxy_erp_auth_url(), proxy_erp_canonical(), proxy_erp_conflicts(), proxy_erp_connect(), proxy_erp_connections(), proxy_erp_health() (+4 more)
 
-### Community 258 - "Community 258"
-Cohesion: 0.15
-Nodes (6): calc_cogs_fifo_periodic(), calc_cogs_lifo_periodic(), calc_cogs_weighted_average(), Advanced Cost and Managerial Accounting, Estimates COGS using First-In, First-Out (Periodic), Estimates COGS using Last-In, First-Out (Periodic)
+### Community 252 - "Community 252"
+Cohesion: 0.17
+Nodes (9): CreateThreadRequest, maybe_compress_thread(), MessageResponse, send_message(), SendMessageRequest, SendMessageResponse, ThreadDetail, ThreadSummary (+1 more)
 
-### Community 259 - "Community 259"
+### Community 253 - "Community 253"
+Cohesion: 0.19
+Nodes (5): PayrollEngine, Create and calculate a payroll run for all active employees (or specified subset, Kenya payroll engine.     Statutory deductions (PAYE, NHIF, NSSF, Housing Levy,, Approve payroll run and post comprehensive GL entry.          GL entry:, Calculate a single payslip using the FEE engine for all Kenya statutory math.
+
+### Community 254 - "Community 254"
 Cohesion: 0.15
 Nodes (8): calc_altman_z_score_private_non_mfg(), calc_credit_valuation_adjustment_approx(), calc_expected_shortfall(), calc_value_at_risk_historical(), Deep Quantitative Risk Management, Also known as Conditional VaR (CVaR), Simplified CVA calculation, Altman Z'' Score for emerging markets and non-manufacturing privates
 
-### Community 260 - "Community 260"
-Cohesion: 0.15
-Nodes (10): calc_active_share(), calc_kelly_criterion(), calc_portfolio_expected_return(), calc_risk_parity_weight_2_asset(), calc_sortino_downside_deviation(), calc_ulcer_index(), Quantitative Portfolio Optimization, Naive risk parity weights for 2 uncorrelated assets (Inverse Volatility) (+2 more)
-
-### Community 261 - "Community 261"
-Cohesion: 0.22
-Nodes (12): dispatch_notification(), _flush_to_clickhouse(), make_consumer(), Senti Kafka Consumers (Python) Handles: notifications dispatch, ML feedback coll, Collect ML feedback for retraining pipeline., Consume query events and write to ClickHouse OLAP.     Replaces the direct Postg, Batch insert events into ClickHouse., Route notification to correct channel. (+4 more)
-
-### Community 262 - "Community 262"
+### Community 255 - "Community 255"
 Cohesion: 0.28
 Nodes (3): JSONL writer with automatic file rotation. Splits files at 50MB to keep them man, Writes compressed JSONL files.     Rotates at max_bytes per file.     Thread-saf, RotatingWriter
 
-### Community 263 - "Community 263"
+### Community 256 - "Community 256"
+Cohesion: 0.15
+Nodes (10): calc_active_share(), calc_kelly_criterion(), calc_portfolio_expected_return(), calc_risk_parity_weight_2_asset(), calc_sortino_downside_deviation(), calc_ulcer_index(), Quantitative Portfolio Optimization, Naive risk parity weights for 2 uncorrelated assets (Inverse Volatility) (+2 more)
+
+### Community 257 - "Community 257"
+Cohesion: 0.15
+Nodes (6): calc_cogs_fifo_periodic(), calc_cogs_lifo_periodic(), calc_cogs_weighted_average(), Advanced Cost and Managerial Accounting, Estimates COGS using First-In, First-Out (Periodic), Estimates COGS using Last-In, First-Out (Periodic)
+
+### Community 258 - "Community 258"
+Cohesion: 0.22
+Nodes (12): dispatch_notification(), _flush_to_clickhouse(), make_consumer(), Senti Kafka Consumers (Python) Handles: notifications dispatch, ML feedback coll, Collect ML feedback for retraining pipeline., Consume query events and write to ClickHouse OLAP.     Replaces the direct Postg, Batch insert events into ClickHouse., Route notification to correct channel. (+4 more)
+
+### Community 259 - "Community 259"
 Cohesion: 0.2
 Nodes (5): PaymentLinksEngine, Called on payment confirmation (M-Pesa callback or manual)., Payment link generation and fulfillment.     Creates shareable payment links for, Generate a short, URL-safe unique code., Validate a payment link before presenting to payer.
 
-### Community 264 - "Community 264"
+### Community 260 - "Community 260"
 Cohesion: 0.18
 Nodes (4): CanonicalAccount, CanonicalCustomer, CanonicalInvoice, CanonicalPayment
 
-### Community 265 - "Community 265"
+### Community 261 - "Community 261"
 Cohesion: 0.18
 Nodes (6): get_org_time_policy(), load_org_time_policy(), OrganizationTimePolicyRow, SetOrgTimePolicyPayload, SetUserTimeProfilePayload, UserTimeProfileRow
 
-### Community 267 - "Community 267"
-Cohesion: 0.39
-Nodes (5): EnvelopeEncryption, init_encryption(), test_envelope_encryption_empty(), test_envelope_encryption_idempotent(), test_envelope_encryption_roundtrip()
-
-### Community 268 - "Community 268"
-Cohesion: 0.27
-Nodes (11): advance_workflow(), AdvanceWorkflowPayload, compliance_case_definition(), get_workflow(), invoice_processing_definition(), security_incident_response_definition(), start_workflow(), start_workflow_internal() (+3 more)
-
-### Community 269 - "Community 269"
+### Community 263 - "Community 263"
 Cohesion: 0.26
 Nodes (5): Event, EventRouter, EventRule, exact_and_wildcard_matching(), inactive_rules_are_skipped()
 
-### Community 270 - "Community 270"
+### Community 264 - "Community 264"
+Cohesion: 0.39
+Nodes (5): EnvelopeEncryption, init_encryption(), test_envelope_encryption_empty(), test_envelope_encryption_idempotent(), test_envelope_encryption_roundtrip()
+
+### Community 265 - "Community 265"
 Cohesion: 0.29
 Nodes (11): ActivePolicy, entity_table_map(), EntityTableConfig, execute_anonymize(), execute_archive(), execute_delete(), PolicyActionResult, RetentionSweepReport (+3 more)
 
-### Community 271 - "Community 271"
-Cohesion: 0.17
-Nodes (4): EvToEbitdaFormula, FreeFloatMarketCapFormula, require_percentage(), round_2()
+### Community 266 - "Community 266"
+Cohesion: 0.27
+Nodes (11): advance_workflow(), AdvanceWorkflowPayload, compliance_case_definition(), get_workflow(), invoice_processing_definition(), security_incident_response_definition(), start_workflow(), start_workflow_internal() (+3 more)
 
-### Community 272 - "Community 272"
+### Community 267 - "Community 267"
+Cohesion: 0.17
+Nodes (4): DividendPayoutFormula, FreeFloatMarketCapFormula, require_percentage(), round_2()
+
+### Community 268 - "Community 268"
 Cohesion: 0.18
 Nodes (4): DebtSustainabilityIndicatorFormula, require_percentage(), round_2(), SocialDiscountRateFormula
 
-### Community 273 - "Community 273"
+### Community 269 - "Community 269"
 Cohesion: 0.17
-Nodes (4): MatchingGrantFundingRequiredFormula, NonProfitExt11Formula, require_percentage(), round_2()
+Nodes (4): MatchingGrantFundingRequiredFormula, NonProfitExt21Formula, require_percentage(), round_2()
 
-### Community 274 - "Community 274"
+### Community 270 - "Community 270"
 Cohesion: 0.17
 Nodes (7): calc_amm_token_price(), calc_impermanent_loss(), calc_network_hashrate_implied(), Cryptonomics, DeFi, and Blockchain Metrics, Price of X in terms of Y, Calculates IL based on the price ratio change (e.g., 2.0 for a 2x price increase, Estimates network hashrate based on difficulty (simplified Bitcoin model)
 
-### Community 275 - "Community 275"
+### Community 271 - "Community 271"
 Cohesion: 0.17
 Nodes (7): calc_housing_levy(), calc_nssf_tier_1_and_2(), calc_shif_deduction(), KRA Tax and Statutory Formulas (Kenya), Calculates the Social Health Insurance Fund (SHIF) deduction at 2.75% of gross p, Calculates the Affordable Housing Levy (1.5% employee, 1.5% employer)., Calculates the 2024 NSSF Tier 1 and Tier 2 contributions (6% matched by employer
 
-### Community 278 - "Community 278"
+### Community 274 - "Community 274"
 Cohesion: 0.33
 Nodes (6): clamp_date(), last_weekday_of_month(), next_month(), nth_weekday_of_month(), Recurrence, test_occurrences_between()
 
-### Community 279 - "Community 279"
+### Community 275 - "Community 275"
 Cohesion: 0.17
 Nodes (9): calc_debt_snowball_months(), calc_prospect_theory_value(), calc_required_minimum_distribution(), calc_retirement_4_percent_rule(), Personal Finance & Behavioral Economics, Kahneman & Tversky's value function, Trinity study safe withdrawal rate target, Estimates months to payoff using Snowball (smallest balance first). Simplified l (+1 more)
 
-### Community 280 - "Community 280"
+### Community 276 - "Community 276"
 Cohesion: 0.29
 Nodes (3): Market regime detection engine.     Combines: trend detection (ADX+MA), volatili, RegimeDetector, RegimeState
 
-### Community 281 - "Community 281"
+### Community 277 - "Community 277"
 Cohesion: 0.21
 Nodes (10): build_client(), exchange_code(), OidcCallbackQuery, OidcConfig, OidcSessionState, OidcStartResponse, OidcUserInfo, start_auth() (+2 more)
 
-### Community 282 - "Community 282"
+### Community 278 - "Community 278"
 Cohesion: 0.17
 Nodes (3): wait_sigterm(), Supervision, SwarmSupervisor
 
-### Community 284 - "Community 284"
+### Community 280 - "Community 280"
 Cohesion: 0.24
 Nodes (8): default(), from_prompt_string(), parse(), self_model/ - Python-side consumer of Shujaa's identity, per the brain/shujaa/ a, The one function most callers actually need: take whatever arrived     in a requ, Mirrors core/src/self_model/self_description.rs::SelfDescription     field-for-f, Same format as the Rust original - see self_description.rs.         Exists so Py, SelfDescription
 
-### Community 285 - "Community 285"
+### Community 281 - "Community 281"
 Cohesion: 0.18
 Nodes (3): AssignRoleRequest, InviteMemberRequest, JITRequest
 
-### Community 286 - "Community 286"
+### Community 282 - "Community 282"
 Cohesion: 0.24
 Nodes (5): forward_request_mtls(), get_mtls_client(), proxy_sanitize_batch(), proxy_sanitize_text(), MemoryManager
 
-### Community 287 - "Community 287"
+### Community 283 - "Community 283"
 Cohesion: 0.18
 Nodes (5): ConsentRecord, CreateLegalHoldPayload, DataRetentionPolicy, RecordConsentPayload, SetRetentionPolicyPayload
 
-### Community 288 - "Community 288"
+### Community 284 - "Community 284"
 Cohesion: 0.18
 Nodes (4): ABTestRequest, ABTestStats, ModelVersion, RegisterModelRequest
 
-### Community 289 - "Community 289"
+### Community 285 - "Community 285"
 Cohesion: 0.18
-Nodes (3): IslamicFinanceShariahComplianceScoreFormula, round_2(), WealthManagementPortfolioFitIndexFormula
+Nodes (3): CompositeScoresExt10Formula, PeerToPeerLendingBorrowerScoreFormula, round_2()
 
-### Community 290 - "Community 290"
+### Community 286 - "Community 286"
 Cohesion: 0.18
-Nodes (3): RealEstateExt13Formula, RealEstateExt7Formula, round_2()
+Nodes (3): RealEstateExt3Formula, RealEstateExt9Formula, round_2()
 
-### Community 291 - "Community 291"
-Cohesion: 0.24
-Nodes (5): PayrollEngine, Create and calculate a payroll run for all active employees (or specified subset, Kenya payroll engine.     Statutory deductions (PAYE, NHIF, NSSF, Housing Levy,, Approve payroll run and post comprehensive GL entry.          GL entry:, Calculate a single payslip using the FEE engine for all Kenya statutory math.
-
-### Community 292 - "Community 292"
+### Community 287 - "Community 287"
 Cohesion: 0.18
 Nodes (6): domain_lookup_tool(), domain_topics(), Backs the existing `know.tax_rate_lookup` tool registration. Note:     this retu, List every topic available in one Superpack domain., POST+JSON-body form of the domain/topic/search endpoints above,     matching how, tax_rate_lookup()
 
-### Community 293 - "Community 293"
+### Community 288 - "Community 288"
 Cohesion: 0.22
 Nodes (5): FundamentalData, OHLCV, Yahoo Finance adapter — primary source for global price data.     Covers: equit, Fetch latest prices for multiple symbols efficiently., YFinanceSource
 
-### Community 295 - "Community 295"
+### Community 290 - "Community 290"
 Cohesion: 0.18
 Nodes (9): calc_baumol_optimal_cash(), calc_cost_of_trade_credit(), calc_miller_orr_target_cash(), calc_money_market_hedge_cost_payables(), Corporate Treasury & Working Capital, Target cash balance using stochastic cash flows, e.g., Cost of giving up 2/10 net 30, Cost to hedge a foreign payable using money markets (+1 more)
 
-### Community 296 - "Community 296"
+### Community 291 - "Community 291"
 Cohesion: 0.22
 Nodes (3): bond_price(), convexity(), macaulay_duration()
 
-### Community 297 - "Community 297"
+### Community 292 - "Community 292"
 Cohesion: 0.18
 Nodes (3): Global Finance, FX, and International Trade, Calculates risk-free profit from currency mispricing across 3 pairs., triangular_arbitrage_profit()
 
-### Community 298 - "Community 298"
+### Community 293 - "Community 293"
 Cohesion: 0.18
 Nodes (9): calc_defined_benefit_liability_puc(), calc_excess_of_loss_recovery(), calc_quota_share_premium(), calc_reinstatement_premium(), Advanced Actuarial (Pensions & Reinsurance), Reinsurance: Quota Share Treaty, Reinsurance: Non-proportional XoL, Cost to restore coverage limit after a claim (+1 more)
 
-### Community 299 - "Community 299"
-Cohesion: 0.27
-Nodes (10): chunk_text(), embed_batch(), embed_corpus(), init_db(), is_embedded(), mark_embedded(), Corpus Embedding Pipeline Reads scraped JSONL.gz files, sends to embedding_worke, Main embedding pipeline. (+2 more)
-
-### Community 300 - "Community 300"
+### Community 294 - "Community 294"
 Cohesion: 0.22
 Nodes (4): Deduplicator, Real-time deduplication using MinHash + exact hashes. Finds near-duplicate docum, Two-level deduplication:     Level 1: Exact SHA-256 hash (fast, catches identica, Fast simhash using MurmurHash3.
 
-### Community 301 - "Community 301"
+### Community 295 - "Community 295"
+Cohesion: 0.27
+Nodes (10): chunk_text(), embed_batch(), embed_corpus(), init_db(), is_embedded(), mark_embedded(), Corpus Embedding Pipeline Reads scraped JSONL.gz files, sends to embedding_worke, Main embedding pipeline. (+2 more)
+
+### Community 296 - "Community 296"
+Cohesion: 0.18
+Nodes (7): register_channel_identity(), RegisterChannelRequest, RegisterChannelResponse, ChannelIdentity, ChannelType, register_channel(), verify_channel()
+
+### Community 297 - "Community 297"
 Cohesion: 0.18
 Nodes (3): AgentSummary, DispatchMissionRequest, ListAgentsQuery
 
-### Community 303 - "Community 303"
+### Community 299 - "Community 299"
 Cohesion: 0.2
 Nodes (8): AgentCategory, AgentDefinition, AgentTemplateKind, LifecycleMode, MemoryScope, PermissionSet, ToolBinding, WorkerBinding
 
-### Community 304 - "Community 304"
+### Community 300 - "Community 300"
 Cohesion: 0.24
 Nodes (4): AgentLoader, AgentRegistration, LoaderError, LoaderState
 
-### Community 305 - "Community 305"
+### Community 301 - "Community 301"
+Cohesion: 0.31
+Nodes (9): _base_url(), health(), invoke(), tool_use/ - per the brain/shujaa/ architecture: "Responsible for selecting, invo, Every known service exposes GET /health (same convention across     every worker, Raised for any tool invocation failure - unknown service name,     network error, Invoke a tool by (service, endpoint) - mirrors exactly what     core::tools::reg, ToolResult (+1 more)
+
+### Community 302 - "Community 302"
 Cohesion: 0.27
 Nodes (8): get(), PromptNotFoundError, PromptTemplate, prompts/ - per the brain/shujaa/ architecture: "Repository of reusable prompt de, Renders a named template with the given substitutions. Raises     PromptNotFound, Allows a caller to add a new template at runtime rather than only     the 4 seed, register(), render()
 
-### Community 307 - "Community 307"
+### Community 304 - "Community 304"
 Cohesion: 0.22
 Nodes (7): check(), detect_lang(), SafetyPatterns, SafetyResult, AbuseCategory, AbuseRule, response_for()
 
-### Community 308 - "Community 308"
+### Community 305 - "Community 305"
 Cohesion: 0.22
 Nodes (7): call_tool_direct(), CallToolInput, list_available_tools(), load_mcp_tools(), McpTool, call_mcp_tool(), McpToolCallResult
 
-### Community 309 - "Community 309"
+### Community 306 - "Community 306"
 Cohesion: 0.2
 Nodes (5): AgentPlan, AgentProgress, AgentStatus, AgentStep, ToolSequencer
 
@@ -3828,28 +3822,28 @@ Cohesion: 0.22
 Nodes (6): DebtInput, DebtItem, DebtMinimizationFormula, DebtOutput, test_debt_minimization(), Transfer
 
 ### Community 316 - "Community 316"
-Cohesion: 0.22
-Nodes (4): MarketDataSource, extract_tickers_from_text(), NewsAPISource, Extract likely stock tickers from text (heuristic).
-
-### Community 317 - "Community 317"
 Cohesion: 0.33
 Nodes (3): NewsItem, FinnhubSource, Finnhub free tier adapter.     Provides: earnings calendar, company news, basic
+
+### Community 317 - "Community 317"
+Cohesion: 0.22
+Nodes (4): MarketDataSource, extract_tickers_from_text(), NewsAPISource, Extract likely stock tickers from text (heuristic).
 
 ### Community 318 - "Community 318"
 Cohesion: 0.2
 Nodes (3): calc_term_life_premium_estimate(), Insurance and Actuarial Formulas, Rough actuarial estimate for term life annual premium.
 
 ### Community 319 - "Community 319"
-Cohesion: 0.36
-Nodes (8): add_business_days(), business_days_between(), is_business_day(), next_business_day(), prev_business_day(), test_add_business_days(), test_business_days_between(), test_next_business_day_over_weekend()
-
-### Community 320 - "Community 320"
 Cohesion: 0.22
 Nodes (5): ParFormula, ParInput, ParOutput, ParSeverity, test_par_calculation()
 
-### Community 321 - "Community 321"
+### Community 320 - "Community 320"
 Cohesion: 0.22
 Nodes (5): BandLine, PayeFormula, PayeInput, PayeOutput, test_paye_calculation()
+
+### Community 321 - "Community 321"
+Cohesion: 0.36
+Nodes (8): add_business_days(), business_days_between(), is_business_day(), next_business_day(), prev_business_day(), test_add_business_days(), test_business_days_between(), test_next_business_day_over_weekend()
 
 ### Community 322 - "Community 322"
 Cohesion: 0.2
@@ -3892,20 +3886,16 @@ Cohesion: 0.28
 Nodes (8): health(), narrate(), NarrationError, NarrationResult, narration/ - per the brain/shujaa/ architecture: "Responsible for converting val, Raised for any failure calling llm_worker - network, timeout,     non-2xx, or a, Calls llm_worker's POST /narrate. Raises NarrationError on any     failure rathe, True if llm_worker itself is reachable and reports ok/degraded     rather than f
 
 ### Community 333 - "Community 333"
-Cohesion: 0.33
-Nodes (8): reasoning/ - per the brain/shujaa/ architecture: "Owns the reasoning process its, Deterministic - no model call. See module docstring: this is     Python's own cl, Dispatches to rlm_worker for every mode except TEMPORAL (see module     docstrin, reason(), _reason_temporal(), ReasoningError, ReasoningMode, ReasoningResult
-
-### Community 334 - "Community 334"
 Cohesion: 0.36
 Nodes (8): Artifact, _call(), compose(), CompositionResult, list_bundles(), templates/ - per the brain/shujaa/ architecture: "Stores structured response tem, Returns whatever bundle_name/tools pairs Rust currently defines -     not hardco, TemplatesError
+
+### Community 334 - "Community 334"
+Cohesion: 0.33
+Nodes (8): reasoning/ - per the brain/shujaa/ architecture: "Owns the reasoning process its, Deterministic - no model call. See module docstring: this is     Python's own cl, Dispatches to rlm_worker for every mode except TEMPORAL (see module     docstrin, reason(), _reason_temporal(), ReasoningError, ReasoningMode, ReasoningResult
 
 ### Community 337 - "Community 337"
 Cohesion: 0.39
 Nodes (7): detect_injection(), FieldRule, get_route_schema(), route_matches(), validate_json(), validation_middleware(), ValidationError
-
-### Community 338 - "Community 338"
-Cohesion: 0.22
-Nodes (8): DslDoc, DslExplanation, DslExplanationStep, DslFormula, DslInput, DslOutput, DslValidator, ParameterizedValidator
 
 ### Community 339 - "Community 339"
 Cohesion: 0.39
@@ -3931,33 +3921,29 @@ Nodes (4): EmiFormula, EmiInput, EmiOutput, test_emi_calculation()
 Cohesion: 0.25
 Nodes (4): RunwayFormula, RunwayInput, RunwayOutput, test_runway_calculation()
 
-### Community 348 - "Community 348"
-Cohesion: 0.25
-Nodes (4): Extracts all public functions from a module and adds them to the dispatch dict., Dispatch to the right calculator.     Called by compute_layer., The Master Router for ALL financial math.   Dynamically maps function names to, SentiCalculator
-
 ### Community 349 - "Community 349"
 Cohesion: 0.22
 Nodes (4): loan_emi(), paye_kenya_2024(), Senti Finance Formula Registry All calculations go through here. Rust engine d, turnover_tax_kenya()
 
 ### Community 350 - "Community 350"
+Cohesion: 0.25
+Nodes (4): Extracts all public functions from a module and adds them to the dispatch dict., Dispatch to the right calculator.     Called by compute_layer., The Master Router for ALL financial math.   Dynamically maps function names to, SentiCalculator
+
+### Community 351 - "Community 351"
 Cohesion: 0.22
 Nodes (7): calc_senti_business_health_index(), calc_senti_credit_score(), calc_senti_market_regime_score(), Senti AI Proprietary Synthesizers, Proprietary health index for Kenyan SMEs, Heuristic proxy for the LSTM regime classifier, Proprietary Senti AI institutional scoring algorithm
 
-### Community 351 - "Community 351"
+### Community 352 - "Community 352"
 Cohesion: 0.31
 Nodes (3): add_months_signed(), FinancialDuration, is_end_of_month()
 
-### Community 352 - "Community 352"
+### Community 353 - "Community 353"
 Cohesion: 0.25
 Nodes (4): NssfFormula, NssfInput, NssfOutput, test_nssf_calculation()
 
-### Community 353 - "Community 353"
-Cohesion: 0.25
-Nodes (4): test_vat_calculation(), VatFormula, VatInput, VatOutput
-
 ### Community 354 - "Community 354"
 Cohesion: 0.25
-Nodes (4): ShaFormula, ShaInput, ShaOutput, test_sha_calculation()
+Nodes (4): test_vat_calculation(), VatFormula, VatInput, VatOutput
 
 ### Community 355 - "Community 355"
 Cohesion: 0.25
@@ -3965,303 +3951,311 @@ Nodes (7): AmlCddThresholds, DataProtectionLaw, get_legal_pack(), kenya_legal_pa
 
 ### Community 356 - "Community 356"
 Cohesion: 0.25
+Nodes (4): ShaFormula, ShaInput, ShaOutput, test_sha_calculation()
+
+### Community 357 - "Community 357"
+Cohesion: 0.25
 Nodes (4): test_tot_calculation(), TotFormula, TotInput, TotOutput
 
-### Community 358 - "Community 358"
+### Community 360 - "Community 360"
 Cohesion: 0.28
 Nodes (7): chunk_text(), estimate_tokens(), tokenizer/ - per the brain/shujaa/ architecture: "Manages token counting, chunki, Splits on paragraph boundaries first, falling back to sentence     boundaries fo, Truncates to fit max_tokens, preferring to end at a sentence     boundary within, TokenBudget, truncate_to_budget()
 
-### Community 360 - "Community 360"
+### Community 361 - "Community 361"
 Cohesion: 0.22
 Nodes (4): calc_construction_interest_reserve(), calc_rent_roll_gross_potential(), Specialized Real Estate Development, Estimates interest reserve needed for a construction loan drawing down over time
 
-### Community 362 - "Community 362"
+### Community 363 - "Community 363"
 Cohesion: 0.22
 Nodes (7): CustomerSwarm, MessageType, MissionState, Priority, ScheduleType, SwarmState, SwarmType
 
-### Community 363 - "Community 363"
+### Community 364 - "Community 364"
 Cohesion: 0.22
 Nodes (4): GovernanceEngine, GovernanceError, GovernanceState, TenantScope
 
-### Community 364 - "Community 364"
+### Community 365 - "Community 365"
 Cohesion: 0.5
 Nodes (6): barClass(), dispatch(), findNavLabel(), isVisible(), nodeStatus(), toggleFlag()
 
-### Community 373 - "Community 373"
+### Community 374 - "Community 374"
 Cohesion: 0.25
 Nodes (3): AuditManager, AuditRecord, AuditState
 
-### Community 374 - "Community 374"
+### Community 375 - "Community 375"
 Cohesion: 0.29
 Nodes (4): AgentLifecycleTracker, AgentState, LifecycleError, StateChange
 
-### Community 375 - "Community 375"
+### Community 376 - "Community 376"
 Cohesion: 0.29
 Nodes (3): RuntimeManager, RuntimeManagerError, RuntimeState
 
-### Community 376 - "Community 376"
+### Community 377 - "Community 377"
 Cohesion: 0.25
 Nodes (3): CostMetric, MetricsManager, MetricsState
 
-### Community 377 - "Community 377"
+### Community 378 - "Community 378"
 Cohesion: 0.29
 Nodes (5): advance_rule(), AdvanceRulePayload, ProposeRulePayload, rule_lifecycle(), RuleCandidateView
 
-### Community 379 - "Community 379"
+### Community 380 - "Community 380"
+Cohesion: 0.25
+Nodes (3): CustomerOnboarding, DecideOnboardingPayload, StartOnboardingPayload
+
+### Community 381 - "Community 381"
 Cohesion: 0.25
 Nodes (3): ResolveReviewRequest, ReviewFilter, ReviewItem
 
-### Community 380 - "Community 380"
+### Community 382 - "Community 382"
 Cohesion: 0.32
 Nodes (5): deliver_webhook(), fan_out_event(), WebhookEvent, sign_payload(), verify_signature()
 
-### Community 381 - "Community 381"
+### Community 383 - "Community 383"
 Cohesion: 0.29
 Nodes (4): assess(), assess_response(), HallucinationRisk, TrustAssessment
 
-### Community 382 - "Community 382"
+### Community 384 - "Community 384"
 Cohesion: 0.25
 Nodes (7): AnalysisDraft, ContextSummary, DomainScore, InferenceClient, IntentAlternative, IntentProposal, Narration
 
-### Community 384 - "Community 384"
+### Community 386 - "Community 386"
 Cohesion: 0.29
 Nodes (4): ForexFormula, ForexInput, ForexOutput, test_forex_calculation()
 
-### Community 385 - "Community 385"
+### Community 387 - "Community 387"
 Cohesion: 0.25
 Nodes (4): PassiveIncomeCoverRatioFormula, test_new_personal_formulas(), test_personal_net_worth(), test_personal_savings_rate()
 
-### Community 386 - "Community 386"
+### Community 388 - "Community 388"
 Cohesion: 0.32
 Nodes (4): MacroPoint, FREDSource, Get most recent reading for a single series., FRED (Federal Reserve Economic Data) adapter.     Free, authoritative macro data
 
-### Community 388 - "Community 388"
+### Community 390 - "Community 390"
 Cohesion: 0.25
 Nodes (7): calc_capital_gains_tax_property(), calc_stamp_duty(), Real Estate Formulas (Kenya), Calculates Capital Gains Tax on property transfer in Kenya (15%)., Calculates Gross Rental Yield., Calculates Stamp Duty in Kenya (4% Urban, 2% Rural)., rental_yield()
 
-### Community 389 - "Community 389"
+### Community 391 - "Community 391"
 Cohesion: 0.36
 Nodes (3): DayCount, is_leap_year(), test_actual_actual()
 
-### Community 391 - "Community 391"
+### Community 392 - "Community 392"
+Cohesion: 0.39
+Nodes (3): OrganizationClock, test_organization_clock_business_hours(), test_processing_date_cutoff()
+
+### Community 394 - "Community 394"
 Cohesion: 0.46
 Nodes (6): add_months_signed(), get_last_business_day_of_month(), parse_weekday(), resolve_date_phrase(), resolve_range_phrase(), test_resolve_range_phrase()
 
-### Community 393 - "Community 393"
+### Community 396 - "Community 396"
 Cohesion: 0.39
 Nodes (7): all_intents(), intent_names(), is_valid_intent(), _load(), Every known intent, each as {"name", "requires_fee", "category"}., Whether this intent is FEE-computed (Rust's fee/ engine handles     it) rather t, requires_fee()
 
-### Community 398 - "Community 398"
+### Community 401 - "Community 401"
 Cohesion: 0.29
 Nodes (4): MissionError, MissionLifecycleTracker, MissionState, MissionStateChange
 
-### Community 399 - "Community 399"
+### Community 402 - "Community 402"
 Cohesion: 0.38
 Nodes (6): Config, load(), configuration/ - per the brain/shujaa/ architecture: "Runtime configuration, fea, Reads the same env vars every other module already reads     independently - thi, Non-fatal - returns human-readable warnings rather than raising,     since e.g., _validate()
 
-### Community 400 - "Community 400"
+### Community 403 - "Community 403"
 Cohesion: 0.29
 Nodes (4): ERPConnector, Detect if a payment reference is an M-Pesa receipt., Normalize Kenya phone number to +254 format., Abstract base for all ERP connectors.     Every connector must implement all abs
 
-### Community 402 - "Community 402"
+### Community 405 - "Community 405"
 Cohesion: 0.29
 Nodes (3): ApproveTaskRequest, RejectTaskRequest, TaskResponse
 
-### Community 403 - "Community 403"
-Cohesion: 0.33
-Nodes (4): AppError, handle_socket(), ws_handler(), WsQuery
-
-### Community 404 - "Community 404"
+### Community 406 - "Community 406"
 Cohesion: 0.33
 Nodes (3): compute_name_risk_score(), screen_user(), WatchlistHit
 
-### Community 405 - "Community 405"
-Cohesion: 0.33
-Nodes (6): ActivatedTool, get_my_portal_config(), load_portal_config(), LoadedPortalConfig, McpConnectionMeta, TenantBranding
-
-### Community 406 - "Community 406"
-Cohesion: 0.43
-Nodes (4): on_login_success(), on_logout(), on_mfa_success(), record_session_event()
-
 ### Community 407 - "Community 407"
-Cohesion: 0.48
-Nodes (6): build_query_from_command(), dispatch(), DispatchResult, format_for_channel(), help_message(), welcome_message()
+Cohesion: 0.33
+Nodes (4): AppError, handle_socket(), ws_handler(), WsQuery
 
 ### Community 408 - "Community 408"
 Cohesion: 0.33
-Nodes (5): dispatch_tool(), handle_mcp(), McpRequest, McpResponse, McpTool
+Nodes (6): ActivatedTool, get_my_portal_config(), load_portal_config(), LoadedPortalConfig, McpConnectionMeta, TenantBranding
 
 ### Community 409 - "Community 409"
+Cohesion: 0.43
+Nodes (4): on_login_success(), on_logout(), on_mfa_success(), record_session_event()
+
+### Community 410 - "Community 410"
+Cohesion: 0.29
+Nodes (3): archive_thread(), remove_thread(), WsMessage
+
+### Community 411 - "Community 411"
+Cohesion: 0.48
+Nodes (6): build_query_from_command(), dispatch(), DispatchResult, format_for_channel(), help_message(), welcome_message()
+
+### Community 412 - "Community 412"
+Cohesion: 0.33
+Nodes (5): dispatch_tool(), handle_mcp(), McpRequest, McpResponse, McpTool
+
+### Community 413 - "Community 413"
 Cohesion: 0.29
 Nodes (3): binomial_probability(), ln_factorial(), LsvHerdingFormula
 
-### Community 412 - "Community 412"
+### Community 416 - "Community 416"
 Cohesion: 0.29
 Nodes (5): calc_mpesa_send_fee(), calc_sacco_dividend(), Mobile Money and SACCO Formulas (Kenya), Calculates typical SACCO payouts: Interest on deposits (subject to 5% WHT) and D, Estimates M-Pesa sending fees (to a registered user) based on generic tiers.
 
-### Community 414 - "Community 414"
+### Community 418 - "Community 418"
 Cohesion: 0.38
 Nodes (4): calendar_for_country(), HolidayCalendar, is_public_holiday(), next_public_holiday()
 
-### Community 416 - "Community 416"
-Cohesion: 0.38
-Nodes (6): check_numeric_consistency(), extract_numbers(), truth_validation/ - per the brain/shujaa/ architecture: "Verifies factual consis, Returns normalized (commas stripped) numeric strings found in text,     filtered, source is whatever the answer was supposed to be grounded in -     typically a f, ValidationResult
-
-### Community 417 - "Community 417"
-Cohesion: 0.38
-Nodes (6): classify(), get_model(), health(), preload_common(), Inference Host — port 8200 Single process. All 19 superpack classifiers. Routes, Pre-load the most common domains at startup.
-
-### Community 418 - "Community 418"
+### Community 420 - "Community 420"
 Cohesion: 0.29
 Nodes (6): CloudProvider, Node, ProviderAction, ProviderCost, ProviderType, ServiceCost
 
-### Community 421 - "Community 421"
+### Community 423 - "Community 423"
 Cohesion: 0.33
 Nodes (3): AuditEntry, AuditLogger, SwarmAuditTrail
 
-### Community 422 - "Community 422"
+### Community 424 - "Community 424"
 Cohesion: 0.33
 Nodes (4): AgentCategory, AgentStatus, AgentType, RegistryState
 
-### Community 425 - "Community 425"
+### Community 427 - "Community 427"
 Cohesion: 0.33
 Nodes (3): FailureType, RecoveryAction, RecoveryManager
 
-### Community 426 - "Community 426"
+### Community 428 - "Community 428"
 Cohesion: 0.33
 Nodes (5): build_ollama_tag(), ai_lab/fine_tuning/ - per CHARTER.md: kicking off the actual Kaggle CPT->SFT->DP, Runs upload_to_kaggle.py as a subprocess (requires ~/.kaggle/kaggle.json     to, Runs build_model.py --from <from_model> --tag <tag> as a subprocess.     `from_m, upload_dataset()
 
-### Community 427 - "Community 427"
+### Community 429 - "Community 429"
 Cohesion: 0.47
 Nodes (5): CognitiveCoreError, CognitiveResult, cognitive_core/ - per the brain/shujaa/ architecture: "Coordinates the overall t, The cognitive loop. Raises CognitiveCoreError only if a step with     no safe fa, think()
 
-### Community 429 - "Community 429"
+### Community 430 - "Community 430"
+Cohesion: 0.47
+Nodes (5): reflection/ - per the brain/shujaa/ architecture: "Performs self-review, consist, Asks rlm_worker to critique a draft answer against the original     query and an, ReflectionError, ReflectionResult, review()
+
+### Community 432 - "Community 432"
 Cohesion: 0.47
 Nodes (5): bundle_templates(), compose(), ComposedArtifact, CompositionResult, list_bundles()
 
-### Community 430 - "Community 430"
+### Community 433 - "Community 433"
 Cohesion: 0.4
 Nodes (3): generate_scenario(), run_simulation(), RunSimulationPayload
 
-### Community 431 - "Community 431"
+### Community 434 - "Community 434"
 Cohesion: 0.4
 Nodes (4): canonical_entity_schemas(), InferredChain, SchemaValidation, validate_entity_schema()
 
-### Community 433 - "Community 433"
+### Community 436 - "Community 436"
 Cohesion: 0.53
 Nodes (5): check(), current_window(), fallback_check(), RateLimitResult, redis_check()
 
-### Community 437 - "Community 437"
+### Community 440 - "Community 440"
 Cohesion: 0.33
 Nodes (5): AuditLevel, CapabilityDef, CapabilityRegistry, CapabilityType, SideEffects
 
-### Community 440 - "Community 440"
+### Community 443 - "Community 443"
 Cohesion: 0.53
 Nodes (5): load_from_db(), parse_audit_level(), parse_cap_type(), parse_side_effects(), reload_capabilities()
 
-### Community 442 - "Community 442"
+### Community 445 - "Community 445"
 Cohesion: 0.33
 Nodes (5): calc_import_declaration_fee(), calc_tea_bonus(), Agriculture and Trade Formulas (Kenya), Calculates Import Declaration Fee (IDF) in Kenya (typically 2.5% of customs valu, Calculates KTDA annual tea bonus.
 
-### Community 443 - "Community 443"
-Cohesion: 0.4
-Nodes (3): count_files(), parse_toml(), parse_toml_fallback()
-
-### Community 444 - "Community 444"
-Cohesion: 0.33
-Nodes (4): load_domain(), Simple relevance search: a topic matches if the query text appears in     its ke, Load a domain's KNOWLEDGE_BASE by name (e.g. "taxation", "banking").     Raises, search()
-
-### Community 445 - "Community 445"
+### Community 446 - "Community 446"
 Cohesion: 0.47
 Nodes (5): count_files_lines(), get_db_size_kb(), print_dashboard(), Terminal progress dashboard for Senti AI data pipeline. Displays live crawl stat, Prints a beautiful live table of ingestion progress.
 
+### Community 447 - "Community 447"
+Cohesion: 0.4
+Nodes (3): count_files(), parse_toml(), parse_toml_fallback()
+
+### Community 448 - "Community 448"
+Cohesion: 0.33
+Nodes (4): load_domain(), Simple relevance search: a topic matches if the query text appears in     its ke, Load a domain's KNOWLEDGE_BASE by name (e.g. "taxation", "banking").     Raises, search()
+
 ### Community 449 - "Community 449"
+Cohesion: 0.47
+Nodes (5): load_lines(), main(), Scrape output validator - run this before training/build_dataset.py.  Checks eve, Return a list of problems found with one document. Empty = clean., validate_doc()
+
+### Community 453 - "Community 453"
 Cohesion: 0.5
 Nodes (3): analyze(), build_rlm_prompt(), RLM Worker — port 8102 Structured analysis drafts via LLM. All output schema-val
 
-### Community 450 - "Community 450"
+### Community 454 - "Community 454"
 Cohesion: 0.5
 Nodes (4): assemble(), AssembledPrompt, prompting/ - per the brain/shujaa/ architecture: "Responsible for runtime prompt, Pure/synchronous - assembly is string composition, no network calls     (self_de
 
-### Community 455 - "Community 455"
+### Community 459 - "Community 459"
 Cohesion: 0.5
 Nodes (4): search(), SearchQuery, SearchResult, truncate()
 
-### Community 456 - "Community 456"
+### Community 460 - "Community 460"
 Cohesion: 0.6
 Nodes (4): palette_search(), PaletteQuery, universal_search(), universal_search_internal()
 
-### Community 458 - "Community 458"
+### Community 462 - "Community 462"
 Cohesion: 0.4
 Nodes (4): ScimEmail, ScimName, ScimResponse, ScimUser
 
-### Community 462 - "Community 462"
-Cohesion: 0.4
-Nodes (4): AuditError, CoreError, InferenceError, MemoryError
-
-### Community 2240 - "Community 2240"
+### Community 2242 - "Community 2242"
 Cohesion: 0.4
 Nodes (3): calc_reducing_balance_amortization(), Banking and Credit Formulas, Generates an amortization schedule for a reducing balance loan.
 
-### Community 2243 - "Community 2243"
+### Community 2245 - "Community 2245"
 Cohesion: 0.8
 Nodes (4): main(), make_key(), slugify(), write_toml()
 
-### Community 2244 - "Community 2244"
+### Community 2246 - "Community 2246"
 Cohesion: 0.7
 Nodes (4): generate_provenance(), git_commit_sha(), git_repo_url(), sha256_file()
 
-### Community 2246 - "Community 2246"
-Cohesion: 0.4
-Nodes (4): Attachment, Command, EventType, NormalizedEvent
-
-### Community 2247 - "Community 2247"
+### Community 2248 - "Community 2248"
 Cohesion: 0.5
 Nodes (3): AgentHealth, HealthReport, HealthStatus
 
-### Community 2248 - "Community 2248"
+### Community 2249 - "Community 2249"
 Cohesion: 0.5
 Nodes (3): ToolAccess, ToolManager, ToolRequest
 
-### Community 2249 - "Community 2249"
+### Community 2250 - "Community 2250"
 Cohesion: 0.5
 Nodes (3): WorkerAccess, WorkerManager, WorkerRequest
 
-### Community 2255 - "Community 2255"
+### Community 2256 - "Community 2256"
 Cohesion: 0.83
 Nodes (3): maker_checker_middleware(), requires_approval(), route_pattern_matches()
 
-### Community 2257 - "Community 2257"
+### Community 2258 - "Community 2258"
 Cohesion: 0.5
 Nodes (3): AuthLevel, PolicyPackSnapshot, PolicyStore
 
-### Community 2259 - "Community 2259"
+### Community 2260 - "Community 2260"
 Cohesion: 0.5
 Nodes (3): AnyFormula, Formula, FormulaMetadata
 
-### Community 2266 - "Community 2266"
+### Community 2268 - "Community 2268"
 Cohesion: 0.5
 Nodes (3): Routes Senti AI tool calls to the Senti Markets engine.     Called from the Tool, Routes Senti AI tool calls to the Senti Markets engine.     Called from the Tool, route_markets_tool()
 
-### Community 2272 - "Community 2272"
+### Community 2275 - "Community 2275"
 Cohesion: 0.5
 Nodes (3): ApprovalState, MissionBudget, SwarmPolicy
 
-### Community 2276 - "Community 2276"
+### Community 2279 - "Community 2279"
 Cohesion: 0.5
 Nodes (3): ExecutionPlan, Mission, MissionPriority
 
 ## Knowledge Gaps
 - **4504 isolated node(s):** `Senti Unified Formula Registry Provides access to all 500+ formulas. Imports:`, `Load 32 core methods from registry.py`, `Load 350 deduplicated V1 formulas from directory`, `Dynamically add 330 follow-up formulas to reach 500+`, `Wraps follow up functions in the standard registry metadata wrapper` (+4499 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **2219 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **2228 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `require_non_negative()` connect `Community 42` to `Community 0`, `Community 1`, `Community 2`, `Community 3`, `Community 4`, `Community 10`, `Community 43`, `Community 54`, `Community 58`, `Community 67`, `Community 75`, `Community 76`, `Community 81`, `Community 82`, `Community 83`, `Community 84`, `Community 95`, `Community 99`, `Community 100`, `Community 101`, `Community 102`, `Community 103`, `Community 104`, `Community 105`, `Community 106`, `Community 107`, `Community 108`, `Community 109`, `Community 110`, `Community 114`, `Community 117`, `Community 131`, `Community 139`, `Community 140`, `Community 141`, `Community 142`, `Community 143`, `Community 172`, `Community 180`, `Community 181`, `Community 182`, `Community 198`, `Community 199`, `Community 200`, `Community 201`, `Community 202`, `Community 203`, `Community 204`, `Community 205`, `Community 206`, `Community 207`, `Community 208`, `Community 209`, `Community 210`, `Community 211`, `Community 212`, `Community 227`, `Community 228`, `Community 229`, `Community 230`, `Community 271`, `Community 273`, `Community 290`, `Community 310`, `Community 311`, `Community 312`, `Community 313`, `Community 315`, `Community 320`, `Community 344`, `Community 345`, `Community 346`, `Community 385`, `Community 469`, `Community 470`, `Community 471`, `Community 472`, `Community 473`, `Community 474`, `Community 475`, `Community 476`, `Community 477`, `Community 478`, `Community 479`, `Community 480`, `Community 481`, `Community 482`, `Community 483`, `Community 484`, `Community 485`, `Community 486`, `Community 487`, `Community 488`, `Community 489`, `Community 490`, `Community 491`, `Community 492`, `Community 494`, `Community 495`, `Community 496`, `Community 498`, `Community 499`, `Community 500`, `Community 501`, `Community 502`, `Community 503`, `Community 504`, `Community 505`, `Community 506`, `Community 507`, `Community 509`, `Community 511`, `Community 512`, `Community 513`, `Community 514`, `Community 515`, `Community 516`, `Community 518`, `Community 519`, `Community 520`, `Community 521`, `Community 522`, `Community 523`, `Community 524`, `Community 525`, `Community 526`, `Community 527`, `Community 529`, `Community 530`, `Community 531`, `Community 532`, `Community 533`, `Community 534`, `Community 535`, `Community 536`, `Community 537`, `Community 538`, `Community 539`, `Community 540`, `Community 541`, `Community 542`, `Community 543`, `Community 544`, `Community 545`, `Community 546`, `Community 547`, `Community 548`, `Community 549`, `Community 550`, `Community 551`, `Community 552`, `Community 553`, `Community 554`, `Community 555`, `Community 556`, `Community 557`, `Community 558`, `Community 559`, `Community 560`, `Community 561`, `Community 562`, `Community 563`, `Community 564`, `Community 565`, `Community 566`, `Community 567`, `Community 568`, `Community 569`, `Community 570`, `Community 571`, `Community 572`, `Community 573`, `Community 574`, `Community 575`, `Community 576`, `Community 577`, `Community 578`, `Community 579`, `Community 580`, `Community 581`, `Community 582`, `Community 583`, `Community 584`, `Community 585`, `Community 586`, `Community 587`, `Community 588`, `Community 589`, `Community 590`, `Community 591`, `Community 592`, `Community 593`, `Community 594`, `Community 595`, `Community 596`, `Community 597`, `Community 598`, `Community 601`, `Community 603`, `Community 604`, `Community 605`, `Community 606`, `Community 607`, `Community 608`, `Community 609`, `Community 610`, `Community 611`, `Community 612`, `Community 613`, `Community 614`, `Community 615`, `Community 616`, `Community 617`, `Community 618`, `Community 619`, `Community 620`, `Community 621`, `Community 622`, `Community 623`, `Community 624`, `Community 625`, `Community 626`, `Community 627`, `Community 629`, `Community 630`, `Community 634`, `Community 636`, `Community 637`, `Community 638`, `Community 641`, `Community 643`, `Community 645`, `Community 646`, `Community 647`, `Community 648`, `Community 649`, `Community 650`, `Community 651`, `Community 653`, `Community 654`, `Community 655`, `Community 656`, `Community 657`, `Community 658`, `Community 659`, `Community 661`, `Community 662`, `Community 663`, `Community 665`, `Community 666`, `Community 667`, `Community 669`, `Community 670`, `Community 671`, `Community 673`, `Community 675`, `Community 676`, `Community 680`, `Community 682`, `Community 683`, `Community 684`, `Community 686`, `Community 687`, `Community 688`, `Community 689`, `Community 693`, `Community 695`, `Community 696`, `Community 697`, `Community 699`, `Community 700`, `Community 701`, `Community 704`, `Community 706`, `Community 709`, `Community 711`, `Community 712`, `Community 713`, `Community 714`, `Community 715`, `Community 716`, `Community 717`, `Community 718`, `Community 719`, `Community 720`, `Community 721`, `Community 722`, `Community 723`, `Community 724`, `Community 725`, `Community 726`, `Community 727`, `Community 728`, `Community 729`, `Community 730`, `Community 731`, `Community 732`, `Community 733`, `Community 734`, `Community 735`, `Community 736`, `Community 737`, `Community 738`, `Community 739`, `Community 740`, `Community 741`, `Community 743`, `Community 744`, `Community 745`, `Community 746`, `Community 747`, `Community 748`, `Community 750`, `Community 751`, `Community 752`, `Community 754`, `Community 755`, `Community 757`, `Community 759`, `Community 760`, `Community 761`, `Community 762`, `Community 763`, `Community 764`, `Community 765`, `Community 766`, `Community 767`, `Community 768`, `Community 769`, `Community 770`, `Community 771`, `Community 772`, `Community 773`, `Community 774`, `Community 775`, `Community 776`, `Community 777`, `Community 778`, `Community 779`, `Community 780`, `Community 781`, `Community 782`, `Community 784`, `Community 786`, `Community 787`, `Community 788`, `Community 789`, `Community 790`, `Community 791`, `Community 793`, `Community 794`, `Community 795`, `Community 797`, `Community 799`, `Community 800`, `Community 801`, `Community 803`, `Community 804`, `Community 807`, `Community 808`, `Community 809`, `Community 811`, `Community 812`, `Community 813`, `Community 814`, `Community 815`, `Community 816`, `Community 818`, `Community 819`, `Community 820`, `Community 821`, `Community 822`, `Community 823`, `Community 824`, `Community 825`, `Community 827`, `Community 828`, `Community 829`, `Community 830`, `Community 831`, `Community 832`, `Community 834`, `Community 837`, `Community 838`, `Community 839`, `Community 840`, `Community 841`, `Community 842`, `Community 843`, `Community 844`, `Community 846`, `Community 847`, `Community 849`, `Community 850`, `Community 851`, `Community 852`, `Community 853`, `Community 854`, `Community 855`, `Community 856`, `Community 857`, `Community 858`, `Community 860`, `Community 861`, `Community 862`, `Community 863`, `Community 864`, `Community 866`, `Community 867`, `Community 868`, `Community 869`, `Community 870`, `Community 871`, `Community 872`, `Community 873`, `Community 876`, `Community 877`, `Community 878`, `Community 879`, `Community 880`, `Community 881`, `Community 882`, `Community 883`, `Community 884`, `Community 885`, `Community 886`, `Community 888`, `Community 889`, `Community 890`, `Community 891`, `Community 893`, `Community 894`, `Community 895`, `Community 896`, `Community 897`, `Community 898`, `Community 899`, `Community 900`, `Community 901`, `Community 902`, `Community 904`, `Community 905`, `Community 906`, `Community 907`, `Community 908`, `Community 911`, `Community 912`, `Community 913`, `Community 914`, `Community 915`, `Community 916`, `Community 917`, `Community 918`, `Community 919`, `Community 920`, `Community 922`, `Community 923`, `Community 924`, `Community 925`, `Community 927`, `Community 928`, `Community 930`, `Community 931`, `Community 932`, `Community 933`, `Community 934`, `Community 935`, `Community 936`, `Community 937`, `Community 938`, `Community 939`, `Community 940`, `Community 941`, `Community 942`, `Community 943`, `Community 945`, `Community 947`, `Community 948`, `Community 949`, `Community 950`, `Community 951`, `Community 952`, `Community 953`, `Community 954`, `Community 956`, `Community 957`, `Community 958`, `Community 959`, `Community 960`, `Community 961`, `Community 964`, `Community 965`, `Community 966`, `Community 967`, `Community 968`, `Community 969`, `Community 971`, `Community 972`, `Community 975`, `Community 977`, `Community 978`, `Community 979`, `Community 980`, `Community 981`, `Community 982`, `Community 983`, `Community 985`, `Community 987`, `Community 989`, `Community 993`, `Community 994`, `Community 995`, `Community 999`, `Community 1004`, `Community 1007`, `Community 1008`, `Community 1016`, `Community 1020`, `Community 1025`, `Community 1026`, `Community 1027`, `Community 1028`, `Community 1029`, `Community 1032`, `Community 1034`, `Community 1035`, `Community 1037`, `Community 1038`, `Community 1040`, `Community 1041`, `Community 1042`, `Community 1043`, `Community 1044`, `Community 1046`, `Community 1047`, `Community 1048`, `Community 1050`, `Community 1051`, `Community 1052`, `Community 1053`, `Community 1055`, `Community 1056`, `Community 1057`, `Community 1058`, `Community 1059`, `Community 1060`, `Community 1062`, `Community 1063`, `Community 1065`, `Community 1067`, `Community 1068`, `Community 1069`, `Community 1072`, `Community 1073`, `Community 1074`, `Community 1075`, `Community 1076`, `Community 1077`, `Community 1078`, `Community 1081`, `Community 1082`, `Community 1083`, `Community 1084`, `Community 1085`, `Community 1087`, `Community 1088`, `Community 1091`, `Community 1093`, `Community 1094`, `Community 1095`, `Community 1096`, `Community 1097`, `Community 1098`, `Community 1099`, `Community 1101`, `Community 1102`, `Community 1105`, `Community 1106`, `Community 1107`, `Community 1108`, `Community 1109`, `Community 1110`, `Community 1112`, `Community 1113`, `Community 1114`, `Community 1115`, `Community 1116`, `Community 1117`, `Community 1118`, `Community 1121`, `Community 1122`, `Community 1123`, `Community 1125`, `Community 1127`, `Community 1128`, `Community 1130`, `Community 1131`, `Community 1132`, `Community 1134`, `Community 1135`, `Community 1137`, `Community 1138`, `Community 1140`, `Community 1141`, `Community 1142`, `Community 1144`, `Community 1145`, `Community 1146`, `Community 1147`, `Community 1148`, `Community 1149`, `Community 1150`, `Community 1151`, `Community 1152`, `Community 1153`, `Community 1154`, `Community 1155`, `Community 1156`, `Community 1157`, `Community 1158`, `Community 1159`, `Community 1160`, `Community 1161`, `Community 1162`, `Community 1163`, `Community 1164`, `Community 1165`, `Community 1166`, `Community 1168`, `Community 1169`, `Community 1170`, `Community 1171`, `Community 1172`, `Community 1173`, `Community 1174`, `Community 1175`, `Community 1177`, `Community 1178`, `Community 1179`, `Community 1180`, `Community 1181`, `Community 1182`, `Community 1183`, `Community 1184`, `Community 1185`, `Community 1186`, `Community 1187`, `Community 1188`, `Community 1189`, `Community 1190`, `Community 1191`, `Community 1193`, `Community 1194`, `Community 1195`, `Community 1196`, `Community 1198`, `Community 1201`, `Community 1205`, `Community 1207`, `Community 1208`, `Community 1209`, `Community 1210`, `Community 1211`, `Community 1213`, `Community 1215`, `Community 1216`, `Community 1217`, `Community 1219`, `Community 1220`, `Community 1223`, `Community 1224`, `Community 1225`, `Community 1226`, `Community 1227`, `Community 1228`, `Community 1229`, `Community 1230`, `Community 1232`, `Community 1233`, `Community 1234`, `Community 1235`, `Community 1236`, `Community 1237`, `Community 1238`, `Community 1239`, `Community 1240`, `Community 1244`, `Community 1245`, `Community 1247`, `Community 1249`, `Community 1250`, `Community 1252`, `Community 1253`, `Community 1254`, `Community 1257`, `Community 1258`, `Community 1259`, `Community 1261`, `Community 1262`, `Community 1263`, `Community 1264`, `Community 1265`, `Community 1266`, `Community 1267`, `Community 1268`, `Community 1269`, `Community 1270`, `Community 1271`, `Community 1272`, `Community 1273`, `Community 1274`, `Community 1275`, `Community 1276`, `Community 1277`, `Community 1278`, `Community 1279`, `Community 1280`, `Community 1282`, `Community 1283`, `Community 1284`, `Community 1285`, `Community 1286`, `Community 1287`, `Community 1288`, `Community 1289`, `Community 1290`, `Community 1291`, `Community 1292`, `Community 1293`, `Community 1294`, `Community 1295`, `Community 1296`, `Community 1297`, `Community 1298`, `Community 1299`, `Community 1300`, `Community 1301`, `Community 1302`, `Community 1304`, `Community 1306`, `Community 1307`, `Community 1308`, `Community 1309`, `Community 1310`, `Community 1311`, `Community 1313`, `Community 1314`, `Community 1315`, `Community 1316`, `Community 1317`, `Community 1318`, `Community 1319`, `Community 1321`, `Community 1322`, `Community 1323`, `Community 1324`, `Community 1325`, `Community 1326`, `Community 1327`, `Community 1328`, `Community 1329`, `Community 1331`, `Community 1332`, `Community 1333`, `Community 1334`, `Community 1335`, `Community 1336`, `Community 1337`, `Community 1340`, `Community 1341`, `Community 1342`, `Community 1343`, `Community 1344`, `Community 1345`, `Community 1346`, `Community 1347`, `Community 1348`, `Community 1349`, `Community 1350`, `Community 1351`, `Community 1352`, `Community 1353`, `Community 1354`, `Community 1355`, `Community 1356`, `Community 1357`, `Community 1358`, `Community 1359`, `Community 1360`, `Community 1361`, `Community 1362`, `Community 1363`, `Community 1364`, `Community 1365`, `Community 1366`, `Community 1367`, `Community 1368`, `Community 1369`, `Community 1370`, `Community 1371`, `Community 1372`, `Community 1373`, `Community 1374`, `Community 1375`, `Community 1376`, `Community 1377`, `Community 1378`, `Community 1379`, `Community 1380`, `Community 1381`, `Community 1382`, `Community 1383`, `Community 1384`, `Community 1385`, `Community 1386`, `Community 1387`, `Community 1388`, `Community 1389`, `Community 1390`, `Community 1391`, `Community 1392`, `Community 1393`, `Community 1394`, `Community 1395`, `Community 1396`, `Community 1397`, `Community 1398`, `Community 1399`, `Community 1400`, `Community 1401`, `Community 1402`, `Community 1403`, `Community 1404`, `Community 1405`, `Community 1406`, `Community 1407`, `Community 1408`, `Community 1409`, `Community 1410`, `Community 1411`, `Community 1412`, `Community 1413`, `Community 1414`, `Community 1415`, `Community 1416`, `Community 1417`, `Community 1418`, `Community 1419`, `Community 1420`, `Community 1421`, `Community 1422`, `Community 1423`, `Community 1424`, `Community 1425`, `Community 1426`, `Community 1427`, `Community 1428`, `Community 1429`, `Community 1430`, `Community 1431`, `Community 1432`, `Community 1433`, `Community 1434`, `Community 1435`, `Community 1436`, `Community 1437`, `Community 1438`, `Community 1439`, `Community 1440`, `Community 1441`, `Community 1442`, `Community 1443`, `Community 1444`, `Community 1445`, `Community 1446`, `Community 1447`, `Community 1448`, `Community 1449`, `Community 1450`, `Community 1451`, `Community 1452`, `Community 1453`, `Community 1454`, `Community 1455`, `Community 1456`, `Community 1457`, `Community 1458`, `Community 1459`, `Community 1460`, `Community 1461`, `Community 1462`, `Community 1463`, `Community 1464`, `Community 1465`, `Community 1466`, `Community 1467`, `Community 1468`, `Community 1469`, `Community 1470`, `Community 1471`, `Community 1472`, `Community 1473`, `Community 1474`, `Community 1475`, `Community 1476`, `Community 1477`, `Community 1479`, `Community 1480`, `Community 1481`, `Community 1482`, `Community 1483`, `Community 1484`, `Community 1485`, `Community 1486`, `Community 1487`, `Community 1488`, `Community 1489`, `Community 1490`, `Community 1491`, `Community 1492`, `Community 1493`, `Community 1494`, `Community 1495`, `Community 1496`, `Community 1497`, `Community 1498`, `Community 1499`, `Community 1500`, `Community 1501`, `Community 1502`, `Community 1503`, `Community 1504`, `Community 1505`, `Community 1506`, `Community 1507`, `Community 1508`, `Community 1510`, `Community 1512`, `Community 1515`, `Community 1516`, `Community 1517`, `Community 1518`, `Community 1520`, `Community 1521`, `Community 1522`, `Community 1524`, `Community 1526`, `Community 1528`, `Community 1529`, `Community 1530`, `Community 1531`, `Community 1532`, `Community 1535`, `Community 1537`, `Community 1538`, `Community 1539`, `Community 1540`, `Community 1541`, `Community 1542`, `Community 1543`, `Community 1544`, `Community 1545`, `Community 1546`, `Community 1547`, `Community 1548`, `Community 1549`, `Community 1550`, `Community 1551`, `Community 1552`, `Community 1553`, `Community 1554`, `Community 1555`, `Community 1556`, `Community 1557`, `Community 1558`, `Community 1559`, `Community 1560`, `Community 1561`, `Community 1562`, `Community 1563`, `Community 1564`, `Community 1565`, `Community 1566`, `Community 1567`, `Community 1568`, `Community 1569`, `Community 1570`, `Community 1571`, `Community 1572`, `Community 1573`, `Community 1574`, `Community 1575`, `Community 1576`, `Community 1577`, `Community 1578`, `Community 1579`, `Community 1581`, `Community 1582`, `Community 1583`, `Community 1584`, `Community 1585`, `Community 1586`, `Community 1587`, `Community 1588`, `Community 1589`, `Community 1590`, `Community 1591`, `Community 1592`, `Community 1593`, `Community 1594`, `Community 1595`, `Community 1596`, `Community 1597`, `Community 1598`, `Community 1599`, `Community 1600`, `Community 1601`, `Community 1602`, `Community 1603`, `Community 1604`, `Community 1605`, `Community 1606`, `Community 1607`, `Community 1608`, `Community 1609`, `Community 1610`, `Community 1611`, `Community 1612`, `Community 1613`, `Community 1614`, `Community 1615`, `Community 1616`, `Community 1618`, `Community 1619`, `Community 1620`, `Community 1621`, `Community 1622`, `Community 1623`, `Community 1624`, `Community 1625`, `Community 1626`, `Community 1628`, `Community 1629`, `Community 1630`, `Community 1632`, `Community 1633`, `Community 1634`, `Community 1635`, `Community 1636`, `Community 1637`, `Community 1638`, `Community 1639`, `Community 1640`, `Community 1641`, `Community 1642`, `Community 1643`, `Community 1644`, `Community 1646`, `Community 1647`, `Community 1648`, `Community 1650`, `Community 1651`, `Community 1652`, `Community 1653`, `Community 1654`, `Community 1655`, `Community 1656`, `Community 1658`, `Community 1659`, `Community 1660`, `Community 1661`, `Community 1662`, `Community 1663`, `Community 1665`, `Community 1667`, `Community 1668`, `Community 1669`, `Community 1670`, `Community 1671`, `Community 1673`, `Community 1674`, `Community 1675`, `Community 1676`, `Community 1677`, `Community 1678`, `Community 1680`, `Community 1681`, `Community 1682`, `Community 1683`, `Community 1684`, `Community 1685`, `Community 1686`, `Community 1688`, `Community 1689`, `Community 1690`, `Community 1691`, `Community 1692`, `Community 1693`, `Community 1694`, `Community 1695`, `Community 1696`, `Community 1697`, `Community 1698`, `Community 1699`, `Community 1700`, `Community 1701`, `Community 1702`, `Community 1703`, `Community 1704`, `Community 1705`, `Community 1706`, `Community 1707`, `Community 1708`, `Community 1709`, `Community 1710`, `Community 1711`, `Community 1712`, `Community 1713`, `Community 1714`, `Community 1715`, `Community 1716`, `Community 1717`, `Community 1718`, `Community 1719`, `Community 1720`, `Community 1721`, `Community 1722`, `Community 1723`, `Community 1724`, `Community 1725`, `Community 1726`, `Community 1727`, `Community 1728`, `Community 1729`, `Community 1730`, `Community 1731`, `Community 1732`, `Community 1733`, `Community 1734`, `Community 1735`, `Community 1736`, `Community 1737`, `Community 1738`, `Community 1739`, `Community 1740`, `Community 1741`, `Community 1742`, `Community 1743`, `Community 1744`, `Community 1745`, `Community 1746`, `Community 1747`, `Community 1748`, `Community 1749`, `Community 1751`, `Community 1752`, `Community 1754`, `Community 1755`, `Community 1756`, `Community 1757`, `Community 1758`, `Community 1759`, `Community 1760`, `Community 1761`, `Community 1762`, `Community 1763`, `Community 1764`, `Community 1767`, `Community 1768`, `Community 1769`, `Community 1770`, `Community 1771`, `Community 1772`, `Community 1773`, `Community 1774`, `Community 1776`, `Community 1777`, `Community 1778`, `Community 1779`, `Community 1780`, `Community 1781`, `Community 1782`, `Community 1783`, `Community 1784`, `Community 1785`, `Community 1786`, `Community 1787`, `Community 1788`, `Community 1789`, `Community 1790`, `Community 1791`, `Community 1792`, `Community 1793`, `Community 1794`, `Community 1795`, `Community 1797`, `Community 1798`, `Community 1799`, `Community 1800`, `Community 1801`, `Community 1802`, `Community 1803`, `Community 1804`, `Community 1805`, `Community 1806`, `Community 1807`, `Community 1808`, `Community 1809`, `Community 1810`, `Community 1811`, `Community 1812`, `Community 1813`, `Community 1814`, `Community 1815`, `Community 1816`, `Community 1817`, `Community 1818`, `Community 1819`, `Community 1822`, `Community 1823`, `Community 1825`, `Community 1826`, `Community 1827`, `Community 1829`, `Community 1830`, `Community 1831`, `Community 1832`, `Community 1833`, `Community 1834`, `Community 1835`, `Community 1836`, `Community 1837`, `Community 1838`, `Community 1839`, `Community 1840`, `Community 1841`, `Community 1843`, `Community 1845`, `Community 1846`, `Community 1847`, `Community 1848`, `Community 1849`, `Community 1850`, `Community 1851`, `Community 1853`, `Community 1854`, `Community 1855`, `Community 1856`, `Community 1857`, `Community 1858`, `Community 1859`, `Community 1860`, `Community 1861`, `Community 1862`, `Community 1863`, `Community 1864`, `Community 1865`, `Community 1867`, `Community 1869`, `Community 1870`, `Community 1871`, `Community 1873`, `Community 1874`, `Community 1875`, `Community 1876`, `Community 1877`, `Community 1879`, `Community 1880`, `Community 1881`, `Community 1882`, `Community 1884`, `Community 1885`, `Community 1886`, `Community 1887`, `Community 1889`, `Community 1891`, `Community 1892`, `Community 1893`, `Community 1894`, `Community 1895`, `Community 1898`, `Community 1899`, `Community 1900`, `Community 1901`, `Community 1903`, `Community 1904`, `Community 1905`, `Community 1906`, `Community 1907`, `Community 1908`, `Community 1911`, `Community 1912`, `Community 1914`, `Community 1915`, `Community 1916`, `Community 1917`, `Community 1918`, `Community 1919`, `Community 1920`, `Community 1921`, `Community 1922`, `Community 1923`, `Community 1924`, `Community 1926`, `Community 1927`, `Community 1928`, `Community 1929`, `Community 1930`, `Community 1931`, `Community 1932`, `Community 1934`, `Community 1935`, `Community 1936`, `Community 1937`, `Community 1938`, `Community 1940`, `Community 1941`, `Community 1947`, `Community 1950`, `Community 1952`, `Community 1953`, `Community 1955`, `Community 1957`, `Community 1958`, `Community 1959`, `Community 1960`, `Community 1962`, `Community 1964`, `Community 1966`, `Community 1968`, `Community 1971`, `Community 1972`, `Community 1973`, `Community 1974`, `Community 1975`, `Community 1976`, `Community 1977`, `Community 1978`, `Community 1979`, `Community 1980`, `Community 1981`, `Community 1982`, `Community 1983`, `Community 1984`, `Community 1985`, `Community 1986`, `Community 1987`, `Community 1988`, `Community 1989`, `Community 1990`, `Community 1991`, `Community 1992`, `Community 1993`, `Community 1994`, `Community 1995`, `Community 1996`, `Community 1997`, `Community 1998`, `Community 2000`, `Community 2001`, `Community 2002`, `Community 2003`, `Community 2004`, `Community 2005`, `Community 2007`, `Community 2008`, `Community 2009`, `Community 2011`, `Community 2012`, `Community 2013`, `Community 2015`, `Community 2016`, `Community 2017`, `Community 2018`, `Community 2020`, `Community 2021`, `Community 2022`, `Community 2023`, `Community 2024`, `Community 2025`, `Community 2026`, `Community 2029`, `Community 2030`, `Community 2031`, `Community 2034`, `Community 2035`, `Community 2036`, `Community 2037`, `Community 2038`, `Community 2039`, `Community 2040`, `Community 2041`, `Community 2042`, `Community 2043`, `Community 2045`, `Community 2047`, `Community 2048`, `Community 2049`, `Community 2050`, `Community 2051`, `Community 2052`, `Community 2053`, `Community 2054`, `Community 2055`, `Community 2056`, `Community 2057`, `Community 2058`, `Community 2059`, `Community 2060`, `Community 2061`, `Community 2062`, `Community 2063`, `Community 2064`, `Community 2065`, `Community 2066`, `Community 2067`, `Community 2068`, `Community 2069`, `Community 2070`, `Community 2071`, `Community 2072`, `Community 2073`, `Community 2074`, `Community 2075`, `Community 2076`, `Community 2077`, `Community 2079`, `Community 2080`, `Community 2081`, `Community 2082`, `Community 2085`, `Community 2086`, `Community 2087`, `Community 2088`, `Community 2089`, `Community 2090`, `Community 2091`, `Community 2092`, `Community 2094`, `Community 2096`, `Community 2097`, `Community 2098`, `Community 2099`, `Community 2102`, `Community 2103`, `Community 2105`, `Community 2107`, `Community 2108`, `Community 2109`, `Community 2110`, `Community 2111`, `Community 2112`, `Community 2113`, `Community 2114`, `Community 2115`, `Community 2116`, `Community 2118`, `Community 2119`, `Community 2120`, `Community 2121`, `Community 2122`, `Community 2123`, `Community 2124`, `Community 2125`, `Community 2126`, `Community 2127`, `Community 2128`, `Community 2129`, `Community 2130`, `Community 2131`, `Community 2132`, `Community 2133`, `Community 2134`, `Community 2135`, `Community 2136`, `Community 2137`, `Community 2138`, `Community 2139`, `Community 2140`, `Community 2141`, `Community 2142`, `Community 2143`, `Community 2144`, `Community 2145`, `Community 2146`, `Community 2147`, `Community 2148`, `Community 2149`, `Community 2151`, `Community 2152`, `Community 2153`, `Community 2154`, `Community 2155`, `Community 2157`, `Community 2158`, `Community 2159`, `Community 2160`, `Community 2161`, `Community 2162`, `Community 2163`, `Community 2164`, `Community 2165`, `Community 2166`, `Community 2167`, `Community 2168`, `Community 2169`, `Community 2171`, `Community 2172`, `Community 2173`, `Community 2174`, `Community 2177`, `Community 2178`, `Community 2179`, `Community 2181`, `Community 2182`, `Community 2183`, `Community 2184`, `Community 2185`, `Community 2186`, `Community 2187`, `Community 2188`, `Community 2189`, `Community 2191`, `Community 2192`, `Community 2193`, `Community 2194`, `Community 2195`, `Community 2196`, `Community 2197`, `Community 2198`, `Community 2199`, `Community 2201`, `Community 2202`, `Community 2203`, `Community 2204`, `Community 2205`, `Community 2206`, `Community 2207`, `Community 2208`, `Community 2209`, `Community 2210`, `Community 2211`, `Community 2212`, `Community 2214`, `Community 2216`, `Community 2217`, `Community 2218`, `Community 2219`, `Community 2220`, `Community 2221`, `Community 2222`, `Community 2224`, `Community 2225`, `Community 2226`, `Community 2228`, `Community 2229`, `Community 2230`, `Community 2231`, `Community 2232`, `Community 2233`, `Community 2234`, `Community 2235`, `Community 2237`, `Community 2238`, `Community 2239`?**
+- **Why does `require_non_negative()` connect `Community 8` to `Community 0`, `Community 1`, `Community 2`, `Community 3`, `Community 4`, `Community 5`, `Community 43`, `Community 56`, `Community 57`, `Community 64`, `Community 66`, `Community 67`, `Community 70`, `Community 76`, `Community 77`, `Community 82`, `Community 83`, `Community 84`, `Community 93`, `Community 94`, `Community 99`, `Community 100`, `Community 101`, `Community 102`, `Community 103`, `Community 104`, `Community 105`, `Community 106`, `Community 107`, `Community 108`, `Community 109`, `Community 114`, `Community 128`, `Community 134`, `Community 135`, `Community 136`, `Community 137`, `Community 138`, `Community 146`, `Community 170`, `Community 177`, `Community 178`, `Community 179`, `Community 195`, `Community 196`, `Community 197`, `Community 198`, `Community 199`, `Community 200`, `Community 201`, `Community 202`, `Community 203`, `Community 204`, `Community 205`, `Community 206`, `Community 207`, `Community 222`, `Community 223`, `Community 267`, `Community 269`, `Community 285`, `Community 286`, `Community 307`, `Community 309`, `Community 310`, `Community 311`, `Community 312`, `Community 313`, `Community 315`, `Community 319`, `Community 344`, `Community 345`, `Community 346`, `Community 387`, `Community 472`, `Community 473`, `Community 476`, `Community 478`, `Community 479`, `Community 480`, `Community 481`, `Community 482`, `Community 483`, `Community 484`, `Community 485`, `Community 486`, `Community 487`, `Community 488`, `Community 489`, `Community 490`, `Community 491`, `Community 492`, `Community 493`, `Community 494`, `Community 495`, `Community 496`, `Community 497`, `Community 498`, `Community 499`, `Community 500`, `Community 501`, `Community 502`, `Community 503`, `Community 504`, `Community 506`, `Community 507`, `Community 508`, `Community 509`, `Community 510`, `Community 511`, `Community 512`, `Community 513`, `Community 514`, `Community 515`, `Community 516`, `Community 517`, `Community 518`, `Community 519`, `Community 520`, `Community 522`, `Community 523`, `Community 524`, `Community 525`, `Community 527`, `Community 528`, `Community 529`, `Community 530`, `Community 531`, `Community 532`, `Community 533`, `Community 534`, `Community 535`, `Community 536`, `Community 537`, `Community 538`, `Community 539`, `Community 540`, `Community 541`, `Community 542`, `Community 543`, `Community 544`, `Community 545`, `Community 546`, `Community 547`, `Community 548`, `Community 549`, `Community 550`, `Community 551`, `Community 552`, `Community 553`, `Community 554`, `Community 555`, `Community 556`, `Community 557`, `Community 558`, `Community 559`, `Community 560`, `Community 561`, `Community 562`, `Community 563`, `Community 564`, `Community 565`, `Community 566`, `Community 567`, `Community 568`, `Community 569`, `Community 570`, `Community 571`, `Community 572`, `Community 573`, `Community 574`, `Community 575`, `Community 576`, `Community 577`, `Community 578`, `Community 579`, `Community 580`, `Community 581`, `Community 582`, `Community 583`, `Community 584`, `Community 585`, `Community 586`, `Community 587`, `Community 588`, `Community 589`, `Community 590`, `Community 591`, `Community 592`, `Community 593`, `Community 594`, `Community 597`, `Community 599`, `Community 600`, `Community 601`, `Community 602`, `Community 604`, `Community 605`, `Community 606`, `Community 607`, `Community 608`, `Community 609`, `Community 611`, `Community 612`, `Community 613`, `Community 614`, `Community 615`, `Community 616`, `Community 617`, `Community 618`, `Community 619`, `Community 620`, `Community 621`, `Community 622`, `Community 624`, `Community 625`, `Community 627`, `Community 628`, `Community 629`, `Community 630`, `Community 631`, `Community 632`, `Community 633`, `Community 634`, `Community 635`, `Community 636`, `Community 637`, `Community 638`, `Community 639`, `Community 640`, `Community 643`, `Community 644`, `Community 645`, `Community 647`, `Community 648`, `Community 649`, `Community 651`, `Community 652`, `Community 655`, `Community 657`, `Community 658`, `Community 661`, `Community 662`, `Community 667`, `Community 668`, `Community 669`, `Community 670`, `Community 673`, `Community 674`, `Community 675`, `Community 678`, `Community 679`, `Community 681`, `Community 682`, `Community 683`, `Community 685`, `Community 690`, `Community 691`, `Community 694`, `Community 695`, `Community 696`, `Community 697`, `Community 698`, `Community 699`, `Community 700`, `Community 703`, `Community 704`, `Community 705`, `Community 706`, `Community 707`, `Community 708`, `Community 709`, `Community 710`, `Community 711`, `Community 712`, `Community 713`, `Community 714`, `Community 715`, `Community 716`, `Community 717`, `Community 718`, `Community 719`, `Community 720`, `Community 721`, `Community 722`, `Community 724`, `Community 725`, `Community 726`, `Community 727`, `Community 728`, `Community 729`, `Community 730`, `Community 731`, `Community 732`, `Community 733`, `Community 734`, `Community 735`, `Community 736`, `Community 738`, `Community 739`, `Community 740`, `Community 741`, `Community 742`, `Community 743`, `Community 744`, `Community 745`, `Community 746`, `Community 747`, `Community 748`, `Community 750`, `Community 752`, `Community 754`, `Community 755`, `Community 756`, `Community 757`, `Community 758`, `Community 759`, `Community 760`, `Community 761`, `Community 762`, `Community 763`, `Community 765`, `Community 766`, `Community 767`, `Community 768`, `Community 769`, `Community 770`, `Community 771`, `Community 772`, `Community 773`, `Community 774`, `Community 775`, `Community 776`, `Community 777`, `Community 778`, `Community 780`, `Community 781`, `Community 782`, `Community 783`, `Community 784`, `Community 785`, `Community 786`, `Community 787`, `Community 788`, `Community 789`, `Community 791`, `Community 793`, `Community 794`, `Community 795`, `Community 796`, `Community 797`, `Community 800`, `Community 801`, `Community 802`, `Community 803`, `Community 806`, `Community 807`, `Community 808`, `Community 810`, `Community 811`, `Community 812`, `Community 813`, `Community 814`, `Community 815`, `Community 816`, `Community 817`, `Community 818`, `Community 819`, `Community 820`, `Community 821`, `Community 822`, `Community 823`, `Community 824`, `Community 826`, `Community 827`, `Community 828`, `Community 830`, `Community 831`, `Community 832`, `Community 833`, `Community 834`, `Community 835`, `Community 836`, `Community 838`, `Community 839`, `Community 841`, `Community 842`, `Community 843`, `Community 844`, `Community 845`, `Community 846`, `Community 847`, `Community 848`, `Community 849`, `Community 850`, `Community 852`, `Community 853`, `Community 854`, `Community 856`, `Community 857`, `Community 860`, `Community 861`, `Community 862`, `Community 863`, `Community 864`, `Community 866`, `Community 867`, `Community 868`, `Community 869`, `Community 870`, `Community 871`, `Community 872`, `Community 874`, `Community 875`, `Community 876`, `Community 877`, `Community 878`, `Community 879`, `Community 880`, `Community 881`, `Community 882`, `Community 883`, `Community 885`, `Community 886`, `Community 887`, `Community 890`, `Community 891`, `Community 892`, `Community 894`, `Community 895`, `Community 896`, `Community 897`, `Community 898`, `Community 899`, `Community 900`, `Community 901`, `Community 902`, `Community 903`, `Community 905`, `Community 906`, `Community 907`, `Community 908`, `Community 910`, `Community 911`, `Community 912`, `Community 913`, `Community 914`, `Community 915`, `Community 916`, `Community 917`, `Community 918`, `Community 919`, `Community 920`, `Community 921`, `Community 922`, `Community 923`, `Community 924`, `Community 925`, `Community 927`, `Community 928`, `Community 930`, `Community 931`, `Community 932`, `Community 933`, `Community 935`, `Community 936`, `Community 937`, `Community 938`, `Community 940`, `Community 942`, `Community 943`, `Community 944`, `Community 945`, `Community 946`, `Community 949`, `Community 950`, `Community 951`, `Community 954`, `Community 955`, `Community 956`, `Community 957`, `Community 958`, `Community 959`, `Community 960`, `Community 961`, `Community 962`, `Community 964`, `Community 965`, `Community 967`, `Community 968`, `Community 969`, `Community 972`, `Community 973`, `Community 974`, `Community 975`, `Community 976`, `Community 978`, `Community 979`, `Community 980`, `Community 985`, `Community 989`, `Community 991`, `Community 994`, `Community 995`, `Community 999`, `Community 1001`, `Community 1003`, `Community 1007`, `Community 1010`, `Community 1012`, `Community 1018`, `Community 1020`, `Community 1022`, `Community 1024`, `Community 1025`, `Community 1026`, `Community 1027`, `Community 1028`, `Community 1029`, `Community 1030`, `Community 1031`, `Community 1032`, `Community 1033`, `Community 1034`, `Community 1035`, `Community 1036`, `Community 1037`, `Community 1038`, `Community 1039`, `Community 1040`, `Community 1042`, `Community 1044`, `Community 1045`, `Community 1046`, `Community 1049`, `Community 1050`, `Community 1052`, `Community 1055`, `Community 1056`, `Community 1057`, `Community 1058`, `Community 1061`, `Community 1062`, `Community 1063`, `Community 1066`, `Community 1067`, `Community 1069`, `Community 1070`, `Community 1071`, `Community 1072`, `Community 1074`, `Community 1075`, `Community 1076`, `Community 1077`, `Community 1078`, `Community 1079`, `Community 1081`, `Community 1082`, `Community 1083`, `Community 1084`, `Community 1085`, `Community 1086`, `Community 1087`, `Community 1088`, `Community 1089`, `Community 1090`, `Community 1093`, `Community 1095`, `Community 1096`, `Community 1097`, `Community 1098`, `Community 1103`, `Community 1104`, `Community 1105`, `Community 1107`, `Community 1108`, `Community 1109`, `Community 1110`, `Community 1111`, `Community 1112`, `Community 1114`, `Community 1115`, `Community 1117`, `Community 1118`, `Community 1119`, `Community 1120`, `Community 1121`, `Community 1124`, `Community 1125`, `Community 1126`, `Community 1127`, `Community 1129`, `Community 1130`, `Community 1131`, `Community 1132`, `Community 1134`, `Community 1135`, `Community 1136`, `Community 1137`, `Community 1138`, `Community 1139`, `Community 1140`, `Community 1143`, `Community 1144`, `Community 1145`, `Community 1146`, `Community 1147`, `Community 1148`, `Community 1149`, `Community 1150`, `Community 1151`, `Community 1152`, `Community 1153`, `Community 1154`, `Community 1155`, `Community 1156`, `Community 1157`, `Community 1158`, `Community 1159`, `Community 1160`, `Community 1161`, `Community 1162`, `Community 1163`, `Community 1164`, `Community 1166`, `Community 1167`, `Community 1168`, `Community 1169`, `Community 1170`, `Community 1171`, `Community 1172`, `Community 1173`, `Community 1174`, `Community 1175`, `Community 1176`, `Community 1177`, `Community 1178`, `Community 1179`, `Community 1182`, `Community 1184`, `Community 1185`, `Community 1186`, `Community 1188`, `Community 1189`, `Community 1191`, `Community 1192`, `Community 1193`, `Community 1196`, `Community 1200`, `Community 1201`, `Community 1203`, `Community 1205`, `Community 1206`, `Community 1207`, `Community 1208`, `Community 1211`, `Community 1212`, `Community 1213`, `Community 1215`, `Community 1216`, `Community 1217`, `Community 1218`, `Community 1219`, `Community 1220`, `Community 1221`, `Community 1222`, `Community 1223`, `Community 1224`, `Community 1225`, `Community 1226`, `Community 1228`, `Community 1229`, `Community 1230`, `Community 1231`, `Community 1232`, `Community 1234`, `Community 1235`, `Community 1236`, `Community 1238`, `Community 1239`, `Community 1240`, `Community 1241`, `Community 1245`, `Community 1246`, `Community 1247`, `Community 1248`, `Community 1249`, `Community 1251`, `Community 1254`, `Community 1255`, `Community 1256`, `Community 1257`, `Community 1258`, `Community 1259`, `Community 1260`, `Community 1261`, `Community 1262`, `Community 1263`, `Community 1265`, `Community 1267`, `Community 1268`, `Community 1269`, `Community 1270`, `Community 1271`, `Community 1272`, `Community 1273`, `Community 1274`, `Community 1275`, `Community 1276`, `Community 1277`, `Community 1278`, `Community 1279`, `Community 1280`, `Community 1281`, `Community 1282`, `Community 1283`, `Community 1284`, `Community 1286`, `Community 1287`, `Community 1288`, `Community 1289`, `Community 1290`, `Community 1291`, `Community 1292`, `Community 1293`, `Community 1294`, `Community 1295`, `Community 1296`, `Community 1297`, `Community 1298`, `Community 1299`, `Community 1300`, `Community 1302`, `Community 1303`, `Community 1304`, `Community 1305`, `Community 1307`, `Community 1308`, `Community 1309`, `Community 1310`, `Community 1311`, `Community 1312`, `Community 1313`, `Community 1314`, `Community 1315`, `Community 1316`, `Community 1317`, `Community 1318`, `Community 1319`, `Community 1320`, `Community 1322`, `Community 1323`, `Community 1324`, `Community 1326`, `Community 1327`, `Community 1328`, `Community 1329`, `Community 1331`, `Community 1332`, `Community 1333`, `Community 1334`, `Community 1335`, `Community 1336`, `Community 1337`, `Community 1338`, `Community 1339`, `Community 1340`, `Community 1341`, `Community 1342`, `Community 1343`, `Community 1344`, `Community 1345`, `Community 1346`, `Community 1347`, `Community 1348`, `Community 1349`, `Community 1350`, `Community 1351`, `Community 1352`, `Community 1353`, `Community 1354`, `Community 1355`, `Community 1356`, `Community 1357`, `Community 1358`, `Community 1359`, `Community 1360`, `Community 1361`, `Community 1362`, `Community 1363`, `Community 1364`, `Community 1365`, `Community 1366`, `Community 1367`, `Community 1368`, `Community 1369`, `Community 1370`, `Community 1371`, `Community 1372`, `Community 1373`, `Community 1374`, `Community 1375`, `Community 1376`, `Community 1377`, `Community 1378`, `Community 1379`, `Community 1380`, `Community 1381`, `Community 1382`, `Community 1383`, `Community 1384`, `Community 1385`, `Community 1386`, `Community 1387`, `Community 1388`, `Community 1389`, `Community 1390`, `Community 1391`, `Community 1392`, `Community 1393`, `Community 1394`, `Community 1395`, `Community 1396`, `Community 1397`, `Community 1398`, `Community 1399`, `Community 1400`, `Community 1401`, `Community 1402`, `Community 1403`, `Community 1404`, `Community 1405`, `Community 1406`, `Community 1407`, `Community 1408`, `Community 1409`, `Community 1410`, `Community 1411`, `Community 1412`, `Community 1413`, `Community 1414`, `Community 1415`, `Community 1416`, `Community 1417`, `Community 1418`, `Community 1419`, `Community 1420`, `Community 1421`, `Community 1422`, `Community 1423`, `Community 1424`, `Community 1425`, `Community 1426`, `Community 1427`, `Community 1428`, `Community 1429`, `Community 1430`, `Community 1431`, `Community 1432`, `Community 1433`, `Community 1434`, `Community 1435`, `Community 1436`, `Community 1437`, `Community 1438`, `Community 1439`, `Community 1440`, `Community 1441`, `Community 1442`, `Community 1443`, `Community 1444`, `Community 1445`, `Community 1446`, `Community 1447`, `Community 1448`, `Community 1449`, `Community 1450`, `Community 1451`, `Community 1452`, `Community 1453`, `Community 1454`, `Community 1455`, `Community 1456`, `Community 1457`, `Community 1458`, `Community 1459`, `Community 1460`, `Community 1461`, `Community 1462`, `Community 1463`, `Community 1464`, `Community 1465`, `Community 1466`, `Community 1467`, `Community 1468`, `Community 1469`, `Community 1470`, `Community 1471`, `Community 1472`, `Community 1473`, `Community 1474`, `Community 1475`, `Community 1476`, `Community 1477`, `Community 1478`, `Community 1479`, `Community 1480`, `Community 1481`, `Community 1482`, `Community 1483`, `Community 1484`, `Community 1485`, `Community 1486`, `Community 1487`, `Community 1488`, `Community 1490`, `Community 1491`, `Community 1492`, `Community 1493`, `Community 1494`, `Community 1496`, `Community 1498`, `Community 1499`, `Community 1501`, `Community 1502`, `Community 1504`, `Community 1505`, `Community 1506`, `Community 1508`, `Community 1510`, `Community 1511`, `Community 1512`, `Community 1513`, `Community 1514`, `Community 1515`, `Community 1517`, `Community 1518`, `Community 1519`, `Community 1520`, `Community 1521`, `Community 1522`, `Community 1523`, `Community 1524`, `Community 1525`, `Community 1526`, `Community 1529`, `Community 1530`, `Community 1531`, `Community 1532`, `Community 1533`, `Community 1534`, `Community 1535`, `Community 1536`, `Community 1537`, `Community 1538`, `Community 1539`, `Community 1540`, `Community 1541`, `Community 1542`, `Community 1543`, `Community 1544`, `Community 1545`, `Community 1546`, `Community 1547`, `Community 1548`, `Community 1549`, `Community 1550`, `Community 1551`, `Community 1552`, `Community 1553`, `Community 1554`, `Community 1555`, `Community 1556`, `Community 1557`, `Community 1558`, `Community 1559`, `Community 1560`, `Community 1561`, `Community 1562`, `Community 1563`, `Community 1564`, `Community 1565`, `Community 1566`, `Community 1567`, `Community 1568`, `Community 1569`, `Community 1570`, `Community 1571`, `Community 1572`, `Community 1573`, `Community 1574`, `Community 1575`, `Community 1576`, `Community 1577`, `Community 1578`, `Community 1579`, `Community 1580`, `Community 1581`, `Community 1582`, `Community 1583`, `Community 1584`, `Community 1585`, `Community 1586`, `Community 1587`, `Community 1588`, `Community 1589`, `Community 1590`, `Community 1591`, `Community 1592`, `Community 1593`, `Community 1594`, `Community 1595`, `Community 1596`, `Community 1597`, `Community 1598`, `Community 1600`, `Community 1601`, `Community 1602`, `Community 1603`, `Community 1605`, `Community 1606`, `Community 1607`, `Community 1609`, `Community 1610`, `Community 1611`, `Community 1612`, `Community 1614`, `Community 1616`, `Community 1617`, `Community 1618`, `Community 1619`, `Community 1620`, `Community 1621`, `Community 1622`, `Community 1623`, `Community 1624`, `Community 1625`, `Community 1626`, `Community 1627`, `Community 1628`, `Community 1629`, `Community 1631`, `Community 1632`, `Community 1633`, `Community 1634`, `Community 1635`, `Community 1636`, `Community 1637`, `Community 1638`, `Community 1639`, `Community 1640`, `Community 1641`, `Community 1642`, `Community 1643`, `Community 1645`, `Community 1647`, `Community 1648`, `Community 1649`, `Community 1650`, `Community 1651`, `Community 1652`, `Community 1653`, `Community 1654`, `Community 1655`, `Community 1656`, `Community 1657`, `Community 1658`, `Community 1659`, `Community 1660`, `Community 1661`, `Community 1662`, `Community 1663`, `Community 1664`, `Community 1665`, `Community 1666`, `Community 1667`, `Community 1668`, `Community 1669`, `Community 1670`, `Community 1671`, `Community 1672`, `Community 1673`, `Community 1674`, `Community 1675`, `Community 1677`, `Community 1678`, `Community 1679`, `Community 1680`, `Community 1681`, `Community 1682`, `Community 1683`, `Community 1684`, `Community 1685`, `Community 1686`, `Community 1687`, `Community 1688`, `Community 1689`, `Community 1690`, `Community 1691`, `Community 1692`, `Community 1693`, `Community 1695`, `Community 1696`, `Community 1697`, `Community 1699`, `Community 1700`, `Community 1701`, `Community 1702`, `Community 1703`, `Community 1704`, `Community 1705`, `Community 1706`, `Community 1707`, `Community 1708`, `Community 1709`, `Community 1710`, `Community 1711`, `Community 1712`, `Community 1713`, `Community 1714`, `Community 1715`, `Community 1716`, `Community 1717`, `Community 1718`, `Community 1719`, `Community 1720`, `Community 1721`, `Community 1722`, `Community 1723`, `Community 1724`, `Community 1725`, `Community 1726`, `Community 1727`, `Community 1728`, `Community 1729`, `Community 1730`, `Community 1731`, `Community 1732`, `Community 1733`, `Community 1734`, `Community 1735`, `Community 1736`, `Community 1737`, `Community 1738`, `Community 1739`, `Community 1740`, `Community 1741`, `Community 1742`, `Community 1743`, `Community 1744`, `Community 1745`, `Community 1747`, `Community 1750`, `Community 1751`, `Community 1752`, `Community 1753`, `Community 1755`, `Community 1756`, `Community 1757`, `Community 1758`, `Community 1759`, `Community 1760`, `Community 1761`, `Community 1762`, `Community 1763`, `Community 1764`, `Community 1765`, `Community 1766`, `Community 1767`, `Community 1768`, `Community 1769`, `Community 1771`, `Community 1772`, `Community 1773`, `Community 1774`, `Community 1775`, `Community 1776`, `Community 1777`, `Community 1778`, `Community 1779`, `Community 1780`, `Community 1781`, `Community 1782`, `Community 1783`, `Community 1784`, `Community 1785`, `Community 1786`, `Community 1787`, `Community 1788`, `Community 1789`, `Community 1790`, `Community 1791`, `Community 1792`, `Community 1793`, `Community 1795`, `Community 1796`, `Community 1797`, `Community 1798`, `Community 1799`, `Community 1800`, `Community 1801`, `Community 1802`, `Community 1803`, `Community 1804`, `Community 1805`, `Community 1806`, `Community 1807`, `Community 1808`, `Community 1809`, `Community 1810`, `Community 1811`, `Community 1812`, `Community 1813`, `Community 1814`, `Community 1815`, `Community 1816`, `Community 1817`, `Community 1818`, `Community 1819`, `Community 1820`, `Community 1821`, `Community 1822`, `Community 1823`, `Community 1824`, `Community 1825`, `Community 1828`, `Community 1829`, `Community 1830`, `Community 1831`, `Community 1832`, `Community 1833`, `Community 1834`, `Community 1835`, `Community 1836`, `Community 1837`, `Community 1838`, `Community 1839`, `Community 1840`, `Community 1841`, `Community 1844`, `Community 1845`, `Community 1846`, `Community 1847`, `Community 1848`, `Community 1849`, `Community 1850`, `Community 1851`, `Community 1852`, `Community 1853`, `Community 1854`, `Community 1855`, `Community 1856`, `Community 1859`, `Community 1860`, `Community 1861`, `Community 1863`, `Community 1864`, `Community 1866`, `Community 1868`, `Community 1869`, `Community 1871`, `Community 1873`, `Community 1874`, `Community 1875`, `Community 1876`, `Community 1878`, `Community 1880`, `Community 1881`, `Community 1882`, `Community 1883`, `Community 1884`, `Community 1886`, `Community 1887`, `Community 1888`, `Community 1889`, `Community 1890`, `Community 1892`, `Community 1893`, `Community 1894`, `Community 1895`, `Community 1896`, `Community 1897`, `Community 1898`, `Community 1899`, `Community 1900`, `Community 1902`, `Community 1903`, `Community 1904`, `Community 1905`, `Community 1906`, `Community 1907`, `Community 1908`, `Community 1909`, `Community 1910`, `Community 1912`, `Community 1913`, `Community 1914`, `Community 1915`, `Community 1916`, `Community 1917`, `Community 1918`, `Community 1920`, `Community 1921`, `Community 1922`, `Community 1923`, `Community 1924`, `Community 1925`, `Community 1927`, `Community 1928`, `Community 1929`, `Community 1931`, `Community 1932`, `Community 1934`, `Community 1935`, `Community 1936`, `Community 1937`, `Community 1939`, `Community 1942`, `Community 1943`, `Community 1946`, `Community 1947`, `Community 1949`, `Community 1950`, `Community 1951`, `Community 1956`, `Community 1959`, `Community 1960`, `Community 1961`, `Community 1963`, `Community 1965`, `Community 1966`, `Community 1967`, `Community 1972`, `Community 1973`, `Community 1974`, `Community 1975`, `Community 1976`, `Community 1977`, `Community 1978`, `Community 1980`, `Community 1981`, `Community 1982`, `Community 1983`, `Community 1984`, `Community 1985`, `Community 1986`, `Community 1987`, `Community 1988`, `Community 1989`, `Community 1990`, `Community 1991`, `Community 1992`, `Community 1993`, `Community 1994`, `Community 1995`, `Community 1996`, `Community 1997`, `Community 1998`, `Community 1999`, `Community 2000`, `Community 2001`, `Community 2002`, `Community 2003`, `Community 2004`, `Community 2005`, `Community 2006`, `Community 2007`, `Community 2008`, `Community 2009`, `Community 2010`, `Community 2011`, `Community 2013`, `Community 2015`, `Community 2016`, `Community 2019`, `Community 2021`, `Community 2022`, `Community 2023`, `Community 2024`, `Community 2025`, `Community 2026`, `Community 2027`, `Community 2028`, `Community 2029`, `Community 2030`, `Community 2031`, `Community 2032`, `Community 2033`, `Community 2034`, `Community 2036`, `Community 2037`, `Community 2040`, `Community 2042`, `Community 2043`, `Community 2044`, `Community 2045`, `Community 2046`, `Community 2047`, `Community 2048`, `Community 2049`, `Community 2050`, `Community 2051`, `Community 2052`, `Community 2053`, `Community 2055`, `Community 2057`, `Community 2058`, `Community 2059`, `Community 2060`, `Community 2061`, `Community 2062`, `Community 2063`, `Community 2064`, `Community 2065`, `Community 2066`, `Community 2067`, `Community 2068`, `Community 2069`, `Community 2070`, `Community 2071`, `Community 2072`, `Community 2073`, `Community 2074`, `Community 2075`, `Community 2076`, `Community 2077`, `Community 2078`, `Community 2079`, `Community 2080`, `Community 2081`, `Community 2082`, `Community 2083`, `Community 2084`, `Community 2085`, `Community 2086`, `Community 2087`, `Community 2088`, `Community 2090`, `Community 2091`, `Community 2092`, `Community 2093`, `Community 2094`, `Community 2095`, `Community 2098`, `Community 2099`, `Community 2101`, `Community 2102`, `Community 2103`, `Community 2104`, `Community 2105`, `Community 2106`, `Community 2107`, `Community 2110`, `Community 2111`, `Community 2112`, `Community 2113`, `Community 2114`, `Community 2116`, `Community 2117`, `Community 2118`, `Community 2119`, `Community 2122`, `Community 2123`, `Community 2124`, `Community 2125`, `Community 2126`, `Community 2127`, `Community 2128`, `Community 2129`, `Community 2130`, `Community 2131`, `Community 2132`, `Community 2133`, `Community 2134`, `Community 2135`, `Community 2136`, `Community 2137`, `Community 2138`, `Community 2139`, `Community 2141`, `Community 2142`, `Community 2143`, `Community 2144`, `Community 2145`, `Community 2146`, `Community 2147`, `Community 2148`, `Community 2149`, `Community 2150`, `Community 2152`, `Community 2153`, `Community 2154`, `Community 2155`, `Community 2156`, `Community 2157`, `Community 2158`, `Community 2159`, `Community 2160`, `Community 2161`, `Community 2162`, `Community 2163`, `Community 2164`, `Community 2165`, `Community 2166`, `Community 2167`, `Community 2169`, `Community 2170`, `Community 2171`, `Community 2173`, `Community 2174`, `Community 2175`, `Community 2176`, `Community 2177`, `Community 2178`, `Community 2179`, `Community 2180`, `Community 2182`, `Community 2183`, `Community 2184`, `Community 2185`, `Community 2186`, `Community 2187`, `Community 2188`, `Community 2189`, `Community 2190`, `Community 2191`, `Community 2192`, `Community 2193`, `Community 2195`, `Community 2196`, `Community 2197`, `Community 2198`, `Community 2199`, `Community 2200`, `Community 2201`, `Community 2202`, `Community 2205`, `Community 2206`, `Community 2207`, `Community 2208`, `Community 2209`, `Community 2210`, `Community 2211`, `Community 2212`, `Community 2213`, `Community 2214`, `Community 2215`, `Community 2216`, `Community 2217`, `Community 2218`, `Community 2219`, `Community 2221`, `Community 2222`, `Community 2223`, `Community 2224`, `Community 2225`, `Community 2226`, `Community 2228`, `Community 2230`, `Community 2232`, `Community 2233`, `Community 2234`, `Community 2236`, `Community 2237`, `Community 2238`, `Community 2239`, `Community 2240`?**
   _High betweenness centrality (0.373) - this node is a cross-community bridge._
-- **Why does `require_greater_than_zero()` connect `Community 54` to `Community 0`, `Community 1`, `Community 2`, `Community 3`, `Community 4`, `Community 10`, `Community 42`, `Community 58`, `Community 75`, `Community 81`, `Community 82`, `Community 84`, `Community 86`, `Community 95`, `Community 99`, `Community 100`, `Community 101`, `Community 102`, `Community 103`, `Community 104`, `Community 105`, `Community 106`, `Community 108`, `Community 109`, `Community 110`, `Community 114`, `Community 117`, `Community 131`, `Community 139`, `Community 140`, `Community 141`, `Community 142`, `Community 143`, `Community 180`, `Community 181`, `Community 182`, `Community 198`, `Community 200`, `Community 201`, `Community 202`, `Community 203`, `Community 204`, `Community 205`, `Community 206`, `Community 207`, `Community 208`, `Community 209`, `Community 210`, `Community 211`, `Community 212`, `Community 228`, `Community 229`, `Community 230`, `Community 271`, `Community 273`, `Community 290`, `Community 310`, `Community 311`, `Community 312`, `Community 313`, `Community 315`, `Community 320`, `Community 321`, `Community 345`, `Community 352`, `Community 353`, `Community 354`, `Community 356`, `Community 385`, `Community 441`, `Community 469`, `Community 470`, `Community 471`, `Community 472`, `Community 473`, `Community 474`, `Community 476`, `Community 477`, `Community 478`, `Community 479`, `Community 482`, `Community 483`, `Community 484`, `Community 485`, `Community 486`, `Community 488`, `Community 489`, `Community 491`, `Community 492`, `Community 493`, `Community 494`, `Community 495`, `Community 496`, `Community 497`, `Community 498`, `Community 500`, `Community 501`, `Community 502`, `Community 505`, `Community 506`, `Community 507`, `Community 508`, `Community 510`, `Community 511`, `Community 512`, `Community 513`, `Community 514`, `Community 515`, `Community 517`, `Community 518`, `Community 519`, `Community 520`, `Community 521`, `Community 522`, `Community 523`, `Community 524`, `Community 525`, `Community 526`, `Community 527`, `Community 528`, `Community 529`, `Community 530`, `Community 531`, `Community 532`, `Community 533`, `Community 535`, `Community 537`, `Community 540`, `Community 544`, `Community 546`, `Community 548`, `Community 550`, `Community 552`, `Community 553`, `Community 555`, `Community 556`, `Community 557`, `Community 559`, `Community 560`, `Community 561`, `Community 563`, `Community 565`, `Community 568`, `Community 569`, `Community 570`, `Community 571`, `Community 575`, `Community 576`, `Community 580`, `Community 581`, `Community 582`, `Community 583`, `Community 585`, `Community 587`, `Community 590`, `Community 591`, `Community 592`, `Community 594`, `Community 596`, `Community 597`, `Community 601`, `Community 603`, `Community 604`, `Community 605`, `Community 606`, `Community 607`, `Community 608`, `Community 609`, `Community 611`, `Community 612`, `Community 613`, `Community 614`, `Community 615`, `Community 616`, `Community 617`, `Community 619`, `Community 620`, `Community 621`, `Community 622`, `Community 623`, `Community 625`, `Community 626`, `Community 627`, `Community 629`, `Community 630`, `Community 634`, `Community 636`, `Community 637`, `Community 638`, `Community 639`, `Community 641`, `Community 642`, `Community 643`, `Community 644`, `Community 645`, `Community 646`, `Community 647`, `Community 648`, `Community 649`, `Community 650`, `Community 651`, `Community 652`, `Community 653`, `Community 654`, `Community 655`, `Community 656`, `Community 657`, `Community 658`, `Community 659`, `Community 660`, `Community 661`, `Community 662`, `Community 663`, `Community 664`, `Community 665`, `Community 666`, `Community 667`, `Community 668`, `Community 669`, `Community 670`, `Community 671`, `Community 672`, `Community 673`, `Community 675`, `Community 676`, `Community 677`, `Community 678`, `Community 680`, `Community 681`, `Community 682`, `Community 684`, `Community 686`, `Community 687`, `Community 688`, `Community 689`, `Community 690`, `Community 692`, `Community 693`, `Community 695`, `Community 696`, `Community 697`, `Community 698`, `Community 700`, `Community 701`, `Community 704`, `Community 705`, `Community 707`, `Community 709`, `Community 710`, `Community 711`, `Community 712`, `Community 713`, `Community 714`, `Community 715`, `Community 717`, `Community 718`, `Community 719`, `Community 721`, `Community 722`, `Community 723`, `Community 724`, `Community 726`, `Community 728`, `Community 729`, `Community 730`, `Community 731`, `Community 732`, `Community 734`, `Community 735`, `Community 736`, `Community 737`, `Community 738`, `Community 740`, `Community 742`, `Community 743`, `Community 745`, `Community 746`, `Community 747`, `Community 749`, `Community 750`, `Community 752`, `Community 753`, `Community 756`, `Community 757`, `Community 760`, `Community 762`, `Community 763`, `Community 765`, `Community 766`, `Community 767`, `Community 768`, `Community 769`, `Community 770`, `Community 771`, `Community 772`, `Community 775`, `Community 776`, `Community 777`, `Community 778`, `Community 779`, `Community 782`, `Community 784`, `Community 786`, `Community 788`, `Community 790`, `Community 791`, `Community 793`, `Community 795`, `Community 797`, `Community 799`, `Community 800`, `Community 803`, `Community 807`, `Community 812`, `Community 815`, `Community 818`, `Community 819`, `Community 821`, `Community 822`, `Community 823`, `Community 825`, `Community 828`, `Community 829`, `Community 830`, `Community 831`, `Community 832`, `Community 833`, `Community 834`, `Community 835`, `Community 836`, `Community 837`, `Community 838`, `Community 839`, `Community 840`, `Community 841`, `Community 845`, `Community 846`, `Community 847`, `Community 848`, `Community 849`, `Community 850`, `Community 851`, `Community 852`, `Community 854`, `Community 855`, `Community 856`, `Community 857`, `Community 858`, `Community 859`, `Community 861`, `Community 863`, `Community 864`, `Community 865`, `Community 866`, `Community 867`, `Community 868`, `Community 869`, `Community 872`, `Community 873`, `Community 875`, `Community 876`, `Community 877`, `Community 878`, `Community 879`, `Community 880`, `Community 881`, `Community 882`, `Community 884`, `Community 885`, `Community 886`, `Community 887`, `Community 888`, `Community 889`, `Community 890`, `Community 891`, `Community 893`, `Community 894`, `Community 896`, `Community 897`, `Community 898`, `Community 899`, `Community 900`, `Community 901`, `Community 902`, `Community 904`, `Community 905`, `Community 906`, `Community 908`, `Community 910`, `Community 911`, `Community 912`, `Community 913`, `Community 914`, `Community 915`, `Community 916`, `Community 919`, `Community 923`, `Community 924`, `Community 925`, `Community 927`, `Community 928`, `Community 930`, `Community 931`, `Community 932`, `Community 933`, `Community 934`, `Community 935`, `Community 936`, `Community 937`, `Community 938`, `Community 940`, `Community 941`, `Community 945`, `Community 947`, `Community 948`, `Community 949`, `Community 950`, `Community 951`, `Community 952`, `Community 953`, `Community 954`, `Community 955`, `Community 956`, `Community 957`, `Community 958`, `Community 959`, `Community 961`, `Community 962`, `Community 964`, `Community 966`, `Community 967`, `Community 968`, `Community 969`, `Community 971`, `Community 972`, `Community 974`, `Community 975`, `Community 977`, `Community 978`, `Community 979`, `Community 980`, `Community 982`, `Community 983`, `Community 984`, `Community 985`, `Community 986`, `Community 987`, `Community 988`, `Community 989`, `Community 993`, `Community 994`, `Community 995`, `Community 999`, `Community 1004`, `Community 1007`, `Community 1008`, `Community 1016`, `Community 1020`, `Community 1024`, `Community 1025`, `Community 1026`, `Community 1027`, `Community 1028`, `Community 1029`, `Community 1032`, `Community 1035`, `Community 1036`, `Community 1037`, `Community 1040`, `Community 1041`, `Community 1042`, `Community 1043`, `Community 1044`, `Community 1045`, `Community 1046`, `Community 1047`, `Community 1049`, `Community 1050`, `Community 1051`, `Community 1052`, `Community 1053`, `Community 1054`, `Community 1055`, `Community 1056`, `Community 1057`, `Community 1059`, `Community 1060`, `Community 1061`, `Community 1062`, `Community 1063`, `Community 1064`, `Community 1065`, `Community 1066`, `Community 1068`, `Community 1069`, `Community 1070`, `Community 1071`, `Community 1076`, `Community 1077`, `Community 1078`, `Community 1079`, `Community 1080`, `Community 1081`, `Community 1082`, `Community 1083`, `Community 1084`, `Community 1085`, `Community 1086`, `Community 1087`, `Community 1088`, `Community 1089`, `Community 1090`, `Community 1091`, `Community 1092`, `Community 1093`, `Community 1094`, `Community 1095`, `Community 1096`, `Community 1097`, `Community 1098`, `Community 1099`, `Community 1100`, `Community 1101`, `Community 1102`, `Community 1103`, `Community 1104`, `Community 1105`, `Community 1106`, `Community 1107`, `Community 1108`, `Community 1109`, `Community 1110`, `Community 1111`, `Community 1113`, `Community 1114`, `Community 1115`, `Community 1118`, `Community 1119`, `Community 1120`, `Community 1121`, `Community 1122`, `Community 1123`, `Community 1124`, `Community 1125`, `Community 1128`, `Community 1129`, `Community 1130`, `Community 1131`, `Community 1133`, `Community 1136`, `Community 1137`, `Community 1139`, `Community 1141`, `Community 1143`, `Community 1145`, `Community 1146`, `Community 1148`, `Community 1149`, `Community 1151`, `Community 1152`, `Community 1153`, `Community 1154`, `Community 1156`, `Community 1158`, `Community 1160`, `Community 1161`, `Community 1162`, `Community 1163`, `Community 1165`, `Community 1169`, `Community 1171`, `Community 1172`, `Community 1175`, `Community 1178`, `Community 1179`, `Community 1180`, `Community 1183`, `Community 1184`, `Community 1185`, `Community 1186`, `Community 1188`, `Community 1189`, `Community 1190`, `Community 1191`, `Community 1193`, `Community 1195`, `Community 1196`, `Community 1197`, `Community 1198`, `Community 1199`, `Community 1200`, `Community 1202`, `Community 1203`, `Community 1205`, `Community 1206`, `Community 1208`, `Community 1209`, `Community 1210`, `Community 1211`, `Community 1212`, `Community 1214`, `Community 1215`, `Community 1216`, `Community 1217`, `Community 1218`, `Community 1219`, `Community 1220`, `Community 1221`, `Community 1222`, `Community 1223`, `Community 1224`, `Community 1225`, `Community 1226`, `Community 1227`, `Community 1228`, `Community 1230`, `Community 1231`, `Community 1233`, `Community 1235`, `Community 1237`, `Community 1238`, `Community 1239`, `Community 1240`, `Community 1241`, `Community 1242`, `Community 1243`, `Community 1244`, `Community 1245`, `Community 1246`, `Community 1247`, `Community 1248`, `Community 1249`, `Community 1250`, `Community 1251`, `Community 1252`, `Community 1253`, `Community 1254`, `Community 1255`, `Community 1256`, `Community 1257`, `Community 1258`, `Community 1259`, `Community 1260`, `Community 1261`, `Community 1262`, `Community 1263`, `Community 1264`, `Community 1265`, `Community 1266`, `Community 1267`, `Community 1268`, `Community 1269`, `Community 1270`, `Community 1271`, `Community 1272`, `Community 1273`, `Community 1274`, `Community 1275`, `Community 1276`, `Community 1277`, `Community 1278`, `Community 1279`, `Community 1281`, `Community 1282`, `Community 1283`, `Community 1284`, `Community 1285`, `Community 1286`, `Community 1287`, `Community 1288`, `Community 1289`, `Community 1290`, `Community 1291`, `Community 1292`, `Community 1293`, `Community 1294`, `Community 1295`, `Community 1296`, `Community 1297`, `Community 1300`, `Community 1301`, `Community 1302`, `Community 1303`, `Community 1304`, `Community 1305`, `Community 1306`, `Community 1308`, `Community 1309`, `Community 1311`, `Community 1312`, `Community 1313`, `Community 1314`, `Community 1315`, `Community 1316`, `Community 1317`, `Community 1318`, `Community 1319`, `Community 1320`, `Community 1321`, `Community 1322`, `Community 1323`, `Community 1324`, `Community 1325`, `Community 1327`, `Community 1328`, `Community 1329`, `Community 1330`, `Community 1331`, `Community 1332`, `Community 1334`, `Community 1335`, `Community 1336`, `Community 1337`, `Community 1338`, `Community 1339`, `Community 1340`, `Community 1341`, `Community 1342`, `Community 1344`, `Community 1345`, `Community 1346`, `Community 1347`, `Community 1348`, `Community 1349`, `Community 1350`, `Community 1351`, `Community 1353`, `Community 1354`, `Community 1356`, `Community 1358`, `Community 1359`, `Community 1360`, `Community 1361`, `Community 1362`, `Community 1363`, `Community 1364`, `Community 1365`, `Community 1367`, `Community 1368`, `Community 1369`, `Community 1371`, `Community 1372`, `Community 1373`, `Community 1374`, `Community 1375`, `Community 1376`, `Community 1377`, `Community 1378`, `Community 1379`, `Community 1381`, `Community 1382`, `Community 1383`, `Community 1385`, `Community 1386`, `Community 1387`, `Community 1389`, `Community 1390`, `Community 1394`, `Community 1395`, `Community 1396`, `Community 1397`, `Community 1398`, `Community 1399`, `Community 1400`, `Community 1401`, `Community 1402`, `Community 1403`, `Community 1405`, `Community 1406`, `Community 1408`, `Community 1409`, `Community 1410`, `Community 1413`, `Community 1414`, `Community 1415`, `Community 1419`, `Community 1421`, `Community 1422`, `Community 1423`, `Community 1424`, `Community 1426`, `Community 1427`, `Community 1428`, `Community 1429`, `Community 1431`, `Community 1433`, `Community 1434`, `Community 1435`, `Community 1436`, `Community 1439`, `Community 1441`, `Community 1442`, `Community 1443`, `Community 1444`, `Community 1445`, `Community 1446`, `Community 1447`, `Community 1448`, `Community 1449`, `Community 1450`, `Community 1451`, `Community 1452`, `Community 1453`, `Community 1456`, `Community 1457`, `Community 1458`, `Community 1459`, `Community 1460`, `Community 1461`, `Community 1462`, `Community 1463`, `Community 1464`, `Community 1465`, `Community 1467`, `Community 1469`, `Community 1470`, `Community 1471`, `Community 1472`, `Community 1473`, `Community 1474`, `Community 1475`, `Community 1476`, `Community 1477`, `Community 1478`, `Community 1479`, `Community 1480`, `Community 1481`, `Community 1482`, `Community 1483`, `Community 1484`, `Community 1485`, `Community 1486`, `Community 1487`, `Community 1488`, `Community 1489`, `Community 1490`, `Community 1491`, `Community 1493`, `Community 1494`, `Community 1495`, `Community 1496`, `Community 1497`, `Community 1498`, `Community 1499`, `Community 1500`, `Community 1501`, `Community 1502`, `Community 1503`, `Community 1504`, `Community 1506`, `Community 1507`, `Community 1508`, `Community 1512`, `Community 1513`, `Community 1515`, `Community 1517`, `Community 1520`, `Community 1521`, `Community 1522`, `Community 1524`, `Community 1526`, `Community 1528`, `Community 1529`, `Community 1530`, `Community 1531`, `Community 1532`, `Community 1533`, `Community 1535`, `Community 1537`, `Community 1538`, `Community 1539`, `Community 1540`, `Community 1541`, `Community 1542`, `Community 1543`, `Community 1544`, `Community 1545`, `Community 1546`, `Community 1547`, `Community 1548`, `Community 1549`, `Community 1550`, `Community 1551`, `Community 1552`, `Community 1553`, `Community 1554`, `Community 1555`, `Community 1556`, `Community 1557`, `Community 1558`, `Community 1559`, `Community 1560`, `Community 1561`, `Community 1562`, `Community 1563`, `Community 1564`, `Community 1565`, `Community 1566`, `Community 1567`, `Community 1568`, `Community 1569`, `Community 1570`, `Community 1571`, `Community 1572`, `Community 1573`, `Community 1574`, `Community 1575`, `Community 1576`, `Community 1577`, `Community 1578`, `Community 1579`, `Community 1581`, `Community 1582`, `Community 1584`, `Community 1585`, `Community 1587`, `Community 1588`, `Community 1589`, `Community 1590`, `Community 1591`, `Community 1592`, `Community 1593`, `Community 1594`, `Community 1595`, `Community 1596`, `Community 1597`, `Community 1598`, `Community 1599`, `Community 1601`, `Community 1602`, `Community 1603`, `Community 1604`, `Community 1605`, `Community 1606`, `Community 1607`, `Community 1608`, `Community 1609`, `Community 1610`, `Community 1611`, `Community 1612`, `Community 1613`, `Community 1614`, `Community 1615`, `Community 1616`, `Community 1617`, `Community 1618`, `Community 1620`, `Community 1621`, `Community 1622`, `Community 1623`, `Community 1624`, `Community 1626`, `Community 1627`, `Community 1628`, `Community 1630`, `Community 1631`, `Community 1632`, `Community 1634`, `Community 1635`, `Community 1636`, `Community 1637`, `Community 1638`, `Community 1639`, `Community 1640`, `Community 1641`, `Community 1642`, `Community 1643`, `Community 1644`, `Community 1645`, `Community 1647`, `Community 1648`, `Community 1649`, `Community 1650`, `Community 1651`, `Community 1652`, `Community 1653`, `Community 1654`, `Community 1655`, `Community 1656`, `Community 1657`, `Community 1658`, `Community 1659`, `Community 1660`, `Community 1661`, `Community 1662`, `Community 1663`, `Community 1664`, `Community 1665`, `Community 1666`, `Community 1667`, `Community 1668`, `Community 1669`, `Community 1670`, `Community 1671`, `Community 1672`, `Community 1673`, `Community 1674`, `Community 1675`, `Community 1676`, `Community 1677`, `Community 1678`, `Community 1679`, `Community 1680`, `Community 1681`, `Community 1682`, `Community 1683`, `Community 1684`, `Community 1685`, `Community 1686`, `Community 1687`, `Community 1688`, `Community 1689`, `Community 1690`, `Community 1691`, `Community 1692`, `Community 1693`, `Community 1694`, `Community 1695`, `Community 1696`, `Community 1697`, `Community 1698`, `Community 1699`, `Community 1700`, `Community 1701`, `Community 1702`, `Community 1703`, `Community 1704`, `Community 1705`, `Community 1706`, `Community 1707`, `Community 1708`, `Community 1709`, `Community 1710`, `Community 1711`, `Community 1712`, `Community 1713`, `Community 1714`, `Community 1715`, `Community 1716`, `Community 1717`, `Community 1718`, `Community 1719`, `Community 1720`, `Community 1721`, `Community 1722`, `Community 1724`, `Community 1725`, `Community 1726`, `Community 1727`, `Community 1728`, `Community 1729`, `Community 1730`, `Community 1731`, `Community 1732`, `Community 1733`, `Community 1734`, `Community 1735`, `Community 1736`, `Community 1737`, `Community 1738`, `Community 1739`, `Community 1740`, `Community 1741`, `Community 1744`, `Community 1745`, `Community 1746`, `Community 1748`, `Community 1749`, `Community 1750`, `Community 1751`, `Community 1752`, `Community 1754`, `Community 1755`, `Community 1756`, `Community 1757`, `Community 1758`, `Community 1759`, `Community 1760`, `Community 1761`, `Community 1762`, `Community 1763`, `Community 1764`, `Community 1767`, `Community 1768`, `Community 1769`, `Community 1770`, `Community 1771`, `Community 1772`, `Community 1773`, `Community 1774`, `Community 1776`, `Community 1777`, `Community 1778`, `Community 1779`, `Community 1780`, `Community 1781`, `Community 1782`, `Community 1783`, `Community 1785`, `Community 1788`, `Community 1789`, `Community 1790`, `Community 1791`, `Community 1792`, `Community 1793`, `Community 1795`, `Community 1796`, `Community 1798`, `Community 1799`, `Community 1800`, `Community 1802`, `Community 1803`, `Community 1805`, `Community 1808`, `Community 1810`, `Community 1811`, `Community 1812`, `Community 1815`, `Community 1816`, `Community 1818`, `Community 1819`, `Community 1821`, `Community 1822`, `Community 1823`, `Community 1824`, `Community 1825`, `Community 1828`, `Community 1830`, `Community 1832`, `Community 1834`, `Community 1836`, `Community 1840`, `Community 1844`, `Community 1846`, `Community 1847`, `Community 1852`, `Community 1854`, `Community 1857`, `Community 1858`, `Community 1859`, `Community 1860`, `Community 1861`, `Community 1862`, `Community 1863`, `Community 1864`, `Community 1865`, `Community 1866`, `Community 1867`, `Community 1869`, `Community 1870`, `Community 1871`, `Community 1872`, `Community 1873`, `Community 1874`, `Community 1875`, `Community 1876`, `Community 1877`, `Community 1878`, `Community 1879`, `Community 1880`, `Community 1881`, `Community 1882`, `Community 1883`, `Community 1884`, `Community 1885`, `Community 1886`, `Community 1888`, `Community 1889`, `Community 1890`, `Community 1891`, `Community 1893`, `Community 1894`, `Community 1895`, `Community 1897`, `Community 1898`, `Community 1899`, `Community 1900`, `Community 1901`, `Community 1902`, `Community 1904`, `Community 1906`, `Community 1907`, `Community 1908`, `Community 1909`, `Community 1910`, `Community 1911`, `Community 1912`, `Community 1913`, `Community 1914`, `Community 1915`, `Community 1916`, `Community 1918`, `Community 1920`, `Community 1921`, `Community 1922`, `Community 1923`, `Community 1924`, `Community 1925`, `Community 1927`, `Community 1928`, `Community 1929`, `Community 1930`, `Community 1931`, `Community 1932`, `Community 1933`, `Community 1934`, `Community 1935`, `Community 1936`, `Community 1937`, `Community 1939`, `Community 1940`, `Community 1941`, `Community 1943`, `Community 1946`, `Community 1947`, `Community 1948`, `Community 1949`, `Community 1950`, `Community 1951`, `Community 1952`, `Community 1953`, `Community 1954`, `Community 1955`, `Community 1957`, `Community 1959`, `Community 1960`, `Community 1961`, `Community 1962`, `Community 1963`, `Community 1964`, `Community 1966`, `Community 1967`, `Community 1968`, `Community 1969`, `Community 1971`, `Community 1972`, `Community 1973`, `Community 1974`, `Community 1976`, `Community 1978`, `Community 1979`, `Community 1982`, `Community 1983`, `Community 1984`, `Community 1985`, `Community 1986`, `Community 1987`, `Community 1988`, `Community 1989`, `Community 1990`, `Community 1991`, `Community 1992`, `Community 1993`, `Community 1994`, `Community 1997`, `Community 1998`, `Community 1999`, `Community 2001`, `Community 2002`, `Community 2003`, `Community 2004`, `Community 2005`, `Community 2006`, `Community 2007`, `Community 2008`, `Community 2009`, `Community 2011`, `Community 2012`, `Community 2014`, `Community 2015`, `Community 2016`, `Community 2017`, `Community 2018`, `Community 2019`, `Community 2021`, `Community 2022`, `Community 2023`, `Community 2024`, `Community 2026`, `Community 2027`, `Community 2028`, `Community 2029`, `Community 2030`, `Community 2031`, `Community 2032`, `Community 2033`, `Community 2034`, `Community 2035`, `Community 2036`, `Community 2037`, `Community 2038`, `Community 2039`, `Community 2040`, `Community 2041`, `Community 2043`, `Community 2044`, `Community 2045`, `Community 2047`, `Community 2048`, `Community 2049`, `Community 2050`, `Community 2051`, `Community 2054`, `Community 2055`, `Community 2056`, `Community 2058`, `Community 2059`, `Community 2060`, `Community 2064`, `Community 2065`, `Community 2066`, `Community 2067`, `Community 2068`, `Community 2070`, `Community 2072`, `Community 2074`, `Community 2075`, `Community 2076`, `Community 2077`, `Community 2078`, `Community 2079`, `Community 2080`, `Community 2082`, `Community 2085`, `Community 2086`, `Community 2087`, `Community 2089`, `Community 2090`, `Community 2091`, `Community 2092`, `Community 2094`, `Community 2096`, `Community 2097`, `Community 2098`, `Community 2099`, `Community 2100`, `Community 2102`, `Community 2106`, `Community 2107`, `Community 2108`, `Community 2110`, `Community 2112`, `Community 2113`, `Community 2114`, `Community 2115`, `Community 2116`, `Community 2118`, `Community 2119`, `Community 2121`, `Community 2122`, `Community 2123`, `Community 2124`, `Community 2125`, `Community 2126`, `Community 2127`, `Community 2128`, `Community 2129`, `Community 2130`, `Community 2131`, `Community 2132`, `Community 2133`, `Community 2134`, `Community 2135`, `Community 2136`, `Community 2137`, `Community 2138`, `Community 2139`, `Community 2140`, `Community 2141`, `Community 2142`, `Community 2143`, `Community 2144`, `Community 2145`, `Community 2146`, `Community 2147`, `Community 2148`, `Community 2149`, `Community 2151`, `Community 2153`, `Community 2154`, `Community 2155`, `Community 2156`, `Community 2157`, `Community 2158`, `Community 2159`, `Community 2160`, `Community 2161`, `Community 2162`, `Community 2163`, `Community 2164`, `Community 2165`, `Community 2167`, `Community 2169`, `Community 2170`, `Community 2171`, `Community 2172`, `Community 2173`, `Community 2174`, `Community 2175`, `Community 2176`, `Community 2177`, `Community 2178`, `Community 2179`, `Community 2180`, `Community 2181`, `Community 2184`, `Community 2185`, `Community 2186`, `Community 2188`, `Community 2189`, `Community 2190`, `Community 2192`, `Community 2194`, `Community 2195`, `Community 2196`, `Community 2197`, `Community 2199`, `Community 2200`, `Community 2202`, `Community 2203`, `Community 2204`, `Community 2205`, `Community 2207`, `Community 2208`, `Community 2210`, `Community 2212`, `Community 2216`, `Community 2217`, `Community 2218`, `Community 2221`, `Community 2222`, `Community 2224`, `Community 2225`, `Community 2226`, `Community 2228`, `Community 2229`, `Community 2230`, `Community 2231`, `Community 2232`, `Community 2233`, `Community 2235`, `Community 2237`, `Community 2238`, `Community 2239`, `Community 2261`, `Community 2262`?**
+- **Why does `require_greater_than_zero()` connect `Community 57` to `Community 0`, `Community 1`, `Community 2`, `Community 3`, `Community 4`, `Community 8`, `Community 43`, `Community 56`, `Community 64`, `Community 70`, `Community 76`, `Community 82`, `Community 83`, `Community 84`, `Community 93`, `Community 99`, `Community 100`, `Community 101`, `Community 102`, `Community 103`, `Community 104`, `Community 105`, `Community 106`, `Community 107`, `Community 108`, `Community 109`, `Community 114`, `Community 128`, `Community 133`, `Community 134`, `Community 135`, `Community 136`, `Community 137`, `Community 138`, `Community 146`, `Community 170`, `Community 177`, `Community 178`, `Community 179`, `Community 195`, `Community 197`, `Community 198`, `Community 199`, `Community 200`, `Community 201`, `Community 202`, `Community 203`, `Community 204`, `Community 205`, `Community 206`, `Community 207`, `Community 223`, `Community 267`, `Community 269`, `Community 285`, `Community 286`, `Community 307`, `Community 308`, `Community 309`, `Community 310`, `Community 311`, `Community 312`, `Community 313`, `Community 315`, `Community 319`, `Community 320`, `Community 345`, `Community 353`, `Community 354`, `Community 356`, `Community 357`, `Community 387`, `Community 444`, `Community 473`, `Community 474`, `Community 475`, `Community 476`, `Community 477`, `Community 478`, `Community 479`, `Community 482`, `Community 483`, `Community 484`, `Community 486`, `Community 488`, `Community 489`, `Community 490`, `Community 491`, `Community 492`, `Community 494`, `Community 495`, `Community 497`, `Community 498`, `Community 499`, `Community 500`, `Community 501`, `Community 502`, `Community 503`, `Community 504`, `Community 505`, `Community 506`, `Community 507`, `Community 508`, `Community 509`, `Community 510`, `Community 511`, `Community 512`, `Community 513`, `Community 514`, `Community 515`, `Community 516`, `Community 517`, `Community 518`, `Community 519`, `Community 521`, `Community 522`, `Community 523`, `Community 524`, `Community 525`, `Community 526`, `Community 528`, `Community 529`, `Community 530`, `Community 533`, `Community 534`, `Community 536`, `Community 537`, `Community 543`, `Community 545`, `Community 546`, `Community 547`, `Community 548`, `Community 549`, `Community 550`, `Community 551`, `Community 556`, `Community 557`, `Community 560`, `Community 563`, `Community 565`, `Community 567`, `Community 568`, `Community 570`, `Community 571`, `Community 573`, `Community 576`, `Community 577`, `Community 579`, `Community 580`, `Community 581`, `Community 582`, `Community 585`, `Community 586`, `Community 588`, `Community 589`, `Community 590`, `Community 592`, `Community 593`, `Community 594`, `Community 597`, `Community 599`, `Community 600`, `Community 601`, `Community 602`, `Community 604`, `Community 605`, `Community 606`, `Community 607`, `Community 608`, `Community 609`, `Community 611`, `Community 612`, `Community 613`, `Community 615`, `Community 616`, `Community 617`, `Community 618`, `Community 619`, `Community 620`, `Community 622`, `Community 624`, `Community 627`, `Community 628`, `Community 629`, `Community 630`, `Community 631`, `Community 632`, `Community 633`, `Community 634`, `Community 635`, `Community 636`, `Community 637`, `Community 638`, `Community 639`, `Community 640`, `Community 641`, `Community 642`, `Community 643`, `Community 644`, `Community 645`, `Community 646`, `Community 647`, `Community 648`, `Community 649`, `Community 650`, `Community 651`, `Community 652`, `Community 654`, `Community 655`, `Community 656`, `Community 657`, `Community 658`, `Community 659`, `Community 660`, `Community 661`, `Community 662`, `Community 665`, `Community 667`, `Community 668`, `Community 669`, `Community 670`, `Community 671`, `Community 672`, `Community 673`, `Community 674`, `Community 675`, `Community 676`, `Community 677`, `Community 678`, `Community 679`, `Community 680`, `Community 681`, `Community 682`, `Community 683`, `Community 685`, `Community 687`, `Community 689`, `Community 690`, `Community 691`, `Community 693`, `Community 696`, `Community 697`, `Community 699`, `Community 700`, `Community 702`, `Community 703`, `Community 704`, `Community 705`, `Community 710`, `Community 711`, `Community 712`, `Community 713`, `Community 716`, `Community 717`, `Community 718`, `Community 719`, `Community 720`, `Community 723`, `Community 724`, `Community 725`, `Community 726`, `Community 728`, `Community 729`, `Community 731`, `Community 732`, `Community 735`, `Community 736`, `Community 737`, `Community 738`, `Community 740`, `Community 741`, `Community 742`, `Community 743`, `Community 744`, `Community 746`, `Community 747`, `Community 748`, `Community 750`, `Community 751`, `Community 752`, `Community 753`, `Community 754`, `Community 755`, `Community 756`, `Community 757`, `Community 758`, `Community 760`, `Community 761`, `Community 763`, `Community 766`, `Community 771`, `Community 772`, `Community 774`, `Community 776`, `Community 777`, `Community 778`, `Community 781`, `Community 783`, `Community 786`, `Community 787`, `Community 793`, `Community 794`, `Community 795`, `Community 797`, `Community 800`, `Community 801`, `Community 803`, `Community 806`, `Community 807`, `Community 808`, `Community 810`, `Community 811`, `Community 812`, `Community 814`, `Community 815`, `Community 816`, `Community 817`, `Community 818`, `Community 819`, `Community 820`, `Community 821`, `Community 822`, `Community 825`, `Community 826`, `Community 827`, `Community 829`, `Community 831`, `Community 832`, `Community 834`, `Community 835`, `Community 838`, `Community 839`, `Community 840`, `Community 841`, `Community 842`, `Community 843`, `Community 844`, `Community 845`, `Community 846`, `Community 847`, `Community 848`, `Community 849`, `Community 850`, `Community 851`, `Community 852`, `Community 853`, `Community 855`, `Community 856`, `Community 857`, `Community 858`, `Community 859`, `Community 860`, `Community 862`, `Community 863`, `Community 864`, `Community 865`, `Community 866`, `Community 867`, `Community 868`, `Community 869`, `Community 870`, `Community 871`, `Community 872`, `Community 873`, `Community 875`, `Community 876`, `Community 877`, `Community 878`, `Community 879`, `Community 880`, `Community 881`, `Community 882`, `Community 883`, `Community 885`, `Community 886`, `Community 890`, `Community 891`, `Community 892`, `Community 894`, `Community 895`, `Community 896`, `Community 898`, `Community 900`, `Community 901`, `Community 902`, `Community 903`, `Community 904`, `Community 905`, `Community 906`, `Community 908`, `Community 910`, `Community 913`, `Community 914`, `Community 915`, `Community 916`, `Community 917`, `Community 918`, `Community 919`, `Community 920`, `Community 922`, `Community 924`, `Community 925`, `Community 928`, `Community 930`, `Community 931`, `Community 932`, `Community 935`, `Community 936`, `Community 937`, `Community 938`, `Community 940`, `Community 941`, `Community 942`, `Community 944`, `Community 945`, `Community 946`, `Community 949`, `Community 950`, `Community 951`, `Community 953`, `Community 955`, `Community 956`, `Community 957`, `Community 958`, `Community 959`, `Community 960`, `Community 961`, `Community 962`, `Community 963`, `Community 964`, `Community 965`, `Community 966`, `Community 967`, `Community 969`, `Community 970`, `Community 971`, `Community 972`, `Community 973`, `Community 974`, `Community 975`, `Community 976`, `Community 979`, `Community 980`, `Community 985`, `Community 989`, `Community 991`, `Community 994`, `Community 995`, `Community 999`, `Community 1001`, `Community 1003`, `Community 1005`, `Community 1007`, `Community 1010`, `Community 1012`, `Community 1018`, `Community 1020`, `Community 1022`, `Community 1024`, `Community 1025`, `Community 1026`, `Community 1027`, `Community 1028`, `Community 1029`, `Community 1030`, `Community 1032`, `Community 1033`, `Community 1034`, `Community 1035`, `Community 1036`, `Community 1037`, `Community 1038`, `Community 1040`, `Community 1041`, `Community 1042`, `Community 1043`, `Community 1044`, `Community 1047`, `Community 1049`, `Community 1050`, `Community 1051`, `Community 1053`, `Community 1054`, `Community 1057`, `Community 1059`, `Community 1060`, `Community 1061`, `Community 1062`, `Community 1063`, `Community 1065`, `Community 1066`, `Community 1067`, `Community 1068`, `Community 1069`, `Community 1070`, `Community 1071`, `Community 1072`, `Community 1073`, `Community 1074`, `Community 1075`, `Community 1076`, `Community 1077`, `Community 1078`, `Community 1080`, `Community 1081`, `Community 1082`, `Community 1083`, `Community 1084`, `Community 1085`, `Community 1086`, `Community 1087`, `Community 1088`, `Community 1089`, `Community 1090`, `Community 1091`, `Community 1092`, `Community 1093`, `Community 1094`, `Community 1096`, `Community 1097`, `Community 1098`, `Community 1099`, `Community 1100`, `Community 1101`, `Community 1102`, `Community 1103`, `Community 1104`, `Community 1105`, `Community 1106`, `Community 1108`, `Community 1112`, `Community 1113`, `Community 1114`, `Community 1115`, `Community 1116`, `Community 1118`, `Community 1119`, `Community 1120`, `Community 1122`, `Community 1126`, `Community 1128`, `Community 1129`, `Community 1130`, `Community 1132`, `Community 1133`, `Community 1134`, `Community 1135`, `Community 1136`, `Community 1137`, `Community 1138`, `Community 1141`, `Community 1142`, `Community 1143`, `Community 1144`, `Community 1146`, `Community 1147`, `Community 1151`, `Community 1152`, `Community 1155`, `Community 1156`, `Community 1157`, `Community 1159`, `Community 1160`, `Community 1162`, `Community 1164`, `Community 1167`, `Community 1168`, `Community 1169`, `Community 1170`, `Community 1173`, `Community 1175`, `Community 1176`, `Community 1177`, `Community 1178`, `Community 1181`, `Community 1182`, `Community 1183`, `Community 1184`, `Community 1186`, `Community 1187`, `Community 1189`, `Community 1190`, `Community 1191`, `Community 1192`, `Community 1193`, `Community 1194`, `Community 1195`, `Community 1197`, `Community 1198`, `Community 1200`, `Community 1201`, `Community 1202`, `Community 1203`, `Community 1204`, `Community 1205`, `Community 1207`, `Community 1209`, `Community 1210`, `Community 1211`, `Community 1212`, `Community 1213`, `Community 1215`, `Community 1216`, `Community 1217`, `Community 1218`, `Community 1219`, `Community 1220`, `Community 1221`, `Community 1222`, `Community 1223`, `Community 1226`, `Community 1227`, `Community 1228`, `Community 1229`, `Community 1230`, `Community 1231`, `Community 1233`, `Community 1234`, `Community 1235`, `Community 1236`, `Community 1237`, `Community 1238`, `Community 1239`, `Community 1240`, `Community 1241`, `Community 1242`, `Community 1243`, `Community 1244`, `Community 1246`, `Community 1247`, `Community 1248`, `Community 1249`, `Community 1250`, `Community 1251`, `Community 1252`, `Community 1253`, `Community 1254`, `Community 1255`, `Community 1256`, `Community 1257`, `Community 1258`, `Community 1259`, `Community 1260`, `Community 1261`, `Community 1262`, `Community 1263`, `Community 1264`, `Community 1266`, `Community 1267`, `Community 1268`, `Community 1270`, `Community 1271`, `Community 1272`, `Community 1273`, `Community 1274`, `Community 1275`, `Community 1276`, `Community 1277`, `Community 1278`, `Community 1279`, `Community 1280`, `Community 1281`, `Community 1282`, `Community 1284`, `Community 1285`, `Community 1286`, `Community 1287`, `Community 1288`, `Community 1289`, `Community 1290`, `Community 1292`, `Community 1293`, `Community 1294`, `Community 1295`, `Community 1296`, `Community 1297`, `Community 1298`, `Community 1299`, `Community 1301`, `Community 1302`, `Community 1303`, `Community 1305`, `Community 1306`, `Community 1307`, `Community 1308`, `Community 1309`, `Community 1310`, `Community 1311`, `Community 1312`, `Community 1313`, `Community 1315`, `Community 1316`, `Community 1317`, `Community 1318`, `Community 1319`, `Community 1320`, `Community 1321`, `Community 1322`, `Community 1323`, `Community 1324`, `Community 1325`, `Community 1327`, `Community 1328`, `Community 1329`, `Community 1330`, `Community 1331`, `Community 1332`, `Community 1333`, `Community 1334`, `Community 1335`, `Community 1336`, `Community 1337`, `Community 1338`, `Community 1339`, `Community 1340`, `Community 1341`, `Community 1342`, `Community 1343`, `Community 1344`, `Community 1346`, `Community 1347`, `Community 1349`, `Community 1350`, `Community 1351`, `Community 1352`, `Community 1353`, `Community 1354`, `Community 1355`, `Community 1356`, `Community 1357`, `Community 1359`, `Community 1360`, `Community 1361`, `Community 1362`, `Community 1363`, `Community 1365`, `Community 1366`, `Community 1367`, `Community 1370`, `Community 1371`, `Community 1372`, `Community 1374`, `Community 1375`, `Community 1377`, `Community 1378`, `Community 1379`, `Community 1380`, `Community 1382`, `Community 1383`, `Community 1384`, `Community 1385`, `Community 1386`, `Community 1387`, `Community 1388`, `Community 1390`, `Community 1391`, `Community 1394`, `Community 1395`, `Community 1396`, `Community 1397`, `Community 1398`, `Community 1399`, `Community 1400`, `Community 1401`, `Community 1402`, `Community 1404`, `Community 1405`, `Community 1409`, `Community 1412`, `Community 1413`, `Community 1415`, `Community 1416`, `Community 1417`, `Community 1418`, `Community 1420`, `Community 1421`, `Community 1422`, `Community 1423`, `Community 1424`, `Community 1425`, `Community 1426`, `Community 1427`, `Community 1428`, `Community 1429`, `Community 1430`, `Community 1433`, `Community 1434`, `Community 1435`, `Community 1437`, `Community 1438`, `Community 1439`, `Community 1440`, `Community 1441`, `Community 1444`, `Community 1445`, `Community 1446`, `Community 1447`, `Community 1448`, `Community 1450`, `Community 1451`, `Community 1452`, `Community 1453`, `Community 1454`, `Community 1455`, `Community 1456`, `Community 1457`, `Community 1458`, `Community 1460`, `Community 1461`, `Community 1462`, `Community 1464`, `Community 1465`, `Community 1466`, `Community 1467`, `Community 1468`, `Community 1469`, `Community 1470`, `Community 1471`, `Community 1472`, `Community 1473`, `Community 1474`, `Community 1475`, `Community 1476`, `Community 1477`, `Community 1478`, `Community 1480`, `Community 1481`, `Community 1482`, `Community 1483`, `Community 1484`, `Community 1485`, `Community 1486`, `Community 1487`, `Community 1488`, `Community 1490`, `Community 1491`, `Community 1492`, `Community 1494`, `Community 1496`, `Community 1498`, `Community 1499`, `Community 1500`, `Community 1501`, `Community 1502`, `Community 1503`, `Community 1504`, `Community 1505`, `Community 1506`, `Community 1508`, `Community 1511`, `Community 1512`, `Community 1513`, `Community 1514`, `Community 1515`, `Community 1517`, `Community 1518`, `Community 1519`, `Community 1521`, `Community 1522`, `Community 1523`, `Community 1525`, `Community 1526`, `Community 1529`, `Community 1530`, `Community 1531`, `Community 1532`, `Community 1533`, `Community 1534`, `Community 1535`, `Community 1536`, `Community 1537`, `Community 1538`, `Community 1539`, `Community 1540`, `Community 1541`, `Community 1542`, `Community 1543`, `Community 1544`, `Community 1545`, `Community 1546`, `Community 1547`, `Community 1548`, `Community 1549`, `Community 1550`, `Community 1551`, `Community 1552`, `Community 1553`, `Community 1554`, `Community 1555`, `Community 1556`, `Community 1557`, `Community 1558`, `Community 1559`, `Community 1560`, `Community 1561`, `Community 1562`, `Community 1563`, `Community 1564`, `Community 1565`, `Community 1566`, `Community 1568`, `Community 1569`, `Community 1570`, `Community 1571`, `Community 1572`, `Community 1573`, `Community 1574`, `Community 1575`, `Community 1576`, `Community 1577`, `Community 1578`, `Community 1579`, `Community 1580`, `Community 1581`, `Community 1582`, `Community 1584`, `Community 1585`, `Community 1586`, `Community 1587`, `Community 1588`, `Community 1589`, `Community 1590`, `Community 1591`, `Community 1592`, `Community 1593`, `Community 1594`, `Community 1595`, `Community 1596`, `Community 1597`, `Community 1598`, `Community 1601`, `Community 1602`, `Community 1603`, `Community 1604`, `Community 1605`, `Community 1606`, `Community 1607`, `Community 1608`, `Community 1611`, `Community 1612`, `Community 1613`, `Community 1614`, `Community 1615`, `Community 1617`, `Community 1618`, `Community 1619`, `Community 1620`, `Community 1621`, `Community 1622`, `Community 1623`, `Community 1624`, `Community 1625`, `Community 1626`, `Community 1627`, `Community 1629`, `Community 1630`, `Community 1631`, `Community 1632`, `Community 1633`, `Community 1634`, `Community 1636`, `Community 1637`, `Community 1638`, `Community 1639`, `Community 1640`, `Community 1641`, `Community 1642`, `Community 1643`, `Community 1644`, `Community 1645`, `Community 1646`, `Community 1647`, `Community 1648`, `Community 1649`, `Community 1650`, `Community 1651`, `Community 1652`, `Community 1653`, `Community 1654`, `Community 1655`, `Community 1656`, `Community 1657`, `Community 1658`, `Community 1659`, `Community 1660`, `Community 1661`, `Community 1662`, `Community 1663`, `Community 1664`, `Community 1665`, `Community 1666`, `Community 1667`, `Community 1668`, `Community 1669`, `Community 1670`, `Community 1671`, `Community 1672`, `Community 1673`, `Community 1674`, `Community 1675`, `Community 1676`, `Community 1677`, `Community 1678`, `Community 1679`, `Community 1680`, `Community 1681`, `Community 1682`, `Community 1683`, `Community 1684`, `Community 1685`, `Community 1686`, `Community 1687`, `Community 1688`, `Community 1689`, `Community 1690`, `Community 1691`, `Community 1692`, `Community 1693`, `Community 1694`, `Community 1695`, `Community 1696`, `Community 1697`, `Community 1698`, `Community 1699`, `Community 1700`, `Community 1701`, `Community 1702`, `Community 1703`, `Community 1704`, `Community 1705`, `Community 1706`, `Community 1707`, `Community 1708`, `Community 1709`, `Community 1710`, `Community 1711`, `Community 1712`, `Community 1713`, `Community 1714`, `Community 1715`, `Community 1716`, `Community 1717`, `Community 1718`, `Community 1719`, `Community 1720`, `Community 1721`, `Community 1722`, `Community 1723`, `Community 1724`, `Community 1725`, `Community 1726`, `Community 1727`, `Community 1728`, `Community 1729`, `Community 1730`, `Community 1731`, `Community 1732`, `Community 1733`, `Community 1734`, `Community 1736`, `Community 1737`, `Community 1738`, `Community 1739`, `Community 1740`, `Community 1741`, `Community 1742`, `Community 1743`, `Community 1744`, `Community 1747`, `Community 1749`, `Community 1750`, `Community 1751`, `Community 1752`, `Community 1753`, `Community 1756`, `Community 1757`, `Community 1758`, `Community 1759`, `Community 1760`, `Community 1761`, `Community 1762`, `Community 1763`, `Community 1764`, `Community 1765`, `Community 1766`, `Community 1767`, `Community 1768`, `Community 1769`, `Community 1771`, `Community 1772`, `Community 1773`, `Community 1774`, `Community 1775`, `Community 1776`, `Community 1777`, `Community 1779`, `Community 1780`, `Community 1781`, `Community 1784`, `Community 1785`, `Community 1787`, `Community 1788`, `Community 1789`, `Community 1790`, `Community 1791`, `Community 1793`, `Community 1794`, `Community 1796`, `Community 1797`, `Community 1799`, `Community 1801`, `Community 1802`, `Community 1803`, `Community 1805`, `Community 1806`, `Community 1807`, `Community 1808`, `Community 1809`, `Community 1810`, `Community 1811`, `Community 1813`, `Community 1814`, `Community 1817`, `Community 1819`, `Community 1821`, `Community 1822`, `Community 1823`, `Community 1825`, `Community 1826`, `Community 1827`, `Community 1829`, `Community 1830`, `Community 1833`, `Community 1835`, `Community 1836`, `Community 1838`, `Community 1840`, `Community 1841`, `Community 1843`, `Community 1844`, `Community 1845`, `Community 1849`, `Community 1850`, `Community 1852`, `Community 1853`, `Community 1857`, `Community 1858`, `Community 1859`, `Community 1863`, `Community 1864`, `Community 1866`, `Community 1867`, `Community 1868`, `Community 1869`, `Community 1871`, `Community 1872`, `Community 1873`, `Community 1874`, `Community 1875`, `Community 1876`, `Community 1877`, `Community 1878`, `Community 1879`, `Community 1880`, `Community 1881`, `Community 1882`, `Community 1883`, `Community 1884`, `Community 1885`, `Community 1886`, `Community 1888`, `Community 1889`, `Community 1890`, `Community 1891`, `Community 1892`, `Community 1893`, `Community 1894`, `Community 1895`, `Community 1896`, `Community 1897`, `Community 1898`, `Community 1900`, `Community 1901`, `Community 1902`, `Community 1903`, `Community 1904`, `Community 1905`, `Community 1906`, `Community 1907`, `Community 1908`, `Community 1909`, `Community 1910`, `Community 1911`, `Community 1913`, `Community 1914`, `Community 1915`, `Community 1916`, `Community 1918`, `Community 1919`, `Community 1920`, `Community 1921`, `Community 1922`, `Community 1923`, `Community 1924`, `Community 1925`, `Community 1926`, `Community 1927`, `Community 1928`, `Community 1930`, `Community 1931`, `Community 1932`, `Community 1933`, `Community 1934`, `Community 1935`, `Community 1936`, `Community 1937`, `Community 1938`, `Community 1939`, `Community 1941`, `Community 1942`, `Community 1943`, `Community 1944`, `Community 1945`, `Community 1946`, `Community 1947`, `Community 1948`, `Community 1949`, `Community 1950`, `Community 1951`, `Community 1952`, `Community 1953`, `Community 1954`, `Community 1956`, `Community 1957`, `Community 1958`, `Community 1959`, `Community 1960`, `Community 1961`, `Community 1963`, `Community 1964`, `Community 1965`, `Community 1966`, `Community 1967`, `Community 1970`, `Community 1973`, `Community 1974`, `Community 1975`, `Community 1976`, `Community 1979`, `Community 1980`, `Community 1981`, `Community 1982`, `Community 1984`, `Community 1985`, `Community 1986`, `Community 1987`, `Community 1988`, `Community 1989`, `Community 1990`, `Community 1991`, `Community 1992`, `Community 1995`, `Community 1996`, `Community 1998`, `Community 2000`, `Community 2001`, `Community 2004`, `Community 2005`, `Community 2006`, `Community 2007`, `Community 2008`, `Community 2009`, `Community 2010`, `Community 2011`, `Community 2013`, `Community 2014`, `Community 2015`, `Community 2016`, `Community 2017`, `Community 2018`, `Community 2019`, `Community 2020`, `Community 2021`, `Community 2023`, `Community 2024`, `Community 2025`, `Community 2026`, `Community 2027`, `Community 2028`, `Community 2029`, `Community 2030`, `Community 2031`, `Community 2033`, `Community 2034`, `Community 2035`, `Community 2036`, `Community 2037`, `Community 2039`, `Community 2040`, `Community 2041`, `Community 2043`, `Community 2044`, `Community 2045`, `Community 2046`, `Community 2048`, `Community 2051`, `Community 2052`, `Community 2053`, `Community 2055`, `Community 2056`, `Community 2058`, `Community 2059`, `Community 2060`, `Community 2061`, `Community 2062`, `Community 2063`, `Community 2064`, `Community 2066`, `Community 2067`, `Community 2068`, `Community 2069`, `Community 2071`, `Community 2072`, `Community 2073`, `Community 2075`, `Community 2076`, `Community 2077`, `Community 2078`, `Community 2079`, `Community 2080`, `Community 2084`, `Community 2085`, `Community 2087`, `Community 2088`, `Community 2090`, `Community 2091`, `Community 2094`, `Community 2095`, `Community 2098`, `Community 2099`, `Community 2101`, `Community 2102`, `Community 2103`, `Community 2104`, `Community 2105`, `Community 2106`, `Community 2107`, `Community 2108`, `Community 2111`, `Community 2112`, `Community 2113`, `Community 2116`, `Community 2117`, `Community 2118`, `Community 2119`, `Community 2121`, `Community 2123`, `Community 2124`, `Community 2125`, `Community 2126`, `Community 2127`, `Community 2128`, `Community 2129`, `Community 2130`, `Community 2131`, `Community 2132`, `Community 2133`, `Community 2134`, `Community 2135`, `Community 2136`, `Community 2137`, `Community 2138`, `Community 2139`, `Community 2140`, `Community 2141`, `Community 2142`, `Community 2143`, `Community 2144`, `Community 2145`, `Community 2146`, `Community 2147`, `Community 2148`, `Community 2149`, `Community 2150`, `Community 2152`, `Community 2153`, `Community 2154`, `Community 2156`, `Community 2157`, `Community 2158`, `Community 2159`, `Community 2160`, `Community 2161`, `Community 2162`, `Community 2163`, `Community 2164`, `Community 2165`, `Community 2168`, `Community 2169`, `Community 2171`, `Community 2172`, `Community 2173`, `Community 2174`, `Community 2175`, `Community 2176`, `Community 2177`, `Community 2179`, `Community 2180`, `Community 2181`, `Community 2182`, `Community 2183`, `Community 2184`, `Community 2185`, `Community 2186`, `Community 2189`, `Community 2190`, `Community 2191`, `Community 2192`, `Community 2193`, `Community 2194`, `Community 2196`, `Community 2197`, `Community 2198`, `Community 2200`, `Community 2201`, `Community 2203`, `Community 2204`, `Community 2206`, `Community 2208`, `Community 2209`, `Community 2210`, `Community 2211`, `Community 2212`, `Community 2213`, `Community 2215`, `Community 2216`, `Community 2217`, `Community 2218`, `Community 2219`, `Community 2221`, `Community 2223`, `Community 2224`, `Community 2225`, `Community 2226`, `Community 2227`, `Community 2228`, `Community 2230`, `Community 2232`, `Community 2233`, `Community 2234`, `Community 2237`, `Community 2238`, `Community 2240`, `Community 2262`, `Community 2263`, `Community 2264`?**
   _High betweenness centrality (0.308) - this node is a cross-community bridge._
 - **Are the 1851 inferred relationships involving `require_non_negative()` (e.g. with `.validate()` and `.validate()`) actually correct?**
   _`require_non_negative()` has 1851 INFERRED edges - model-reasoned connections that need verification._
