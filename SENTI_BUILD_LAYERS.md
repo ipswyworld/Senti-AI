@@ -178,6 +178,97 @@ Tasks #110-#117: jurisdiction rule packs, multi-currency ledger, Truth Platform 
 
 ---
 
+# Post-Layer-9 Remediation Plan (Layers 10-19)
+
+**Why this exists:** a full-repo audit after Layer 9 found 1,062 empty directories and 172 Rust files that compile but are stub structs (`pub struct X;` with no real methods, or log-and-return-`Ok(())` bodies) across 8 crates never touched by Layers 0-9. Full evidence: `AGENTS_ROSTER.md` (404 real agents, for reference), `EMPTY_FOLDERS.txt` (the 1,062, one per line), `SCAFFOLD_AUDIT.md` (the 172, grouped by crate).
+
+**Ordering principle, same as Layers 0-9:** fix what's already-built-but-fake before building anything new on top of it (a new feature calling into a stub is just a bigger lie), then do free/safe cleanup, then build real new code roughly in dependency order — foundational runtime pieces before product-facing surfaces, high-traffic/high-risk domains (compliance, security) before long-tail expansion (jurisdictions, extra SDKs).
+
+---
+
+## Layer 10 — Stub Remediation (existing code, currently fake)
+*Highest priority: this is code that already exists, compiles, and looks real, but does nothing. Same treatment as `swarms/memory_sync` and `swarms/control_plane` in Layer 6.*
+
+| Crate | Stub files | Real domain it should cover |
+|---|---|---|
+| `agents/lifecycle` | 17 | Agent activation/checkpoints/heartbeat/retirement/rollback/suspension/upgrades — the missing lifecycle layer between `agents/runtime` (single execution) and `runtime/` (fleet pooling), both already real. |
+| `agents/monitoring` | 16 | Alerts/anomaly/dashboards/diagnostics/health/metrics/profiling for the agent fleet. |
+| `agents/registry` | 17 of ~29 (registry.rs/definition.rs/definition_loader.rs already real, confirmed this session) | cache/capabilities/deployment/governance/indexing/matching/permissions/search/status/versions around the already-real DashMap registry. |
+| `agents/security` | 19 (all) | authentication/authorization/certificates/encryption/identity/incident_response/key_management/secrets/threat_detection for agent-to-agent and agent-to-tool calls. |
+| `agents/base/src/templates/*.rs` | 8 | The 8 named agent templates (coordinator/customer/planner/platform/reviewer/specialist/supervisor/team) every one of the 404 TOML `template` fields references — currently log-only. |
+| `swarms/communication` | 18 (all) | acknowledgements/broadcast/channels/dead_letter/mailbox/ordering/pubsub/request_reply/router/streaming — real inter-agent messaging, currently nothing actually delivers a message. |
+| `swarms/governance` | 16 (all) | audit/authorization/budgets/compliance/enforcement/quotas/tenancy for swarm-level policy. |
+| `swarms/missions` | 13 (all) | checkpoints/decomposition/dependency_graph/estimator/optimizer/planner/priorities/replay/scheduler — real mission-DAG execution (distinct from `planning/` root, per Task 0's own resolution). |
+| `swarms/customer_swarm`, `swarms/platform_swarm`, `swarms/team_swarm` | 16+10+8 = 34 (all) | assignments/coordinator/dispatcher/health/lifecycle/registry/runtime per swarm category. |
+
+**Approach:** identical to Layer 6's fix — read each file for real first (some "stub-looking" files may already have a real sibling elsewhere doing the same job, per this session's repeated finding), build one real shared engine per crate where the files clearly want one (mirroring `memory_sync`'s `store.rs` pattern), verify via `cargo test` (all of these have zero `sqlx` dependency, so genuinely compiler-verifiable — no excuse for unverified claims here).
+
+---
+
+## Layer 11 — Vestigial Folder Cleanup (free, safe deletions)
+*No new code — removing dead scaffolding that's superseded by real, already-built structure.*
+
+`agents/` has ~48 flat top-level folders (`academy`, `accounting`, `aml`, `banking`, `bookkeeping`, `coaching`, `crm`, `crypto`, `forecasting`, `forex`, `fraud`, `hiring`, `insurance`, `inventory`, `investments`, `legal`, `lifecycle`, `markets`, `monitoring`, `optimization`, `payroll`, `pensions`, `presentation`, `procurement`, `retirement`, `risk`, `simulation_world`, `skills`, `stocks`, `tax`, `testing`, `translation`, `treasury`, `work_agents`, `writing`, ...) that predate the real `agents/customer/` + `agents/team/` + `agents/platform/` reorganization holding all 404 real agents today. Checked this session: zero real code references any of them (only a `scratch/` audit script does, itself disposable). Safe to delete, but do it as its own reviewed step — `git rm -r` each, confirm `cargo check`/agent-loader tests still pass (the real `DefinitionLoader::load_all` walks `agents/**/*.toml` recursively and would otherwise silently pick up nothing from these anyway since they're empty, but removing them stops them from misleading the next person who browses the tree, which is exactly today's problem).
+
+---
+
+## Layer 12 — Root-Level Integration Wrappers (real backend exists elsewhere, no thin surface yet)
+*Same "root scaffold vs. real backend lives elsewhere" split found repeatedly this session (`runtime/` vs `agents/runtime/`, `markets/` vs `models/senti_ml/markets/`). These folders are empty because the real logic already landed somewhere else — they need the thin, real wrapper this session's `finance/pack.py` / `markets/api/integration_layer.py` / `research/research_engine.py` already demonstrate the pattern for.*
+
+| Empty root | Real backend it should wrap | 
+|---|---|
+| `intelligence/decision_support`, `digital_twin`, `explainability`, `evaluation`, `knowledge_graph`, `forecasting` | `core/src/decision_engine/`, `core/src/digital_twin/`, `core/src/brain/explainability.rs`, `core/src/identity_graph/`, `core/api/src/knowledge_graph.rs` |
+| `world_model/*` (21 empty) | `core/api/src/world_model.rs` (real, Layer 1) |
+| `memory/*` (28 empty) | `swarms/memory_sync` (real as of Layer 10 fix) |
+| `planning/*` (15 empty) | `core/api/src/planning.rs` (real, Layer 3) |
+| `workflows/*` (13 empty) | `core/src/state_machine.rs` + `core/api/src/workflows.rs` (real, Layer 3) |
+| `registry/*` (13 empty) | `core/src/tools/registry.rs`, `agents/registry` (real as of Layer 10 fix) |
+| `digital_workers/*` (32 empty) | `core/api/src/digital_workers.rs` (real, 24 personas, Layer 4) |
+| `sentinel/*` root (49 empty) | `core/api/src/sentinel.rs` + `sentinel_operations.rs` (real, Layer 6) |
+
+---
+
+## Layer 13 — Compliance / Security / Audit Hardening
+*Real new code, sequenced early because it gates production readiness for a fintech platform more than any product feature does.*
+
+`compliance/` (aml, audit, evidence, kyc, reporting, watchlist — thin wrappers over Track 1's already-real AML/RLS/CDD-EDD work, plus genuinely new evidence-bundle export), `security/` (csp, encryption, iam, keys, network, waf — real policy configs, several genuinely new: WAF rules, CSP headers), `audit/` (logging, reconciliation, tamper_evidence — a real tamper-evident audit log, likely hash-chained, distinct from the existing `audit_chain_log`/`approval_audit_log` tables which this should wrap or extend, not duplicate).
+
+---
+
+## Layer 14 — Genuinely New Product-Facing Subsystems
+*Nothing real exists yet anywhere in the repo for these — full builds, not wrappers.*
+
+`channels/` (email, sms, push, slack, portal, api — real outbound notification dispatch, the concrete implementation behind Open Items #127's Notification Center), `ui/` (web/business, web/institutional, web/developer, web/landing, mobile/business, mobile/personal — verify against `senti_control_centre/` first, this may already be substantially covered by the existing Control Center and just need the missing surfaces split out), `cli/` (commands, config, output — an operator CLI, currently 0% built).
+
+---
+
+## Layer 15 — Markets Remaining Depth
+*115 empty folders under `markets/`, ~8 already have real files from Layer 6. The rest: `data_engine/` (corporate_actions, freshness, historical, normalization, quality, real_time, sessions, staleness_detection — real market-data pipeline hardening), `technical/` (indicators, order_flow, patterns, regimes, volume — likely thin wrappers over the already-real `models/senti_ml/markets/analysis/*.py` from Layer 1/#80), `risk/` remaining (correlation, drawdown, exposure, stress_testing, tail — extends Layer 6's `portfolio_intelligence.py`), `trading_intelligence/` remaining, `research_institute/`, `replay/`, `watchlists/`, `calendar/`, `alerts/`, `fundamentals/`.*
+
+---
+
+## Layer 16 — Brain/Shujaa Deep Cognitive Subsystems
+*Already tracked as tasks #130-133 from earlier in this session — the 110 empty `brain/` folders are exactly this: `cognitive_core/`'s ~50 nested subsystems, `reasoning/`'s 12 dedicated mode implementations, `perception/`'s modality-specific handlers, plus documenting the `inference/` decision. No new task needed, just execution once this layer is reached.*
+
+---
+
+## Layer 17 — Packs Marketplace (genuinely 0% built)
+*`packs/` (48 empty) per `packs/CHARTER.md`'s already-resolved scope: the third-party Skills/Knowledge Marketplace, distinct from the flagship packs (finance/markets/sentinel/research/analytics, which stay flat root folders and are covered by Layers 12/15). Real marketplace mechanics — listing, discovery, install/uninstall flow, versioning — built on top of `pack_common`'s real contract layer (`core/src/pack_common/`, already real from Layer 3) and `plugin_sdk.rs`. Nothing here today beyond the pre-scaffolded category folders (agent/business_function/capability/developer/domain/foundation/industry/integration/jurisdiction/marketplace/template/workflow).*
+
+---
+
+## Layer 18 — Knowledge / Fee / Runtime Remaining Depth
+*Smaller, more contained pockets:* `knowledge/cag/*` (44 empty — company_profiles, embeddings_cache, exchange_rates, market_summaries, tax_rules, ttl_manager: a real cache-augmented-generation layer, distinct from the already-real `knowledge/ingestion/` from Layer 1), `fee/compute_engines/*` + `fee/calculators` + `fee/compliance` + `fee/cache/l1+l2` (32 empty — verify these aren't just duplicate scaffolding for formulas that already exist in `fee/src/formulas/`, likely mostly a wrapper/cache layer, not new math), `runtime/api` + `runtime/logging` + `runtime/metrics` + `runtime/monitoring` + `runtime/tracing` (the observability half of Layer 3's `senti-fleet-runtime` that Layer 3 didn't build — real metrics/tracing surface over the already-real pool/scheduler).
+
+---
+
+## Layer 19 — Long-Tail Expansion & Tooling
+*Lowest priority — genuinely fine to defer indefinitely, matching the backlog's own "LOW" framing for adjacent items.*
+
+`jurisdictions/*` beyond Kenya (120 empty, per-country agents/fee_extensions/languages/laws/packs/regulations — this is Track 3 #110, already scoped, just executed here), `connectors/*` remaining (71 empty — additional AI providers beyond what's wired, additional accounting/payment integrations), `models/*` (12 empty — classifiers/datasets/embeddings/evaluation/fine_tuning/ocr, mostly Track 4 ML-training territory, not backend), `sdk/` additional languages (csharp, excel, java, php, py — only `sdk/rust` is real today), `docs/`, `scripts/`, `tests/` (dedicated top-level test suites beyond the inline `#[cfg(test)]`/direct-execution verification this whole session has used), `configs/` per-environment split (already tracked as #106), `docker/` per-service compose split, `analytics/` observability stack config (bi/clickhouse/grafana/metrics/prometheus — ties to #101).
+
+---
+
 ## Parallel Track — Shujaa Training (Track 4)
 *Explicitly decoupled from Tracks 1-3's timeline. Currently active (scraping in progress).*
 
