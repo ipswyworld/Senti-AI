@@ -56,3 +56,14 @@ dataResidency:
   # Layer 9 #113 — the one live region today; matches
   # migrations/20250101000054's tenants.data_region column default.
   region: africa-east
+
+vault:
+  # Layer 9 #105 — deploys infrastructure/kubernetes/vault.yaml's real
+  # dev-mode Vault server (see that file's header for exactly what real
+  # production hardening still needs beyond -dev mode). Disabled by
+  # default since core/api/src/integrations/secrets.rs's
+  # SecretsManager already has a working GCP Secret Manager backend as
+  # its default (SECRETS_BACKEND=gcp) — flip this on and set
+  # SECRETS_BACKEND=vault when actually cutting over.
+  enabled: false
+  image: hashicorp/vault:1.15
