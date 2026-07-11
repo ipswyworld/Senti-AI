@@ -21,6 +21,12 @@ pub enum PackEventKind {
     UpgradeStarted,
     UpgradeCompleted,
     Failed,
+    // Layer 8: plugin_sdk.rs's update_plugin_config/publish_plugin
+    // needed real distinct event kinds - reusing UpgradeCompleted for a
+    // manifest edit would misrepresent a config change as a version
+    // upgrade in the real history callers see via plugin_history().
+    ConfigUpdated,
+    Published,
 }
 
 impl PackEventKind {
@@ -33,6 +39,8 @@ impl PackEventKind {
             Self::UpgradeStarted    => "upgrade_started",
             Self::UpgradeCompleted  => "upgrade_completed",
             Self::Failed            => "failed",
+            Self::ConfigUpdated     => "config_updated",
+            Self::Published         => "published",
         }
     }
 }

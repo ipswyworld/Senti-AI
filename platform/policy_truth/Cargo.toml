@@ -1,0 +1,23 @@
+# File: platform/policy_truth/Cargo.toml
+#
+# Senti Policy Truth Engine — Track 3 #112, the third named Truth
+# Platform sibling. Same purity constraint as geography_truth and
+# identity_truth: a pure, DB-free registry of canonical policy-decision
+# severity/escalation semantics, distinct from
+# `core::policies::evaluate` (the real, pure decision function) and
+# `core/api/src/governance.rs` (the real DB-backed jurisdiction-rule
+# evaluator) — this crate is the reference table both read severity
+# ordering/escalation-path semantics from, not a third decision engine.
+
+[package]
+name = "senti-policy-truth"
+version = "0.1.0"
+edition = "2021"
+description = "Senti's canonical policy-decision severity registry — decision type to escalation path/required-approver-level mapping."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+once_cell = "1"
+
+[lints]
+workspace = true

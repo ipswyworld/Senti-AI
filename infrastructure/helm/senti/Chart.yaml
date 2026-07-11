@@ -1,0 +1,21 @@
+# infrastructure/helm/senti/Chart.yaml
+#
+# Open Items #6 / Layer 9 #129: Helm chart — "enrichment to Track 3's
+# GKE autoscaling item, not a new task" per the backlog's own framing,
+# so this wraps the real raw K8s manifests already in
+# infrastructure/kubernetes/ and infrastructure/istio/ (namespace, HPA,
+# GKE ingress with Cloud Armor/CDN, the new tracing.yaml Jaeger
+# deployment, Istio mTLS) as templated, parameterized resources rather
+# than duplicating them as a second hand-maintained copy.
+apiVersion: v2
+name: senti
+description: Senti AI platform — control plane, workers, and supporting infrastructure
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - senti
+  - fintech
+  - ai-platform
+maintainers:
+  - name: Senti Platform Team

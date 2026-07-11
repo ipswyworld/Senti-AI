@@ -19,6 +19,9 @@ pub mod mcp_client;
 pub mod ledger;
 pub mod payments;
 pub mod momo;
+// Track 3 #114 — Airtel Money, the second pan-African mobile-money rail
+// alongside momo (MTN) and payments (M-Pesa).
+pub mod airtel_money;
 pub mod compliance;
 
 // Track 2 Wave 1.6 — shared foundations named as prerequisites in
@@ -50,6 +53,11 @@ pub mod reputation;
 // Track 2 [Data] #100 — Economic Network / Collective Intelligence:
 // real tenant-to-tenant network-effect graph.
 pub mod economic_network;
+// Track 3 #111 — shared FX rate table, used by both tools::executor's
+// fee.forex tool and ledger's new multi-currency journal posting.
+pub mod fx;
+// Track 3 #113 — multi-region data residency routing decision.
+pub mod data_residency;
 
 pub use error::{CoreError, MemoryError, InferenceError, AuditError};
 pub use types::Intent;

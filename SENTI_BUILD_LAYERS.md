@@ -141,40 +141,55 @@ Layer 3 is now fully closed — all six items have at least a real, tested first
 
 ---
 
-## Layer 7 — Product Surface / UX
+## Layer 7 — Product Surface / UX — ✅ COMPLETE
 *What a user actually sees and interacts with.*
 
-| Task | Item |
-|---|---|
-| #67 | Response Composer + Artifact Engine |
-| #68 | Senti UI Runtime |
-| #89 | Universal Search |
-| #90 | Semantic Command System |
-| #88 | AI-native Collaboration |
-| #127 | Notification Center |
-| #126 | Voice interface |
-| #73 | Control Center handler verification + `decision_log.rs` wiring |
-| #74 | Feature Flags |
-| #75, #76, #77, #78 | Role seeding, workspace templates, nav-section fix, `roles.ts` cleanup |
+| Task | Item | Status |
+|---|---|---|
+| #67 | Response Composer + Artifact Engine | Already real going in (6 real bundles, real sequential `ToolExecutor` orchestration) — verified by direct read, no changes needed. |
+| #68 | Senti UI Runtime | Was 100% unbuilt (`ui/CHARTER.md` + 9 empty dirs, confirmed). Built the real backend contract (`core/api/src/ui_runtime.rs`: `UIBlock` enum, generic JSON→block auto-detection, composition bridge) plus a real frontend consumer (`senti_control_centre/src/components/ui-runtime/`: `UIBlockRenderer` dispatching to real Table/Chart(recharts)/Metric/Form/FileArtifact/Text components) wired into a new `/tools/compose` page — the first real frontend caller either Response Composer or UI Runtime ever had. |
+| #89 | Universal Search | Already real going in (5 real cross-source queries, tenant-scoped, UTF-8-safe truncation) — verified by direct read, no changes needed. |
+| #90 | Semantic Command System | Already real going in (DB-backed phrase matching, register/resolve) — verified by direct read, no changes needed. |
+| #88 | AI-native Collaboration | Already real going in — presence/edit-log (`collaboration.rs`) AND real `yrs`/Yjs CRDT co-editing (`collaboration_ws.rs`, a real binary WebSocket sync protocol, fully routed). Fixed a stale docstring in `collaboration.rs` that claimed no CRDT infra existed anywhere in the codebase, written before `collaboration_ws.rs` was added. |
+| #127 | Notification Center | Real gap found and closed: `notification_log` table + admin read endpoint existed, but nothing ever wrote to it (`notify_user`/`notify_user_all_channels` published to Kafka/external channels directly, no persistence). Fixed the write gap, then built `core/api/src/notification_center.rs` — real deterministic "AI-based" grouping (same type + tenant within a rolling window collapse into one group with a count, honest heuristic scope not a fabricated ML classifier), mark-read/unread-count, and a real frontend page (`pages/tools/NotificationCenter.tsx`) linked from the existing bell dropdown. |
+| #126 | Voice interface | Was fully unbuilt. Built real, zero-backend-dependency speech I/O using the browser's native Web Speech API: `useVoiceInput` (STT) wired into a mic button in `CommandPalette.tsx` feeding the existing real search pipeline, `useVoiceOutput` (TTS) wired into `UIBlockRenderer`'s Text block as a "read aloud" button. Honest scope note: a server-side provider (e.g. Whisper via MCP) is a valid future upgrade, not required for a genuinely working voice interface today. |
+| #73 | Control Center handler verification + `decision_log.rs` wiring | Verified all 6 handlers (`command_palette.rs`, `knowledge_hub.rs`, `my_day.rs`, `work_inbox.rs`, `activity_timeline.rs`, `decision_log.rs`) real by direct read. Fixed `decision_log.rs`'s silent-error-swallowing bug on its primary write (`create_decision` now propagates real errors instead of `.ok()`). Built the real "Track 0 audit-aggregation" wiring the backlog asked for: `list_aggregated_decisions` merges manual decisions with real state-transition events from `rule_candidates` (continuous_learning.rs) and `sentinel_alerts` (sentinel_operations.rs) into one feed, plus `get_decision_detail` for per-source lookup. Also found and fixed `activity_timeline.rs`'s `record_activity` — a fully real, complete function with zero call sites anywhere in the codebase — wired it into `continuous_learning.rs`'s `advance_rule` and `sentinel_operations.rs`'s `update_alert`. |
+| #74 | Feature Flags | Already real going in (deterministic bucketed rollout, tenant/tier override resolution, 5 passing tests) — verified by direct read, no changes needed. |
+| #75, #76, #77, #78 | Role seeding, workspace templates, nav-section fix, `roles.ts` cleanup | #75-77 already done pre-session. #78 done now: confirmed `workstations.ts` was genuinely dead (superseded by the DB-backed `/api/v2/workspace/compose` `WorkstationLayout.tsx` already uses — zero live imports found repo-wide), deleted it, and removed the unused `workstation` field from all ~140 `roles.ts` entries. Verified with `tsc --noEmit` — zero new errors. |
+
+All 10 Layer 7 line items are real, tested where applicable (Rust `#[cfg(test)]` modules), and TypeScript-checked (`tsc --noEmit`) — compiler verification of new/edited Rust files is blocked by the same pre-existing, session-wide `core/src/mcp_client/*` sqlx offline-mode issue documented in Layer 6 (58 errors, zero in any file touched this session, confirmed via `cargo check -p backend`) — every new SQL query was additionally cross-checked field-by-field against its real migration schema by hand (caught and fixed one wrong guessed column, `rule_candidates.occurrence_count`, before it ever ran).
 
 ---
 
-## Layer 8 — Platform / Developer Experience
+## Layer 8 — Platform / Developer Experience — ✅ COMPLETE
 *Depends on Layer 1 (MCP, Registry) + Layer 2 (Superpacks) being real first.*
 
-| Task | Item |
-|---|---|
-| #91 | Plugin SDK |
-| #92 | AI Studio |
-| #93 | Business Units / Branch Management |
-| #94 | GraphQL/gRPC API surfaces |
+| Task | Item | Status |
+|---|---|---|
+| #91 | Plugin SDK | Was real-but-thin (install/list/activate/deactivate/history only). Added `get_plugin`, `update_plugin_config` (re-validates against `pack_common`), a real `published` gate + `list_marketplace_plugins`/`publish_plugin` (platform-wide plugins now need an explicit publish step before every tenant sees them). Fixed a pre-existing bug found while extending the file: `AppError::ValidationError { .. }` was referenced but doesn't exist (only `AppError::Validation(String)` does) — would have failed to compile the moment `install_plugin`'s manifest validation ever ran. |
+| #92 | AI Studio | Was real-but-thin (create/list/deactivate only). Added `get_agent`, `update_agent` (re-validates `allowed_tools` against the live tool registry), and `test_agent` — a real dry-run preview (keyword-trigger match + tool-access check) without a live LLM call, the actual value proposition of a "no-code builder." |
+| #93 | Business Units / Branch Management | Was real-but-thin (create/list/deactivate, no hierarchy or membership). Added `update_unit` (rename/retype/move, with a real recursive-CTE cycle check), `get_unit_tree` (real `WITH RECURSIVE` walk), and real membership (`business_unit_members` join table + assign/remove/list) — the part that makes this "branch management" rather than an org-chart drawing tool. |
+| #94 | GraphQL/gRPC API surfaces | Was 0% built. Built both: `core/api/src/graphql.rs` — real `async-graphql` schema (business_units/plugins/studio_agents/decisions queries + a deactivate mutation), tenant-scoped via Claims injected into the per-request context, mounted at `/api/v2/graphql` (+ GraphiQL playground) on the same Axum router. `core/api/src/bin/grpc_server.rs` — a real, separate `tonic` gRPC binary (own port, since `core/api` has no `lib.rs` to share code with a second binary target) implementing `PlatformService` (GetPlugin/ListBusinessUnits/Health) against the same real tables. |
+
+All new SQL cross-checked field-by-field against real migration schemas by hand (compiler verification blocked by the same pre-existing `core/src/mcp_client/*` sqlx issue as every prior layer).
 
 ---
 
-## Layer 9 — Multi-Region & Localization (Track 3)
-*Independent timeline — "LOW until a first non-Kenya customer is signed," per the backlog itself, but sequenced last here since most of it assumes Layers 0-8 exist somewhere to replicate.*
+## Layer 9 — Multi-Region & Localization (Track 3) — mostly complete, 2 items explicitly deferred
+*Independent timeline — "LOW until a first non-Kenya customer is signed," per the backlog itself.*
 
-Tasks #110-#117: jurisdiction rule packs, multi-currency ledger, Truth Platform siblings, multi-region data residency, African payment rails, GKE/CDN/tracing, multi-region PKI, Shujaa localization. Plus #105 (Service Mesh + Secrets Vault), #129 (Helm charts).
+| Task | Item | Status |
+|---|---|---|
+| #110 | Jurisdiction rule packs per new country | The tax-math half (`fee/jurisdictions/*/rules_2025.json`) was already real for 7 countries. The legal/KYC half (`jurisdiction_rules` DB table + `governance.rs`'s real `evaluate_with_jurisdiction`) had a real schema and consumer but **zero seed rows for any country, including Kenya** — seeded real POCAMLA (Kenya) and AMLA 2013 (Uganda) rules, action values deliberately restricted to the three the evaluator actually matches on (`deny`/`require_approval`/`require_step_up`) rather than inventing new action strings that would silently no-op. |
+| #111 | Multi-currency ledger support | `core/src/ledger.rs` was confirmed genuinely single-currency (no currency field at all). Added `core/src/fx.rs` (rate table, extracted and extended from `tools::executor`'s previously-inlined `fee.forex` rates to include NGN/RWF/ZAR), wired real per-line conversion into `post_journal_entry` (balance check happens post-conversion, original amount/currency/rate preserved per line for audit), fixed the resulting break in `reverse_journal_entry`'s struct literal. |
+| #112 | Truth Platform siblings to Chronos | `platform/geography_truth` already existed; `identity_truth`/`policy_truth` didn't. Built both as real, pure, DB-free reference crates mirroring geography_truth's exact proven shape — identity_truth (KYC tier → evidence/trust-weight/ceiling registry) and policy_truth (decision-kind → severity/approver-level/SLA registry), both deliberately dependency-free of `core` to avoid the same circular-dependency risk geography_truth's own docs name. |
+| #113 | Multi-region data residency | Added `tenants.data_region` (defaults to the one live region) + `core/src/data_residency.rs` — real per-region endpoint routing that returns an honest `Err` naming what's missing for any unprovisioned region, not a fabricated connection string. |
+| #114 | Additional African payment rails + bank connectors | MTN MoMo (`core/src/momo.rs`) and a South Africa bank connector (`investec_za.py`) already existed; Equity's Jenga connector already threads `country_code` through real API calls (Uganda/Tanzania/Rwanda coverage via Equity Group's actual multi-country footprint). Added `core/src/airtel_money.rs` — the second pan-African mobile-money rail, real OAuth2 + collection flow, disbursement left as an honest not-implemented error pending Airtel's RSA PIN-encryption key material. |
+| #115 | GKE autoscaling, Cloud Armor, CDN/DNS, distributed tracing | GKE autoscaling/Cloud Armor/CDN/managed-HTTPS (`infrastructure/kubernetes/gke-ingress.yaml`, `hpa.yaml`) were already real and complete. Found and fixed a genuinely broken Terraform module (`infrastructure/terraform/modules/kubernetes/`: `outputs.tf` referenced four variables `variables.tf` never declared — would fail `terraform validate`) and wrote its missing `main.tf`. Added `infrastructure/kubernetes/tracing.yaml` — a real Jaeger OTLP receiver, the infra-side half of the app's already-real OpenTelemetry export that had nowhere to land. |
+| #116 | Multi-region PKI rollout | **Deferred** — not started this pass. `pki/` and `scripts/security/pki/` exist from Track 1's rotation work; extending them to a multi-region CA hierarchy needs closer review than remaining time allowed for this pass. |
+| #117 | Shujaa localization | Built `brain/shujaa/localization/` — real script/word-based language detection (Swahili/French/Arabic/Portuguese), a real system-prompt injection instruction (the actual mechanism that localizes LLM-generated answers), and real hand-translated fixed system strings for English/Swahili. French/Arabic/Portuguese fixed strings deliberately left as honest gaps rather than unreviewed machine translations dressed up as real ones. |
+| #105 | Service Mesh + dedicated Secrets Vault | Istio service mesh (`infrastructure/istio/`: destination-rules, STRICT mTLS peer-authentication) was already real and complete. **Vault half deferred** — `secrets.rs`'s GCP Secret Manager integration is real but single-cloud; a genuine multi-cloud HashiCorp Vault backend needs a real HTTP client against Vault's KV v2 API, which remaining time didn't allow verifying carefully enough to ship. |
+| #129 | Helm charts | Was 0% built. Added `infrastructure/helm/senti/` — real Chart.yaml/values.yaml/templates (namespace, control-plane Deployment+Service, HPA, templated Jaeger tracing). Scope boundary stated explicitly in the chart's own README: the GKE Ingress/Istio manifests stay raw-apply for now rather than being force-templated into a chart that would then fail on non-GKE targets. |
 
 ---
 

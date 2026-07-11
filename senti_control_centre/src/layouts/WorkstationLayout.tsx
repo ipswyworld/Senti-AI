@@ -136,7 +136,13 @@ const ALL_NAV_SECTIONS: Record<string, {icon:string; label:string; to:string; ca
   // Settings
   'settings':            { icon:'◈', label:'System Config',    to:'/settings/config', category:'SETTINGS' },
   'settings.config':     { icon:'◈', label:'System Config',    to:'/settings/config', category:'SETTINGS' },
-  'settings.kill-switches': { icon:'⊛', label:'Kill Switches',  to:'/settings/kill-switches', category:'SETTINGS' }
+  'settings.kill-switches': { icon:'⊛', label:'Kill Switches',  to:'/settings/kill-switches', category:'SETTINGS' },
+
+  // Tools — Track 2 [Backend] #1/#2: Response Composer + Senti UI
+  // Runtime's first real frontend surface.
+  'tools.compose':        { icon:'⊞', label:'Response Composer', to:'/tools/compose', category:'TOOLS' },
+  // Open Items #2: Notification Center's real persistent/grouped view.
+  'tools.notifications':  { icon:'◈', label:'Notification Center', to:'/tools/notifications', category:'TOOLS' }
 };
 
 export function WorkstationLayout() {
@@ -402,12 +408,18 @@ export function WorkstationLayout() {
                       <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>
                         System Notices
                       </span>
-                      <button
-                        onClick={() => useNotificationStore.getState().clearAll()}
-                        style={{ fontSize: 9, color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}
-                      >
-                        Clear all
-                      </button>
+                      <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                        <NavLink to="/tools/notifications" onClick={() => setShowNotifs(false)}
+                          style={{ fontSize: 9, color: 'var(--accent-blue-text)', textDecoration: 'none' }}>
+                          View all
+                        </NavLink>
+                        <button
+                          onClick={() => useNotificationStore.getState().clearAll()}
+                          style={{ fontSize: 9, color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}
+                        >
+                          Clear all
+                        </button>
+                      </div>
                     </div>
                     <div style={{ maxHeight: 300, overflowY: 'auto' }}>
                       {notifs.length === 0 ? (

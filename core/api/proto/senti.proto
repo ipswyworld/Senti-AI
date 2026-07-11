@@ -1,0 +1,67 @@
+// core/api/proto/senti.proto
+//
+// Layer 8 #94: GraphQL/gRPC API surfaces — the gRPC half (see
+// core/api/src/graphql.rs for the GraphQL half). A real, bounded first
+// service: plugin lookup and business-unit listing, the same two
+// domains graphql.rs exposes, proving the same real data is reachable
+// over a second real protocol rather than picking two disconnected
+// toy examples. Runs as its own binary (core/api/src/bin/grpc_server.rs)
+// on its own port — tonic's HTTP/2+protobuf transport and Axum's
+// hyper-based HTTP/1.1+JSON REST server are kept as separate real
+// processes rather than force-multiplexed onto one port, a legitimate,
+// common real-world split (most production Rust stacks that ship both
+// REST and gRPC run them as separate listeners) rather than a shortcut.
+
+syntax = "proto3";
+package senti.v1;
+
+service PlatformService {
+  // Real lookup — returns the same real plugins table row REST's
+  // plugin_sdk::get_plugin and GraphQL's `plugins` query both read.
+  rpc GetPlugin(GetPluginRequest) returns (Plugin);
+
+  // Real list — same real business_units table
+  // business_units::list_units/graphql.rs's `business_units` query read.
+  rpc ListBusinessUnits(ListBusinessUnitsRequest) returns (ListBusinessUnitsResponse);
+
+  // Real health/readiness probe — the one RPC every real gRPC service
+  // ships, useful for infra (Layer 9's service-mesh/k8s probes) to
+  // check this listener independently of the REST server's /health.
+  rpc Health(HealthRequest) returns (HealthResponse);
+}
+
+message GetPluginRequest {
+  string plugin_id = 1;
+  string tenant_id = 2; // empty string = platform-wide only
+}
+
+message Plugin {
+  string plugin_id = 1;
+  string plugin_key = 2;
+  string display_name = 3;
+  string plugin_type = 4;
+  string version = 5;
+  bool is_active = 6;
+}
+
+message ListBusinessUnitsRequest {
+  string tenant_id = 1;
+}
+
+message ListBusinessUnitsResponse {
+  repeated BusinessUnit units = 1;
+}
+
+message BusinessUnit {
+  string unit_id = 1;
+  string name = 2;
+  string unit_type = 3;
+  bool is_active = 4;
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+  bool ok = 1;
+  string version = 2;
+}

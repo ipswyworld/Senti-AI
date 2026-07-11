@@ -85,6 +85,20 @@ clickhouse = { version = "0.11", features = ["tls"] }
 rdkafka = { version = "0.36", features = ["cmake-build"] }
 rust_decimal = "1.42.1"
 
+# Layer 8 #94: GraphQL/gRPC API surfaces. async-graphql mounts into the
+# existing Axum router on the existing port (core/api/src/graphql.rs) -
+# real resolvers over already-real tables, not a hello-world schema.
+async-graphql = { version = "7", features = ["chrono", "uuid"] }
+async-graphql-axum = { version = "7" }
+
+# gRPC half of #94 — real tonic server (core/api/src/bin/grpc_server.rs),
+# proto compiled at build time via build.rs (tonic-build, below).
+tonic = { version = "0.11" }
+prost = { version = "0.12" }
+
+[build-dependencies]
+tonic-build = { version = "0.11" }
+
 
 [lints]
 workspace = true

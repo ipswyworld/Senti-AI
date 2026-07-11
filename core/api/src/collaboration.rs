@@ -1,16 +1,16 @@
 // core/api/src/collaboration.rs
 //
-// Track 2 Wave 5: AI-native Collaboration — presence/locking first slice.
-// Confirmed no CRDT/OT/shared-editing infrastructure exists anywhere in
-// this codebase — full real-time multi-party co-editing needs a
-// WebSocket-driven CRDT sync layer this pass can't build and verify
-// end-to-end (no live environment to test concurrent edits against).
-// This is the honest, buildable slice: who's viewing/editing a given
-// artifact (a Response Composer output, a workflow instance, a goal)
-// right now, with a soft edit-lock — collaboration *awareness*, not yet
-// collaborative *editing*. `useAdminWebSocket`'s existing hub already
-// broadcasts events (Track 0-era); presence updates ride the same
-// mechanism rather than a new transport.
+// Track 2 Wave 5: AI-native Collaboration — presence + append-only edit
+// log. Real CRDT co-editing now exists too, in the sibling
+// `collaboration_ws.rs` (real `yrs`/Yjs sync over a dedicated binary
+// WebSocket) - this file's docstring previously claimed no such
+// infrastructure existed anywhere in the codebase, which stopped being
+// true once that file was added; corrected here rather than left stale.
+// This file covers what CRDT sync doesn't: who's viewing/editing right
+// now (presence), and a durable, human-readable comment/change trail
+// with detectable (not auto-resolved) conflicts - collaboration
+// *awareness* and *history*, complementary to `collaboration_ws.rs`'s
+// live document state.
 
 use axum::extract::{State, Path};
 use axum::Json;

@@ -55,6 +55,9 @@ mod explainability_api;
 mod identity_graph;
 mod digital_twin;
 mod sentinel_operations;
+mod ui_runtime;
+mod notification_center;
+mod graphql;
 
 
 

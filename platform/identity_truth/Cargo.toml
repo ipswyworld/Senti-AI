@@ -1,0 +1,24 @@
+# File: platform/identity_truth/Cargo.toml
+#
+# Senti Identity Truth Engine — Track 3 #112, the second named Truth
+# Platform sibling to platform/chronos (the first, geography_truth,
+# already built). Same "no tokio/sqlx/network stack" purity constraint:
+# a pure, DB-free registry of canonical identity-verification tier
+# definitions (what KYC level means what, in trust terms) — distinct
+# from core/src/identity_graph, which does the actual DB-backed entity
+# resolution/deduplication work over real user records. This crate is
+# the reference data those decisions get evaluated against, the same
+# relationship geography_truth has to fee/jurisdictions.
+
+[package]
+name = "senti-identity-truth"
+version = "0.1.0"
+edition = "2021"
+description = "Senti's canonical identity-verification tier registry — KYC level to trust score/required-evidence mapping."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+once_cell = "1"
+
+[lints]
+workspace = true

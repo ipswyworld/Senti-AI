@@ -2,7 +2,7 @@ use axum::{Router, routing::{get, post, put, delete, patch}};
 use axum::middleware as axum_middleware;
 use crate::AppState;
 use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments, momo};
-use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations};
+use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center};
 use super::{team, admin, proxy, workspace, my_day, command_palette, work_inbox, decision_log, knowledge_hub, activity_timeline};
 
 
@@ -254,6 +254,12 @@ pub fn build(state: AppState) -> Router {
         // Response Composer + Artifact Engine (Track 2 Wave 2.11)
         .route("/api/v2/compose/bundles",            get(response_composer::list_bundles))
         .route("/api/v2/compose/:bundle_name",       post(response_composer::compose))
+        .route("/api/v2/ui-runtime/blocks",          post(ui_runtime::render_blocks))
+        .route("/api/v2/ui-runtime/compose/:bundle_name", post(ui_runtime::render_composition))
+        .route("/api/v2/notification-center",             get(notification_center::list_grouped))
+        .route("/api/v2/notification-center/unread-count", get(notification_center::unread_count))
+        .route("/api/v2/notification-center/read-all",     post(notification_center::mark_all_read))
+        .route("/api/v2/notification-center/:id/read",     post(notification_center::mark_read))
         // Automation & Workflow Engine (Track 2 Wave 2.12)
         .route("/api/v2/workflows",                  post(workflows::start_workflow))
         .route("/api/v2/workflows/:id",               get(workflows::get_workflow))
@@ -314,16 +320,19 @@ pub fn build(state: AppState) -> Router {
         // Wave 5 — Plugin SDK (now validated + event-logged against
         // core::pack_common - Open Items: packs/pack_common/)
         .route("/api/v2/plugins",                      post(plugin_sdk::install_plugin).get(plugin_sdk::list_plugins))
-        .route("/api/v2/plugins/:id",                  delete(plugin_sdk::uninstall_plugin))
+        .route("/api/v2/plugins/marketplace",           get(plugin_sdk::list_marketplace_plugins))
+        .route("/api/v2/plugins/:id",                  get(plugin_sdk::get_plugin).patch(plugin_sdk::update_plugin_config).delete(plugin_sdk::uninstall_plugin))
         .route("/api/v2/plugins/:id/activate",          post(plugin_sdk::activate_plugin))
         .route("/api/v2/plugins/:id/deactivate",        post(plugin_sdk::deactivate_plugin))
+        .route("/api/v2/plugins/:id/publish",           post(plugin_sdk::publish_plugin))
         .route("/api/v2/plugins/:id/history",           get(plugin_sdk::plugin_history))
         // Wave 5 — Semantic Command System
         .route("/api/v2/commands/resolve",             post(semantic_commands::resolve_command))
         .route("/api/v2/commands",                     post(semantic_commands::register_command))
         // Wave 5 — AI Studio
         .route("/api/v2/studio/agents",                 post(ai_studio::create_agent).get(ai_studio::list_agents))
-        .route("/api/v2/studio/agents/:id",              delete(ai_studio::deactivate_agent))
+        .route("/api/v2/studio/agents/:id",              get(ai_studio::get_agent).patch(ai_studio::update_agent).delete(ai_studio::deactivate_agent))
+        .route("/api/v2/studio/agents/:id/test",         post(ai_studio::test_agent))
         // Wave 5 — AI-native Collaboration (presence first slice)
         .route("/api/v2/collaboration/:artifact_ref/presence", post(collaboration::update_presence).get(collaboration::get_presence))
         .route("/api/v2/collaboration/:artifact_ref/edits",    post(collaboration::add_edit_log_entry).get(collaboration::list_edit_log))
@@ -331,7 +340,15 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/collaboration/edits/:id/resolve",       post(collaboration::resolve_edit_log_entry))
         // Wave 5 — Business Units / Branch Management
         .route("/api/v2/business-units",                post(business_units::create_unit).get(business_units::list_units))
-        .route("/api/v2/business-units/:id",            delete(business_units::deactivate_unit))
+        .route("/api/v2/business-units/tree",           get(business_units::get_unit_tree))
+        .route("/api/v2/business-units/:id",            patch(business_units::update_unit).delete(business_units::deactivate_unit))
+        .route("/api/v2/business-units/:id/members",    post(business_units::assign_member).get(business_units::list_unit_members))
+        .route("/api/v2/business-units/:id/members/:user_hash", delete(business_units::remove_member))
+        // Layer 8 #94 — GraphQL surface (schema attached as an
+        // Extension layer below, outside this Router<AppState>, since
+        // Claims-gated auth already applies to every route in this
+        // `protected` block).
+        .route("/api/v2/graphql",                        get(crate::graphql::graphql_playground).post(crate::graphql::graphql_handler))
         // Wave 6 — Data Platform subsystem
         .route("/api/v2/data-catalog",                  post(data_platform::register_dataset).get(data_platform::list_datasets))
         .route("/api/v2/data-catalog/:id/quality-checks", post(data_platform::add_quality_check))
@@ -645,6 +662,8 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/work-inbox/:id/dismiss",  post(work_inbox::dismiss_inbox_item))
         .route("/api/v2/decisions",               get(decision_log::list_decisions))
         .route("/api/v2/decisions",               post(decision_log::create_decision))
+        .route("/api/v2/decisions/aggregated",    get(decision_log::list_aggregated_decisions))
+        .route("/api/v2/decisions/:source/:id",   get(decision_log::get_decision_detail))
         .route("/api/v2/knowledge",               get(knowledge_hub::search_knowledge_hub))
         .route("/api/v2/knowledge/:id",           get(knowledge_hub::get_knowledge_article))
         .route("/api/v2/timeline",                get(activity_timeline::get_timeline))
@@ -660,9 +679,16 @@ pub fn build(state: AppState) -> Router {
         crate::middleware::csrf::csrf_middleware,
     ));
 
+    // Layer 8 #94 — build the GraphQL schema once at router-build time
+    // (not per-request) and attach it as an Extension layer, since it
+    // already captured its own AppState clone via build_schema and
+    // doesn't need to ride the Router<AppState>'s State mechanism.
+    let graphql_schema = crate::graphql::build_schema(state.clone());
+
     let router = Router::new()
         .merge(public)
         .merge(protected)
+        .layer(axum::Extension(graphql_schema))
         .layer(axum_middleware::from_fn(
             crate::middleware::rls_context::rls_context_middleware,
         ))

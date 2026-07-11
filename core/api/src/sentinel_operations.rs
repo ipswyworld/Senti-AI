@@ -114,6 +114,19 @@ pub async fn update_alert(
         payload.status, payload.assigned_to, alert_id,
     ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
+    // Feeds decision_log.rs's real aggregation view (escalated/closed
+    // alerts surface there as genuine compliance decisions) plus the
+    // activity_timeline, matching the same wiring added to
+    // continuous_learning.rs's advance_rule.
+    // claims.sub is a user_hash, not a UUID (see auth/jwt.rs) - passed as
+    // actor_name only, rather than a misleading parse-and-default-to-nil
+    // into actor_id.
+    crate::api::activity_timeline::record_activity(
+        &state.pg, "sentinel_alert", &alert_id.to_string(), &payload.status,
+        None, &claims.sub,
+        &format!("Sentinel alert moved from '{}' to '{}'", current_status, payload.status),
+    ).await;
+
     Ok(Json(serde_json::json!({ "alert_id": alert_id, "status": payload.status })))
 }
 

@@ -82,6 +82,10 @@ import MarketsOverview from './pages/finance/MarketsOverview';
 import SystemConfig   from './pages/settings/SystemConfig';
 import KillSwitches   from './pages/settings/KillSwitches';
 
+// Tools
+import Compose         from './pages/tools/Compose';
+import NotificationCenter from './pages/tools/NotificationCenter';
+
 function AuthGuard({ children }: { children: React.ReactNode }) {
   const token = useAuthStore(s => s.token);
   if (!token) return <Navigate to="/login" replace />;
@@ -215,7 +219,11 @@ export default function App() {
             {/* Settings */}
             <Route path="settings/config"        element={<SystemConfig />} />
             <Route path="settings/kill-switches" element={<KillSwitches />} />
-            
+
+            {/* Tools */}
+            <Route path="tools/compose"          element={<Compose />} />
+            <Route path="tools/notifications"    element={<NotificationCenter />} />
+
             {/* 404 */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

@@ -1,0 +1,58 @@
+# infrastructure/helm/senti/values.yaml
+#
+# Real defaults matching the raw manifests this chart templates
+# (infrastructure/kubernetes/*.yaml) — namespace "senti", control-plane
+# on 8000, HPA min/max matching hpa.yaml, GKE-specific features
+# (Cloud Armor/CDN/managed cert) gated behind `gke.enabled` since they
+# error on a non-GKE cluster (same real constraint gke-ingress.yaml's
+# own comment already documents).
+
+namespace: senti
+
+controlPlane:
+  image:
+    repository: senti/control-plane
+    tag: latest
+    pullPolicy: IfNotPresent
+  replicas: 2
+  port: 8000
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+  # Node-pool-level bounds — real values, matching
+  # infrastructure/terraform/modules/kubernetes/variables.tf's
+  # min_nodes/max_nodes defaults, kept in sync manually since Helm
+  # values and Terraform variables are two separate real config systems
+  # this platform uses side by side (Helm for app-level K8s objects,
+  # Terraform for cluster/node-pool provisioning) rather than one
+  # subsuming the other.
+  minNodes: 2
+  maxNodes: 10
+
+gke:
+  enabled: false # flip true only when deploying to GKE — see gke-ingress.yaml's own real constraint
+  domain: api.senti.ai
+  staticIpName: senti-global-ip
+  cloudArmorPolicy: senti-waf-policy
+
+tracing:
+  enabled: true
+  jaegerImage: jaegertracing/all-in-one:1.57
+
+serviceMesh:
+  istioInjection: true # matches infrastructure/istio/peer-authentication.yaml's real STRICT mTLS mode
+
+dataResidency:
+  # Layer 9 #113 — the one live region today; matches
+  # migrations/20250101000054's tenants.data_region column default.
+  region: africa-east

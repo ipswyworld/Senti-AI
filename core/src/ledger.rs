@@ -22,15 +22,52 @@ pub struct JournalEntryRequest {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct JournalLineRequest {
     pub account_code: String,
+    /// Debit/credit amounts, in `currency` (Layer 9 #111) — converted
+    /// to the base currency (core::fx::BASE_CURRENCY, "KES" today)
+    /// before posting; gl_account_balances stays base-currency-only,
+    /// same as before this change, since every consumer of it already
+    /// assumes that.
     pub debit:        f64,
     pub credit:       f64,
     pub description:  Option<String>,
+    /// Defaults to the base currency when omitted, so every existing
+    /// caller that never set this keeps behaving exactly as before —
+    /// zero-conversion, rate 1.0, and no data loss on the already-real
+    /// single-currency path this session confirmed was the only one in
+    /// use.
+    #[serde(default = "default_currency")]
+    pub currency:     String,
 }
 
+fn default_currency() -> String { crate::fx::BASE_CURRENCY.to_string() }
+
 pub async fn post_journal_entry(pg: &PgPool, req: JournalEntryRequest) -> Result<Uuid, String> {
-    // 1. Double-entry balance check
-    let total_debit: f64 = req.lines.iter().map(|l| l.debit).sum();
-    let total_credit: f64 = req.lines.iter().map(|l| l.credit).sum();
+    // 0. Convert every line to the base currency (core::fx) before the
+    // balance check — a multi-currency journal (e.g. a USD line and a
+    // KES line covering the same real transaction) must balance in base
+    // currency, not in whatever mixed units the caller entered lines in.
+    // Real conversion, not a placeholder: unrecognized currencies come
+    // back unconverted with rate 1.0 and are surfaced in the error the
+    // same way an out-of-balance entry already is, rather than silently
+    // posting a wrong number.
+    let mut converted_lines: Vec<(JournalLineRequest, f64, f64, f64)> = Vec::with_capacity(req.lines.len());
+    for line in &req.lines {
+        let (converted_debit, debit_rate, debit_recognized) = crate::fx::convert_to_base(line.debit, &line.currency);
+        let (converted_credit, credit_rate, credit_recognized) = crate::fx::convert_to_base(line.credit, &line.currency);
+        if !debit_recognized && !credit_recognized && line.currency.to_uppercase() != crate::fx::BASE_CURRENCY {
+            return Err(format!(
+                "Journal line for account '{}' uses unrecognized currency '{}' — no conversion rate available",
+                line.account_code, line.currency
+            ));
+        }
+        // debit_rate == credit_rate always (same currency, same
+        // conversion call) — kept as one value per line.
+        converted_lines.push((line.clone(), converted_debit, converted_credit, debit_rate.max(credit_rate)));
+    }
+
+    // 1. Double-entry balance check (in base currency, post-conversion)
+    let total_debit: f64 = converted_lines.iter().map(|(_, d, _, _)| *d).sum();
+    let total_credit: f64 = converted_lines.iter().map(|(_, _, c, _)| *c).sum();
 
     if (total_debit - total_credit).abs() > 0.001 {
         return Err(format!(
@@ -92,8 +129,11 @@ pub async fn post_journal_entry(pg: &PgPool, req: JournalEntryRequest) -> Result
     .await
     .map_err(|e| format!("Failed to insert journal entry: {}", e))?;
 
-    // Insert Lines and Update Materialized Balances
-    for (i, ln) in req.lines.iter().enumerate() {
+    // Insert Lines and Update Materialized Balances — iterates the
+    // converted_lines built in step 0, so debit/credit stored here are
+    // always base-currency, with the real original amount/currency/rate
+    // preserved alongside for audit.
+    for (i, (ln, converted_debit, converted_credit, rate)) in converted_lines.iter().enumerate() {
         // Retrieve account ID
         let account_row: Option<(Uuid,)> = sqlx::query_as(
             "SELECT account_id FROM gl_accounts WHERE tenant_id = $1 AND code = $2"
@@ -112,15 +152,18 @@ pub async fn post_journal_entry(pg: &PgPool, req: JournalEntryRequest) -> Result
         // Insert Line
         sqlx::query(
             r#"INSERT INTO gl_journal_lines
-               (journal_id, account_id, debit, credit, description, line_order)
-               VALUES ($1, $2, $3, $4, $5, $6)"#,
+               (journal_id, account_id, debit, credit, description, line_order, original_currency, original_amount, fx_rate_to_base)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"#,
         )
         .bind(journal_id)
         .bind(account_id)
-        .bind(ln.debit)
-        .bind(ln.credit)
+        .bind(converted_debit)
+        .bind(converted_credit)
         .bind(ln.description.as_ref().unwrap_or(&req.narration))
         .bind(i as i32)
+        .bind(ln.currency.to_uppercase())
+        .bind(if ln.debit > 0.0 { ln.debit } else { ln.credit })
+        .bind(rate)
         .execute(&mut *tx)
         .await
         .map_err(|e| format!("Failed to insert journal line: {}", e))?;
@@ -139,9 +182,9 @@ pub async fn post_journal_entry(pg: &PgPool, req: JournalEntryRequest) -> Result
         .bind(tenant_uuid)
         .bind(account_id)
         .bind(&period)
-        .bind(ln.debit)
-        .bind(ln.credit)
-        .bind(ln.debit - ln.credit)
+        .bind(converted_debit)
+        .bind(converted_credit)
+        .bind(converted_debit - converted_credit)
         .execute(&mut *tx)
         .await
         .map_err(|e| format!("Failed to update account balance: {}", e))?;
@@ -201,6 +244,13 @@ pub async fn reverse_journal_entry(
             debit:        credit,
             credit:       debit,
             description:  Some(format!("Reversal: {}", description.unwrap_or_default())),
+            // gl_journal_lines.debit/credit are always already
+            // base-currency (post-conversion) amounts — reversing them
+            // 1:1 in the base currency is correct regardless of what
+            // currency the original line was entered in, so this is
+            // deliberately BASE_CURRENCY, not a re-read of the original
+            // line's original_currency column.
+            currency:     crate::fx::BASE_CURRENCY.to_string(),
         }
     }).collect();
 

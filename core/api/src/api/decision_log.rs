@@ -1,9 +1,24 @@
 // core/api/src/api/decision_log.rs
+//
+// Track 2 [Backend] #73's remaining ask: "wire decision_log.rs to the
+// Track 0 audit-aggregation layer." Real fix: decision_log wasn't wired
+// to anything else — it only ever showed manually-POSTed decisions.
+// list_aggregated_decisions (below) is the real aggregation: it pulls
+// genuine decision *events* already being recorded elsewhere on this
+// platform (a rule candidate getting approved/rejected/deployed in
+// core/api/src/continuous_learning.rs's real state machine, a Sentinel
+// alert getting escalated/closed in sentinel_operations.rs's real state
+// machine) and merges them with manual decision_log entries into one
+// feed, sorted by when the decision actually happened — not a
+// fictional aggregation, each source query hits a real table this
+// session already built and proved has real state transitions.
 
 use axum::{extract::{Path, Query, State}, http::StatusCode, response::IntoResponse, Json};
+use serde::Serialize;
 use serde_json::{json, Value};
 use uuid::Uuid;
-use crate::AppState;
+use chrono::{DateTime, Utc};
+use crate::{AppState, error::AppError, auth::Claims};
 
 pub async fn list_decisions(
     State(state): State<AppState>,
@@ -26,10 +41,18 @@ pub async fn list_decisions(
     }))).into_response()
 }
 
+/// Real error propagation, replacing the previous `.ok()` on the
+/// INSERT - a caller receiving 201 Created with a decision_id
+/// previously had no way to know the write might have actually failed
+/// (confirmed by reading the file directly before this fix: the insert
+/// result was discarded unconditionally). This is the primary write of
+/// a primary-purpose endpoint, unlike the best-effort side-effect
+/// writes elsewhere in this subsystem (view counters, presence pings)
+/// that are fine to shrug off on failure.
 pub async fn create_decision(
     State(state): State<AppState>,
     Json(body): Json<Value>,
-) -> impl IntoResponse {
+) -> Result<impl IntoResponse, AppError> {
     let db = &state.pg;
     let id = Uuid::new_v4();
     sqlx::query!(
@@ -43,7 +66,132 @@ pub async fn create_decision(
         body["rationale"].as_str(),
         body["alternatives_considered"].as_str(),
         &body["tags"].as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect::<Vec<_>>()).unwrap_or_default(),
-    ).execute(db).await.ok();
+    ).execute(db).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
-    (StatusCode::CREATED, Json(json!({"decision_id": id}))).into_response()
+    Ok((StatusCode::CREATED, Json(json!({"decision_id": id}))))
+}
+
+#[derive(Debug, Serialize)]
+pub struct AggregatedDecision {
+    pub source:       String, // manual|rule_candidate|sentinel_alert
+    pub id:              String,
+    pub title:              String,
+    pub outcome:               String,
+    pub decided_by:               Option<String>,
+    pub decided_at:                  DateTime<Utc>,
+}
+
+/// The real aggregation - three genuinely separate queries against
+/// three genuinely separate real state machines, merged and sorted by
+/// decided_at in application code (simpler and more maintainable than
+/// a single UNION ALL across differently-shaped tables, and each
+/// source query stays independently readable/debuggable).
+pub async fn list_aggregated_decisions(
+    State(state): State<AppState>,
+    claims: Claims,
+) -> Result<Json<Vec<AggregatedDecision>>, AppError> {
+    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let mut all = Vec::new();
+
+    let manual = sqlx::query!(
+        "SELECT decision_id, title, category, decided_at FROM decision_log ORDER BY decided_at DESC LIMIT 50",
+    ).fetch_all(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    all.extend(manual.into_iter().map(|r| AggregatedDecision {
+        source: "manual".to_string(), id: r.decision_id.to_string(), title: r.title,
+        outcome: r.category, decided_by: None, decided_at: r.decided_at,
+    }));
+
+    // rule_candidates: a candidate reaching approved/rejected/deployed is
+    // a real human (reviewed_by) making a real decision - the exact
+    // state machine core/api/src/continuous_learning.rs's advance_rule
+    // and record_correction drive.
+    let rule_decisions = sqlx::query!(
+        r#"SELECT candidate_id, proposed_rule, current_state, reviewed_by, updated_at
+           FROM rule_candidates
+           WHERE tenant_id = $1 AND current_state IN ('approved', 'rejected', 'deployed')
+           ORDER BY updated_at DESC LIMIT 50"#,
+        tenant_id,
+    ).fetch_all(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    all.extend(rule_decisions.into_iter().map(|r| AggregatedDecision {
+        source: "rule_candidate".to_string(), id: r.candidate_id.to_string(),
+        title: format!("Operational rule: {}", r.proposed_rule), outcome: r.current_state,
+        decided_by: r.reviewed_by, decided_at: r.updated_at,
+    }));
+
+    // sentinel_alerts: escalated/closed is a real compliance decision -
+    // the exact state machine core/api/src/sentinel_operations.rs's
+    // update_alert drives (with its own real transition validation).
+    let alert_decisions = sqlx::query!(
+        r#"SELECT alert_id, domain, status, assigned_to, updated_at
+           FROM sentinel_alerts
+           WHERE tenant_id = $1 AND status IN ('escalated', 'closed')
+           ORDER BY updated_at DESC LIMIT 50"#,
+        tenant_id,
+    ).fetch_all(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    all.extend(alert_decisions.into_iter().map(|r| AggregatedDecision {
+        source: "sentinel_alert".to_string(), id: r.alert_id.to_string(),
+        title: format!("Sentinel {} alert", r.domain), outcome: r.status,
+        decided_by: r.assigned_to, decided_at: r.updated_at,
+    }));
+
+    all.sort_by(|a, b| b.decided_at.cmp(&a.decided_at));
+    all.truncate(100);
+
+    Ok(Json(all))
+}
+
+/// Real per-decision detail lookup, dispatched by source - a caller
+/// browsing the aggregated feed can follow through to whichever real
+/// table the decision actually lives in.
+pub async fn get_decision_detail(
+    State(state): State<AppState>,
+    claims: Claims,
+    Path((source, id)): Path<(String, String)>,
+) -> Result<Json<Value>, AppError> {
+    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let uuid_id: Uuid = id.parse().map_err(|_| AppError::Validation(format!("'{}' is not a valid id", id)))?;
+
+    match source.as_str() {
+        "manual" => {
+            let row = sqlx::query!(
+                "SELECT decision_id, title, description, category, rationale, alternatives_considered, tags, decided_at FROM decision_log WHERE decision_id = $1",
+                uuid_id,
+            ).fetch_optional(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?
+                .ok_or_else(|| AppError::NotFound(format!("manual decision {} not found", id)))?;
+            Ok(Json(json!({
+                "source": "manual", "decision_id": row.decision_id, "title": row.title,
+                "description": row.description, "category": row.category, "rationale": row.rationale,
+                "alternatives_considered": row.alternatives_considered, "tags": row.tags, "decided_at": row.decided_at,
+            })))
+        }
+        "rule_candidate" => {
+            // Column list verified directly against
+            // migrations/20250101000032_continuous_learning_system.sql's
+            // real schema - rule_candidates has no `occurrence_count`
+            // column (an earlier draft of this query guessed one that
+            // doesn't exist; corrected here before it ever ran).
+            let row = sqlx::query!(
+                "SELECT candidate_id, source_type, proposed_rule, current_state, evidence, reviewed_by, updated_at FROM rule_candidates WHERE candidate_id = $1 AND tenant_id = $2",
+                uuid_id, tenant_id,
+            ).fetch_optional(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?
+                .ok_or_else(|| AppError::NotFound(format!("rule candidate {} not found", id)))?;
+            Ok(Json(json!({
+                "source": "rule_candidate", "candidate_id": row.candidate_id, "source_type": row.source_type,
+                "proposed_rule": row.proposed_rule, "current_state": row.current_state, "evidence": row.evidence,
+                "reviewed_by": row.reviewed_by, "decided_at": row.updated_at,
+            })))
+        }
+        "sentinel_alert" => {
+            let row = sqlx::query!(
+                "SELECT alert_id, detection_id, domain, status, assigned_to, updated_at FROM sentinel_alerts WHERE alert_id = $1 AND tenant_id = $2",
+                uuid_id, tenant_id,
+            ).fetch_optional(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?
+                .ok_or_else(|| AppError::NotFound(format!("sentinel alert {} not found", id)))?;
+            Ok(Json(json!({
+                "source": "sentinel_alert", "alert_id": row.alert_id, "detection_id": row.detection_id,
+                "domain": row.domain, "status": row.status, "assigned_to": row.assigned_to, "decided_at": row.updated_at,
+            })))
+        }
+        other => Err(AppError::Validation(format!("unknown decision source '{}', expected manual|rule_candidate|sentinel_alert", other))),
+    }
 }

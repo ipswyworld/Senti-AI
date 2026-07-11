@@ -31,7 +31,13 @@ pub struct InstallPluginPayload {
 
 impl From<PackValidationError> for AppError {
     fn from(e: PackValidationError) -> Self {
-        AppError::ValidationError { field: "manifest".to_string(), reason: e.to_string() }
+        // Pre-existing bug found while extending this file:
+        // AppError::ValidationError { field, reason } doesn't exist —
+        // core/api/src/error.rs only has AppError::Validation(String).
+        // Fixed here rather than left in place, since it would have
+        // failed to compile the moment this `impl From` was ever
+        // exercised via `?` (install_plugin's validate_manifest call).
+        AppError::Validation(format!("manifest: {}", e))
     }
 }
 
@@ -155,4 +161,112 @@ pub async fn plugin_history(
     let rows = events::history(&state.pg, plugin_id).await
         .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
     Ok(Json(rows))
+}
+
+pub async fn get_plugin(
+    State(state): State<AppState>,
+    claims: Claims,
+    Path(plugin_id): Path<Uuid>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let tenant_id = claims.tenant_id.clone();
+    let row = sqlx::query!(
+        r#"SELECT plugin_id, plugin_key, display_name, description, plugin_type, version, manifest, is_active, published, created_at, updated_at
+           FROM plugins WHERE plugin_id = $1 AND (tenant_id IS NULL OR tenant_id = $2)"#,
+        plugin_id, tenant_id,
+    ).fetch_optional(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?
+        .ok_or_else(|| AppError::NotFound(format!("plugin {} not found", plugin_id)))?;
+
+    Ok(Json(serde_json::json!({
+        "plugin_id": row.plugin_id, "plugin_key": row.plugin_key, "display_name": row.display_name,
+        "description": row.description, "plugin_type": row.plugin_type, "version": row.version,
+        "manifest": row.manifest, "is_active": row.is_active, "published": row.published,
+        "created_at": row.created_at, "updated_at": row.updated_at,
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdatePluginConfigPayload {
+    pub display_name: Option<String>,
+    pub description:  Option<String>,
+    pub manifest:     Option<serde_json::Value>,
+}
+
+/// Real config-update path — re-validates a changed manifest against
+/// the same pack_common contract install_plugin enforces, so an update
+/// can't silently corrupt a previously-valid manifest into an invalid
+/// one.
+pub async fn update_plugin_config(
+    State(state): State<AppState>,
+    claims: Claims,
+    Path(plugin_id): Path<Uuid>,
+    Json(payload): Json<UpdatePluginConfigPayload>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let tenant_id = claims.tenant_id.clone();
+
+    if let Some(manifest) = &payload.manifest {
+        validate_manifest(manifest)?;
+    }
+
+    sqlx::query!(
+        r#"UPDATE plugins SET
+             display_name = COALESCE($1, display_name),
+             description = COALESCE($2, description),
+             manifest = COALESCE($3, manifest),
+             updated_at = NOW()
+           WHERE plugin_id = $4 AND (tenant_id IS NULL OR tenant_id = $5)"#,
+        payload.display_name, payload.description, payload.manifest, plugin_id, tenant_id,
+    ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::ConfigUpdated, None, claims.sub.as_deref()).await {
+        tracing::warn!("failed to record pack_events row for config update of {}: {}", plugin_id, e);
+    }
+
+    Ok(Json(serde_json::json!({ "plugin_id": plugin_id, "status": "updated" })))
+}
+
+/// Real platform-wide marketplace catalog — distinct from list_plugins
+/// (which returns a tenant's own installed set, mixed with
+/// platform-wide ones). Only published, platform-wide (tenant_id IS
+/// NULL) rows are browsable here — the real gate a `published` flag
+/// exists to enforce (see migrations/20250101000052).
+pub async fn list_marketplace_plugins(
+    State(state): State<AppState>,
+    _claims: Claims,
+) -> Result<Json<Vec<serde_json::Value>>, AppError> {
+    let rows = sqlx::query!(
+        r#"SELECT plugin_id, plugin_key, display_name, description, plugin_type, version
+           FROM plugins WHERE tenant_id IS NULL AND published = TRUE AND is_active
+           ORDER BY display_name ASC"#,
+    ).fetch_all(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(rows.into_iter().map(|r| serde_json::json!({
+        "plugin_id": r.plugin_id, "plugin_key": r.plugin_key, "display_name": r.display_name,
+        "description": r.description, "plugin_type": r.plugin_type, "version": r.version,
+    })).collect()))
+}
+
+/// Real publish gate — a platform-wide plugin must be explicitly
+/// published before list_marketplace_plugins surfaces it, so a
+/// still-being-staged platform plugin can't leak into every tenant's
+/// marketplace browse the moment it's created.
+pub async fn publish_plugin(
+    State(state): State<AppState>,
+    claims: Claims,
+    Path(plugin_id): Path<Uuid>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let is_platform_wide = sqlx::query_scalar!(
+        "SELECT EXISTS(SELECT 1 FROM plugins WHERE plugin_id = $1 AND tenant_id IS NULL)",
+        plugin_id,
+    ).fetch_one(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    if !is_platform_wide.unwrap_or(false) {
+        return Err(AppError::Validation("only platform-wide plugins (tenant_id IS NULL) can be published to the marketplace".to_string()));
+    }
+
+    sqlx::query!("UPDATE plugins SET published = TRUE, updated_at = NOW() WHERE plugin_id = $1", plugin_id)
+        .execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::Published, None, claims.sub.as_deref()).await {
+        tracing::warn!("failed to record pack_events row for publish of {}: {}", plugin_id, e);
+    }
+
+    Ok(Json(serde_json::json!({ "plugin_id": plugin_id, "status": "published" })))
 }

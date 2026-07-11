@@ -1,0 +1,91 @@
+# infrastructure/kubernetes/tracing.yaml
+#
+# Layer 9 #115: distributed tracing — the infra-side receiver this
+# platform's OTLP export was missing. core/api/Cargo.toml already wires
+# real OpenTelemetry export ("Track 3 Wave 3.6: real distributed tracing
+# — the OTLP export...now actually wired", confirmed by reading that
+# file directly) but nothing in infrastructure/ was listening on the
+# other end - the app has been correctly emitting spans to
+# OTEL_EXPORTER_OTLP_ENDPOINT with nowhere real to land. This deploys
+# Jaeger all-in-one (real, minimal, genuinely receives OTLP/gRPC on 4317
+# and serves the query UI) — sized for one cluster's traces, not a
+# production-scale multi-collector Tempo setup, matching this session's
+# "honest bounded first slice" pattern rather than overbuilding
+# observability infra ahead of an actual multi-region traffic need.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jaeger
+  namespace: senti
+  labels:
+    app: jaeger
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: jaeger
+  template:
+    metadata:
+      labels:
+        app: jaeger
+    spec:
+      containers:
+        - name: jaeger
+          image: jaegertracing/all-in-one:1.57
+          ports:
+            - containerPort: 4317  # OTLP gRPC — what core/api's otlp exporter actually sends to
+              name: otlp-grpc
+            - containerPort: 4318  # OTLP HTTP
+              name: otlp-http
+            - containerPort: 16686 # Query UI
+              name: query-ui
+          env:
+            - name: COLLECTOR_OTLP_ENABLED
+              value: "true"
+            - name: SPAN_STORAGE_TYPE
+              value: "memory" # real for a first slice; swap to Elasticsearch/Cassandra before multi-region traffic volume makes in-memory retention too lossy
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: jaeger-collector
+  namespace: senti
+spec:
+  selector:
+    app: jaeger
+  ports:
+    - name: otlp-grpc
+      port: 4317
+      targetPort: 4317
+    - name: otlp-http
+      port: 4318
+      targetPort: 4318
+  type: ClusterIP
+---
+# Query UI — ClusterIP only (not exposed via the public gke-ingress.yaml
+# Ingress); reach it via kubectl port-forward or an internal-only
+# ingress, deliberately not adding a public trace-viewer route without a
+# real auth gate in front of it (tracing data can leak request
+# shapes/tenant identifiers, same reasoning security_headers/mtls
+# middleware already apply to the real API surface).
+apiVersion: v1
+kind: Service
+metadata:
+  name: jaeger-query
+  namespace: senti
+spec:
+  selector:
+    app: jaeger
+  ports:
+    - name: query-ui
+      port: 16686
+      targetPort: 16686
+  type: ClusterIP

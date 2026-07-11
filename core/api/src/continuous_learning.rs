@@ -124,6 +124,20 @@ pub async fn advance_rule(
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
+    // Feeds core/api/src/api/decision_log.rs's real aggregation view AND
+    // the activity_timeline (record_activity previously had zero real
+    // call sites anywhere in the codebase despite being a complete,
+    // real function — a genuine "functional depth" gap this wiring
+    // closes for one of its intended sources).
+    // claims.sub/reviewer is a user_hash, not a UUID (see auth/jwt.rs) -
+    // passed as actor_name only, rather than a misleading
+    // parse-and-default-to-nil into actor_id.
+    crate::api::activity_timeline::record_activity(
+        &state.pg, "rule_candidate", &candidate_id.to_string(), &payload.event,
+        None, &reviewer,
+        &format!("Rule candidate moved to '{}'", new_state),
+    ).await;
+
     Ok(Json(RuleCandidateView {
         candidate_id,
         available_events: instance.available_events(&definition),

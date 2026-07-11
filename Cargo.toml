@@ -41,6 +41,8 @@ members = [
     "platform/chronos",
     "platform/chronos/wasm",
     "platform/geography_truth",
+    "platform/identity_truth",
+    "platform/policy_truth",
     "shared/rust_lib",
     "runtime",
 ]
@@ -73,6 +75,8 @@ rand        = { version = "0.8" }
 deadpool-redis = "0.14"
 senti-chronos = { path = "platform/chronos" }
 senti-geography-truth = { path = "platform/geography_truth" }
+senti-identity-truth = { path = "platform/identity_truth" }
+senti-policy-truth = { path = "platform/policy_truth" }
 
 [profile.release]
 opt-level = 3

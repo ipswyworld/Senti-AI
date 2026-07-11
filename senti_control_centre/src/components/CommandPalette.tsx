@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuthStore } from '../stores/authStore';
+import { useVoiceInput } from '../hooks/useVoiceInput';
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [query,   setQuery]   = useState('');
@@ -13,6 +14,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef  = useRef<HTMLDivElement>(null);
   const user = useAuthStore(s => s.user);
+
+  // Open Items #1: Voice interface — a spoken command fills the same
+  // query state the typed path uses, so it flows through the exact
+  // same real /api/v2/command-palette/search pipeline rather than a
+  // separate voice-only code path.
+  const voice = useVoiceInput((finalText) => setQuery(finalText));
 
   useEffect(() => { if (open) { setQuery(''); setActiveIndex(0); setTimeout(() => inputRef.current?.focus(), 50); } }, [open]);
 
@@ -67,12 +74,33 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       display:'flex',alignItems:'flex-start',justifyContent:'center',paddingTop:'12vh',zIndex:500}}>
       <div onClick={e=>e.stopPropagation()} style={{width:560,background:'var(--bg-card)',border:'1px solid var(--border-color)',
         borderRadius:12,overflow:'hidden'}}>
-        <input ref={inputRef} value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={handleKeyDown}
-          placeholder="Type a command or search... (↑↓ to navigate, Enter to select, Esc to close)"
-          role="combobox" aria-expanded={flatResults.length > 0} aria-controls="command-palette-results"
-          aria-activedescendant={flatResults.length ? `cp-item-${activeIndex}` : undefined}
-          style={{width:'100%',background:'transparent',border:'none',borderBottom:'1px solid var(--border-color)',
-            color:'var(--text-primary)',fontSize:15,padding:'16px 20px',boxSizing:'border-box'}} />
+        <div style={{display:'flex',alignItems:'center',borderBottom:'1px solid var(--border-color)'}}>
+          <input ref={inputRef} value={voice.listening ? (query + voice.interim) : query}
+            onChange={e=>setQuery(e.target.value)} onKeyDown={handleKeyDown}
+            placeholder={voice.listening ? 'Listening...' : 'Type a command or search... (↑↓ to navigate, Enter to select, Esc to close)'}
+            role="combobox" aria-expanded={flatResults.length > 0} aria-controls="command-palette-results"
+            aria-activedescendant={flatResults.length ? `cp-item-${activeIndex}` : undefined}
+            style={{flex:1,background:'transparent',border:'none',
+              color:'var(--text-primary)',fontSize:15,padding:'16px 20px',boxSizing:'border-box'}} />
+          {voice.supported && (
+            <button
+              type="button"
+              title={voice.listening ? 'Stop listening' : 'Search by voice'}
+              aria-label={voice.listening ? 'Stop listening' : 'Search by voice'}
+              onClick={() => voice.listening ? voice.stop() : voice.start()}
+              style={{
+                background: voice.listening ? 'rgba(255,56,88,.15)' : 'transparent',
+                border: 'none', cursor: 'pointer', padding: '8px 16px', fontSize: 16,
+                color: voice.listening ? 'var(--accent-red-text)' : 'var(--text-muted)',
+              }}
+            >
+              {voice.listening ? '⏹' : '🎙'}
+            </button>
+          )}
+        </div>
+        {voice.error && (
+          <div style={{padding:'4px 20px',fontSize:10,color:'var(--accent-red-text)'}}>{voice.error}</div>
+        )}
         <div ref={listRef} id="command-palette-results" role="listbox" style={{maxHeight:400,overflowY:'auto'}}>
           {results.actions?.length > 0 && (
             <div style={{padding:'8px 0'}}>

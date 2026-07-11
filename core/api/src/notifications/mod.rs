@@ -26,6 +26,17 @@ pub async fn notify_user(
     .await
     .unwrap_or_default();
 
+    // Notification Center (Open Items #2) real persistence: one row per
+    // channel, even though `channels` may be empty (an unverified/no
+    // channel user should still see it in their in-app history) - a
+    // single unconditional InApp row plus one per verified external
+    // channel, rather than only persisting when a channel exists.
+    if let Err(e) = crate::notification_center::persist_notification(
+        pg, user_hash, None, event_type, title, body, "InApp", &format!("{:?}", priority),
+    ).await {
+        tracing::warn!(error = %e, "failed to persist notification to notification_log");
+    }
+
     for ch in &channels {
         let channel = match ch.channel_type.as_str() {
             "telegram"  => NotificationChannel::Telegram,
@@ -127,6 +138,12 @@ pub async fn notify_user_all_channels(
     priority:  &str,
     pg:        &sqlx::PgPool,
 ) {
+    if let Err(e) = crate::notification_center::persist_notification(
+        pg, user_hash, None, "broadcast", title, body, "InApp", priority,
+    ).await {
+        tracing::warn!(error = %e, "failed to persist notification to notification_log");
+    }
+
     use sqlx::Row;
     let channels = sqlx::query(
         "SELECT channel_type, channel_id, metadata FROM channel_identities WHERE user_hash = $1 AND verified = TRUE"
