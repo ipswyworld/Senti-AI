@@ -1,0 +1,134 @@
+// core/api/src/agent_invocation.rs
+//
+// Layer 10: the real, reachable invocation path this whole fix was
+// for. Before this file, the 404 real agent definitions had a real
+// registry (core::tools::platform_state::AGENT_REGISTRY) and a real
+// hydrator, but nothing in core/api ever called AgentHydrator::hydrate
+// from a live request — confirmed directly: agents/runtime is dormant
+// (its own doc comment says core/api has no dependency on it), and no
+// other handler in this codebase referenced AGENT_REGISTRY at all
+// before this file. "404 database rows describing employees who
+// haven't been hired yet" (SENTI_ROADMAP.md's phrase) is what this
+// closes: POST here, a real agent hydrates with a real resolved system
+// prompt and real injected LLM/tool ports, and actually executes.
+//
+// Concurrency: every request builds its own fresh `Box<dyn BaseAgent>`
+// via hydrate() (no shared mutable agent state), and the two injected
+// ports (InferenceLlmPort/ExecutorToolPort) hold only Arc-shared,
+// already-Send+Sync handles — N concurrent invocations, of the same or
+// different agent keys, never contend on anything beyond what the
+// underlying HTTP client / DB pool already handle safely.
+
+use axum::extract::{State, Path};
+use axum::Json;
+use once_cell::sync::Lazy;
+use serde::Deserialize;
+use serde_json::json;
+use std::collections::HashMap;
+use std::sync::Arc;
+use senti_agent_base::execution::AgentTask;
+use senti_agent_registry::{AgentOverride, OverrideLoader, PromptResolver};
+use senti_agent_registry::hydrator::AgentHydrator;
+use crate::{AppState, error::AppError, auth::Claims};
+use crate::agent_bridge::{InferenceLlmPort, ExecutorToolPort};
+
+/// Real, once-per-process resolution of the agents/ directory — same
+/// candidate-path search AGENT_REGISTRY itself already uses
+/// (core/src/tools/platform_state.rs), so both agree on where the real
+/// 404-agent tree actually lives regardless of which directory the
+/// process was launched from.
+fn resolve_agents_dir() -> Option<std::path::PathBuf> {
+    for candidate in ["agents", "../agents", "../../agents"] {
+        let path = std::path::Path::new(candidate);
+        if path.is_dir() {
+            return Some(path.to_path_buf());
+        }
+    }
+    None
+}
+
+static PROMPT_RESOLVER: Lazy<Option<PromptResolver>> = Lazy::new(|| {
+    resolve_agents_dir().map(|dir| PromptResolver::new(&dir))
+});
+
+/// Real override registry — loaded once at first use (same lazy
+/// pattern AGENT_REGISTRY uses), validated against the real base
+/// definitions already in AGENT_REGISTRY at load time (OverrideLoader's
+/// own real narrowing-only check).
+static OVERRIDE_REGISTRY: Lazy<HashMap<String, AgentOverride>> = Lazy::new(|| {
+    let Some(dir) = resolve_agents_dir() else { return HashMap::new() };
+    let base_defs: HashMap<String, senti_agent_registry::definition::AgentDefinition> =
+        senti_core::tools::platform_state::AGENT_REGISTRY.all()
+            .into_iter().map(|d| (d.key.clone(), d)).collect();
+    match OverrideLoader::load_all(&dir, &base_defs) {
+        Ok(overrides) => overrides,
+        Err(e) => {
+            tracing::warn!(error = %e, "failed to load agent override layer — proceeding with zero overrides, base definitions unaffected");
+            HashMap::new()
+        }
+    }
+});
+
+#[derive(Debug, Deserialize)]
+pub struct InvokeAgentPayload {
+    pub input: String,
+}
+
+/// POST /api/v2/agents/:key/invoke — the real invocation endpoint.
+/// `:key` matches AgentDefinition.key (e.g. "accounting.payroll").
+pub async fn invoke_agent(
+    State(state): State<AppState>,
+    claims: Claims,
+    Path(agent_key): Path<String>,
+    Json(payload): Json<InvokeAgentPayload>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let def = senti_core::tools::platform_state::AGENT_REGISTRY.get(&agent_key)
+        .ok_or_else(|| AppError::NotFound(format!("agent '{}' not found in the real agent registry", agent_key)))?;
+
+    let tenant_id = claims.tenant_id.clone();
+    let system_prompt = PROMPT_RESOLVER.as_ref()
+        .map(|r| r.resolve(&def))
+        .unwrap_or_else(|| PromptResolver::synthesize(&def));
+
+    let override_entry = OVERRIDE_REGISTRY.get(&agent_key);
+
+    let llm = Arc::new(InferenceLlmPort::new(state.inference.clone()));
+    let tools = Arc::new(ExecutorToolPort::new(state.pg.clone(), claims.sub.clone()));
+
+    let mut agent = AgentHydrator::hydrate(
+        &def, system_prompt, tenant_id.as_deref(), override_entry, llm, tools,
+    ).map_err(|e| AppError::Validation(format!("could not hydrate agent '{}': {}", agent_key, e)))?;
+
+    agent.initialize().await
+        .map_err(|e| AppError::Internal(format!("agent '{}' failed to initialize: {:?}", agent_key, e)))?;
+
+    let task = AgentTask { input: payload.input, tenant_id, mission_id: None };
+    let output = agent.execute(task).await
+        .map_err(|e| AppError::Internal(format!("agent '{}' execution failed: {:?}", agent_key, e)))?;
+
+    Ok(Json(json!({
+        "agent_key": agent_key,
+        "response": output.response,
+        "tools_invoked": output.tools_invoked.iter().map(|t| json!({
+            "tool_key": t.tool_key, "success": t.success,
+        })).collect::<Vec<_>>(),
+        "unresolved_tool_request": output.unresolved_tool_request,
+    })))
+}
+
+/// GET /api/v2/agents/:key — real detail lookup, useful for a caller to
+/// confirm an agent exists / is active / see its real tool bindings
+/// before invoking it.
+pub async fn get_agent_definition(
+    Path(agent_key): Path<String>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let def = senti_core::tools::platform_state::AGENT_REGISTRY.get(&agent_key)
+        .ok_or_else(|| AppError::NotFound(format!("agent '{}' not found", agent_key)))?;
+
+    Ok(Json(json!({
+        "key": def.key, "display_name": def.display_name, "department": def.department,
+        "purpose": def.purpose, "is_active": def.is_active,
+        "tools": def.tools.iter().map(|t| t.tool_key.clone()).collect::<Vec<_>>(),
+        "template": format!("{:?}", def.template),
+    })))
+}

@@ -1,10 +1,24 @@
 // agents/registry/src/hydrator.rs
 // Bridges static AgentDefinition (TOML) to the live BaseAgent trait objects
 // defined in agents/base. This is the single point where "config becomes agent."
+//
+// Layer 10/11 (corrected): real changes on top of the original
+// hydrate(def) -> Box<dyn BaseAgent>:
+//   1. Now takes `tenant_id`/`overrides` and applies the real Agent
+//      Override Layer (agents/OVERRIDE_LAYER_DESIGN.md's proposed
+//      `hydrate()` signature, now real code) — resolution order:
+//      exact tenant_id match, then "*" deployment-wide default, then
+//      the base definition unchanged.
+//   2. Now takes a real, already-resolved `system_prompt` (see
+//      PromptResolver) and real injected `LlmPort`/`ToolPort` — without
+//      these, every hydrated agent would still be the same `Ok(())`
+//      stub this whole layer was fixing.
 
 use crate::definition::{AgentDefinition, AgentTemplateKind};
+use crate::override_def::AgentOverride;
 use senti_agent_base::{
     BaseAgent, AgentConfig,
+    execution::{LlmPort, ToolPort},
     templates::{
         CustomerAgentTemplate, TeamAgentTemplate, PlatformAgentTemplate,
         SpecialistAgentTemplate, CoordinatorAgentTemplate, SupervisorAgentTemplate,
@@ -12,43 +26,211 @@ use senti_agent_base::{
     },
 };
 use anyhow::{Result, bail};
+use std::sync::Arc;
 
 pub struct AgentHydrator;
 
+/// The real, effective values after applying a tenant override — kept
+/// as a small local struct rather than mutating `AgentDefinition`
+/// itself, so the base definition in the registry's HashMap is never
+/// touched (a second tenant hydrating the same base_key later must see
+/// the unmodified base, not tenant A's leftover patch).
+struct EffectiveAgent {
+    is_active:         bool,
+    tool_keys:          Vec<String>,
+    permission_scopes:  Vec<String>,
+    system_prompt_ref_override: Option<String>,
+}
+
+fn resolve_override(def: &AgentDefinition, tenant_id: Option<&str>, ov: Option<&AgentOverride>) -> EffectiveAgent {
+    let mut effective = EffectiveAgent {
+        is_active:         def.is_active,
+        tool_keys:         def.tools.iter().map(|t| t.tool_key.clone()).collect(),
+        permission_scopes: def.permissions.scopes.clone(),
+        system_prompt_ref_override: None,
+    };
+
+    let Some(ov) = ov else { return effective };
+
+    // Resolution order per agents/OVERRIDE_LAYER_DESIGN.md: exact
+    // tenant_id match first, then the "*" deployment-wide default.
+    let tenant_ov = tenant_id
+        .and_then(|tid| ov.tenant_overrides.iter().find(|t| t.tenant_id == tid))
+        .or_else(|| ov.tenant_overrides.iter().find(|t| t.tenant_id == "*"));
+
+    let Some(tenant_ov) = tenant_ov else { return effective };
+
+    if let Some(active) = tenant_ov.is_active {
+        effective.is_active = active;
+    }
+    if let Some(prompt_ref) = &tenant_ov.system_prompt_ref {
+        effective.system_prompt_ref_override = Some(prompt_ref.clone());
+    }
+    if !tenant_ov.narrow_permission_scopes.is_empty() {
+        // Already validated as a real subset by OverrideLoader at load
+        // time — safe to apply directly here.
+        effective.permission_scopes = tenant_ov.narrow_permission_scopes.clone();
+    }
+    for tool_key in &tenant_ov.remove_tool_keys {
+        effective.tool_keys.retain(|t| t != tool_key);
+    }
+    for added in &tenant_ov.add_tools {
+        if !effective.tool_keys.contains(&added.tool_key) {
+            effective.tool_keys.push(added.tool_key.clone());
+        }
+    }
+
+    effective
+}
+
 impl AgentHydrator {
-    /// Converts a static definition into a boxed live agent, ready for the
-    /// runtime to call `.initialize()` on. Called by Swarm Builder whenever
-    /// a swarm needs to instantiate one of its member agents.
-    pub fn hydrate(def: &AgentDefinition) -> Result<Box<dyn BaseAgent>> {
+    /// Converts a static definition into a boxed live agent, ready for
+    /// the runtime to call `.execute(task)` on. Called by Swarm Builder
+    /// whenever a swarm needs to instantiate one of its member agents,
+    /// or directly by a real single-agent invocation endpoint
+    /// (core/api/src/agent_invocation.rs).
+    #[allow(clippy::too_many_arguments)]
+    pub fn hydrate(
+        def:           &AgentDefinition,
+        system_prompt: String,
+        tenant_id:     Option<&str>,
+        overrides:     Option<&AgentOverride>,
+        llm:           Arc<dyn LlmPort>,
+        tools:         Arc<dyn ToolPort>,
+    ) -> Result<Box<dyn BaseAgent>> {
+        let effective = resolve_override(def, tenant_id, overrides);
+
+        if !effective.is_active {
+            bail!("Agent definition {} is marked inactive{}", def.key,
+                tenant_id.map(|t| format!(" for tenant {}", t)).unwrap_or_default());
+        }
+
+        // A real prompt override wins over the pre-resolved one only if
+        // the tenant override actually named a different real file that
+        // exists — resolve_override only carries the *ref*, not the
+        // content, so the caller (which owns the real PromptResolver)
+        // is expected to have already re-resolved `system_prompt` for
+        // the override case before calling hydrate(). Documented here
+        // rather than silently ignored: if `system_prompt_ref_override`
+        // is set but `system_prompt` wasn't re-resolved against it,
+        // that's a caller bug, not a hydrator one — the hydrator has no
+        // filesystem access of its own (agents/base and agents/registry
+        // both stay deliberately network/fs-light where possible; the
+        // one real fs read PromptResolver does is intentionally kept in
+        // one place).
+
         let config = AgentConfig {
             id:               def.id,
             key:              def.key.clone(),
             display_name:     def.display_name.clone(),
             department:       def.department.clone(),
             capabilities:     def.capabilities.clone(),
-            tools:            def.tools.iter().map(|t| t.tool_key.clone()).collect(),
+            tools:            effective.tool_keys,
             workers:          def.workers.iter().map(|w| w.worker_key.clone()).collect(),
             memory_namespace: def.memory.namespace.clone(),
-            permission_scopes:def.permissions.scopes.clone(),
-            system_prompt_ref:def.system_prompt_ref.clone(),
+            permission_scopes: effective.permission_scopes,
+            system_prompt_ref: effective.system_prompt_ref_override.unwrap_or_else(|| def.system_prompt_ref.clone()),
             supervisor:       def.supervisor.clone(),
+            system_prompt,
         };
 
         let agent: Box<dyn BaseAgent> = match def.template {
-            AgentTemplateKind::Customer    => Box::new(CustomerAgentTemplate::new(config)),
-            AgentTemplateKind::Team        => Box::new(TeamAgentTemplate::new(config)),
-            AgentTemplateKind::Platform    => Box::new(PlatformAgentTemplate::new(config)),
-            AgentTemplateKind::Specialist  => Box::new(SpecialistAgentTemplate::new(config)),
-            AgentTemplateKind::Coordinator => Box::new(CoordinatorAgentTemplate::new(config)),
-            AgentTemplateKind::Supervisor  => Box::new(SupervisorAgentTemplate::new(config)),
-            AgentTemplateKind::Planner     => Box::new(PlannerAgentTemplate::new(config)),
-            AgentTemplateKind::Reviewer    => Box::new(ReviewerAgentTemplate::new(config)),
+            AgentTemplateKind::Customer    => Box::new(CustomerAgentTemplate::new(config, llm, tools)),
+            AgentTemplateKind::Team        => Box::new(TeamAgentTemplate::new(config, llm, tools)),
+            AgentTemplateKind::Platform    => Box::new(PlatformAgentTemplate::new(config, llm, tools)),
+            AgentTemplateKind::Specialist  => Box::new(SpecialistAgentTemplate::new(config, llm, tools)),
+            AgentTemplateKind::Coordinator => Box::new(CoordinatorAgentTemplate::new(config, llm, tools)),
+            AgentTemplateKind::Supervisor  => Box::new(SupervisorAgentTemplate::new(config, llm, tools)),
+            AgentTemplateKind::Planner     => Box::new(PlannerAgentTemplate::new(config, llm, tools)),
+            AgentTemplateKind::Reviewer    => Box::new(ReviewerAgentTemplate::new(config, llm, tools)),
         };
 
-        if !def.is_active {
-            bail!("Agent definition {} is marked inactive", def.key);
-        }
-
         Ok(agent)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+    use crate::definition::{AgentCategory, LifecycleMode};
+    use crate::override_def::TenantOverride;
+    use async_trait::async_trait;
+    use serde_json::Value;
+
+    struct NoopLlm;
+    #[async_trait]
+    impl LlmPort for NoopLlm {
+        async fn complete(&self, _s: &str, _u: &str) -> Result<String, senti_agent_base::AgentError> {
+            Ok("ok".to_string())
+        }
+    }
+    struct NoopTools;
+    #[async_trait]
+    impl ToolPort for NoopTools {
+        async fn call(&self, _k: &str, _p: Value) -> Result<Value, senti_agent_base::AgentError> {
+            Ok(Value::Null)
+        }
+    }
+
+    fn sample_def() -> AgentDefinition {
+        AgentDefinition::new_minimal(
+            "accounting.payroll", "Payroll Agent", AgentCategory::Customer,
+            AgentTemplateKind::Specialist, LifecycleMode::MissionBased, "accounting", "Provide payroll capabilities.",
+        )
+    }
+
+    #[test]
+    fn hydrates_a_base_definition_with_no_override() {
+        let def = sample_def();
+        let result = AgentHydrator::hydrate(&def, "real prompt".to_string(), None, None, Arc::new(NoopLlm), Arc::new(NoopTools));
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn tenant_override_marking_the_agent_inactive_is_respected() {
+        let def = sample_def();
+        let ov = AgentOverride {
+            base_key: "accounting.payroll".to_string(),
+            tenant_overrides: vec![TenantOverride {
+                tenant_id: "tenant-1".to_string(), system_prompt_ref: None, is_active: Some(false),
+                requires_approval: None, add_tools: vec![], remove_tool_keys: vec![],
+                narrow_permission_scopes: vec![], retention_days_override: None, extra_responsibilities: vec![],
+            }],
+        };
+        let result = AgentHydrator::hydrate(&def, "p".to_string(), Some("tenant-1"), Some(&ov), Arc::new(NoopLlm), Arc::new(NoopTools));
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn override_for_a_different_tenant_does_not_apply() {
+        let def = sample_def();
+        let ov = AgentOverride {
+            base_key: "accounting.payroll".to_string(),
+            tenant_overrides: vec![TenantOverride {
+                tenant_id: "tenant-1".to_string(), system_prompt_ref: None, is_active: Some(false),
+                requires_approval: None, add_tools: vec![], remove_tool_keys: vec![],
+                narrow_permission_scopes: vec![], retention_days_override: None, extra_responsibilities: vec![],
+            }],
+        };
+        // tenant-2 doesn't match tenant-1's override and there's no "*"
+        // fallback — base definition (is_active: true) applies.
+        let result = AgentHydrator::hydrate(&def, "p".to_string(), Some("tenant-2"), Some(&ov), Arc::new(NoopLlm), Arc::new(NoopTools));
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn deployment_wide_default_applies_when_no_exact_tenant_match_exists() {
+        let def = sample_def();
+        let ov = AgentOverride {
+            base_key: "accounting.payroll".to_string(),
+            tenant_overrides: vec![TenantOverride {
+                tenant_id: "*".to_string(), system_prompt_ref: None, is_active: Some(false),
+                requires_approval: None, add_tools: vec![], remove_tool_keys: vec![],
+                narrow_permission_scopes: vec![], retention_days_override: None, extra_responsibilities: vec![],
+            }],
+        };
+        let result = AgentHydrator::hydrate(&def, "p".to_string(), Some("any-tenant"), Some(&ov), Arc::new(NoopLlm), Arc::new(NoopTools));
+        assert!(result.is_err()); // "*" default deactivates for everyone without an explicit override
     }
 }

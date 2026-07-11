@@ -26,9 +26,22 @@ pub mod loader;
 
 // Re-exports
 pub use types::TeamSwarm;
+// Layer 10: loader.rs's real boot-once resident swarm — re-exported
+// under an alias since types::TeamSwarm already claims the plain name
+// at crate root (a pre-existing naming collision between the two
+// distinct TeamSwarm structs, confirmed directly; left as-is rather
+// than renaming either and risking an existing call site).
+pub use loader::TeamSwarm as ResidentTeamSwarm;
 pub use errors::SwarmError;
 pub use lifecycle::TeamSwarmLifecycle;
 pub use events::TeamSwarmEvent;
+pub use runtime::TeamSwarmRuntime;
+pub use registry::TeamSwarmRegistry;
+pub use coordinator::TeamSwarmCoordinator;
+pub use health::SwarmHealthReport;
+pub use metrics::SwarmMetrics;
+pub use governance::SwarmGovernance;
+pub use config::SwarmConfig;
 pub use executive::ExecutiveSwarm;
 pub use engineering::EngineeringSwarm;
 pub use ai::AiSwarm;

@@ -148,6 +148,26 @@ struct LlmResponse {
     tokens_used:   u32,
 }
 
+// Layer 10: mirrors llm_worker.py's new CompletionRequest/CompletionResponse
+// (contracts.py) — the generic agent-execution completion pair, sibling to
+// LlmRequest/LlmResponse's narration-only pair above.
+#[derive(Serialize)]
+struct CompletionRequestBody<'a> {
+    system_prompt: &'a str,
+    user_message:  &'a str,
+    max_tokens:    u32,
+    temperature:   f32,
+}
+
+#[derive(Deserialize)]
+struct CompletionResponseBody {
+    text:          String,
+    #[allow(dead_code)]
+    model_version: String,
+    #[allow(dead_code)]
+    tokens_used:   u32,
+}
+
 #[derive(Serialize)]
 struct EmbeddingRequest<'a> {
     text:      &'a str,
@@ -533,5 +553,42 @@ impl InferenceClient for HttpInferenceClient {
             .collect();
 
         Ok(results)
+    }
+
+    /// Layer 10: real agent execution completion — same
+    /// llm_breaker/retry infra `narrate` already uses (same real
+    /// backend behind both), just a caller-supplied system prompt
+    /// instead of the hardcoded narration persona, and hitting
+    /// llm_worker's new /complete endpoint instead of /narrate.
+    async fn complete(
+        &self,
+        system_prompt: &str,
+        user_message:  &str,
+    ) -> Result<String, InferenceError> {
+        let req = CompletionRequestBody {
+            system_prompt,
+            user_message,
+            max_tokens:  1024,
+            temperature: 0.2,
+        };
+
+        if self.llm_breaker.is_open().await {
+            return Err(InferenceError::WorkerUnavailable { worker: self.llm_url.clone() });
+        }
+
+        let url = format!("{}/complete", self.llm_url);
+        let result = retry::with_backoff(
+            || self.post_with_timeout::<_, CompletionResponseBody>(&url, &req, Duration::from_secs(LLM_TIMEOUT_SECS)),
+            3,
+            Duration::from_millis(300),
+        ).await;
+
+        match &result {
+            Ok(_)  => self.llm_breaker.record_success().await,
+            Err(_) => self.llm_breaker.record_failure().await,
+        }
+
+        let resp = result?;
+        Ok(resp.text)
     }
 }

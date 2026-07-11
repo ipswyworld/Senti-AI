@@ -29,7 +29,7 @@ import time
 import asyncio
 import logging
 from fastapi import FastAPI, HTTPException
-from contracts import LlmRequest, NarrationResponse
+from contracts import LlmRequest, NarrationResponse, CompletionRequest, CompletionResponse
 from dotenv import load_dotenv
 from model_backends import get_backend, ModelBackendError, CircuitBreaker, CircuitBreakerConfig
 
@@ -176,6 +176,56 @@ async def narrate(req: LlmRequest) -> NarrationResponse:
     if req.fee_results:
         return _degraded_narration(req, f"{backend.name} unreachable after {MAX_RETRIES + 1} attempts: {last_exc}")
 
+    raise HTTPException(status_code=502, detail=f"{backend.name} backend error: {last_exc}")
+
+
+@app.post("/complete", response_model=CompletionResponse)
+async def complete(req: CompletionRequest) -> CompletionResponse:
+    """
+    Layer 10: generic completion for real agent execution — the 404 real
+    agent definitions under agents/customer|team|platform/**/*.toml each
+    carry their own real system prompt (resolved by
+    agents/registry::PromptResolver — either a real hand-authored file,
+    or a real deterministic synthesis from the agent's own
+    purpose/responsibilities/skills, never a hardcoded persona). /narrate
+    above is deliberately left untouched — this is a sibling endpoint,
+    not a replacement, sharing the same real backend/retry/breaker
+    infrastructure rather than duplicating it.
+    """
+    if not _breaker.allow_request():
+        raise HTTPException(status_code=503, detail="LLM completion temporarily unavailable (circuit open)")
+
+    last_exc: Exception = None
+    for attempt in range(MAX_RETRIES + 1):
+        try:
+            result = await backend.generate(
+                prompt=req.user_message,
+                system=req.system_prompt,
+                max_tokens=req.max_tokens,
+                temperature=req.temperature,
+                stop=[],
+                timeout_secs=LLM_TIMEOUT,
+            )
+            text = result.text.strip()
+            if not text:
+                _breaker.record_failure()
+                raise HTTPException(status_code=502, detail="Empty LLM response")
+
+            _breaker.record_success()
+            return CompletionResponse(
+                text=text,
+                model_version=result.model_version,
+                tokens_used=result.tokens_used,
+            )
+
+        except ModelBackendError as e:
+            last_exc = e
+            logger.warning("%s backend error on /complete (attempt %d/%d): %s", backend.name, attempt + 1, MAX_RETRIES + 1, e)
+
+        if attempt < MAX_RETRIES:
+            await asyncio.sleep(RETRY_BASE_DELAY_S * (2 ** attempt))
+
+    _breaker.record_failure()
     raise HTTPException(status_code=502, detail=f"{backend.name} backend error: {last_exc}")
 
 

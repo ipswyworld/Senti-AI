@@ -88,4 +88,12 @@ impl InferenceClient for StubInferenceClient {
     ) -> Result<Vec<SemanticMemory>, InferenceError> {
         Ok(vec![])
     }
+
+    async fn complete(
+        &self,
+        _system_prompt: &str,
+        _user_message:  &str,
+    ) -> Result<String, InferenceError> {
+        Ok("Stub completion".to_string())
+    }
 }

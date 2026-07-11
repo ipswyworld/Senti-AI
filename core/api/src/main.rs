@@ -58,6 +58,10 @@ mod sentinel_operations;
 mod ui_runtime;
 mod notification_center;
 mod graphql;
+// Layer 10: real agent execution — the 404 real agent definitions
+// finally have a live, reachable invocation path.
+mod agent_bridge;
+mod agent_invocation;
 
 
 

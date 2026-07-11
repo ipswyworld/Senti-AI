@@ -36,6 +36,20 @@ class SuperpackRequest(BaseModel):
     query:  str
     domain: str
 
+# Layer 10: real agent execution. /narrate is hardwired to one fixed
+# SYSTEM_PROMPT (FEE narration only, "never calculate, never invent
+# numbers") and a fixed request shape (query/context/fee_results) - not
+# reusable for arbitrary agent system prompts. This is the generic
+# sibling: any caller-supplied system prompt + user message, for the 404
+# real agent definitions (agents/customer/**/*.toml etc.) that need to
+# actually call an LLM with their own real, agent-specific system prompt
+# rather than the narration worker's one hardcoded persona.
+class CompletionRequest(BaseModel):
+    system_prompt: str
+    user_message:  str
+    max_tokens:    int = Field(default=1024, ge=1, le=4096)
+    temperature:   float = Field(default=0.2, ge=0.0, le=1.0)
+
 # ── RESPONSES ────────────────────────────────────────────
 
 class NarrationResponse(BaseModel):
@@ -48,6 +62,11 @@ class NarrationResponse(BaseModel):
         if not v.strip():
             raise ValueError("narration cannot be empty")
         return v.strip()
+
+class CompletionResponse(BaseModel):
+    text:          str
+    model_version: str
+    tokens_used:   int = 0
 
 class EmbeddingStoreResponse(BaseModel):
     stored: bool

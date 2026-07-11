@@ -31,7 +31,14 @@ impl DefinitionLoader {
                 Self::walk(&path, out)?;
             } else if path.extension().map(|e| e == "toml").unwrap_or(false) {
                 let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-                if file_name == "Cargo.toml" {
+                // Layer 11 (corrected): skip *.override.toml files —
+                // agents/OVERRIDE_LAYER_DESIGN.md's real requirement
+                // ("gains one more skip-check... so the existing loader
+                // doesn't also try to parse it as a full AgentDefinition
+                // and fail deserialization"). OverrideLoader
+                // (override_loader.rs) is the real, separate loader for
+                // these.
+                if file_name == "Cargo.toml" || file_name.ends_with(".override.toml") {
                     continue;
                 }
                 let raw: String = fs::read_to_string(&path)

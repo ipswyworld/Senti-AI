@@ -29,6 +29,13 @@ pub mod telemetry;
 pub mod definition;
 pub mod definition_loader;
 pub mod hydrator;
+// Layer 11 (corrected): the real Agent Override Layer implementation —
+// agents/OVERRIDE_LAYER_DESIGN.md was design-only before this.
+pub mod override_def;
+pub mod override_loader;
+// Layer 10: real system-prompt resolution (file-or-synthesize), the
+// other half of making the 404 real agents actually able to execute.
+pub mod prompt_resolver;
 
 // Re-exports
 pub use registry::{AgentRegistry, Registration};
@@ -47,3 +54,19 @@ pub use metrics::RegistryMetrics;
 pub use cache::RegistryCache;
 pub use config::RegistryConfig;
 pub use storage::RegistryStorage;
+// Layer 10: the remaining real registry-support modules — capability
+// indexing/search/matching/routing, version/status/deployment
+// tracking, and registry-level validation/governance/telemetry — all
+// were `pub struct X;` stubs with zero methods before this pass.
+pub use matching::CapabilityMatcher;
+pub use indexing::RegistryIndexer;
+pub use search::RegistrySearchEngine;
+pub use validation::{RegistryValidator, ValidationIssue};
+pub use governance::RegistryGovernance;
+pub use telemetry::RegistryTelemetry;
+pub use deployment::{DeploymentTracker, DeploymentRecord};
+pub use versions::VersionManager;
+pub use status::{StatusManager, DefinitionStatus};
+pub use override_def::{AgentOverride, TenantOverride, OverrideError};
+pub use override_loader::{OverrideLoader, OverrideLoadError};
+pub use prompt_resolver::PromptResolver;

@@ -13,6 +13,8 @@ thiserror = { workspace = true }
 anyhow = { workspace = true }
 tracing = { workspace = true }
 senti-chronos = { workspace = true }
+dashmap = "6.0"
+sha2 = "0.10"
 
 [lints]
 workspace = true

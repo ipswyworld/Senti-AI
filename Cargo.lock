@@ -564,6 +564,8 @@ dependencies = [
  "regex",
  "reqwest 0.12.28",
  "rust_decimal",
+ "senti-agent-base",
+ "senti-agent-registry",
  "senti-chronos",
  "senti-geography-truth",
  "serde",
@@ -3782,6 +3784,7 @@ version = "1.0.0"
 dependencies = [
  "async-trait",
  "chrono",
+ "dashmap",
  "senti-agent-base",
  "senti-chronos",
  "serde",
@@ -3798,6 +3801,7 @@ version = "1.0.0"
 dependencies = [
  "async-trait",
  "chrono",
+ "dashmap",
  "senti-agent-base",
  "senti-chronos",
  "serde",
@@ -3852,10 +3856,12 @@ version = "1.0.0"
 dependencies = [
  "async-trait",
  "chrono",
+ "dashmap",
  "senti-agent-base",
  "senti-chronos",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror 1.0.69",
  "tokio",
  "tracing",
@@ -4172,9 +4178,11 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "chrono",
+ "dashmap",
  "senti-chronos",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror 1.0.69",
  "tokio",
  "tracing",
@@ -4209,6 +4217,9 @@ dependencies = [
 name = "senti-swarm-governance"
 version = "0.1.0"
 dependencies = [
+ "chrono",
+ "dashmap",
+ "senti-chronos",
  "senti-swarm-communication",
  "serde",
  "serde_json",
@@ -4223,6 +4234,7 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "chrono",
+ "dashmap",
  "senti-chronos",
  "serde",
  "serde_json",

@@ -24,7 +24,10 @@ impl TeamSwarm {
         info!("TeamSwarm booting {} agents", defs.len());
 
         for def in defs {
-            match AgentHydrator::hydrate(&def) {
+            let system_prompt = senti_agent_registry::prompt_resolver::PromptResolver::synthesize(&def);
+            let llm = Arc::new(senti_agent_base::execution::NoopLlm);
+            let tools = Arc::new(senti_agent_base::execution::NoopTools);
+            match AgentHydrator::hydrate(&def, system_prompt, None, None, llm, tools) {
                 Ok(mut agent) => {
                     agent.initialize().await?;
                     swarm.agents.insert(def.key.clone(), Arc::new(tokio::sync::Mutex::new(agent)));

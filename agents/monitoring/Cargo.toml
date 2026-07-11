@@ -14,6 +14,7 @@ tracing = { workspace = true }
 thiserror = { workspace = true }
 senti-chronos = { workspace = true }
 senti-agent-base = { path = "../base" }
+dashmap = "6.0"
 
 [lints]
 workspace = true

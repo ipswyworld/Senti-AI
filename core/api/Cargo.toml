@@ -7,6 +7,18 @@ edition = "2021"
 senti_core = { package = "core", path = ".." }
 senti-chronos = { workspace = true }
 senti-geography-truth = { workspace = true }
+# Layer 10: real agent execution — core/api/src/agent_bridge.rs
+# implements senti_agent_base's LlmPort/ToolPort ports for real (wrapping
+# the already-real HttpInferenceClient/ToolExecutor), and
+# core/api/src/agent_invocation.rs is the real, reachable HTTP endpoint
+# that actually calls AgentHydrator::hydrate + BaseAgent::execute — the
+# thing core/src/tools/platform_state.rs's AGENT_REGISTRY was missing: a
+# live request path that does anything with it. `core` (senti_core)
+# already depends on both of these crates (core/src/tools/platform_state.rs
+# genuinely uses senti_agent_registry today) — adding them here too is a
+# normal diamond dependency, not a duplication.
+senti-agent-base = { path = "../../agents/base" }
+senti-agent-registry = { path = "../../agents/registry" }
 async-trait = { workspace = true }
 tokio = { workspace = true }
 serde = { workspace = true }

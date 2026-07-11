@@ -3,7 +3,10 @@
 
 use serde::{Serialize, Deserialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+// Layer 10: added Hash (needed by authorization.rs's real
+// HashSet<Permission> per-tenant grant set — this enum had no
+// real caller before this pass, so the omission was never surfaced).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Permission {
     Read,
     Write,

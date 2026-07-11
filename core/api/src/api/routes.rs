@@ -2,7 +2,7 @@ use axum::{Router, routing::{get, post, put, delete, patch}};
 use axum::middleware as axum_middleware;
 use crate::AppState;
 use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments, momo};
-use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center};
+use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation};
 use super::{team, admin, proxy, workspace, my_day, command_palette, work_inbox, decision_log, knowledge_hub, activity_timeline};
 
 
@@ -260,6 +260,10 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/notification-center/unread-count", get(notification_center::unread_count))
         .route("/api/v2/notification-center/read-all",     post(notification_center::mark_all_read))
         .route("/api/v2/notification-center/:id/read",     post(notification_center::mark_read))
+        // Layer 10 — real agent execution: the 404 real agent
+        // definitions' first live, reachable invocation path.
+        .route("/api/v2/agents/:key",                      get(agent_invocation::get_agent_definition))
+        .route("/api/v2/agents/:key/invoke",                post(agent_invocation::invoke_agent))
         // Automation & Workflow Engine (Track 2 Wave 2.12)
         .route("/api/v2/workflows",                  post(workflows::start_workflow))
         .route("/api/v2/workflows/:id",               get(workflows::get_workflow))

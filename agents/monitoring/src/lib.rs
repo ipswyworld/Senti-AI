@@ -20,8 +20,13 @@ pub mod events;
 pub mod config;
 pub mod types;
 pub mod errors;
+// Layer 10: the real shared store every other module in this crate
+// operates against (mirrors agents/lifecycle's store.rs from this same
+// pass).
+pub mod store;
 
 // Re-exports
+pub use store::{MonitoringStore, AgentMonitoringRecord, Alert};
 pub use errors::MonitoringError;
 pub use events::MonitoringEvent;
 pub use types::HealthStatus;

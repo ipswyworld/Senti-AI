@@ -60,7 +60,10 @@ impl<'a> CustomerSwarmBuilder<'a> {
                 }
             }
 
-            let mut agent = AgentHydrator::hydrate(&def)?;
+            let system_prompt = senti_agent_registry::prompt_resolver::PromptResolver::synthesize(&def);
+            let llm = Arc::new(senti_agent_base::execution::NoopLlm);
+            let tools = Arc::new(senti_agent_base::execution::NoopTools);
+            let mut agent = AgentHydrator::hydrate(&def, system_prompt, Some(tenant_id), None, llm, tools)?;
             agent.initialize().await?;
             instance.agents.insert(key.clone(), Arc::new(tokio::sync::Mutex::new(agent)));
         }

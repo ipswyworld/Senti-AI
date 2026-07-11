@@ -106,4 +106,22 @@ pub trait InferenceClient: Send + Sync {
         query:     &str,
         top_k:     usize,
     ) -> Result<Vec<crate::ports::memory_store::SemanticMemory>, InferenceError>;
+
+    /// Layer 10: generic completion for real agent execution. Every
+    /// other method on this trait is scoped to one fixed purpose
+    /// (narration wraps pre-computed FEE numbers, intent/domain
+    /// classification are advisory-only) - none of them let a caller
+    /// supply an arbitrary system prompt, which is exactly what running
+    /// one of the 404 real agent definitions needs (each carries its
+    /// own real, agent-specific system prompt, resolved by
+    /// senti_agent_registry::PromptResolver). Added here rather than as
+    /// a parallel trait so both the real backend
+    /// (HttpInferenceClient -> llm_worker's new /complete endpoint) and
+    /// the offline stub (StubInferenceClient) stay the two, and only
+    /// two, real implementors of "how Senti talks to an LLM."
+    async fn complete(
+        &self,
+        system_prompt: &str,
+        user_message:  &str,
+    ) -> Result<String, InferenceError>;
 }

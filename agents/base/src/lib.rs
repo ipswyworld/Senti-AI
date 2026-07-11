@@ -29,6 +29,9 @@ pub mod tools;
 pub mod types;
 pub mod workers;
 pub mod templates;
+// Layer 10: real agent execution — LlmPort/ToolPort injection points +
+// the shared execution core every template calls.
+pub mod execution;
 
 // Re-exports
 pub use agent::Agent;
@@ -57,3 +60,4 @@ pub use governance::Governed;
 pub use communication::{Communication, CommunicationIntegration};
 pub use audit::{AuditLogger, AuditEntry};
 pub use events::AgentEvent;
+pub use execution::{AgentTask, AgentOutput, ToolInvocationRecord, LlmPort, ToolPort, run_agent_turn, NoopLlm, NoopTools};

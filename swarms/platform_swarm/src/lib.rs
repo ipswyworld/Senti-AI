@@ -27,6 +27,10 @@ pub mod loader;
 // Re-exports
 pub use errors::PlatformSwarmError;
 pub use events::PlatformSwarmEvent;
+// Layer 10: PlatformSwarm (loader.rs's real boot-once resident swarm)
+// was never re-exported at crate root before this pass — an oversight
+// this fixes since registry.rs/runtime.rs now build directly on it.
+pub use loader::PlatformSwarm;
 pub use infrastructure::PlatformInfrastructureSwarm;
 pub use routing::PlatformRoutingSwarm;
 pub use memory::PlatformMemorySwarm;
@@ -38,11 +42,11 @@ pub use synchronization::PlatformSynchronizationSwarm;
 pub use governance::PlatformGovernanceSwarm;
 pub use runtime::PlatformSwarmRuntime;
 pub use coordinator::PlatformSwarmCoordinator;
-pub use lifecycle::PlatformSwarmLifecycle;
+pub use lifecycle::{PlatformSwarmLifecycle, PlatformSwarmState};
 pub use registry::PlatformSwarmRegistry;
 pub use orchestration::PlatformSwarmOrchestrator;
 pub use metrics::PlatformSwarmMetrics;
 pub use telemetry::PlatformSwarmTelemetry;
-pub use health::PlatformSwarmHealth;
+pub use health::{PlatformSwarmHealth, PlatformHealth};
 pub use config::PlatformSwarmConfig;
 pub use types::PlatformSwarmType;

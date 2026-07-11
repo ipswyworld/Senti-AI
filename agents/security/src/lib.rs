@@ -26,8 +26,14 @@ pub mod events;
 pub mod config;
 pub mod types;
 pub mod errors;
+// Layer 10: the real shared store every other module in this crate
+// operates against (mirrors agents/lifecycle::store and
+// agents/monitoring::store from this same pass).
+pub mod store;
 
 // Re-exports
+pub use store::{SecurityStore, SecurityRecord, CertificateRecord, SecurityIncident};
+pub use types::{TrustLevel, SecurityContext};
 pub use errors::SecurityError;
 pub use events::SecurityEvent;
 pub use engine::SecurityEngine;
@@ -40,15 +46,15 @@ pub use signatures::SignatureEngine;
 pub use key_management::KeyManager;
 pub use secrets::SecretManager;
 pub use permissions::SecurityPermissions;
-pub use policies::SecurityPolicies;
-pub use sandbox::AgentSandbox;
+pub use policies::{SecurityPolicies, PolicyDecision};
+pub use sandbox::{AgentSandbox, SandboxBudget};
 pub use isolation::AgentIsolation;
 pub use threat_detection::ThreatDetectionEngine;
 pub use anomaly_detection::AnomalyDetector;
 pub use incident_response::IncidentResponseEngine;
 pub use quarantine::QuarantineSystem;
 pub use audit::SecurityAudit;
-pub use compliance::ComplianceManager;
+pub use compliance::{ComplianceManager, ComplianceReport};
 pub use telemetry::SecurityTelemetry;
 pub use metrics::SecurityMetrics;
 pub use config::SecurityConfig;

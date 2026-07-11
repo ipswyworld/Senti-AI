@@ -32,8 +32,8 @@ pub enum VerificationTier {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TierProfile {
     pub tier:                    VerificationTier,
-    pub name:                    &'static str,
-    pub required_evidence:       &'static [&'static str],
+    pub name:                    String,
+    pub required_evidence:       Vec<String>,
     /// Deterministic trust weight (0.0-1.0) — the real, honest input
     /// core::reputation's multi-factor scoring already uses tenure +
     /// verification as one of its three weighted factors (confirmed by
@@ -53,11 +53,11 @@ pub struct TierProfile {
 
 static TIER_REGISTRY: Lazy<HashMap<VerificationTier, TierProfile>> = Lazy::new(|| {
     let profiles = vec![
-        TierProfile { tier: VerificationTier::Unverified, name: "Unverified", required_evidence: &[], trust_weight: 0.0, base_transaction_ceiling_usd: 0.0 },
-        TierProfile { tier: VerificationTier::Basic, name: "Basic", required_evidence: &["phone_verified"], trust_weight: 0.25, base_transaction_ceiling_usd: 100.0 },
-        TierProfile { tier: VerificationTier::Standard, name: "Standard", required_evidence: &["government_id", "basic_cdd"], trust_weight: 0.55, base_transaction_ceiling_usd: 5000.0 },
-        TierProfile { tier: VerificationTier::Enhanced, name: "Enhanced", required_evidence: &["government_id", "proof_of_address", "source_of_funds"], trust_weight: 0.8, base_transaction_ceiling_usd: 50000.0 },
-        TierProfile { tier: VerificationTier::Corporate, name: "Corporate", required_evidence: &["certificate_of_incorporation", "beneficial_ownership_resolved", "director_kyc"], trust_weight: 0.9, base_transaction_ceiling_usd: 250000.0 },
+        TierProfile { tier: VerificationTier::Unverified, name: "Unverified".to_string(), required_evidence: vec![], trust_weight: 0.0, base_transaction_ceiling_usd: 0.0 },
+        TierProfile { tier: VerificationTier::Basic, name: "Basic".to_string(), required_evidence: vec!["phone_verified".to_string()], trust_weight: 0.25, base_transaction_ceiling_usd: 100.0 },
+        TierProfile { tier: VerificationTier::Standard, name: "Standard".to_string(), required_evidence: vec!["government_id".to_string(), "basic_cdd".to_string()], trust_weight: 0.55, base_transaction_ceiling_usd: 5000.0 },
+        TierProfile { tier: VerificationTier::Enhanced, name: "Enhanced".to_string(), required_evidence: vec!["government_id".to_string(), "proof_of_address".to_string(), "source_of_funds".to_string()], trust_weight: 0.8, base_transaction_ceiling_usd: 50000.0 },
+        TierProfile { tier: VerificationTier::Corporate, name: "Corporate".to_string(), required_evidence: vec!["certificate_of_incorporation".to_string(), "beneficial_ownership_resolved".to_string(), "director_kyc".to_string()], trust_weight: 0.9, base_transaction_ceiling_usd: 250000.0 },
     ];
     profiles.into_iter().map(|p| (p.tier, p)).collect()
 });
@@ -75,7 +75,7 @@ pub fn resolve_tier(evidence: &[&str]) -> VerificationTier {
     let mut best = VerificationTier::Unverified;
     for tier in [VerificationTier::Corporate, VerificationTier::Enhanced, VerificationTier::Standard, VerificationTier::Basic] {
         let profile = profile_for(tier);
-        if profile.required_evidence.iter().all(|req| provided.contains(req)) {
+        if profile.required_evidence.iter().all(|req| provided.contains(req.as_str())) {
             best = tier;
             break;
         }

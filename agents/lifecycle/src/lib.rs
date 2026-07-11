@@ -22,8 +22,12 @@ pub mod events;
 pub mod config;
 pub mod types;
 pub mod errors;
+// Layer 10: the real shared store every other module in this crate
+// operates against (mirrors swarms/memory_sync's store.rs pattern).
+pub mod store;
 
 // Re-exports
+pub use store::{LifecycleStore, LifecycleRecord};
 pub use errors::LifecycleError;
 pub use events::LifecycleEvent;
 pub use types::AgentState;
