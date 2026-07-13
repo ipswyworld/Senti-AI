@@ -200,6 +200,78 @@ async def personal_recall(user_id: str, memory_type: Optional[str] = None) -> li
     ]
 
 
+# ═══════════════════════════════════════════════════════════════
+# ORGANIZATIONAL MEMORY (core/api/src/company_memory.rs, real - task #95)
+# ═══════════════════════════════════════════════════════════════
+# A third, honestly-separate API alongside semantic/personal above -
+# same rule: Company Memory (organizational decisions/incidents/policy
+# changes linked to people/systems/outcomes) is queried through core/api's
+# real Claims-gated /api/v2/company-memory/* routes, not through
+# embedding_worker or Postgres directly. Real endpoint names verified
+# against memory/organizational/organizational_memory_client.py's
+# REAL_ENDPOINTS mirror (Layer 12) - this is that mirror's actual client
+# implementation, not a duplicate catalog.
+
+CORE_API_URL = os.getenv("CORE_API_URL", "http://localhost:8000")
+
+
+async def organizational_list_entities(
+    auth_token: str, timeout_secs: float = 15.0,
+) -> list[dict]:
+    """GET /api/v2/company-memory - real Claims-gated tenant scoping per
+    memory/policies/memory_access_policy.py's real, already-verified
+    access mechanism (no separate policy engine needed here)."""
+    return await _call_core_api("GET", "/api/v2/company-memory", None, auth_token, timeout_secs)
+
+
+async def organizational_link_decision(
+    decision_id: str, link_payload: dict, *, auth_token: str, timeout_secs: float = 15.0,
+) -> dict:
+    """POST /api/v2/company-memory/decisions/:id/link"""
+    return await _call_core_api(
+        "POST", f"/api/v2/company-memory/decisions/{decision_id}/link",
+        link_payload, auth_token, timeout_secs,
+    )
+
+
+async def organizational_link_knowledge_article(
+    article_id: str, link_payload: dict, *, auth_token: str, timeout_secs: float = 15.0,
+) -> dict:
+    """POST /api/v2/company-memory/articles/:id/link"""
+    return await _call_core_api(
+        "POST", f"/api/v2/company-memory/articles/{article_id}/link",
+        link_payload, auth_token, timeout_secs,
+    )
+
+
+async def _call_core_api(
+    method: str, path: str, payload: Optional[dict], auth_token: str, timeout_secs: float,
+) -> Any:
+    """Same shape as planning/__init__.py's and world_model/__init__.py's
+    own _call_core_api/_call - a third copy rather than a shared import
+    because brain/shujaa/ modules are flat siblings with no shared base
+    module for this (see world_model/__init__.py's own sys.path-bridge
+    comment on why root-level sharing isn't free either); duplicating ~15
+    lines of httpx error handling three times is the accepted cost of
+    that convention, not an oversight."""
+    url = f"{CORE_API_URL.rstrip('/')}{path}"
+    headers = {"Authorization": f"Bearer {auth_token}"}
+    try:
+        async with httpx.AsyncClient(timeout=timeout_secs) as client:
+            if method == "GET":
+                r = await client.get(url, headers=headers)
+            else:
+                r = await client.post(url, json=payload or {}, headers=headers)
+            r.raise_for_status()
+            return r.json()
+    except httpx.TimeoutException as e:
+        raise MemoryBridgeError(f"core/api {method} {path} timed out after {timeout_secs}s") from e
+    except httpx.HTTPStatusError as e:
+        raise MemoryBridgeError(f"core/api {method} {path} returned {e.response.status_code}: {e.response.text[:200]}") from e
+    except httpx.HTTPError as e:
+        raise MemoryBridgeError(f"core/api {method} {path} connection error: {e}") from e
+
+
 async def close() -> None:
     """Call on shutdown - closes the asyncpg pool if one was ever opened.
     Safe to call even if personal_* functions were never used (no pool to close)."""

@@ -20,10 +20,49 @@ bearing JWT, so every function below takes an auth_token parameter rather
 than inventing a service-to-service auth mechanism.
 """
 import os
+import sys
+import pathlib
+import logging
+import importlib.util
 from dataclasses import dataclass, field
 from typing import Optional
 
 import httpx
+
+logger = logging.getLogger("shujaa.world_model")
+
+
+def _load_root_module(dotted_name: str, relative_path: str):
+    """Bridge to the repo-root world_model/ package (Layer 12) - NOT a
+    plain sys.path insert. Confirmed by hitting this directly: this file
+    (brain/shujaa/world_model/__init__.py) is itself registered in
+    sys.modules under the name "world_model" the moment Python starts
+    executing it (standard behavior, so circular imports of a package
+    from within itself don't infinite-loop). Because the repo-root
+    package is ALSO named "world_model", a plain
+    `from world_model.entities... import ...` here resolves against
+    THIS file (already in sys.modules, mid-init) instead of the
+    repo-root one, regardless of sys.path order - a real, reproduced bug
+    (ModuleNotFoundError: no module named 'world_model.entities...'),
+    not a hypothetical. Fixed by loading the target file directly off
+    disk under a distinct sys.modules key ("_root_world_model_entities"
+    etc.), sidestepping the name collision entirely rather than trying
+    to out-order sys.path against an unwinnable cache-identity problem."""
+    repo_root = pathlib.Path(__file__).resolve().parents[3]
+    file_path = repo_root / relative_path
+    spec = importlib.util.spec_from_file_location(dotted_name, file_path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[dotted_name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+_entity_catalog = _load_root_module("_root_world_model_entity_catalog", "world_model/entities/entity_catalog.py")
+_relationship_catalog = _load_root_module("_root_world_model_relationship_catalog", "world_model/relationships/relationship_catalog.py")
+
+CANONICAL_ENTITY_SCHEMAS = _entity_catalog.CANONICAL_ENTITY_SCHEMAS
+is_subtype_of = _entity_catalog.is_subtype_of
+CANONICAL_RELATIONSHIP_SCHEMAS = _relationship_catalog.CANONICAL_RELATIONSHIP_SCHEMAS
 
 CORE_API_URL = os.getenv("CORE_API_URL", "http://localhost:8000")
 
@@ -68,7 +107,29 @@ async def create_entity(
     """Matches knowledge_graph.rs's CreateEntityPayload exactly. Rust
     dedups by (tenant_id, entity_type, canonical_key) - calling this again
     with the same canonical_key returns the existing entity rather than
-    creating a duplicate, so callers don't need to check-then-create."""
+    creating a duplicate, so callers don't need to check-then-create.
+
+    Real, local pre-check (Layer 12/13 closure): if entity_type matches
+    one of world_model/entities/entity_catalog.py's real, verified
+    CANONICAL_ENTITY_SCHEMAS (itself a hand-synced mirror of
+    core/api/src/world_model.rs's canonical_entity_schemas()), missing
+    required properties raise WorldModelError here instead of spending a
+    round trip on a request Rust's own
+    /api/v2/world-model/schemas/:entity_type/validate would reject
+    anyway. An entity_type outside the mirror is NOT blocked - fail-open,
+    same rule entity_catalog.py's own SUBFOLDER_TO_ENTITY_TYPE uses for
+    types it doesn't recognize yet. Rust remains the sole source of
+    truth; this only saves a wasted call."""
+    required = CANONICAL_ENTITY_SCHEMAS.get(entity_type)
+    if required:
+        have = set((properties or {}).keys())
+        missing = [f for f in required if f not in have]
+        if missing:
+            raise WorldModelError(
+                f"entity_type '{entity_type}' is missing required properties {missing} "
+                f"per world_model/entities/entity_catalog.py's real schema mirror "
+                f"(required: {required})"
+            )
     payload = {
         "entity_type": entity_type, "name": name, "canonical_key": canonical_key,
         "properties": properties, "source": source, "confidence": confidence,
@@ -110,6 +171,23 @@ async def create_relationship(
     auth_token:   str,
     timeout_secs: float = 15.0,
 ) -> Relationship:
+    """Real, local pre-check mirroring create_entity()'s above - narrower
+    in scope, honestly: this function only receives entity IDs, not the
+    entity_types of from_entity_id/to_entity_id, so validating the full
+    (relationship_type, from_type, to_type) tuple from
+    CANONICAL_RELATIONSHIP_SCHEMAS would need two extra get_entity()
+    round trips per call - defeating the "save a round trip" point of
+    doing this locally at all. What IS checked for free: relationship_type
+    itself must appear as the first element of at least one real
+    CANONICAL_RELATIONSHIP_SCHEMAS row. Unknown types are not blocked -
+    same fail-open rule as create_entity()."""
+    if relationship_type and not any(row[0] == relationship_type for row in CANONICAL_RELATIONSHIP_SCHEMAS):
+        logger.warning(
+            "create_relationship: '%s' is not in relationship_catalog.py's real "
+            "CANONICAL_RELATIONSHIP_SCHEMAS mirror (known: %s) - not blocking (fail-open, "
+            "same rule as create_entity()), but Rust may still reject it server-side.",
+            relationship_type, sorted({row[0] for row in CANONICAL_RELATIONSHIP_SCHEMAS}),
+        )
     payload = {
         "from_entity_id": from_entity_id, "to_entity_id": to_entity_id,
         "relationship_type": relationship_type, "properties": properties,
@@ -122,6 +200,15 @@ async def create_relationship(
         properties=data.get("properties", {}), source=data.get("source"),
         confidence=data.get("confidence", 1.0),
     )
+
+
+def entity_is_subtype_of(child: str, ancestor: str) -> bool:
+    """Re-exports entity_catalog.py's real is_subtype_of (same 10-hop-
+    bounded walk over the real, verified ENTITY_TYPE_HIERARCHY mirror) so
+    callers of this module - cognitive_core/, orchestration/ - don't need
+    to know about the repo-root world_model/ package or its sys.path
+    bridge above; this is the one place that knowledge lives."""
+    return is_subtype_of(child, ancestor)
 
 
 async def find_path(

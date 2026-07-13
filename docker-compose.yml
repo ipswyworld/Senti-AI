@@ -693,6 +693,47 @@ services:
         limits:       { memory: 512m, cpus: "0.5" }
         reservations: { memory: 128m, cpus: "0.1" }
 
+  # -- SHUJAA COGNITIVE API (port 8110) ----------------------------
+  # The boot-gap fix: brain/shujaa/{cognitive_core,api,planning,
+  # world_model,memory_bridge,...} (~24 real modules, Phases 1-6) had no
+  # server/Dockerfile/compose entry at all before this - only the 5
+  # ml_workers above were ever actually deployed. This service is the
+  # real FastAPI wrapper (brain/shujaa/api/server.py) that finally boots
+  # that layer: POST /think (the cognitive_core loop), and the
+  # POST/GET /goals* surface planning/'s #164 dependency-graph +
+  # checkpoints fix depends on being reachable at all. Talks to
+  # control_plane (core/api, real JWT-gated /api/v2/goals + /api/v2/kg/*
+  # routes) and embedding_worker (semantic memory) over the network
+  # already defined below - not a new dependency, the same two services
+  # this layer's own modules already targeted by URL.
+  shujaa_cognitive_api:
+    build:
+      context:    .
+      dockerfile: brain/shujaa/api/Dockerfile
+    <<: *default-restart
+    env_file: .env
+    environment:
+      CORE_API_URL:        "http://control_plane:8000"
+      EMBEDDING_WORKER_URL: "http://embedding_worker:8101"
+      DATABASE_URL:   "postgresql://${POSTGRES_USER:-senti}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set (no default — see .env.example)}@postgres:5432/${POSTGRES_DB:-senti_v2}"
+      PORT:           "8110"
+    ports:
+      - "8110:8110"
+    networks:
+      - senti-net
+    depends_on:
+      control_plane:    { condition: service_healthy }
+      embedding_worker: { condition: service_healthy }
+      postgres:         { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8110/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:       { memory: 512m, cpus: "0.5" }
+        reservations: { memory: 128m, cpus: "0.1" }
+
   # -- NGINX REVERSE PROXY ---------------------------------------
   nginx:
     image: nginx:1.25-alpine

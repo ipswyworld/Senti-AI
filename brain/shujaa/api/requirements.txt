@@ -1,0 +1,18 @@
+# brain/shujaa/api/server.py and the ~24-module cognitive-layer import
+# graph it pulls in (cognitive_core, planning, world_model, memory_bridge,
+# reasoning, narration, perception, reflection, truth_validation, safety,
+# personalities, prompting, prompts, templates, self_model, policy,
+# tool_use, adapters, configuration, evaluation, checkpoints, runtime,
+# tokenizer) - confirmed by grepping every top-level import across that
+# subtree (excluding ml_workers/, which has its own separate
+# requirements.txt and is a distinct deployed service). Deliberately
+# narrower than ml_workers/requirements.txt: no qdrant-client/
+# sentence-transformers/redis here, because embedding_worker.py (the only
+# module that needs those) is ml_workers-only - memory_bridge.py talks to
+# embedding_worker over HTTP (httpx), it doesn't embed anything itself.
+fastapi>=0.110,<1.0
+uvicorn[standard]>=0.29,<1.0
+httpx>=0.27,<1.0
+pydantic>=2.0,<3.0
+python-dotenv>=1.0,<2.0
+asyncpg>=0.29,<1.0

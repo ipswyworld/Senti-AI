@@ -37,7 +37,10 @@ use crate::agent_bridge::{InferenceLlmPort, ExecutorToolPort};
 /// (core/src/tools/platform_state.rs), so both agree on where the real
 /// 404-agent tree actually lives regardless of which directory the
 /// process was launched from.
-fn resolve_agents_dir() -> Option<std::path::PathBuf> {
+// pub(crate) (task #161): main.rs reuses this exact candidate-path
+// search for SentiAgentSystem::boot()'s agents_dir argument, rather than
+// duplicating the same 3-line search a second time.
+pub(crate) fn resolve_agents_dir() -> Option<std::path::PathBuf> {
     for candidate in ["agents", "../agents", "../../agents"] {
         let path = std::path::Path::new(candidate);
         if path.is_dir() {

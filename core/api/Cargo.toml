@@ -19,6 +19,30 @@ senti-geography-truth = { workspace = true }
 # normal diamond dependency, not a duplication.
 senti-agent-base = { path = "../../agents/base" }
 senti-agent-registry = { path = "../../agents/registry" }
+# Task #164 fix: planning.rs's own header comment previously admitted
+# it was "built fresh rather than extending the dormant swarms/missions
+# crate" — directly contradicting planning/CHARTER.md's stated decision
+# to delegate DAG execution to swarms/missions. Adding the real
+# dependency here is that fix: planning.rs now real-delegates cycle
+# detection (DependencyGraph) and checkpointing (CheckpointSystem) to
+# swarms/missions instead of duplicating or omitting that logic. `core`
+# (senti_core) already depends on swarms/missions transitively via
+# agents/runtime — this is a normal diamond dependency, same rationale
+# as the agent-base/agent-registry comment above.
+senti-swarm-missions = { path = "../../swarms/missions" }
+# Task #161 fix: SentiAgentSystem::boot() (swarms/control_plane) had its
+# own doc comment stating "Called once from main.rs at control-plane
+# startup" — confirmed directly (grep + graphify call-graph, zero
+# results both ways) that nothing ever called it. core/api/src/main.rs
+# now does. agents/lifecycle, agents/monitoring, agents/security were
+# separately confirmed Tier 0 orphaned (zero Cargo dependents anywhere
+# in the workspace, not just "never called") — added here too, with a
+# minimal real HTTP surface in core/api/src/agent_ops.rs, closing both
+# halves of #161 in one pass.
+senti-swarm-control = { path = "../../swarms/control_plane" }
+senti-agent-lifecycle = { path = "../../agents/lifecycle" }
+senti-agent-monitoring = { path = "../../agents/monitoring" }
+senti-agent-security = { path = "../../agents/security" }
 async-trait = { workspace = true }
 tokio = { workspace = true }
 serde = { workspace = true }

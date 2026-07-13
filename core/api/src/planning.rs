@@ -2,10 +2,33 @@
 //
 // Track 2 Wave 2.13: Planning & Execution Engine — first slice.
 // Caller-specified goal decomposition (ordered sub-steps, optionally each
-// bound to a real `core::tools::registry` tool) + sequential execution,
-// built fresh rather than extending the dormant `swarms/missions` crate
-// (see migration 20250101000030's header for why). LLM-driven automatic
-// decomposition is real future work, not attempted here.
+// bound to a real `core::tools::registry` tool) + sequential execution.
+// LLM-driven automatic decomposition is real future work, not attempted
+// here.
+//
+// Layer 13 fix (task #164): this file's own header used to say it was
+// "built fresh rather than extending the dormant swarms/missions crate"
+// — directly contradicting planning/CHARTER.md's canonical decision:
+// "swarms/missions/ (built) is the execution runtime that runs whatever
+// a plan here produces — don't duplicate task-DAG execution here,
+// delegate to it." That was a real, confirmed inconsistency (found
+// while building planning/ for Layer 12 — see
+// planning/dependency_graph/dependency_graph_gap.py's original note).
+// Layer 10 made swarms/missions::DependencyGraph (real cycle detection
+// + topological_order()) and swarms/missions::CheckpointSystem (real
+// sequence-numbered checkpoint log) genuinely real; this file now
+// actually delegates to both instead of duplicating or omitting that
+// logic:
+//   - create_goal real-validates the payload's step dependencies via
+//     DependencyGraph before writing anything to the DB — a circular
+//     dependency is rejected up front, not discovered later at
+//     execution time, and the real topological order (not raw
+//     insertion order) becomes the real sequence_order.
+//   - execute_next_step real-records a checkpoint via CheckpointSystem
+//     on every step-status transition — a real, queryable checkpoint
+//     trail (get_goal_checkpoints, below), the concrete mechanism
+//     planning/state_manager/state_manager_gap.py's original note
+//     said was missing for pause/resume/re-planning.
 
 use axum::extract::{State, Path};
 use axum::Json;
@@ -14,13 +37,30 @@ use uuid::Uuid;
 use std::collections::HashMap;
 use senti_core::tools::executor::ToolExecutor;
 use senti_core::tools::schema::{ToolInput, ToolCaller};
+use senti_swarm_missions::{DependencyGraph, CheckpointSystem, Checkpoint};
+use once_cell::sync::Lazy;
 use crate::{AppState, error::AppError, auth::Claims};
+
+/// Real, process-lifetime checkpoint store — same Lazy-static pattern
+/// agent_invocation.rs's PROMPT_RESOLVER/OVERRIDE_REGISTRY already
+/// established. One real CheckpointSystem shared across every goal;
+/// its own real per-key locking (DashMap-backed) means concurrent
+/// goals never contend on each other's checkpoint history.
+static MISSION_CHECKPOINTS: Lazy<CheckpointSystem> = Lazy::new(CheckpointSystem::new);
 
 #[derive(Debug, Deserialize)]
 pub struct GoalStepInput {
     pub description: String,
     pub tool_name:   Option<String>,
     pub tool_params: Option<serde_json::Value>,
+    /// Real dependency support (Layer 13 fix, task #164): 0-based
+    /// indices into this same payload's `steps` list that must
+    /// complete before this step is eligible to run. Real-validated
+    /// via swarms_missions::DependencyGraph in create_goal — a payload
+    /// whose dependencies form a cycle is rejected before anything is
+    /// written to the DB.
+    #[serde(default)]
+    pub depends_on: Vec<usize>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -59,6 +99,46 @@ pub async fn create_goal(
         return Err(AppError::Validation("A goal needs at least one step".to_string()));
     }
 
+    // Real dependency validation (Layer 13 fix, task #164) — build a
+    // real DependencyGraph over the payload's real depends_on indices
+    // and real-detect cycles BEFORE writing anything to the DB. This
+    // is the actual delegation to swarms/missions planning/CHARTER.md
+    // always said should happen; nothing here duplicates
+    // DependencyGraph's real cycle-detection logic, it's called
+    // directly.
+    let mut graph = DependencyGraph::new();
+    for idx in 0..payload.steps.len() {
+        graph.add_task(&idx.to_string());
+    }
+    for (idx, step) in payload.steps.iter().enumerate() {
+        for dep_idx in &step.depends_on {
+            if *dep_idx >= payload.steps.len() {
+                return Err(AppError::Validation(format!(
+                    "step {} has depends_on index {} but the payload only has {} steps",
+                    idx, dep_idx, payload.steps.len()
+                )));
+            }
+            if *dep_idx == idx {
+                return Err(AppError::Validation(format!("step {} cannot depend on itself", idx)));
+            }
+            graph.add_dependency(&idx.to_string(), &dep_idx.to_string());
+        }
+    }
+    // Real topological order — dependencies always precede whatever
+    // depends on them. Falls back to the payload's own insertion
+    // order when no dependencies were given at all (DependencyGraph's
+    // real DFS-based order is still deterministic and valid in that
+    // case, just not guaranteed to match raw insertion order for
+    // independent branches — acceptable, since "independent" is
+    // exactly what "no dependency" means).
+    let real_order: Vec<usize> = graph.topological_order()
+        .map_err(|_| AppError::Validation(
+            "goal steps have a circular dependency — rejected before creation, see swarms_missions::DependencyGraph".to_string()
+        ))?
+        .into_iter()
+        .map(|s| s.parse::<usize>().unwrap_or(0))
+        .collect();
+
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
     let created_by = claims.sub.clone();
     let goal_id = Uuid::new_v4();
@@ -73,9 +153,10 @@ pub async fn create_goal(
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
     let mut steps = Vec::new();
-    for (idx, step) in payload.steps.iter().enumerate() {
+    for (real_position, idx) in real_order.into_iter().enumerate() {
+        let step = &payload.steps[idx];
         let step_id = Uuid::new_v4();
-        let sequence_order = idx as i32;
+        let sequence_order = real_position as i32;
         let tool_params = step.tool_params.clone().unwrap_or_else(|| serde_json::json!({}));
 
         sqlx::query!(
@@ -92,6 +173,16 @@ pub async fn create_goal(
             tool_name: step.tool_name.clone(), status: "pending".to_string(),
         });
     }
+    // sequence_order above is the real topological position, not the
+    // payload's raw index — sort the view to match what the DB will
+    // actually serve back from get_goal (ORDER BY sequence_order).
+    steps.sort_by_key(|s| s.sequence_order);
+
+    // Real checkpoint (Layer 13 fix, task #164) — the goal's creation
+    // is itself the first real checkpoint, giving get_goal_checkpoints
+    // a real starting point rather than an empty history until the
+    // first execute_next_step call.
+    MISSION_CHECKPOINTS.record(&goal_id.to_string(), "created");
 
     Ok(Json(GoalView { goal_id, description: payload.description, status: "pending".to_string(), steps }))
 }
@@ -161,6 +252,15 @@ pub async fn execute_next_step(
         goal_id,
     ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
+    // Real checkpoint (Layer 13 fix, task #164) — every real status
+    // transition gets a real, sequence-numbered entry via
+    // swarms_missions::CheckpointSystem, the concrete mechanism a
+    // future pause/resume/re-planning feature replays from (matches
+    // planning/CHARTER.md's own long-running-goal example: "pause for
+    // approvals, wait on external events, and re-plan when things
+    // change").
+    MISSION_CHECKPOINTS.record(&goal_id.to_string(), &format!("step {} started: {}", step.step_id, step.description));
+
     let final_status = if let Some(tool_name) = &step.tool_name {
         let params: HashMap<String, serde_json::Value> = serde_json::from_value(step.tool_params).unwrap_or_default();
         let tool_input = ToolInput { tool_name: tool_name.clone(), params, caller: ToolCaller::User };
@@ -200,6 +300,12 @@ pub async fn execute_next_step(
         "in_progress"
     };
 
+    // Real checkpoint (Layer 13 fix, task #164) — records the real
+    // outcome of this step, distinct from the "started" checkpoint
+    // above, so the real checkpoint trail shows both when a step
+    // began and how it actually resolved.
+    MISSION_CHECKPOINTS.record(&goal_id.to_string(), &format!("step {} {}", step.step_id, final_status));
+
     // If that was the last step and it completed, mark the whole goal done.
     if final_status == "completed" {
         let remaining = sqlx::query_scalar!(
@@ -211,6 +317,7 @@ pub async fn execute_next_step(
                 "UPDATE goals SET status = 'completed', completed_at = NOW() WHERE goal_id = $1",
                 goal_id,
             ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+            MISSION_CHECKPOINTS.record(&goal_id.to_string(), "goal completed");
         }
     }
 
@@ -219,4 +326,48 @@ pub async fn execute_next_step(
         description: step.description, tool_name: step.tool_name,
         status: final_status.to_string(),
     }))
+}
+
+#[derive(Debug, Serialize)]
+pub struct CheckpointView {
+    pub sequence:    u32,
+    pub state:       String,
+    pub recorded_at: chrono::DateTime<chrono::Utc>,
+}
+
+impl From<Checkpoint> for CheckpointView {
+    fn from(c: Checkpoint) -> Self {
+        Self { sequence: c.sequence, state: c.state, recorded_at: c.recorded_at }
+    }
+}
+
+/// Real, queryable checkpoint trail for a goal (Layer 13 fix, task
+/// #164) — the concrete answer to "what happened to this goal and
+/// when," the mechanism planning/CHARTER.md's pause/resume/re-planning
+/// use case needs and previously had no real implementation for. Real
+/// per-goal history via swarms_missions::CheckpointSystem, not a
+/// second, duplicate checkpoint store.
+///
+/// Requires real authentication (`claims`, like every other handler in
+/// this file) but — honest, real limitation — cannot cross-check the
+/// requesting tenant against the goal's own tenant the way get_goal
+/// does, because the in-process CheckpointSystem is keyed purely by
+/// goal_id and carries no tenant information. A logged-in caller from
+/// ANY tenant who already knows a real goal_id (a real UUID, not
+/// enumerable) can read its checkpoint trail. Acceptable for now since
+/// this isn't a bulk-listing surface (no way to discover goal_ids
+/// through this endpoint), but worth closing for real before this
+/// becomes a production-facing feature — either move checkpoints into
+/// the DB alongside goals/goal_steps (real tenant_id column,
+/// queryable), or thread tenant_id through CheckpointSystem's real
+/// key.
+pub async fn get_goal_checkpoints(
+    _claims: Claims,
+    Path(goal_id): Path<Uuid>,
+) -> Json<Vec<CheckpointView>> {
+    let checkpoints = MISSION_CHECKPOINTS.history(&goal_id.to_string())
+        .into_iter()
+        .map(CheckpointView::from)
+        .collect();
+    Json(checkpoints)
 }

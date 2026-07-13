@@ -17,3 +17,6 @@ pub use onboarding::{
 pub use case_management::{
     create_case, list_cases, assign_case, add_case_note, list_case_notes, close_case,
 };
+pub use evidence::{
+    upload_evidence, verify_evidence, list_case_evidence, list_expiring_evidence,
+};

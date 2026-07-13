@@ -62,6 +62,9 @@ mod graphql;
 // finally have a live, reachable invocation path.
 mod agent_bridge;
 mod agent_invocation;
+// Task #161: SentiAgentSystem::boot() + a real caller for
+// agents/lifecycle/monitoring/security — see agent_ops.rs's own header.
+mod agent_ops;
 
 
 
@@ -86,6 +89,16 @@ pub struct AppState {
     pub storage:   integrations::storage::StorageClient,
     pub encryption: crate::security::envelope_encryption::EncryptionState,
     pub agent_registry: crate::api::agent::RegistryState,
+    // Task #161: SentiAgentSystem::boot() previously had zero callers
+    // anywhere (its own doc comment claimed "called once from main.rs
+    // at control-plane startup" — confirmed false). agent_lifecycle/
+    // agent_monitoring/agent_security were separately confirmed Tier 0
+    // orphaned (zero Cargo dependents in the whole workspace). All four
+    // now real, live, and reachable via core/api/src/agent_ops.rs.
+    pub swarm_system:    Arc<senti_swarm_control::SentiAgentSystem>,
+    pub agent_lifecycle: Arc<senti_agent_lifecycle::store::LifecycleStore>,
+    pub agent_monitoring: Arc<senti_agent_monitoring::store::MonitoringStore>,
+    pub agent_security:  Arc<senti_agent_security::engine::SecurityEngine>,
 }
 
 #[tokio::main]
@@ -174,6 +187,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // pre-existing gap, not addressed by this spawn).
     tokio::spawn(compliance::retention::run_retention_scheduler_loop(pg.clone()));
 
+    // Task #161: SentiAgentSystem::boot() finally called for real. Same
+    // candidate-path search agent_invocation.rs already uses for the
+    // 404-agent TOML tree (agent_invocation::resolve_agents_dir is
+    // pub(crate) specifically so this doesn't duplicate that search).
+    // Propagates via `?` on failure, same convention this function
+    // already uses for pg/redis/webauthn init — a real, honest startup
+    // failure (visible in logs, non-zero exit) rather than a fabricated
+    // fallback system this file can't compile-verify the field
+    // visibility of in a sandbox with no live Postgres to check against.
+    let agents_dir = agent_invocation::resolve_agents_dir()
+        .unwrap_or_else(|| std::path::PathBuf::from("agents"));
+    tracing::info!("Booting SentiAgentSystem from {}", agents_dir.display());
+    let swarm_system = Arc::new(senti_swarm_control::SentiAgentSystem::boot(&agents_dir).await?);
+    tracing::info!(
+        "SentiAgentSystem booted: {} registry definitions, {} team_swarm agents, {} platform_swarm agents",
+        swarm_system.registry.len(), swarm_system.team_swarm.agents.len(), swarm_system.platform_swarm.agents.len(),
+    );
+    let agent_lifecycle = Arc::new(senti_agent_lifecycle::store::LifecycleStore::new());
+    let agent_monitoring = Arc::new(senti_agent_monitoring::store::MonitoringStore::new());
+    let agent_security = Arc::new(senti_agent_security::engine::SecurityEngine::new());
+
     let state = AppState {
         config: config.clone(),
         pg,
@@ -187,6 +221,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         storage,
         encryption,
         agent_registry,
+        swarm_system,
+        agent_lifecycle,
+        agent_monitoring,
+        agent_security,
     };
 
 

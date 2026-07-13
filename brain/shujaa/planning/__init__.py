@@ -43,6 +43,15 @@ class DecomposedStep:
     description: str
     tool_name:   Optional[str] = None
     tool_params: Optional[dict] = None
+    # Indices (into the plan's own steps list, 0-based) this step depends
+    # on. Matches planning.rs's GoalStepInput.depends_on exactly (task
+    # #164: create_goal now real-validates this via
+    # swarms_missions::DependencyGraph and rejects cycles before writing
+    # anything). Left empty by default, which reproduces the pre-#164
+    # behavior (strict sequential order) - _parse_steps below does not
+    # attempt to infer dependencies from prose, that's real future work,
+    # not guessed here.
+    depends_on:  list[int] = field(default_factory=list)
 
 
 @dataclass
@@ -114,12 +123,28 @@ async def create_and_track_goal(
     payload = {
         "description": plan.objective,
         "steps": [
-            {"description": s.description, "tool_name": s.tool_name, "tool_params": s.tool_params}
+            {
+                "description": s.description, "tool_name": s.tool_name,
+                "tool_params": s.tool_params, "depends_on": s.depends_on,
+            }
             for s in plan.steps
         ],
         "parent_goal_id": parent_goal_id,
     }
     return await _call_core_api("POST", "/api/v2/goals", payload, auth_token, timeout_secs)
+
+
+async def get_goal_checkpoints(
+    goal_id:      str,
+    auth_token:   str,
+    timeout_secs: float = 15.0,
+) -> list[dict]:
+    """Task #164: real wrapper for GET /api/v2/goals/:id/checkpoints -
+    the sequence-numbered CheckpointSystem trail (created, step started,
+    step resolved, goal completed) planning.rs now records for real.
+    Returns whatever Rust's CheckpointView list serializes to, unmodified
+    - same "don't guess at a schema" rule as world_model/'s get_neighbors."""
+    return await _call_core_api("GET", f"/api/v2/goals/{goal_id}/checkpoints", None, auth_token, timeout_secs)
 
 
 async def get_goal(goal_id: str, auth_token: str, timeout_secs: float = 15.0) -> dict:

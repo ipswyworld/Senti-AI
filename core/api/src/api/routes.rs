@@ -2,7 +2,7 @@ use axum::{Router, routing::{get, post, put, delete, patch}};
 use axum::middleware as axum_middleware;
 use crate::AppState;
 use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments, momo};
-use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation};
+use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, agent_ops};
 use super::{team, admin, proxy, workspace, my_day, command_palette, work_inbox, decision_log, knowledge_hub, activity_timeline};
 
 
@@ -238,6 +238,12 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/compliance/cases/:id/assign", post(compliance::assign_case))
         .route("/api/v2/compliance/cases/:id/notes",  post(compliance::add_case_note).get(compliance::list_case_notes))
         .route("/api/v2/compliance/cases/:id/close",  post(compliance::close_case))
+        // Compliance evidence vault (Layer 13, task #165 fix - the real
+        // write/verify/query paths evidence_vault's schema never had)
+        .route("/api/v2/compliance/evidence",              post(compliance::upload_evidence))
+        .route("/api/v2/compliance/evidence/expiring",      get(compliance::list_expiring_evidence))
+        .route("/api/v2/compliance/evidence/:id/verify",    post(compliance::verify_evidence))
+        .route("/api/v2/compliance/cases/:id/evidence",     get(compliance::list_case_evidence))
         // Chronos time policies (Track 2 Wave 0.4)
         .route("/api/v2/chronos/org-time-policy",  get(chronos_policy::get_org_time_policy).post(chronos_policy::set_org_time_policy))
         .route("/api/v2/chronos/user-time-profile", get(chronos_policy::get_user_time_profile).post(chronos_policy::set_user_time_profile))
@@ -264,6 +270,14 @@ pub fn build(state: AppState) -> Router {
         // definitions' first live, reachable invocation path.
         .route("/api/v2/agents/:key",                      get(agent_invocation::get_agent_definition))
         .route("/api/v2/agents/:key/invoke",                post(agent_invocation::invoke_agent))
+        // Task #161: SentiAgentSystem::boot() + a real caller for
+        // agents/lifecycle/monitoring/security (see agent_ops.rs).
+        .route("/api/v2/agents/system/status",              get(agent_ops::system_status))
+        .route("/api/v2/agents/:key/lifecycle",              get(agent_ops::get_lifecycle))
+        .route("/api/v2/agents/:key/lifecycle/transition",   post(agent_ops::transition_lifecycle))
+        .route("/api/v2/agents/:key/monitoring",             get(agent_ops::get_monitoring))
+        .route("/api/v2/agents/:key/monitoring/alerts",      post(agent_ops::raise_alert))
+        .route("/api/v2/agents/:key/security/authorize",     post(agent_ops::authorize))
         // Automation & Workflow Engine (Track 2 Wave 2.12)
         .route("/api/v2/workflows",                  post(workflows::start_workflow))
         .route("/api/v2/workflows/:id",               get(workflows::get_workflow))
@@ -272,6 +286,10 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/goals",                      post(planning::create_goal))
         .route("/api/v2/goals/:id",                   get(planning::get_goal))
         .route("/api/v2/goals/:id/execute-next",      post(planning::execute_next_step))
+        // Layer 13 fix (task #164): real checkpoint trail via
+        // swarms/missions::CheckpointSystem, the delegation
+        // planning/CHARTER.md always specified.
+        .route("/api/v2/goals/:id/checkpoints",       get(planning::get_goal_checkpoints))
         // World Model first slice (Track 2 Wave 3.18)
         .route("/api/v2/world-model/schemas/:entity_type/validate", post(world_model::validate_entity_schema))
         .route("/api/v2/world-model/entities/:entity_id/chain/:relationship_type", get(world_model::inferred_ownership_chain))

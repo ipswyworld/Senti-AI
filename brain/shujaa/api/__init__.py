@@ -25,7 +25,7 @@ from truth_validation import check_numeric_consistency, ValidationResult
 # ── PLANNING & GOALS (delegates to core/api's real /api/v2/goals) ──
 from planning import (
     decompose_goal, create_and_track_goal, get_goal, execute_next_step,
-    DecomposedPlan, PlanningError,
+    get_goal_checkpoints, DecomposedPlan, DecomposedStep, PlanningError,
 )
 
 # ── PERCEPTION & OUTPUT ──────────────────────────────────────────
@@ -46,7 +46,8 @@ import prompts
 # ── MEMORY & KNOWLEDGE ───────────────────────────────────────────
 from memory_bridge import (
     semantic_search, semantic_store, personal_remember, personal_recall,
-    MemoryBridgeError,
+    organizational_list_entities, organizational_link_decision,
+    organizational_link_knowledge_article, MemoryBridgeError,
 )
 from world_model import (
     create_entity, get_entity, get_neighbors, create_relationship, find_path,
@@ -56,6 +57,18 @@ from world_model import (
 # ── TOOLS & MODEL BACKENDS ───────────────────────────────────────
 from tool_use import invoke as invoke_tool, ToolResult, ToolUseError
 from adapters import get_backend
+
+# ── WORKFLOWS, DIGITAL WORKERS, INTELLIGENCE, SENTINEL ───────────
+# The boot-gap fix's second half: these 4 modules had no brain/shujaa/
+# sibling at all before this pass (unlike world_model/memory_bridge/
+# planning, which existed since Phases 1-6) - real httpx clients over
+# already-real core/api endpoints, added to close the corresponding
+# root-level Layer 12 reference files' "cataloged but never called" gap.
+import workflows
+import digital_workers
+import intelligence
+import sentinel
+import compliance
 
 # ── INFRASTRUCTURE ───────────────────────────────────────────────
 from configuration import load as load_config, Config
@@ -73,7 +86,7 @@ __all__ = [
     "check_numeric_consistency", "ValidationResult",
     # planning
     "decompose_goal", "create_and_track_goal", "get_goal", "execute_next_step",
-    "DecomposedPlan", "PlanningError",
+    "get_goal_checkpoints", "DecomposedPlan", "DecomposedStep", "PlanningError",
     # perception & output
     "normalize", "Modality", "NormalizedPerception", "PerceptionError",
     "narrate", "NarrationResult", "NarrationError",
@@ -87,11 +100,14 @@ __all__ = [
     "assemble_prompt", "AssembledPrompt", "prompts",
     # memory & knowledge
     "semantic_search", "semantic_store", "personal_remember", "personal_recall",
-    "MemoryBridgeError",
+    "organizational_list_entities", "organizational_link_decision",
+    "organizational_link_knowledge_article", "MemoryBridgeError",
     "create_entity", "get_entity", "get_neighbors", "create_relationship", "find_path",
     "Entity", "Relationship", "WorldModelError",
     # tools & model backends
     "invoke_tool", "ToolResult", "ToolUseError", "get_backend",
+    # workflows, digital workers, intelligence, sentinel, compliance
+    "workflows", "digital_workers", "intelligence", "sentinel", "compliance",
     # infrastructure
     "load_config", "Config", "run_evaluation", "quick_check", "EvaluationError",
     "checkpoints", "runtime", "tokenizer",

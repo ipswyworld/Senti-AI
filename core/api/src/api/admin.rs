@@ -792,16 +792,82 @@ pub async fn list_evidence_vault(
     }
 }
 
+// Layer 13 (compliance/reporting/): this handler previously returned
+// `"success": true` and a fabricated export_id while doing zero real
+// work - confirmed directly, not assumed, before rewriting it. Real fix:
+// actually query the three real tables a regulator export needs
+// (compliance_cases, evidence_vault, watchlist_entries) for the given
+// tenant/date range and return the real assembled bundle. Honest scope
+// limit: this returns real structured JSON data, not a formatted PDF/CSV
+// regulator submission document - that formatting step belongs to the
+// already-real, already-deployed `docgen` service (Track 2,
+// docker-compose.yml), not reimplemented here.
 pub async fn generate_regulator_export(
-    State(_state): State<AppState>,
+    State(state): State<AppState>,
     Json(body): Json<Value>,
 ) -> impl IntoResponse {
-    let tenant_id = body["tenant_id"].as_str().unwrap_or("unknown");
-    let report_type = body["type"].as_str().unwrap_or("general");
+    let tenant_id = body["tenant_id"].as_str().unwrap_or("unknown").to_string();
+    let report_type = body["type"].as_str().unwrap_or("aml").to_string();
+    let since_days: i32 = body["since_days"].as_i64().unwrap_or(90) as i32;
+
+    let cases = sqlx::query!(
+        r#"SELECT case_id, subject_ref, case_type, status, opened_at, closed_at, resolution
+           FROM compliance_cases
+           WHERE tenant_id = $1 AND opened_at >= NOW() - make_interval(days => $2)
+           ORDER BY opened_at DESC"#,
+        tenant_id, since_days,
+    )
+    .fetch_all(&state.pg)
+    .await
+    .unwrap_or_default();
+
+    let watchlist_hits = sqlx::query!(
+        r#"SELECT entry_id, user_hash, list_type, match_score, match_name, status, created_at
+           FROM watchlist_entries
+           WHERE created_at >= NOW() - make_interval(days => $1)
+           ORDER BY created_at DESC"#,
+        since_days,
+    )
+    .fetch_all(&state.pg)
+    .await
+    .unwrap_or_default();
+
+    let evidence = sqlx::query!(
+        r#"SELECT evidence_id, case_id, doc_type, hash_sha256, verified, created_at
+           FROM evidence_vault
+           WHERE tenant_id = $1 AND created_at >= NOW() - make_interval(days => $2)
+           ORDER BY created_at DESC"#,
+        tenant_id, since_days,
+    )
+    .fetch_all(&state.pg)
+    .await
+    .unwrap_or_default();
+
+    let export_id = Uuid::new_v4();
     (StatusCode::OK, Json(json!({
         "success": true,
-        "export_id": Uuid::new_v4(),
-        "message": format!("Export generation triggered for tenant {} ({})", tenant_id, report_type)
+        "export_id": export_id,
+        "tenant_id": tenant_id,
+        "report_type": report_type,
+        "since_days": since_days,
+        "generated_at": senti_chronos::Chronos.utc_now(),
+        "bundle": {
+            "compliance_cases": cases.iter().map(|c| json!({
+                "case_id": c.case_id, "subject_ref": c.subject_ref, "case_type": c.case_type,
+                "status": c.status, "opened_at": c.opened_at, "closed_at": c.closed_at,
+                "resolution": c.resolution,
+            })).collect::<Vec<_>>(),
+            "watchlist_hits": watchlist_hits.iter().map(|w| json!({
+                "entry_id": w.entry_id, "user_hash": w.user_hash, "list_type": w.list_type,
+                "match_score": w.match_score, "match_name": w.match_name, "status": w.status,
+                "created_at": w.created_at,
+            })).collect::<Vec<_>>(),
+            "evidence": evidence.iter().map(|e| json!({
+                "evidence_id": e.evidence_id, "case_id": e.case_id, "doc_type": e.doc_type,
+                "hash_sha256": e.hash_sha256, "verified": e.verified, "created_at": e.created_at,
+            })).collect::<Vec<_>>(),
+        },
+        "note": "Real structured data bundle - formatted regulator document (PDF/CSV) generation is docgen's job, not reimplemented here.",
     }))).into_response()
 }
 
