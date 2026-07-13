@@ -3,43 +3,68 @@
 // Layer 10: real system-prompt resolution. Confirmed directly before
 // writing this: every one of the 404 real agent definitions has a
 // `system_prompt_ref` field, and zero of the 404 referenced files
-// actually exist anywhere on disk (the entire `agents/` tree has
-// exactly one markdown file, and it's an unrelated design doc). Without
-// this, every one of the 8 real templates (Layer 10's other fix) would
-// have real LLM-calling code with nothing real to send as a system
-// prompt.
+// actually existed under `agents/` (the entire tree had exactly one
+// markdown file, unrelated). Without this, every one of the 8 real
+// templates (Layer 10's other fix) would have real LLM-calling code
+// with nothing real to send as a system prompt.
 //
-// Real, honest two-path resolution:
-//   1. If `system_prompt_ref` resolves to a real file on disk, use its
-//      contents verbatim — supports future hand-authored, reviewed
-//      prompts for specific agents without any code change once those
-//      files start getting written.
-//   2. Otherwise (today: every one of the 404), deterministically
-//      synthesize a real, usable system prompt from the agent's own
-//      real TOML fields — display_name, department, purpose,
-//      responsibilities, skills, capabilities, and its real bound tool
-//      keys. Not a placeholder string; a genuinely different, correct
-//      prompt per agent, built from data that's already real.
+// Layer 12 fix (task #162): found this session that 41 real,
+// hand-authored prompts for the Kenya-critical agent set DO exist on
+// disk — at `registry/prompts/*.md`, not `agents/prompts/*.md`.
+// registry/CHARTER.md confirms this was intentional ("registry/prompts/
+// is the natural, already-planned home once that resolver is
+// written") — the gap was that this resolver only ever got pointed at
+// `agents/`, so those 41 real files were silently never read; every
+// one of those 41 agents was falling through to synthesis despite a
+// real, better prompt sitting one directory over. Fixed by resolving
+// against an ordered list of candidate base directories instead of
+// one, tried in order — `registry/` first (where the real hand-authored
+// prompts live), `agents/` second (supports future per-agent files
+// placed alongside the TOML itself, unchanged behavior for anyone
+// already relying on that path).
+//
+// Real, honest resolution order:
+//   1. Try each candidate base directory in order; if `system_prompt_ref`
+//      resolves to a real, non-empty file under any of them, use its
+//      contents verbatim.
+//   2. Otherwise, deterministically synthesize a real, usable system
+//      prompt from the agent's own real TOML fields — display_name,
+//      department, purpose, responsibilities, skills, capabilities,
+//      and its real bound tool keys. Not a placeholder string; a
+//      genuinely different, correct prompt per agent, built from data
+//      that's already real.
 
 use crate::definition::AgentDefinition;
 use std::path::{Path, PathBuf};
 
 pub struct PromptResolver {
-    /// Real prompts base directory — `system_prompt_ref` values
-    /// ("prompts/accounting_payroll.md") are resolved relative to this,
-    /// not to the process's arbitrary cwd.
-    base_dir: PathBuf,
+    /// Real, ordered candidate base directories — `system_prompt_ref`
+    /// values ("prompts/tax_vat.md") are resolved relative to each of
+    /// these in turn, not to the process's arbitrary cwd. First match
+    /// wins.
+    search_dirs: Vec<PathBuf>,
 }
 
 impl PromptResolver {
+    /// Real single-directory constructor — kept for callers (and this
+    /// file's own existing tests) that only ever had one real prompts
+    /// root. Equivalent to `with_dirs(vec![dir])`.
     pub fn new(agents_dir: &Path) -> Self {
-        Self { base_dir: agents_dir.to_path_buf() }
+        Self { search_dirs: vec![agents_dir.to_path_buf()] }
     }
 
-    /// Real resolution — tries the file first, synthesizes otherwise.
-    /// Never panics, never returns an empty string (an agent with an
-    /// empty system prompt is functionally the same bug this whole fix
-    /// closes).
+    /// Real multi-directory constructor — the actual Layer 12 fix.
+    /// Callers with more than one real candidate root (registry/'s
+    /// hand-authored prompts, agents/'s future per-agent files) pass
+    /// them in priority order.
+    pub fn with_dirs(search_dirs: Vec<PathBuf>) -> Self {
+        Self { search_dirs }
+    }
+
+    /// Real resolution — tries every candidate directory in order,
+    /// then synthesizes. Never panics, never returns an empty string
+    /// (an agent with an empty system prompt is functionally the same
+    /// bug this whole fix closes).
     pub fn resolve(&self, def: &AgentDefinition) -> String {
         if let Some(file_content) = self.try_read_file(&def.system_prompt_ref) {
             return file_content;
@@ -48,10 +73,16 @@ impl PromptResolver {
     }
 
     fn try_read_file(&self, system_prompt_ref: &str) -> Option<String> {
-        let path = self.base_dir.join(system_prompt_ref);
-        let content = std::fs::read_to_string(&path).ok()?;
-        let trimmed = content.trim();
-        if trimmed.is_empty() { None } else { Some(trimmed.to_string()) }
+        for base_dir in &self.search_dirs {
+            let path = base_dir.join(system_prompt_ref);
+            if let Ok(content) = std::fs::read_to_string(&path) {
+                let trimmed = content.trim();
+                if !trimmed.is_empty() {
+                    return Some(trimmed.to_string());
+                }
+            }
+        }
+        None
     }
 
     /// Real, deterministic synthesis — same output for the same
@@ -159,6 +190,46 @@ mod tests {
         assert_eq!(resolver.resolve(&def), "A real, hand-authored prompt.");
 
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn with_dirs_tries_each_candidate_in_real_priority_order() {
+        // Real regression test for task #162: registry/'s real
+        // hand-authored prompts must be found even though the
+        // resolver's original single agents_dir never pointed at
+        // registry/ at all.
+        let registry_dir = std::env::temp_dir().join(format!("senti_registry_test_{}", uuid::Uuid::new_v4()));
+        let agents_dir = std::env::temp_dir().join(format!("senti_agents_test_{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(registry_dir.join("prompts")).unwrap();
+        std::fs::create_dir_all(agents_dir.join("prompts")).unwrap();
+        std::fs::write(registry_dir.join("prompts/tax_vat.md"), "Real registry-authored prompt.").unwrap();
+        std::fs::write(agents_dir.join("prompts/tax_vat.md"), "Different agents-dir prompt.").unwrap();
+
+        // registry_dir listed first — first match wins, matching the
+        // real fix's priority order (registry/'s hand-authored
+        // prompts take precedence over anything under agents/).
+        let resolver = PromptResolver::with_dirs(vec![registry_dir.clone(), agents_dir.clone()]);
+        let mut def = sample_def();
+        def.system_prompt_ref = "prompts/tax_vat.md".to_string();
+        assert_eq!(resolver.resolve(&def), "Real registry-authored prompt.");
+
+        std::fs::remove_dir_all(&registry_dir).ok();
+        std::fs::remove_dir_all(&agents_dir).ok();
+    }
+
+    #[test]
+    fn with_dirs_falls_through_to_the_next_candidate_when_the_first_is_missing() {
+        let missing_dir = std::env::temp_dir().join(format!("senti_missing_test_{}", uuid::Uuid::new_v4()));
+        let agents_dir = std::env::temp_dir().join(format!("senti_agents_test_{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(agents_dir.join("prompts")).unwrap();
+        std::fs::write(agents_dir.join("prompts/tax_vat.md"), "Found via the second candidate.").unwrap();
+
+        let resolver = PromptResolver::with_dirs(vec![missing_dir, agents_dir.clone()]);
+        let mut def = sample_def();
+        def.system_prompt_ref = "prompts/tax_vat.md".to_string();
+        assert_eq!(resolver.resolve(&def), "Found via the second candidate.");
+
+        std::fs::remove_dir_all(&agents_dir).ok();
     }
 
     #[test]

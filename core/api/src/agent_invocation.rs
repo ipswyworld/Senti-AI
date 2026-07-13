@@ -47,8 +47,42 @@ fn resolve_agents_dir() -> Option<std::path::PathBuf> {
     None
 }
 
+/// Layer 12 fix (task #162): the real hand-authored system prompts for
+/// the 41 Kenya-critical agents live at `registry/prompts/*.md`
+/// (confirmed real on disk, and registry/CHARTER.md explicitly names
+/// this as the intended home), not under `agents/`. This resolver
+/// never looked there before, so all 41 real prompts were silently
+/// falling through to synthesis. Same repo-root candidate-path search
+/// as `resolve_agents_dir`, pointed at `registry/` instead.
+fn resolve_registry_dir() -> Option<std::path::PathBuf> {
+    for candidate in ["registry", "../registry", "../../registry"] {
+        let path = std::path::Path::new(candidate);
+        if path.is_dir() {
+            return Some(path.to_path_buf());
+        }
+    }
+    None
+}
+
+/// Real multi-directory resolution, `registry/` first — the real,
+/// hand-authored prompts win over anything found under `agents/`,
+/// matching registry/CHARTER.md's stated intent. An agent with no
+/// real file under either directory still gets PromptResolver's real
+/// deterministic synthesis fallback — this change only affects
+/// resolution order/coverage, never removes the fallback.
 static PROMPT_RESOLVER: Lazy<Option<PromptResolver>> = Lazy::new(|| {
-    resolve_agents_dir().map(|dir| PromptResolver::new(&dir))
+    let mut search_dirs = Vec::new();
+    if let Some(registry_dir) = resolve_registry_dir() {
+        search_dirs.push(registry_dir);
+    }
+    if let Some(agents_dir) = resolve_agents_dir() {
+        search_dirs.push(agents_dir);
+    }
+    if search_dirs.is_empty() {
+        None
+    } else {
+        Some(PromptResolver::with_dirs(search_dirs))
+    }
 });
 
 /// Real override registry — loaded once at first use (same lazy
