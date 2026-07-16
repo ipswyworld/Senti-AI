@@ -1,0 +1,21 @@
+{
+  "pack_key": "industry.manufacturing",
+  "display_name": "Manufacturing MRP Pack",
+  "description": "Material requirements planning and bill-of-materials.",
+  "category": "industry",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "mrp.bom_calculate",
+      "display_name": "Calculate BOM",
+      "description": "Calculate production material requirements."
+    }
+  ],
+  "required_permissions": [
+    "inventory.read",
+    "inventory.write"
+  ],
+  "lifecycle_hooks": [
+    "on_install"
+  ]
+}

@@ -35,14 +35,19 @@ pub async fn get_cached(
     pg: &PgPool,
 ) -> Result<Option<Value>, CoreError> {
     let (key, _) = cache_key(connection_id, tool_name, args);
-    let row = sqlx::query!(
+    let row = sqlx::query(
         r#"SELECT result FROM mcp_tool_cache WHERE cache_key = $1 AND expires_at > NOW()"#,
-        key,
     )
+    .bind(key)
     .fetch_optional(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
-    Ok(row.map(|r| r.result))
+    if let Some(r) = row {
+        use sqlx::Row;
+        Ok(r.get::<Option<Value>, _>("result"))
+    } else {
+        Ok(None)
+    }
 }
 
 /// Store a result with a caller-specified TTL. `ttl_secs` of 0 or less is
@@ -64,15 +69,20 @@ pub async fn put_cached(
         });
     }
     let (key, args_hash) = cache_key(connection_id, tool_name, args);
-    sqlx::query!(
+    sqlx::query(
         r#"INSERT INTO mcp_tool_cache (cache_key, connection_id, tool_name, args_hash, result, cached_at, expires_at)
            VALUES ($1, $2, $3, $4, $5, NOW(), NOW() + ($6 || ' seconds')::interval)
            ON CONFLICT (cache_key) DO UPDATE SET
                result     = EXCLUDED.result,
                cached_at  = NOW(),
                expires_at = NOW() + ($6 || ' seconds')::interval"#,
-        key, connection_id, tool_name, args_hash, result, ttl_secs.to_string(),
     )
+    .bind(key)
+    .bind(connection_id)
+    .bind(tool_name)
+    .bind(args_hash)
+    .bind(result)
+    .bind(ttl_secs.to_string())
     .execute(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
@@ -83,10 +93,10 @@ pub async fn put_cached(
 /// connection's discovered tool schema changes (a stale cached result for
 /// a tool whose contract just changed is worse than no cache at all).
 pub async fn invalidate_connection(connection_id: Uuid, pg: &PgPool) -> Result<u64, CoreError> {
-    let result = sqlx::query!(
+    let result = sqlx::query(
         r#"DELETE FROM mcp_tool_cache WHERE connection_id = $1"#,
-        connection_id,
     )
+    .bind(connection_id)
     .execute(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
@@ -97,7 +107,7 @@ pub async fn invalidate_connection(connection_id: Uuid, pg: &PgPool) -> Result<u
 /// schedule (same shape as `compliance::retention`'s background loop),
 /// not on every read.
 pub async fn purge_expired(pg: &PgPool) -> Result<u64, CoreError> {
-    let result = sqlx::query!(r#"DELETE FROM mcp_tool_cache WHERE expires_at <= NOW()"#)
+    let result = sqlx::query(r#"DELETE FROM mcp_tool_cache WHERE expires_at <= NOW()"#)
         .execute(pg)
         .await
         .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;

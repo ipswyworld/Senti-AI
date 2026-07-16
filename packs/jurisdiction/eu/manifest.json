@@ -1,0 +1,21 @@
+{
+  "pack_key": "jurisdiction.eu",
+  "display_name": "EU Compliance Pack",
+  "description": "GDPR data compliance and VAT calculation standards.",
+  "category": "jurisdiction",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "eu.vat_calculate",
+      "display_name": "EU VAT Calculator",
+      "description": "Calculate VAT based on member state rules."
+    }
+  ],
+  "required_permissions": [
+    "tax.calculate"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

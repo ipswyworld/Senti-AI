@@ -1,0 +1,21 @@
+{
+  "pack_key": "business_function.hr",
+  "display_name": "HR Portal Pack",
+  "description": "Human resources employee management and portal.",
+  "category": "business_function",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "hr.employee_directory",
+      "display_name": "HR Directory Access",
+      "description": "Access HR employee records."
+    }
+  ],
+  "required_permissions": [
+    "hr.employees.read"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

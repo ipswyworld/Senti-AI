@@ -1,0 +1,21 @@
+{
+  "pack_key": "business_function.procurement",
+  "display_name": "Procurement Portal Pack",
+  "description": "Purchase orders and supplier management.",
+  "category": "business_function",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "procurement.order_create",
+      "display_name": "Create Purchase Order",
+      "description": "Generate POs."
+    }
+  ],
+  "required_permissions": [
+    "procurement.write",
+    "suppliers.read"
+  ],
+  "lifecycle_hooks": [
+    "on_install"
+  ]
+}

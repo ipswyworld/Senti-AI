@@ -1,0 +1,21 @@
+{
+  "pack_key": "template",
+  "display_name": "Reporting Templates Pack",
+  "description": "Financial and ledger dashboard templates.",
+  "category": "template",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "template.render",
+      "display_name": "Render Template",
+      "description": "Render financial report dashboard."
+    }
+  ],
+  "required_permissions": [
+    "templates.read"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

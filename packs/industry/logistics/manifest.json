@@ -1,0 +1,21 @@
+{
+  "pack_key": "industry.logistics",
+  "display_name": "Logistics Route Optimization Pack",
+  "description": "Route planning and fleet tracking.",
+  "category": "industry",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "logistics.optimize_route",
+      "display_name": "Optimize Route",
+      "description": "Determine optimal delivery route."
+    }
+  ],
+  "required_permissions": [
+    "locations.read"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

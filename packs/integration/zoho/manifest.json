@@ -1,0 +1,22 @@
+{
+  "pack_key": "integration.zoho",
+  "display_name": "Zoho Invoice Connector",
+  "description": "Synchronize invoices with Zoho Books.",
+  "category": "integration",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "zoho.sync_invoices",
+      "display_name": "Sync Zoho Invoices",
+      "description": "Upload invoices to Zoho."
+    }
+  ],
+  "required_permissions": [
+    "invoices.read",
+    "invoices.write"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

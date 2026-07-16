@@ -1,0 +1,22 @@
+{
+  "pack_key": "business_function.erp",
+  "display_name": "ERP Core Pack",
+  "description": "Enterprise resource planning and ledger sync.",
+  "category": "business_function",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "erp.ledger_sync",
+      "display_name": "ERP Ledger Sync",
+      "description": "Sync general ledger accounts."
+    }
+  ],
+  "required_permissions": [
+    "ledger.read",
+    "ledger.write"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

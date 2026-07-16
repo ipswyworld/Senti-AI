@@ -76,11 +76,11 @@ pub struct DiscoveryOutcome {
 /// unchanged server is a cheap no-op on the version, not schema churn on
 /// every poll.
 pub async fn discover_and_store(connection_id: Uuid, pg: &PgPool) -> Result<DiscoveryOutcome, CoreError> {
-    let conn = sqlx::query!(
+    let conn_row = sqlx::query(
         r#"SELECT server_url, access_token, discovered_tools, schema_version
            FROM mcp_connections WHERE connection_id = $1 AND is_active = TRUE"#,
-        connection_id,
     )
+    .bind(connection_id)
     .fetch_optional(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?
@@ -89,28 +89,38 @@ pub async fn discover_and_store(connection_id: Uuid, pg: &PgPool) -> Result<Disc
         reason: format!("no active MCP connection {}", connection_id),
     })?;
 
-    let new_tools = fetch_remote_tools(&conn.server_url, conn.access_token.as_deref()).await?;
+    use sqlx::Row;
+    let server_url = conn_row.get::<String, _>("server_url");
+    let access_token = conn_row.get::<Option<String>, _>("access_token");
+    let discovered_tools = conn_row.get::<serde_json::Value, _>("discovered_tools");
+    let schema_version = conn_row.get::<i32, _>("schema_version");
+
+    let new_tools = fetch_remote_tools(&server_url, access_token.as_deref()).await?;
     let new_tools_value = serde_json::Value::Array(new_tools.clone());
 
-    let schema_changed = new_tools_value != conn.discovered_tools;
-    let new_version = if schema_changed { conn.schema_version + 1 } else { conn.schema_version };
+    let schema_changed = new_tools_value != discovered_tools;
+    let new_version = if schema_changed { schema_version + 1 } else { schema_version };
 
-    sqlx::query!(
+    sqlx::query(
         r#"UPDATE mcp_connections
            SET discovered_tools = $1, schema_version = $2, last_discovered_at = NOW(), updated_at = NOW()
            WHERE connection_id = $3"#,
-        new_tools_value, new_version, connection_id,
     )
+    .bind(&new_tools_value)
+    .bind(new_version)
+    .bind(connection_id)
     .execute(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
 
     if schema_changed {
-        sqlx::query!(
+        sqlx::query(
             r#"INSERT INTO mcp_tool_schema_history (connection_id, schema_version, tools_snapshot)
                VALUES ($1, $2, $3)"#,
-            connection_id, new_version, new_tools_value,
         )
+        .bind(connection_id)
+        .bind(new_version)
+        .bind(&new_tools_value)
         .execute(pg)
         .await
         .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;

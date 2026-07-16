@@ -1,0 +1,21 @@
+{
+  "pack_key": "domain.education",
+  "display_name": "EdTech Analytics Pack",
+  "description": "Student performance modeling and fee collection analytics.",
+  "category": "domain",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "education.fee_tracking",
+      "display_name": "Track Tuition Fees",
+      "description": "Track school fee payments and defaults."
+    }
+  ],
+  "required_permissions": [
+    "payments.read"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "pack_key": "domain.research",
+  "display_name": "Scientific Literature Search Pack",
+  "description": "Literature search integration for academic papers.",
+  "category": "domain",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "research.arxiv_search",
+      "display_name": "Search arXiv",
+      "description": "Search scientific papers on arXiv."
+    }
+  ],
+  "required_permissions": [
+    "research.read"
+  ],
+  "lifecycle_hooks": [
+    "on_install"
+  ]
+}

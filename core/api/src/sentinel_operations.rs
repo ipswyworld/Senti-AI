@@ -13,22 +13,28 @@ use axum::Json;
 use serde::Deserialize;
 use uuid::Uuid;
 use crate::{AppState, error::AppError, auth::Claims};
+use sqlx::Row;
 
 // ── cyber_risk: rapid session creation from the same user (credential-
 // stuffing/account-takeover-adjacent signal - a real person doesn't log
 // in 5+ times in 10 minutes under normal use) ───────────────────────
 pub async fn detect_cyber_risk_rapid_sessions(tenant_id: &str, pg: &sqlx::PgPool) -> Result<Vec<(String, serde_json::Value)>, AppError> {
-    let rows = sqlx::query!(
+    let rows = sqlx::query(
         r#"SELECT user_id, COUNT(*) as session_count
            FROM user_sessions s
            JOIN users u ON u.user_hash = s.user_id
            WHERE u.tenant_id = $1 AND s.created_at > NOW() - INTERVAL '10 minutes'
            GROUP BY user_id HAVING COUNT(*) >= 5"#,
-        tenant_id,
-    ).fetch_all(pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    )
+    .bind(tenant_id)
+    .fetch_all(pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
     Ok(rows.into_iter().map(|r| {
-        (r.user_id, serde_json::json!({ "session_count_10min": r.session_count.unwrap_or(0) }))
+        let user_id: String = r.get("user_id");
+        let session_count: i64 = r.get("session_count");
+        (user_id, serde_json::json!({ "session_count_10min": session_count }))
     }).collect())
 }
 
@@ -37,17 +43,23 @@ pub async fn detect_cyber_risk_rapid_sessions(tenant_id: &str, pg: &sqlx::PgPool
 // bulk data access/exfiltration by a staff member, distinct from
 // normal one-off admin work ──────────────────────────────────────────
 pub async fn detect_insider_risk_bulk_admin_actions(tenant_id: &str, pg: &sqlx::PgPool) -> Result<Vec<(String, serde_json::Value)>, AppError> {
-    let rows = sqlx::query!(
+    let rows = sqlx::query(
         r#"SELECT admin_user_hash, COUNT(DISTINCT entity_id) as distinct_entities, COUNT(*) as action_count
            FROM ict_admin_audit
            WHERE tenant_id = $1 AND created_at > NOW() - INTERVAL '1 hour'
            GROUP BY admin_user_hash HAVING COUNT(DISTINCT entity_id) >= 20"#,
-        tenant_id,
-    ).fetch_all(pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    )
+    .bind(tenant_id)
+    .fetch_all(pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
     Ok(rows.into_iter().map(|r| {
-        (r.admin_user_hash, serde_json::json!({
-            "distinct_entities_1h": r.distinct_entities.unwrap_or(0), "action_count_1h": r.action_count.unwrap_or(0),
+        let admin_user_hash: String = r.get("admin_user_hash");
+        let distinct_entities: i64 = r.get("distinct_entities");
+        let action_count: i64 = r.get("action_count");
+        (admin_user_hash, serde_json::json!({
+            "distinct_entities_1h": distinct_entities, "action_count_1h": action_count,
         }))
     }).collect())
 }
@@ -66,10 +78,16 @@ pub async fn create_alert(
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
     let alert_id = Uuid::new_v4();
 
-    sqlx::query!(
+    sqlx::query(
         "INSERT INTO sentinel_alerts (alert_id, tenant_id, detection_id, domain) VALUES ($1, $2, $3, $4)",
-        alert_id, tenant_id, payload.detection_id, payload.domain,
-    ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    )
+    .bind(alert_id)
+    .bind(&tenant_id)
+    .bind(payload.detection_id)
+    .bind(&payload.domain)
+    .execute(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
     Ok(Json(serde_json::json!({ "alert_id": alert_id, "status": "open" })))
 }
@@ -99,20 +117,29 @@ pub async fn update_alert(
 ) -> Result<Json<serde_json::Value>, AppError> {
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
 
-    let current_status = sqlx::query_scalar!(
+    let current_status: String = sqlx::query_scalar(
         "SELECT status FROM sentinel_alerts WHERE alert_id = $1 AND tenant_id = $2",
-        alert_id, tenant_id,
-    ).fetch_optional(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?
-        .ok_or_else(|| AppError::NotFound(format!("alert {} not found", alert_id)))?;
+    )
+    .bind(alert_id)
+    .bind(&tenant_id)
+    .fetch_optional(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?
+    .ok_or_else(|| AppError::NotFound(format!("alert {} not found", alert_id)))?;
 
     if !is_valid_alert_transition(&current_status, &payload.status) {
         return Err(AppError::Validation(format!("cannot transition alert from '{}' to '{}'", current_status, payload.status)));
     }
 
-    sqlx::query!(
+    sqlx::query(
         "UPDATE sentinel_alerts SET status = $1, assigned_to = COALESCE($2, assigned_to), updated_at = NOW() WHERE alert_id = $3",
-        payload.status, payload.assigned_to, alert_id,
-    ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    )
+    .bind(&payload.status)
+    .bind(&payload.assigned_to)
+    .bind(alert_id)
+    .execute(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
     // Feeds decision_log.rs's real aggregation view (escalated/closed
     // alerts surface there as genuine compliance decisions) plus the
@@ -135,16 +162,27 @@ pub async fn list_open_alerts(
     claims: Claims,
 ) -> Result<Json<Vec<serde_json::Value>>, AppError> {
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
-    let rows = sqlx::query!(
+    let rows = sqlx::query(
         r#"SELECT alert_id, detection_id, domain, status, assigned_to, created_at
            FROM sentinel_alerts WHERE tenant_id = $1 AND status != 'closed' ORDER BY created_at DESC LIMIT 100"#,
-        tenant_id,
-    ).fetch_all(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    )
+    .bind(&tenant_id)
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
-    Ok(Json(rows.into_iter().map(|r| serde_json::json!({
-        "alert_id": r.alert_id, "detection_id": r.detection_id, "domain": r.domain,
-        "status": r.status, "assigned_to": r.assigned_to, "created_at": r.created_at,
-    })).collect()))
+    Ok(Json(rows.into_iter().map(|r| {
+        let alert_id: Uuid = r.get("alert_id");
+        let detection_id: Uuid = r.get("detection_id");
+        let domain: String = r.get("domain");
+        let status: String = r.get("status");
+        let assigned_to: Option<String> = r.get("assigned_to");
+        let created_at: chrono::DateTime<chrono::Utc> = r.get("created_at");
+        serde_json::json!({
+            "alert_id": alert_id, "detection_id": detection_id, "domain": domain,
+            "status": status, "assigned_to": assigned_to, "created_at": created_at,
+        })
+    }).collect()))
 }
 
 /// Real seeding of default playbooks per typology - matches
@@ -183,10 +221,16 @@ pub async fn seed_default_playbooks(pg: &sqlx::PgPool, tenant_id: &str) -> Resul
             "SELECT EXISTS(SELECT 1 FROM sentinel_playbooks WHERE tenant_id = $1 AND typology = $2)",
         ).bind(tenant_id).bind(typology).fetch_one(pg).await.unwrap_or(false);
         if !exists {
-            sqlx::query!(
+            sqlx::query(
                 "INSERT INTO sentinel_playbooks (playbook_id, tenant_id, typology, display_name, steps) VALUES ($1, $2, $3, $4, $5)",
-                Uuid::new_v4(), tenant_id, typology, display_name, steps,
-            ).execute(pg).await?;
+            )
+            .bind(Uuid::new_v4())
+            .bind(tenant_id)
+            .bind(typology)
+            .bind(display_name)
+            .bind(steps)
+            .execute(pg)
+            .await?;
         }
     }
     Ok(())
@@ -206,17 +250,27 @@ pub async fn start_playbook_run(
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
     seed_default_playbooks(&state.pg, &tenant_id).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
-    let playbook_id: Uuid = sqlx::query_scalar!(
+    let playbook_id: Uuid = sqlx::query_scalar(
         "SELECT playbook_id FROM sentinel_playbooks WHERE tenant_id = $1 AND typology = $2 LIMIT 1",
-        tenant_id, payload.typology,
-    ).fetch_optional(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?
-        .ok_or_else(|| AppError::NotFound(format!("no playbook for typology '{}'", payload.typology)))?;
+    )
+    .bind(&tenant_id)
+    .bind(&payload.typology)
+    .fetch_optional(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?
+    .ok_or_else(|| AppError::NotFound(format!("no playbook for typology '{}'", payload.typology)))?;
 
     let run_id = Uuid::new_v4();
-    sqlx::query!(
+    sqlx::query(
         "INSERT INTO sentinel_playbook_runs (run_id, tenant_id, alert_id, playbook_id) VALUES ($1, $2, $3, $4)",
-        run_id, tenant_id, payload.alert_id, playbook_id,
-    ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    )
+    .bind(run_id)
+    .bind(&tenant_id)
+    .bind(payload.alert_id)
+    .bind(playbook_id)
+    .execute(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
     Ok(Json(serde_json::json!({ "run_id": run_id, "playbook_id": playbook_id, "current_step": 0 })))
 }
@@ -231,28 +285,43 @@ pub async fn advance_playbook_step(
 ) -> Result<Json<serde_json::Value>, AppError> {
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
 
-    let row = sqlx::query!(
+    let row = sqlx::query(
         r#"SELECT r.current_step, p.steps
            FROM sentinel_playbook_runs r JOIN sentinel_playbooks p ON p.playbook_id = r.playbook_id
            WHERE r.run_id = $1 AND r.tenant_id = $2"#,
-        run_id, tenant_id,
-    ).fetch_optional(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?
-        .ok_or_else(|| AppError::NotFound(format!("playbook run {} not found", run_id)))?;
+    )
+    .bind(run_id)
+    .bind(&tenant_id)
+    .fetch_optional(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?
+    .ok_or_else(|| AppError::NotFound(format!("playbook run {} not found", run_id)))?;
 
-    let step_count = row.steps.as_array().map(|a| a.len() as i32).unwrap_or(0);
-    let next_step = row.current_step + 1;
+    let current_step: i32 = row.get("current_step");
+    let steps: serde_json::Value = row.get("steps");
+
+    let step_count = steps.as_array().map(|a| a.len() as i32).unwrap_or(0);
+    let next_step = current_step + 1;
 
     if next_step >= step_count {
-        sqlx::query!(
+        sqlx::query(
             "UPDATE sentinel_playbook_runs SET current_step = $1, status = 'completed', completed_at = NOW() WHERE run_id = $2",
-            step_count, run_id,
-        ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+        )
+        .bind(step_count)
+        .bind(run_id)
+        .execute(&state.pg)
+        .await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
         Ok(Json(serde_json::json!({ "run_id": run_id, "current_step": step_count, "status": "completed" })))
     } else {
-        sqlx::query!(
+        sqlx::query(
             "UPDATE sentinel_playbook_runs SET current_step = $1 WHERE run_id = $2",
-            next_step, run_id,
-        ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+        )
+        .bind(next_step)
+        .bind(run_id)
+        .execute(&state.pg)
+        .await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
         Ok(Json(serde_json::json!({ "run_id": run_id, "current_step": next_step, "status": "in_progress" })))
     }
 }

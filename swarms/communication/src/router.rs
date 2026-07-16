@@ -10,7 +10,7 @@
 use dashmap::DashMap;
 use crate::errors::CommunicationError;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Route {
     pub swarm_id:   String,
     pub mission_id: String,

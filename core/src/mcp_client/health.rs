@@ -33,10 +33,10 @@ pub struct HealthCheckResult {
 /// that a server is alive and speaking the protocol correctly - a raw TCP
 /// ping wouldn't confirm the server is actually a working MCP endpoint.
 pub async fn check_connection_health(connection_id: Uuid, pg: &PgPool) -> Result<HealthCheckResult, CoreError> {
-    let conn = sqlx::query!(
+    let conn_row = sqlx::query(
         r#"SELECT server_url, access_token FROM mcp_connections WHERE connection_id = $1 AND is_active = TRUE"#,
-        connection_id,
     )
+    .bind(connection_id)
     .fetch_optional(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?
@@ -45,8 +45,12 @@ pub async fn check_connection_health(connection_id: Uuid, pg: &PgPool) -> Result
         reason: format!("no active MCP connection {}", connection_id),
     })?;
 
+    use sqlx::Row;
+    let server_url = conn_row.get::<String, _>("server_url");
+    let access_token = conn_row.get::<Option<String>, _>("access_token");
+
     let start = std::time::Instant::now();
-    let outcome = super::discovery::fetch_remote_tools(&conn.server_url, conn.access_token.as_deref()).await;
+    let outcome = super::discovery::fetch_remote_tools(&server_url, access_token.as_deref()).await;
     let latency_ms = start.elapsed().as_millis() as i32;
 
     let (is_healthy, error_summary) = match outcome {
@@ -71,11 +75,14 @@ async fn record_check(
     error_summary: Option<&str>,
     pg: &PgPool,
 ) -> Result<(), CoreError> {
-    sqlx::query!(
+    sqlx::query(
         r#"INSERT INTO mcp_health_checks (connection_id, is_healthy, latency_ms, error_summary)
            VALUES ($1, $2, $3, $4)"#,
-        connection_id, is_healthy, latency_ms, error_summary,
     )
+    .bind(connection_id)
+    .bind(is_healthy)
+    .bind(latency_ms)
+    .bind(error_summary)
     .execute(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
@@ -85,7 +92,7 @@ async fn record_check(
     // the threshold is actually crossed - a single failed check leaves
     // is_healthy at its previous value, matching the "signal, not
     // conclusion" reasoning in this module's own doc comment above.
-    sqlx::query!(
+    sqlx::query(
         r#"UPDATE mcp_connections SET
                last_health_check_at = NOW(),
                consecutive_health_failures = CASE WHEN $2 THEN 0 ELSE consecutive_health_failures + 1 END,
@@ -95,8 +102,10 @@ async fn record_check(
                    ELSE is_healthy
                END
            WHERE connection_id = $1"#,
-        connection_id, is_healthy, UNHEALTHY_THRESHOLD,
     )
+    .bind(connection_id)
+    .bind(is_healthy)
+    .bind(UNHEALTHY_THRESHOLD)
     .execute(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
@@ -109,20 +118,22 @@ async fn record_check(
 /// every connection checked so a caller can log/alert on newly-unhealthy
 /// ones without a second query.
 pub async fn check_all_active_connections(pg: &PgPool) -> Result<Vec<HealthCheckResult>, CoreError> {
-    let ids = sqlx::query!(r#"SELECT connection_id FROM mcp_connections WHERE is_active = TRUE"#)
+    let ids = sqlx::query(r#"SELECT connection_id FROM mcp_connections WHERE is_active = TRUE"#)
         .fetch_all(pg)
         .await
         .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
 
     let mut results = Vec::with_capacity(ids.len());
     for row in ids {
+        use sqlx::Row;
+        let connection_id = row.get::<Uuid, _>("connection_id");
         // Isolate one bad connection's error from aborting the whole sweep -
         // record what we can and move on, rather than propagating `?` and
         // losing visibility into every other connection's health.
-        match check_connection_health(row.connection_id, pg).await {
+        match check_connection_health(connection_id, pg).await {
             Ok(r) => results.push(r),
             Err(e) => results.push(HealthCheckResult {
-                connection_id: row.connection_id,
+                connection_id,
                 is_healthy: false,
                 latency_ms: None,
                 error_summary: Some(e.to_string()),

@@ -1,0 +1,22 @@
+{
+  "pack_key": "integration.mpesa",
+  "display_name": "M-Pesa API Integration Pack",
+  "description": "Safaricom M-Pesa C2B, B2C, and B2B payment services.",
+  "category": "integration",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "mpesa.payment_trigger",
+      "display_name": "Trigger M-Pesa Payment",
+      "description": "Initiate STK Push payments."
+    }
+  ],
+  "required_permissions": [
+    "payments.write"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate",
+    "on_deactivate"
+  ]
+}

@@ -168,18 +168,21 @@ async fn handle_collab_socket(socket: WebSocket, artifact_ref: String, tenant_id
                     // relay verbatim to every other connected client —
                     // CRDT updates are designed to be relayed as-is; any
                     // client converges regardless of delivery order.
-                    let Ok(update) = Update::decode_v1(&update_bytes) else {
-                        tracing::warn!(artifact_ref = %artifact_ref_recv, "Received undecodable CRDT update, dropping");
-                        continue;
-                    };
-                    {
-                        let mut doc_guard = doc_recv.lock().await;
-                        let mut txn = doc_guard.transact_mut();
-                        if txn.apply_update(update).is_err() {
-                            tracing::warn!(artifact_ref = %artifact_ref_recv, "Failed to apply CRDT update");
-                            continue;
+                    let mut doc_guard = doc_recv.lock().await;
+                    let success = match Update::decode_v1(&update_bytes) {
+                        Ok(update) => {
+                            {
+                                let mut txn = doc_guard.transact_mut();
+                                txn.apply_update(update);
+                            }
+                            true
                         }
-                        drop(txn);
+                        Err(_) => {
+                            tracing::warn!(artifact_ref = %artifact_ref_recv, "Received undecodable CRDT update, dropping");
+                            false
+                        }
+                    };
+                    if success {
                         persist_state(&artifact_ref_recv, &tenant_id_recv, &doc_guard, &pg_recv).await;
                     }
 

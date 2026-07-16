@@ -1,0 +1,21 @@
+{
+  "pack_key": "domain.legal",
+  "display_name": "Legal Contract Review Pack",
+  "description": "Automated legal document audit against compliance rules.",
+  "category": "domain",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "legal.review_contract",
+      "display_name": "Review Contract",
+      "description": "Analyze contract clauses for compliance."
+    }
+  ],
+  "required_permissions": [
+    "documents.read"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

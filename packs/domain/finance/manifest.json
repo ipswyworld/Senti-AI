@@ -1,0 +1,23 @@
+{
+  "pack_key": "domain.finance",
+  "display_name": "Finance Domain Pack",
+  "description": "Double entry book-keeping, general ledger analysis.",
+  "category": "domain",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "finance.gl_reconcile",
+      "display_name": "Reconcile Ledger",
+      "description": "Reconcile general ledger with bank imports."
+    }
+  ],
+  "required_permissions": [
+    "ledger.read",
+    "ledger.write"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate",
+    "on_upgrade"
+  ]
+}

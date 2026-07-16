@@ -1,0 +1,22 @@
+{
+  "pack_key": "jurisdiction.usa",
+  "display_name": "US Federal & State Tax Pack",
+  "description": "IRS W-2 tax withholdings and sales tax calculations.",
+  "category": "jurisdiction",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "us.withholding_calculate",
+      "display_name": "US Tax Withholding",
+      "description": "Calculate federal income tax withholding."
+    }
+  ],
+  "required_permissions": [
+    "tax.calculate"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate",
+    "on_upgrade"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "pack_key": "capability.forecasting",
+  "display_name": "Financial Forecasting Pack",
+  "description": "Predictive modeling and runway estimation.",
+  "category": "capability",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "forecasting.predict",
+      "display_name": "Runway Prediction",
+      "description": "Predict future cash runway."
+    }
+  ],
+  "required_permissions": [
+    "analytics.predict"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

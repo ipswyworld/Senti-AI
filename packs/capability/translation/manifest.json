@@ -1,0 +1,20 @@
+{
+  "pack_key": "capability.translation",
+  "display_name": "Multilingual Translation Pack",
+  "description": "Translates financial reports and invoices.",
+  "category": "capability",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "translation.translate",
+      "display_name": "Translate Text",
+      "description": "Translate documents between languages."
+    }
+  ],
+  "required_permissions": [
+    "documents.read"
+  ],
+  "lifecycle_hooks": [
+    "on_install"
+  ]
+}

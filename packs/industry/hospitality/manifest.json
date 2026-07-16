@@ -1,0 +1,21 @@
+{
+  "pack_key": "industry.hospitality",
+  "display_name": "Hospitality POS Pack",
+  "description": "Point-of-sale and reservation management systems.",
+  "category": "industry",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "pos.transaction_sync",
+      "display_name": "POS Sync",
+      "description": "Sync retail POS transactions."
+    }
+  ],
+  "required_permissions": [
+    "payments.write"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "pack_key": "domain.markets",
+  "display_name": "Markets Domain Pack",
+  "description": "Real-time stock ticker integration and analysis.",
+  "category": "domain",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "markets.ticker_fetch",
+      "display_name": "Fetch Ticker",
+      "description": "Retrieve live market price data."
+    }
+  ],
+  "required_permissions": [
+    "markets.read"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

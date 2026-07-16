@@ -1,0 +1,21 @@
+{
+  "pack_key": "integration.quickbooks",
+  "display_name": "QuickBooks Sync Pack",
+  "description": "Export journal entries to QuickBooks Online.",
+  "category": "integration",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "quickbooks.export_journal",
+      "display_name": "Export Journal Entries",
+      "description": "Export financial data to QB."
+    }
+  ],
+  "required_permissions": [
+    "ledger.read"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

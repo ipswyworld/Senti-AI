@@ -1,0 +1,23 @@
+{
+  "pack_key": "agent",
+  "display_name": "Agent Pack",
+  "description": "Orchestrates AI agents and personas.",
+  "category": "agent",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "agent.execute",
+      "display_name": "Agent Execution",
+      "description": "Execute system-prompt based agents."
+    }
+  ],
+  "required_permissions": [
+    "agents.execute",
+    "agents.read"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate",
+    "on_deactivate"
+  ]
+}

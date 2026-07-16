@@ -1,0 +1,21 @@
+{
+  "pack_key": "industry.insurance",
+  "display_name": "Insurance Underwriting Pack",
+  "description": "Actuarial valuation and premium pricing engine.",
+  "category": "industry",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "insurance.price_premium",
+      "display_name": "Price Premium",
+      "description": "Calculate underwriting risk premiums."
+    }
+  ],
+  "required_permissions": [
+    "claims.read",
+    "underwriting.write"
+  ],
+  "lifecycle_hooks": [
+    "on_install"
+  ]
+}

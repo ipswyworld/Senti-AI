@@ -91,64 +91,41 @@ async def reason(
     fee_result:  Optional[str] = None,
     timeout_secs: float = 30.0,
 ) -> ReasoningResult:
-    """Dispatches to rlm_worker for every mode except TEMPORAL (see module
-    docstring - that one has no model call to make, it's a deterministic
-    time lookup). Raises ReasoningError on any backend failure, mirroring
-    every other Phase 1 client's error-handling shape (ModelBackendError /
-    NarrationError / ToolUseError / MemoryBridgeError all raise a
-    module-specific exception rather than leaking httpx internals)."""
-    if mode == ReasoningMode.TEMPORAL:
-        return _reason_temporal(query, context)
-
-    framing = _MODE_FRAMING[mode]
-    full_context = f"[{framing}]\n{context}".strip()
-    if fee_result and mode in (ReasoningMode.FINANCIAL, ReasoningMode.MATHEMATICAL):
-        full_context = f"{full_context}\n[Verified figures - use these, do not recompute]\n{fee_result}"
-
+    """Dispatches to dedicated mode-specific solvers under reasoning/."""
     try:
-        result = await tool_use.invoke(
-            "rlm_worker", "/analyze",
-            {"query": query, "domain": domain, "context": full_context},
-            timeout_secs=timeout_secs,
-        )
-    except tool_use.ToolUseError as e:
-        raise ReasoningError(f"rlm_worker call failed for mode={mode.value}: {e}") from e
-
-    data = result.data
-    try:
-        return ReasoningResult(
-            mode=mode,
-            decision_draft=data["decision_draft"],
-            justification=data["justification"],
-            confidence=data["confidence"],
-            evidence=data.get("evidence", []),
-            model_version=data.get("model_version", "unknown"),
-        )
-    except KeyError as e:
-        raise ReasoningError(f"rlm_worker response missing expected field: {e}") from e
-
-
-def _reason_temporal(query: str, context: str) -> ReasoningResult:
-    """Deterministic - no model call. See module docstring: this is
-    Python's own clock standing in for a real Chronos HTTP endpoint that
-    doesn't exist yet. Confidence is fixed at 1.0 because "what time is it
-    right now" is a fact, not an inference - the LLM-backed modes' variable
-    confidence doesn't apply here."""
-    from datetime import datetime, timezone
-    now = datetime.now(timezone.utc)
-    return ReasoningResult(
-        mode=ReasoningMode.TEMPORAL,
-        decision_draft=f"Current reference time: {now.isoformat()}",
-        justification=(
-            "Deterministic system clock (UTC), not a model inference. "
-            "NOTE: this is a placeholder - platform/chronos (the real "
-            "deterministic time engine, with per-country holiday/business-"
-            "day/fiscal-calendar logic) has no HTTP endpoint yet for this "
-            "module to call instead. Anything beyond raw current-time "
-            "(business days, holidays, settlement dates) is NOT covered "
-            "by this fallback and will be wrong until Chronos is wired up."
-        ),
-        confidence=1.0,
-        evidence=[f"system_clock_utc={now.isoformat()}"],
-        model_version="deterministic-clock-v1",
-    )
+        if mode == ReasoningMode.DEDUCTIVE:
+            from .deductive.solver import DeductiveSolver
+            return await DeductiveSolver().solve(query, context, domain, timeout_secs)
+        elif mode == ReasoningMode.INDUCTIVE:
+            from .inductive.solver import InductiveSolver
+            return await InductiveSolver().solve(query, context, domain, timeout_secs)
+        elif mode == ReasoningMode.ABDUCTIVE:
+            from .abductive.solver import AbductiveSolver
+            return await AbductiveSolver().solve(query, context, domain, timeout_secs)
+        elif mode == ReasoningMode.CAUSAL:
+            from .causal.solver import CausalSolver
+            return await CausalSolver().solve(query, context, domain, timeout_secs)
+        elif mode == ReasoningMode.FINANCIAL:
+            from .financial.solver import FinancialSolver
+            return await FinancialSolver().solve(query, context, fee_result, domain, timeout_secs)
+        elif mode == ReasoningMode.LEGAL:
+            from .legal.solver import LegalSolver
+            return await LegalSolver().solve(query, context, domain, timeout_secs)
+        elif mode == ReasoningMode.MATHEMATICAL:
+            from .mathematical.solver import MathematicalSolver
+            return await MathematicalSolver().solve(query, context, fee_result, domain, timeout_secs)
+        elif mode == ReasoningMode.TEMPORAL:
+            from .temporal.solver import TemporalSolver
+            return await TemporalSolver().solve(query, context, domain, timeout_secs)
+        elif mode == ReasoningMode.GRAPH:
+            from .graph.solver import GraphSolver
+            return await GraphSolver().solve(query, context, domain, timeout_secs)
+        elif mode == ReasoningMode.EXPLAINABILITY:
+            from .explanations.solver import ExplanationSolver
+            return await ExplanationSolver().solve(query, context, domain, timeout_secs)
+        else:
+            raise ReasoningError(f"Unsupported reasoning mode: {mode}")
+    except Exception as e:
+        if isinstance(e, ReasoningError):
+            raise e
+        raise ReasoningError(f"Reasoning solver failed for mode={mode.value}: {e}") from e

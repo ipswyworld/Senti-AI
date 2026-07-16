@@ -1,0 +1,22 @@
+{
+  "pack_key": "industry.banking",
+  "display_name": "Banking Core Pack",
+  "description": "Interest calculation and loan amortization engine.",
+  "category": "industry",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "banking.amortize",
+      "display_name": "Calculate Amortization",
+      "description": "Calculate loan schedules."
+    }
+  ],
+  "required_permissions": [
+    "loans.read",
+    "loans.write"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "pack_key": "integration.odoo",
+  "display_name": "Odoo Connector Pack",
+  "description": "Bidirectional synchronization with Odoo ERP modules.",
+  "category": "integration",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "odoo.sync_customers",
+      "display_name": "Sync Odoo Customers",
+      "description": "Synchronize customer directory."
+    }
+  ],
+  "required_permissions": [
+    "contacts.write"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

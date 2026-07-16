@@ -1,0 +1,23 @@
+{
+  "pack_key": "industry.sacco",
+  "display_name": "Sacco Savings Pack",
+  "description": "Savings and credit co-operative dividend calculations.",
+  "category": "industry",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "sacco.calculate_dividends",
+      "display_name": "Calculate Dividends",
+      "description": "Compute annual member dividends."
+    }
+  ],
+  "required_permissions": [
+    "sacco.read",
+    "sacco.write"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate",
+    "on_upgrade"
+  ]
+}

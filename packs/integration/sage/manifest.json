@@ -1,0 +1,22 @@
+{
+  "pack_key": "integration.sage",
+  "display_name": "Sage Accounting Integration",
+  "description": "Sage Business Cloud general ledger synchronization.",
+  "category": "integration",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "sage.sync_ledger",
+      "display_name": "Sync Sage Ledger",
+      "description": "Synchronize records with Sage."
+    }
+  ],
+  "required_permissions": [
+    "ledger.read",
+    "ledger.write"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

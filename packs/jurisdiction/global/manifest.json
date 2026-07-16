@@ -1,0 +1,20 @@
+{
+  "pack_key": "jurisdiction.global",
+  "display_name": "Global Standards Pack",
+  "description": "IFRS accounting rules and multi-currency standards.",
+  "category": "jurisdiction",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "global.currency_convert",
+      "display_name": "Currency Converter",
+      "description": "Convert amounts between international currencies."
+    }
+  ],
+  "required_permissions": [
+    "markets.read"
+  ],
+  "lifecycle_hooks": [
+    "on_install"
+  ]
+}

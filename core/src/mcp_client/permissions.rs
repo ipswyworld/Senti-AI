@@ -16,15 +16,21 @@ use crate::error::CoreError;
 /// elsewhere in this schema, rather than requiring a permission row for
 /// every single discovered tool up front).
 pub async fn is_tool_enabled(connection_id: Uuid, tool_name: &str, pg: &PgPool) -> Result<bool, CoreError> {
-    let row = sqlx::query!(
+    let row = sqlx::query(
         "SELECT is_enabled FROM mcp_tool_permissions WHERE connection_id = $1 AND tool_name = $2",
-        connection_id, tool_name,
     )
+    .bind(connection_id)
+    .bind(tool_name)
     .fetch_optional(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
 
-    Ok(row.map(|r| r.is_enabled).unwrap_or(true))
+    if let Some(r) = row {
+        use sqlx::Row;
+        Ok(r.get::<bool, _>("is_enabled"))
+    } else {
+        Ok(true)
+    }
 }
 
 pub async fn set_tool_enabled(
@@ -34,15 +40,18 @@ pub async fn set_tool_enabled(
     actor: &str,
     pg: &PgPool,
 ) -> Result<(), CoreError> {
-    sqlx::query!(
+    sqlx::query(
         r#"INSERT INTO mcp_tool_permissions (connection_id, tool_name, is_enabled, disabled_by, disabled_at)
            VALUES ($1, $2, $3, $4, CASE WHEN $3 THEN NULL ELSE NOW() END)
            ON CONFLICT (connection_id, tool_name) DO UPDATE SET
                is_enabled  = EXCLUDED.is_enabled,
                disabled_by = CASE WHEN EXCLUDED.is_enabled THEN NULL ELSE $4 END,
                disabled_at = CASE WHEN EXCLUDED.is_enabled THEN NULL ELSE NOW() END"#,
-        connection_id, tool_name, is_enabled, actor,
     )
+    .bind(connection_id)
+    .bind(tool_name)
+    .bind(is_enabled)
+    .bind(actor)
     .execute(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
@@ -53,12 +62,14 @@ pub async fn set_tool_enabled(
 /// `loader::load_mcp_tools` to filter the discovered set down to what's
 /// actually permitted before handing tools to the pipeline.
 pub async fn disabled_tools(connection_id: Uuid, pg: &PgPool) -> Result<Vec<String>, CoreError> {
-    let rows = sqlx::query!(
+    let rows = sqlx::query(
         "SELECT tool_name FROM mcp_tool_permissions WHERE connection_id = $1 AND is_enabled = FALSE",
-        connection_id,
     )
+    .bind(connection_id)
     .fetch_all(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
-    Ok(rows.into_iter().map(|r| r.tool_name).collect())
+
+    use sqlx::Row;
+    Ok(rows.into_iter().map(|r| r.get::<String, _>("tool_name")).collect())
 }

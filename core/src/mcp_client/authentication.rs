@@ -28,10 +28,10 @@ pub enum TokenStatus {
 }
 
 pub async fn check_token_status(connection_id: Uuid, pg: &PgPool) -> Result<TokenStatus, CoreError> {
-    let row = sqlx::query!(
+    let row = sqlx::query(
         r#"SELECT token_expires_at FROM mcp_connections WHERE connection_id = $1"#,
-        connection_id,
     )
+    .bind(connection_id)
     .fetch_optional(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?
@@ -40,7 +40,10 @@ pub async fn check_token_status(connection_id: Uuid, pg: &PgPool) -> Result<Toke
         reason: format!("no MCP connection {}", connection_id),
     })?;
 
-    let Some(expires_at) = row.token_expires_at else {
+    use sqlx::Row;
+    let expires_at_opt = row.get::<Option<chrono::DateTime<chrono::Utc>>, _>("token_expires_at");
+
+    let Some(expires_at) = expires_at_opt else {
         return Ok(TokenStatus::NoExpiryTracked);
     };
 
@@ -69,10 +72,10 @@ pub async fn record_refresh_result(
     new_expires_at: Option<chrono::DateTime<chrono::Utc>>,
     actor: &str,
     pg: &PgPool,
-) -> Result<(), CoreError> {
+ ) -> Result<(), CoreError> {
     match new_access_token {
         Some(token) => {
-            sqlx::query!(
+            sqlx::query(
                 r#"UPDATE mcp_connections SET
                        access_token           = $1,
                        refresh_token           = COALESCE($2, refresh_token),
@@ -81,8 +84,11 @@ pub async fn record_refresh_result(
                        token_refresh_failures  = 0,
                        updated_at              = NOW()
                    WHERE connection_id = $4"#,
-                token, new_refresh_token, new_expires_at, connection_id,
             )
+            .bind(token)
+            .bind(new_refresh_token)
+            .bind(new_expires_at)
+            .bind(connection_id)
             .execute(pg)
             .await
             .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
@@ -90,13 +96,13 @@ pub async fn record_refresh_result(
             log_event(Some(connection_id), McpAuditEvent::TokenRefreshed, actor, None, pg).await?;
         }
         None => {
-            sqlx::query!(
+            sqlx::query(
                 r#"UPDATE mcp_connections SET
                        token_refresh_failures = token_refresh_failures + 1,
                        updated_at              = NOW()
                    WHERE connection_id = $1"#,
-                connection_id,
             )
+            .bind(connection_id)
             .execute(pg)
             .await
             .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
@@ -113,15 +119,17 @@ pub async fn record_refresh_result(
 /// `health::check_all_active_connections`. Doesn't attempt the refresh
 /// itself, just identifies the work.
 pub async fn connections_needing_refresh(pg: &PgPool) -> Result<Vec<Uuid>, CoreError> {
-    let rows = sqlx::query!(
+    let rows = sqlx::query(
         r#"SELECT connection_id FROM mcp_connections
            WHERE is_active = TRUE
              AND token_expires_at IS NOT NULL
              AND token_expires_at <= NOW() + ($1 || ' seconds')::interval"#,
-        REFRESH_MARGIN_SECS.to_string(),
     )
+    .bind(REFRESH_MARGIN_SECS.to_string())
     .fetch_all(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
-    Ok(rows.into_iter().map(|r| r.connection_id).collect())
+
+    use sqlx::Row;
+    Ok(rows.into_iter().map(|r| r.get::<Uuid, _>("connection_id")).collect())
 }

@@ -1,0 +1,20 @@
+{
+  "pack_key": "marketplace",
+  "display_name": "Marketplace Core Pack",
+  "description": "Standard listing capabilities for third-party marketplace.",
+  "category": "marketplace",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "marketplace.list",
+      "display_name": "List Marketplace Packs",
+      "description": "List available third-party plugins."
+    }
+  ],
+  "required_permissions": [
+    "marketplace.read"
+  ],
+  "lifecycle_hooks": [
+    "on_install"
+  ]
+}

@@ -14,6 +14,7 @@ use axum::Json;
 use uuid::Uuid;
 use senti_core::identity_graph::{IdentityRecord, MatchStrength, match_records};
 use crate::{AppState, error::AppError, auth::Claims};
+use sqlx::Row;
 
 #[derive(Debug, serde::Serialize)]
 pub struct ResolveResult {
@@ -36,11 +37,11 @@ pub async fn resolve(
 ) -> Result<Json<ResolveResult>, AppError> {
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
 
-    let candidates = sqlx::query!(
+    let candidates = sqlx::query(
         r#"SELECT record_id, cluster_id, full_name, phone, national_id, kra_pin, email
            FROM identity_records WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 500"#,
-        tenant_id,
     )
+    .bind(&tenant_id)
     .fetch_all(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
@@ -51,17 +52,17 @@ pub async fn resolve(
     for row in &candidates {
         let candidate = IdentityRecord {
             source_system: String::new(), source_ref: String::new(),
-            full_name: row.full_name.clone(), phone: row.phone.clone(),
-            national_id: row.national_id.clone(), kra_pin: row.kra_pin.clone(), email: row.email.clone(),
+            full_name: row.get("full_name"), phone: row.get("phone"),
+            national_id: row.get("national_id"), kra_pin: row.get("kra_pin"), email: row.get("email"),
         };
         match match_records(&payload, &candidate) {
             MatchStrength::Exact { matched_on } => {
-                best_exact = Some((row.record_id, row.cluster_id, matched_on));
+                best_exact = Some((row.get("record_id"), row.get("cluster_id"), matched_on));
                 break; // an exact match is decisive - no need to keep scanning
             }
             MatchStrength::Fuzzy { name_similarity } => {
                 if best_fuzzy.as_ref().map(|(_, s)| name_similarity > *s).unwrap_or(true) {
-                    best_fuzzy = Some((row.record_id, name_similarity));
+                    best_fuzzy = Some((row.get("record_id"), name_similarity));
                 }
             }
             MatchStrength::NoMatch => {}
@@ -76,12 +77,22 @@ pub async fn resolve(
             Some(c) => c,
             None => {
                 let new_cluster = Uuid::new_v4();
-                sqlx::query!(
+                sqlx::query(
                     "INSERT INTO identity_clusters (cluster_id, tenant_id, display_name) VALUES ($1, $2, $3)",
-                    new_cluster, tenant_id, payload.full_name,
-                ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
-                sqlx::query!("UPDATE identity_records SET cluster_id = $1 WHERE record_id = $2", new_cluster, matched_id)
-                    .execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+                )
+                .bind(new_cluster)
+                .bind(&tenant_id)
+                .bind(&payload.full_name)
+                .execute(&state.pg)
+                .await
+                .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+                sqlx::query("UPDATE identity_records SET cluster_id = $1 WHERE record_id = $2")
+                    .bind(new_cluster)
+                    .bind(matched_id)
+                    .execute(&state.pg)
+                    .await
+                    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
                 new_cluster
             }
         };
@@ -90,21 +101,36 @@ pub async fn resolve(
         (None, "fuzzy_name".to_string(), Some(matched_id), true)
     } else {
         let new_cluster = Uuid::new_v4();
-        sqlx::query!(
+        sqlx::query(
             "INSERT INTO identity_clusters (cluster_id, tenant_id, display_name) VALUES ($1, $2, $3)",
-            new_cluster, tenant_id, payload.full_name,
-        ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+        )
+        .bind(new_cluster)
+        .bind(&tenant_id)
+        .bind(&payload.full_name)
+        .execute(&state.pg)
+        .await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
         (Some(new_cluster), "new_cluster".to_string(), None, false)
     };
 
-    sqlx::query!(
+    sqlx::query(
         r#"INSERT INTO identity_records
                (record_id, tenant_id, cluster_id, source_system, source_ref, full_name, phone, national_id, kra_pin, email, match_strength, matched_against_record_id, needs_review)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)"#,
-        record_id, tenant_id, cluster_id, payload.source_system, payload.source_ref,
-        payload.full_name, payload.phone, payload.national_id, payload.kra_pin, payload.email,
-        match_strength, matched_against, needs_review,
     )
+    .bind(record_id)
+    .bind(&tenant_id)
+    .bind(cluster_id)
+    .bind(&payload.source_system)
+    .bind(&payload.source_ref)
+    .bind(&payload.full_name)
+    .bind(&payload.phone)
+    .bind(&payload.national_id)
+    .bind(&payload.kra_pin)
+    .bind(&payload.email)
+    .bind(&match_strength)
+    .bind(matched_against)
+    .bind(needs_review)
     .execute(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
@@ -128,17 +154,21 @@ pub async fn get_cluster(
     Path(cluster_id): Path<Uuid>,
 ) -> Result<Json<Vec<ClusterRecord>>, AppError> {
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
-    let rows = sqlx::query!(
+    let rows = sqlx::query(
         r#"SELECT record_id, source_system, source_ref, full_name
            FROM identity_records WHERE tenant_id = $1 AND cluster_id = $2 ORDER BY created_at"#,
-        tenant_id, cluster_id,
     )
+    .bind(&tenant_id)
+    .bind(cluster_id)
     .fetch_all(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
     Ok(Json(rows.into_iter().map(|r| ClusterRecord {
-        record_id: r.record_id, source_system: r.source_system, source_ref: r.source_ref, full_name: r.full_name,
+        record_id: r.get("record_id"),
+        source_system: r.get("source_system"),
+        source_ref: r.get("source_ref"),
+        full_name: r.get("full_name"),
     }).collect()))
 }
 
@@ -151,16 +181,19 @@ pub async fn list_needs_review(
     claims: Claims,
 ) -> Result<Json<Vec<ClusterRecord>>, AppError> {
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
-    let rows = sqlx::query!(
+    let rows = sqlx::query(
         r#"SELECT record_id, source_system, source_ref, full_name
            FROM identity_records WHERE tenant_id = $1 AND needs_review = TRUE ORDER BY created_at DESC LIMIT 100"#,
-        tenant_id,
     )
+    .bind(&tenant_id)
     .fetch_all(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
     Ok(Json(rows.into_iter().map(|r| ClusterRecord {
-        record_id: r.record_id, source_system: r.source_system, source_ref: r.source_ref, full_name: r.full_name,
+        record_id: r.get("record_id"),
+        source_system: r.get("source_system"),
+        source_ref: r.get("source_ref"),
+        full_name: r.get("full_name"),
     }).collect()))
 }

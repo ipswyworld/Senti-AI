@@ -58,14 +58,21 @@ pub async fn register_connection(
     }
 
     let connection_id = Uuid::new_v4();
-    sqlx::query!(
+    sqlx::query(
         r#"INSERT INTO mcp_connections
                (connection_id, item_slug, user_hash, tenant_id, server_name, server_url,
                 auth_type, access_token, refresh_token)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"#,
-        connection_id, req.item_slug, req.user_hash, req.tenant_id, req.server_name,
-        req.server_url, req.auth_type, req.access_token, req.refresh_token,
     )
+    .bind(connection_id)
+    .bind(req.item_slug)
+    .bind(req.user_hash)
+    .bind(req.tenant_id)
+    .bind(req.server_name)
+    .bind(req.server_url)
+    .bind(req.auth_type)
+    .bind(req.access_token)
+    .bind(req.refresh_token)
     .execute(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
@@ -74,10 +81,10 @@ pub async fn register_connection(
 }
 
 pub async fn deregister_connection(connection_id: Uuid, pg: &PgPool) -> Result<(), CoreError> {
-    sqlx::query!(
+    sqlx::query(
         "UPDATE mcp_connections SET is_active = FALSE, updated_at = NOW() WHERE connection_id = $1",
-        connection_id,
     )
+    .bind(connection_id)
     .execute(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
@@ -89,27 +96,29 @@ pub async fn list_connections(
     tenant_id: Option<&str>,
     pg: &PgPool,
 ) -> Result<Vec<McpConnectionSummary>, CoreError> {
-    let rows = sqlx::query!(
+    let rows = sqlx::query(
         r#"SELECT connection_id, item_slug, server_name, server_url, auth_type,
                   is_active, schema_version, last_discovered_at, connected_at
            FROM mcp_connections
            WHERE (user_hash = $1 OR tenant_id = $2) AND is_active = TRUE
            ORDER BY connected_at DESC"#,
-        user_hash, tenant_id,
     )
+    .bind(user_hash)
+    .bind(tenant_id)
     .fetch_all(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
 
+    use sqlx::Row;
     Ok(rows.into_iter().map(|r| McpConnectionSummary {
-        connection_id: r.connection_id,
-        item_slug: r.item_slug,
-        server_name: r.server_name,
-        server_url: r.server_url,
-        auth_type: r.auth_type,
-        is_active: r.is_active,
-        schema_version: r.schema_version,
-        last_discovered_at: r.last_discovered_at,
-        connected_at: r.connected_at,
+        connection_id: r.get::<Uuid, _>("connection_id"),
+        item_slug: r.get::<String, _>("item_slug"),
+        server_name: r.get::<String, _>("server_name"),
+        server_url: r.get::<String, _>("server_url"),
+        auth_type: r.get::<String, _>("auth_type"),
+        is_active: r.get::<bool, _>("is_active"),
+        schema_version: r.get::<i32, _>("schema_version"),
+        last_discovered_at: r.get::<Option<chrono::DateTime<chrono::Utc>>, _>("last_discovered_at"),
+        connected_at: r.get::<chrono::DateTime<chrono::Utc>, _>("connected_at"),
     }).collect())
 }

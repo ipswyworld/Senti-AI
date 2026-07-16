@@ -1,0 +1,21 @@
+{
+  "pack_key": "industry.retail",
+  "display_name": "Retail Inventory Pack",
+  "description": "Reorder point calculations and inventory stock management.",
+  "category": "industry",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "retail.reorder_point",
+      "display_name": "Calculate Reorder Point",
+      "description": "Calculate inventory safety stock levels."
+    }
+  ],
+  "required_permissions": [
+    "inventory.read"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

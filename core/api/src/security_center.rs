@@ -17,6 +17,7 @@ use axum::Json;
 use serde::Deserialize;
 use crate::{AppState, error::AppError, auth::Claims};
 use crate::workflows::start_workflow_internal;
+use sqlx::Row;
 
 const AUTH_FAILURE_BURST_THRESHOLD: i64 = 10;
 const AUTH_FAILURE_BURST_WINDOW_MINUTES: i64 = 15;
@@ -32,21 +33,26 @@ pub async fn siem_summary(
 ) -> Result<Json<Vec<serde_json::Value>>, AppError> {
     let tenant_id = claims.tenant_id.clone();
 
-    let rows = sqlx::query!(
-        r#"SELECT event_type, severity, COUNT(*) as "event_count!"
+    let rows = sqlx::query(
+        r#"SELECT event_type, severity, COUNT(*) as event_count
            FROM security_events
            WHERE (tenant_id = $1 OR tenant_id IS NULL) AND created_at > NOW() - INTERVAL '24 hours'
            GROUP BY event_type, severity
            ORDER BY event_count DESC"#,
-        tenant_id,
     )
+    .bind(tenant_id)
     .fetch_all(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
-    Ok(Json(rows.into_iter().map(|r| serde_json::json!({
-        "event_type": r.event_type, "severity": r.severity, "event_count": r.event_count,
-    })).collect()))
+    Ok(Json(rows.into_iter().map(|r| {
+        let event_type: String = r.get("event_type");
+        let severity: String = r.get("severity");
+        let event_count: i64 = r.get("event_count");
+        serde_json::json!({
+            "event_type": event_type, "severity": severity, "event_count": event_count,
+        })
+    }).collect()))
 }
 
 /// SIEM-lite correlation rules: real burst-detection over security_events
@@ -63,43 +69,51 @@ pub async fn run_siem_correlation(
 ) -> Result<Json<Vec<serde_json::Value>>, AppError> {
     let mut raised = Vec::new();
 
-    let auth_bursts = sqlx::query!(
-        r#"SELECT tenant_id, source_ip as "source_ip!", COUNT(*) as "hit_count!"
+    let auth_bursts = sqlx::query(
+        r#"SELECT tenant_id, source_ip, COUNT(*) as hit_count
            FROM security_events
            WHERE event_type = 'auth_failure' AND source_ip IS NOT NULL
              AND created_at > NOW() - ($1 || ' minutes')::INTERVAL
            GROUP BY tenant_id, source_ip
            HAVING COUNT(*) >= $2"#,
-        AUTH_FAILURE_BURST_WINDOW_MINUTES.to_string(), AUTH_FAILURE_BURST_THRESHOLD,
     )
+    .bind(AUTH_FAILURE_BURST_WINDOW_MINUTES.to_string())
+    .bind(AUTH_FAILURE_BURST_THRESHOLD)
     .fetch_all(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
     for hit in auth_bursts {
+        let tenant_id: Option<String> = hit.get("tenant_id");
+        let source_ip: String = hit.get("source_ip");
+        let hit_count: i64 = hit.get("hit_count");
         raised.push(raise_alert_if_new(
-            &state.pg, hit.tenant_id.as_deref(), "auth_failure_burst", "high",
-            &hit.source_ip, hit.hit_count, AUTH_FAILURE_BURST_WINDOW_MINUTES,
+            &state.pg, tenant_id.as_deref(), "auth_failure_burst", "high",
+            &source_ip, hit_count, AUTH_FAILURE_BURST_WINDOW_MINUTES,
         ).await?);
     }
 
-    let rls_bursts = sqlx::query!(
-        r#"SELECT tenant_id, user_id as "user_id!", COUNT(*) as "hit_count!"
+    let rls_bursts = sqlx::query(
+        r#"SELECT tenant_id, user_id, COUNT(*) as hit_count
            FROM security_events
            WHERE event_type = 'rls_violation' AND user_id IS NOT NULL
              AND created_at > NOW() - ($1 || ' minutes')::INTERVAL
            GROUP BY tenant_id, user_id
            HAVING COUNT(*) >= $2"#,
-        RLS_VIOLATION_BURST_WINDOW_MINUTES.to_string(), RLS_VIOLATION_BURST_THRESHOLD,
     )
+    .bind(RLS_VIOLATION_BURST_WINDOW_MINUTES.to_string())
+    .bind(RLS_VIOLATION_BURST_THRESHOLD)
     .fetch_all(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
     for hit in rls_bursts {
+        let tenant_id: Option<String> = hit.get("tenant_id");
+        let user_id: String = hit.get("user_id");
+        let hit_count: i64 = hit.get("hit_count");
         raised.push(raise_alert_if_new(
-            &state.pg, hit.tenant_id.as_deref(), "rls_violation_burst", "critical",
-            &hit.user_id, hit.hit_count, RLS_VIOLATION_BURST_WINDOW_MINUTES,
+            &state.pg, tenant_id.as_deref(), "rls_violation_burst", "critical",
+            &user_id, hit_count, RLS_VIOLATION_BURST_WINDOW_MINUTES,
         ).await?);
     }
 
@@ -149,19 +163,28 @@ pub async fn list_alerts(
     claims: Claims,
 ) -> Result<Json<Vec<serde_json::Value>>, AppError> {
     let tenant_id = claims.tenant_id.clone();
-    let rows = sqlx::query!(
+    let rows = sqlx::query(
         r#"SELECT alert_id, rule_name, severity, subject_ref, event_count, status, created_at
            FROM security_alerts WHERE tenant_id = $1 OR tenant_id IS NULL ORDER BY created_at DESC LIMIT 100"#,
-        tenant_id,
     )
+    .bind(tenant_id)
     .fetch_all(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
-    Ok(Json(rows.into_iter().map(|r| serde_json::json!({
-        "alert_id": r.alert_id, "rule_name": r.rule_name, "severity": r.severity,
-        "subject_ref": r.subject_ref, "event_count": r.event_count, "status": r.status, "created_at": r.created_at,
-    })).collect()))
+    Ok(Json(rows.into_iter().map(|r| {
+        let alert_id: uuid::Uuid = r.get("alert_id");
+        let rule_name: String = r.get("rule_name");
+        let severity: String = r.get("severity");
+        let subject_ref: String = r.get("subject_ref");
+        let event_count: i32 = r.get("event_count");
+        let status: String = r.get("status");
+        let created_at: chrono::DateTime<chrono::Utc> = r.get("created_at");
+        serde_json::json!({
+            "alert_id": alert_id, "rule_name": rule_name, "severity": severity,
+            "subject_ref": subject_ref, "event_count": event_count, "status": status, "created_at": created_at,
+        })
+    }).collect()))
 }
 
 pub async fn resolve_alert(
@@ -170,10 +193,11 @@ pub async fn resolve_alert(
     Path(alert_id): Path<uuid::Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let resolver = claims.sub.clone();
-    sqlx::query!(
+    sqlx::query(
         "UPDATE security_alerts SET status = 'resolved', acknowledged_by = $1, resolved_at = NOW() WHERE alert_id = $2",
-        resolver, alert_id,
     )
+    .bind(resolver)
+    .bind(alert_id)
     .execute(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
@@ -219,11 +243,11 @@ pub async fn check_abac(
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
     let user_hash = claims.sub.clone();
 
-    let policy = sqlx::query!(
+    let policy = sqlx::query(
         r#"SELECT required_clearance_level, business_hours_only, reason
            FROM abac_policies WHERE resource_classification = $1 AND is_active = TRUE"#,
-        payload.resource_classification,
     )
+    .bind(&payload.resource_classification)
     .fetch_optional(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
@@ -231,9 +255,13 @@ pub async fn check_abac(
     // No policy for this classification at all is treated as "no ABAC
     // restriction beyond RBAC" — fail-open only in the sense of "ABAC has
     // nothing to say here," not "access is unconditionally granted."
-    let Some(policy) = policy else {
+    let Some(policy_row) = policy else {
         return Ok(Json(AbacDecision { allowed: true, reason: format!("No ABAC policy defined for classification '{}'.", payload.resource_classification) }));
     };
+
+    let required_clearance_level: i32 = policy_row.get("required_clearance_level");
+    let business_hours_only: bool = policy_row.get("business_hours_only");
+    let reason: String = policy_row.get("reason");
 
     let user_clearance: i32 = sqlx::query_scalar(
         "SELECT clearance_level FROM user_security_attributes WHERE user_hash = $1 AND tenant_id = $2",
@@ -241,17 +269,17 @@ pub async fn check_abac(
         .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?
         .unwrap_or(0); // no attribute record = lowest clearance, not highest
 
-    if user_clearance < policy.required_clearance_level {
+    if user_clearance < required_clearance_level {
         return Ok(Json(AbacDecision {
             allowed: false,
-            reason: format!("Requires clearance level {}, user has {}. {}", policy.required_clearance_level, user_clearance, policy.reason),
+            reason: format!("Requires clearance level {}, user has {}. {}", required_clearance_level, user_clearance, reason),
         }));
     }
 
-    if policy.business_hours_only && !is_business_hours_utc() {
+    if business_hours_only && !is_business_hours_utc() {
         return Ok(Json(AbacDecision {
             allowed: false,
-            reason: format!("This classification is restricted to business hours. {}", policy.reason),
+            reason: format!("This classification is restricted to business hours. {}", reason),
         }));
     }
 
@@ -389,12 +417,15 @@ pub async fn grant_clearance(
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
     let granter = claims.sub.clone();
 
-    sqlx::query!(
+    sqlx::query(
         r#"INSERT INTO user_security_attributes (user_hash, tenant_id, clearance_level, granted_by)
            VALUES ($1, $2, $3, $4)
            ON CONFLICT (user_hash) DO UPDATE SET clearance_level = EXCLUDED.clearance_level, granted_by = EXCLUDED.granted_by, granted_at = NOW()"#,
-        payload.user_hash, tenant_id, payload.clearance_level, granter,
     )
+    .bind(&payload.user_hash)
+    .bind(&tenant_id)
+    .bind(payload.clearance_level)
+    .bind(granter)
     .execute(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;

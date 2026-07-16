@@ -141,16 +141,27 @@ pub async fn list_grouped(
     Query(q): Query<ListQuery>,
 ) -> Result<Json<Vec<NotificationGroup>>, AppError> {
     let limit = q.limit.unwrap_or(200).clamp(1, 500);
-    let rows = sqlx::query!(
+    let rows = sqlx::query(
         r#"SELECT log_id, tenant_id, notification_type, title, body, priority, status, created_at
            FROM notification_log WHERE user_hash = $1
            ORDER BY created_at DESC LIMIT $2"#,
-        claims.sub, limit,
-    ).fetch_all(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    )
+    .bind(&claims.sub)
+    .bind(limit)
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
+    use sqlx::Row;
     let mapped = rows.into_iter().map(|r| NotificationRow {
-        log_id: r.log_id, tenant_id: r.tenant_id, notification_type: r.notification_type,
-        title: r.title, body: r.body, priority: r.priority, status: r.status, created_at: r.created_at,
+        log_id: r.get("log_id"),
+        tenant_id: r.get("tenant_id"),
+        notification_type: r.get("notification_type"),
+        title: r.get("title"),
+        body: r.get("body"),
+        priority: r.get("priority"),
+        status: r.get("status"),
+        created_at: r.get("created_at"),
     }).collect();
 
     Ok(Json(group_notifications(mapped, q.window_minutes.unwrap_or(60))))
@@ -161,12 +172,18 @@ pub async fn unread_count(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let count = sqlx::query_scalar!(
-        "SELECT COUNT(*) FROM notification_log WHERE user_hash = $1 AND status != 'read'",
-        claims.sub,
-    ).fetch_one(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    let count_row = sqlx::query(
+        "SELECT COUNT(*) as count FROM notification_log WHERE user_hash = $1 AND status != 'read'",
+    )
+    .bind(&claims.sub)
+    .fetch_one(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
-    Ok(Json(serde_json::json!({ "unread": count.unwrap_or(0) })))
+    use sqlx::Row;
+    let count = count_row.get::<Option<i64>, _>("count").unwrap_or(0);
+
+    Ok(Json(serde_json::json!({ "unread": count })))
 }
 
 /// POST /api/v2/notification-center/:id/read
@@ -175,10 +192,14 @@ pub async fn mark_read(
     claims: Claims,
     Path(log_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    sqlx::query!(
+    sqlx::query(
         "UPDATE notification_log SET status = 'read', read_at = NOW() WHERE log_id = $1 AND user_hash = $2",
-        log_id, claims.sub,
-    ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    )
+    .bind(log_id)
+    .bind(&claims.sub)
+    .execute(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
     Ok(Json(serde_json::json!({ "log_id": log_id, "status": "read" })))
 }
 
@@ -187,10 +208,13 @@ pub async fn mark_all_read(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let result = sqlx::query!(
+    let result = sqlx::query(
         "UPDATE notification_log SET status = 'read', read_at = NOW() WHERE user_hash = $1 AND status != 'read'",
-        claims.sub,
-    ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    )
+    .bind(&claims.sub)
+    .execute(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
     Ok(Json(serde_json::json!({ "marked_read": result.rows_affected() })))
 }
 

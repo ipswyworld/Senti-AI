@@ -1,0 +1,21 @@
+{
+  "pack_key": "domain.healthcare",
+  "display_name": "Healthcare Billing Pack",
+  "description": "Medical insurance billing and claim validation.",
+  "category": "domain",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "healthcare.validate_claim",
+      "display_name": "Validate Claim",
+      "description": "Validate medical insurance claims."
+    }
+  ],
+  "required_permissions": [
+    "claims.read",
+    "claims.write"
+  ],
+  "lifecycle_hooks": [
+    "on_install"
+  ]
+}

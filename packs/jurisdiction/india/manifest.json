@@ -1,0 +1,21 @@
+{
+  "pack_key": "jurisdiction.india",
+  "display_name": "India GST Pack",
+  "description": "GST calculation and compliance for Indian tax jurisdictions.",
+  "category": "jurisdiction",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "india.gst_calculate",
+      "display_name": "GST Calculator",
+      "description": "Calculate CGST/SGST/IGST."
+    }
+  ],
+  "required_permissions": [
+    "tax.calculate"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

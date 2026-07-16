@@ -1,0 +1,20 @@
+{
+  "pack_key": "domain.agriculture",
+  "display_name": "Agribusiness Pack",
+  "description": "Commodity pricing and crop yield prediction models.",
+  "category": "domain",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "agribusiness.yield_forecast",
+      "display_name": "Yield Forecast",
+      "description": "Forecast crop yield based on climate inputs."
+    }
+  ],
+  "required_permissions": [
+    "markets.read"
+  ],
+  "lifecycle_hooks": [
+    "on_install"
+  ]
+}

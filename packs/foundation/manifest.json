@@ -1,0 +1,23 @@
+{
+  "pack_key": "foundation",
+  "display_name": "Foundation Models Pack",
+  "description": "Base LLM and embedding registry models.",
+  "category": "foundation",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "models.embed",
+      "display_name": "Generate Embeddings",
+      "description": "Generate text embeddings."
+    }
+  ],
+  "required_permissions": [
+    "models.read",
+    "models.execute"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate",
+    "on_upgrade"
+  ]
+}

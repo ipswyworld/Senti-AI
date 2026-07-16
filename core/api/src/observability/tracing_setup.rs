@@ -45,12 +45,11 @@ pub fn init(env: &str) {
             }
         });
 
-    let otel_layer = init_otlp_tracer("senti-backend").map(|tracer| {
-        global::set_text_map_propagator(opentelemetry_sdk::propagation::TraceContextPropagator::new());
-        tracing_opentelemetry::layer().with_tracer(tracer)
-    });
-
     if env == "production" {
+        let otel_layer = init_otlp_tracer("senti-backend").map(|tracer| {
+            global::set_text_map_propagator(opentelemetry_sdk::propagation::TraceContextPropagator::new());
+            tracing_opentelemetry::layer().with_tracer(tracer)
+        });
         // JSON structured logs for production (Grafana Loki ingestion)
         tracing_subscriber::registry()
             .with(filter)
@@ -58,6 +57,10 @@ pub fn init(env: &str) {
             .with(otel_layer)
             .init();
     } else {
+        let otel_layer = init_otlp_tracer("senti-backend").map(|tracer| {
+            global::set_text_map_propagator(opentelemetry_sdk::propagation::TraceContextPropagator::new());
+            tracing_opentelemetry::layer().with_tracer(tracer)
+        });
         // Human-readable for dev
         tracing_subscriber::registry()
             .with(filter)

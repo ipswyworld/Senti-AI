@@ -6,7 +6,7 @@ use thiserror::Error;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-#[derive(Debug, Error)]
+#[derive(Debug, Error, PartialEq)]
 pub enum GovernanceError {
     #[error("Unauthorized: {reason}")]
     Unauthorized { reason: String },

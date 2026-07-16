@@ -1,0 +1,23 @@
+{
+  "pack_key": "workflow",
+  "display_name": "Approval Workflow Pack",
+  "description": "Dual-authorization and multi-stage workflow engine.",
+  "category": "workflow",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "workflow.trigger",
+      "display_name": "Trigger Workflow",
+      "description": "Initiate document approval workflow."
+    }
+  ],
+  "required_permissions": [
+    "workflows.read",
+    "workflows.write"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate",
+    "on_deactivate"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "pack_key": "jurisdiction.uk",
+  "display_name": "UK HMRC Tax Pack",
+  "description": "HMRC PAYE, National Insurance, and VAT calculations.",
+  "category": "jurisdiction",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "uk.paye_calculate",
+      "display_name": "HMRC PAYE Calculator",
+      "description": "Calculate UK PAYE and NI."
+    }
+  ],
+  "required_permissions": [
+    "tax.calculate"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

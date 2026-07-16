@@ -1,0 +1,20 @@
+{
+  "pack_key": "jurisdiction.uganda",
+  "display_name": "Uganda URA Tax Pack",
+  "description": "Uganda Revenue Authority PAYE and VAT.",
+  "category": "jurisdiction",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "uganda.ura_calculate",
+      "display_name": "URA Tax Calculator",
+      "description": "Calculate URA payroll taxes."
+    }
+  ],
+  "required_permissions": [
+    "tax.calculate"
+  ],
+  "lifecycle_hooks": [
+    "on_install"
+  ]
+}

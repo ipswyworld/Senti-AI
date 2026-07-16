@@ -45,18 +45,21 @@ pub async fn log_event(
     detail: Option<Value>,
     pg: &PgPool,
 ) -> Result<(), CoreError> {
-    sqlx::query!(
+    sqlx::query(
         r#"INSERT INTO mcp_audit_log (connection_id, event_type, actor, detail)
            VALUES ($1, $2, $3, $4)"#,
-        connection_id, event.as_str(), actor, detail,
     )
+    .bind(connection_id)
+    .bind(event.as_str())
+    .bind(actor)
+    .bind(detail)
     .execute(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
     Ok(())
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct AuditEntry {
     pub audit_id:      Uuid,
     pub connection_id: Option<Uuid>,
@@ -69,21 +72,14 @@ pub struct AuditEntry {
 /// Full event history for one connection, most recent first - the actual
 /// audit trail a compliance reviewer or incident investigator reads.
 pub async fn connection_history(connection_id: Uuid, pg: &PgPool) -> Result<Vec<AuditEntry>, CoreError> {
-    let rows = sqlx::query!(
+    let rows = sqlx::query_as::<_, AuditEntry>(
         r#"SELECT audit_id, connection_id, event_type, actor, detail, occurred_at
            FROM mcp_audit_log WHERE connection_id = $1 ORDER BY occurred_at DESC"#,
-        connection_id,
     )
+    .bind(connection_id)
     .fetch_all(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
 
-    Ok(rows.into_iter().map(|r| AuditEntry {
-        audit_id: r.audit_id,
-        connection_id: r.connection_id,
-        event_type: r.event_type,
-        actor: r.actor,
-        detail: r.detail,
-        occurred_at: r.occurred_at,
-    }).collect())
+    Ok(rows)
 }

@@ -1,0 +1,21 @@
+{
+  "pack_key": "capability.simulation",
+  "display_name": "Market Simulation Pack",
+  "description": "Monte Carlo simulations for market scenarios.",
+  "category": "capability",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "simulation.run",
+      "display_name": "Run Market Simulation",
+      "description": "Simulate market risk factors."
+    }
+  ],
+  "required_permissions": [
+    "analytics.simulate"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

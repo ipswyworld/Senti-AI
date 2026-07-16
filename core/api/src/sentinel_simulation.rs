@@ -20,6 +20,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 use crate::{AppState, error::AppError, auth::Claims};
 use crate::sentinel::{LARGE_TRANSACTION_THRESHOLD_KES, RAPID_SUCCESSION_MIN_COUNT};
+use sqlx::Row;
 
 const SUPPORTED_TYPOLOGIES: [&str; 3] = ["structuring", "account_takeover", "mule_account"];
 
@@ -60,11 +61,17 @@ async fn generate_scenario(
             // classify_typology as "structuring".
             let per_txn_amount = LARGE_TRANSACTION_THRESHOLD_KES * 1.2 / (RAPID_SUCCESSION_MIN_COUNT as f64);
             for _ in 0..RAPID_SUCCESSION_MIN_COUNT {
-                sqlx::query!(
+                sqlx::query(
                     r#"INSERT INTO payment_link_transactions (txn_id, link_id, tenant_id, amount, currency, payer_phone, status, is_simulated)
                        SELECT $1, link_id, $2, $3, 'KES', $4, 'completed', TRUE FROM payment_links WHERE tenant_id = $2 LIMIT 1"#,
-                    Uuid::new_v4(), tenant_id, per_txn_amount, synthetic_phone,
-                ).execute(pg).await.map_err(|e: sqlx::Error| AppError::Internal(format!(
+                )
+                .bind(Uuid::new_v4())
+                .bind(tenant_id)
+                .bind(per_txn_amount)
+                .bind(&synthetic_phone)
+                .execute(pg)
+                .await
+                .map_err(|e: sqlx::Error| AppError::Internal(format!(
                     "Simulation insert failed (does a payment_links row exist for tenant '{}' to attach synthetic transactions to?): {}", tenant_id, e
                 )))?;
             }
@@ -76,17 +83,29 @@ async fn generate_scenario(
             // baseline — the exact shape detect_behavioral_deviation
             // exists to catch.
             for _ in 0..5 {
-                sqlx::query!(
+                sqlx::query(
                     r#"INSERT INTO payment_link_transactions (txn_id, link_id, tenant_id, amount, currency, payer_phone, status, is_simulated, created_at)
                        SELECT $1, link_id, $2, $3, 'KES', $4, 'completed', TRUE, NOW() - INTERVAL '10 days' FROM payment_links WHERE tenant_id = $2 LIMIT 1"#,
-                    Uuid::new_v4(), tenant_id, 2_000.0, synthetic_phone,
-                ).execute(pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+                )
+                .bind(Uuid::new_v4())
+                .bind(tenant_id)
+                .bind(2_000.0)
+                .bind(&synthetic_phone)
+                .execute(pg)
+                .await
+                .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
             }
-            sqlx::query!(
+            sqlx::query(
                 r#"INSERT INTO payment_link_transactions (txn_id, link_id, tenant_id, amount, currency, payer_phone, status, is_simulated)
                    SELECT $1, link_id, $2, $3, 'KES', $4, 'completed', TRUE FROM payment_links WHERE tenant_id = $2 LIMIT 1"#,
-                Uuid::new_v4(), tenant_id, 50_000.0, synthetic_phone,
-            ).execute(pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+            )
+            .bind(Uuid::new_v4())
+            .bind(tenant_id)
+            .bind(50_000.0)
+            .bind(&synthetic_phone)
+            .execute(pg)
+            .await
+            .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
             Ok((synthetic_phone, vec!["behavioral_deviation".to_string()]))
         }
         "mule_account" => {
@@ -98,37 +117,62 @@ async fn generate_scenario(
             let flagged_entity_id = Uuid::new_v4();
             let synthetic_entity_id = Uuid::new_v4();
 
-            sqlx::query!(
+            sqlx::query(
                 r#"INSERT INTO kg_entities (entity_id, tenant_id, entity_type, canonical_key, name)
                    VALUES ($1, $2, 'person', $3, 'Simulated Flagged Entity')"#,
-                flagged_entity_id, tenant_id, format!("sim-flagged-{}", flagged_entity_id),
-            ).execute(pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+            )
+            .bind(flagged_entity_id)
+            .bind(tenant_id)
+            .bind(format!("sim-flagged-{}", flagged_entity_id))
+            .execute(pg)
+            .await
+            .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
-            sqlx::query!(
+            sqlx::query(
                 r#"INSERT INTO kg_entities (entity_id, tenant_id, entity_type, canonical_key, name)
                    VALUES ($1, $2, 'person', $3, 'Simulated Mule Candidate')"#,
-                synthetic_entity_id, tenant_id, synthetic_phone,
-            ).execute(pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+            )
+            .bind(synthetic_entity_id)
+            .bind(tenant_id)
+            .bind(&synthetic_phone)
+            .execute(pg)
+            .await
+            .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
-            sqlx::query!(
+            sqlx::query(
                 r#"INSERT INTO kg_relationships (tenant_id, from_entity_id, to_entity_id, relationship_type)
                    VALUES ($1, $2, $3, 'owns')"#,
-                tenant_id, synthetic_entity_id, flagged_entity_id,
-            ).execute(pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+            )
+            .bind(tenant_id)
+            .bind(synthetic_entity_id)
+            .bind(flagged_entity_id)
+            .execute(pg)
+            .await
+            .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
             let flagged_key = format!("sim-flagged-{}", flagged_entity_id);
-            sqlx::query!(
+            sqlx::query(
                 r#"INSERT INTO compliance_cases (tenant_id, subject_ref, case_type, status)
                    VALUES ($1, $2, 'aml', 'open')"#,
-                tenant_id, flagged_key,
-            ).execute(pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+            )
+            .bind(tenant_id)
+            .bind(&flagged_key)
+            .execute(pg)
+            .await
+            .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
             for _ in 0..RAPID_SUCCESSION_MIN_COUNT {
-                sqlx::query!(
+                sqlx::query(
                     r#"INSERT INTO payment_link_transactions (txn_id, link_id, tenant_id, amount, currency, payer_phone, status, is_simulated)
                        SELECT $1, link_id, $2, $3, 'KES', $4, 'completed', TRUE FROM payment_links WHERE tenant_id = $2 LIMIT 1"#,
-                    Uuid::new_v4(), tenant_id, 20_000.0, synthetic_phone,
-                ).execute(pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+                )
+                .bind(Uuid::new_v4())
+                .bind(tenant_id)
+                .bind(20_000.0)
+                .bind(&synthetic_phone)
+                .execute(pg)
+                .await
+                .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
             }
             Ok((synthetic_phone, vec!["rapid_succession".to_string(), "shared_ownership_with_flagged".to_string()]))
         }
@@ -201,11 +245,20 @@ pub async fn run_simulation(
     let passed = expected_rules.iter().all(|r| actual_rules.contains(r));
 
     let run_id = Uuid::new_v4();
-    sqlx::query!(
+    sqlx::query(
         r#"INSERT INTO sentinel_simulation_runs (run_id, tenant_id, typology, synthetic_subject_ref, expected_rule_names, actual_rule_names_fired, passed, evaluated_at)
            VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())"#,
-        run_id, tenant_id, payload.typology, synthetic_subject, &expected_rules, &actual_rules, passed,
-    ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    )
+    .bind(run_id)
+    .bind(&tenant_id)
+    .bind(&payload.typology)
+    .bind(&synthetic_subject)
+    .bind(&expected_rules)
+    .bind(&actual_rules)
+    .bind(passed)
+    .execute(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
     Ok(Json(serde_json::json!({
         "run_id": run_id, "typology": payload.typology, "synthetic_subject_ref": synthetic_subject,
@@ -218,16 +271,27 @@ pub async fn list_simulation_runs(
     claims: Claims,
 ) -> Result<Json<Vec<serde_json::Value>>, AppError> {
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
-    let rows = sqlx::query!(
+    let rows = sqlx::query(
         r#"SELECT run_id, typology, expected_rule_names, actual_rule_names_fired, passed, created_at
            FROM sentinel_simulation_runs WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 50"#,
-        tenant_id,
-    ).fetch_all(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    )
+    .bind(&tenant_id)
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
-    Ok(Json(rows.into_iter().map(|r| serde_json::json!({
-        "run_id": r.run_id, "typology": r.typology, "expected_rule_names": r.expected_rule_names,
-        "actual_rule_names_fired": r.actual_rule_names_fired, "passed": r.passed, "created_at": r.created_at,
-    })).collect()))
+    Ok(Json(rows.into_iter().map(|r| {
+        let run_id: Uuid = r.get("run_id");
+        let typology: String = r.get("typology");
+        let expected_rule_names: serde_json::Value = r.get("expected_rule_names");
+        let actual_rule_names_fired: serde_json::Value = r.get("actual_rule_names_fired");
+        let passed: bool = r.get("passed");
+        let created_at: chrono::DateTime<chrono::Utc> = r.get("created_at");
+        serde_json::json!({
+            "run_id": run_id, "typology": typology, "expected_rule_names": expected_rule_names,
+            "actual_rule_names_fired": actual_rule_names_fired, "passed": passed, "created_at": created_at,
+        })
+    }).collect()))
 }
 
 /// Deletes ALL synthetic data for a tenant (transactions + the
@@ -251,4 +315,3 @@ pub async fn cleanup_simulation_data(
 
     Ok(Json(serde_json::json!({ "deleted_transactions": deleted, "status": "cleaned" })))
 }
-

@@ -1,0 +1,22 @@
+{
+  "pack_key": "capability.ocr",
+  "display_name": "Document OCR Pack",
+  "description": "Optical character recognition for receipts and invoices.",
+  "category": "capability",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "ocr.extract",
+      "display_name": "Extract Document Text",
+      "description": "Extract text from invoice images."
+    }
+  ],
+  "required_permissions": [
+    "documents.read",
+    "documents.write"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

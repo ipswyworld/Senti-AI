@@ -1,0 +1,20 @@
+{
+  "pack_key": "industry.government",
+  "display_name": "Government Public Finance Pack",
+  "description": "Public financial management and budget tracking.",
+  "category": "industry",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "pfm.budget_track",
+      "display_name": "PFM Budget Tracking",
+      "description": "Track government budget allocations."
+    }
+  ],
+  "required_permissions": [
+    "budget.read"
+  ],
+  "lifecycle_hooks": [
+    "on_install"
+  ]
+}

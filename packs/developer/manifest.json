@@ -1,0 +1,23 @@
+{
+  "pack_key": "developer",
+  "display_name": "Developer Utilities Pack",
+  "description": "Webhook simulation and diagnostic tools.",
+  "category": "developer",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "developer.simulate_webhook",
+      "display_name": "Simulate Webhook",
+      "description": "Simulate API events."
+    }
+  ],
+  "required_permissions": [
+    "developer.diagnostics",
+    "webhooks.write"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate",
+    "on_deactivate"
+  ]
+}

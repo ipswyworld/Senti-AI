@@ -1,0 +1,21 @@
+{
+  "pack_key": "jurisdiction.nigeria",
+  "display_name": "Nigeria PAYE & WHT Pack",
+  "description": "Nigeria tax calculations and WHT returns compliance.",
+  "category": "jurisdiction",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "nigeria.tax_calculate",
+      "display_name": "Nigeria Tax Calculator",
+      "description": "Calculate PAYE and withholding taxes."
+    }
+  ],
+  "required_permissions": [
+    "tax.calculate"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

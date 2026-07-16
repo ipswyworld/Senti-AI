@@ -1,0 +1,20 @@
+{
+  "pack_key": "jurisdiction.rwanda",
+  "display_name": "Rwanda RRA Tax Pack",
+  "description": "Rwanda Revenue Authority tax computations.",
+  "category": "jurisdiction",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "rwanda.rra_calculate",
+      "display_name": "RRA Tax Calculator",
+      "description": "Calculate Rwanda income tax and VAT."
+    }
+  ],
+  "required_permissions": [
+    "tax.calculate"
+  ],
+  "lifecycle_hooks": [
+    "on_install"
+  ]
+}

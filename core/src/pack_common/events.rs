@@ -68,17 +68,21 @@ pub async fn record_event(
     actor: Option<&str>,
 ) -> Result<Uuid, sqlx::Error> {
     let event_id = Uuid::new_v4();
-    sqlx::query!(
+    sqlx::query(
         r#"INSERT INTO pack_events (event_id, pack_id, kind, detail, actor)
            VALUES ($1, $2, $3, $4, $5)"#,
-        event_id, pack_id, kind.as_str(), detail, actor,
     )
+    .bind(event_id)
+    .bind(pack_id)
+    .bind(kind.as_str())
+    .bind(detail)
+    .bind(actor)
     .execute(pg)
     .await?;
     Ok(event_id)
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct PackEventRow {
     pub event_id:    Uuid,
     pub pack_id:      Uuid,
@@ -89,11 +93,11 @@ pub struct PackEventRow {
 }
 
 pub async fn history(pg: &PgPool, pack_id: Uuid) -> Result<Vec<PackEventRow>, sqlx::Error> {
-    let rows = sqlx::query_as!(PackEventRow,
+    let rows = sqlx::query_as::<_, PackEventRow>(
         r#"SELECT event_id, pack_id, kind, detail, actor, occurred_at
            FROM pack_events WHERE pack_id = $1 ORDER BY occurred_at DESC"#,
-        pack_id,
     )
+    .bind(pack_id)
     .fetch_all(pg)
     .await?;
     Ok(rows)

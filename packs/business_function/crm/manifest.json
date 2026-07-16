@@ -1,0 +1,22 @@
+{
+  "pack_key": "business_function.crm",
+  "display_name": "CRM Essentials Pack",
+  "description": "Customer relationship management and contact sync.",
+  "category": "business_function",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "crm.contact_sync",
+      "display_name": "CRM Contact Sync",
+      "description": "Sync customer contacts."
+    }
+  ],
+  "required_permissions": [
+    "contacts.read",
+    "contacts.write"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

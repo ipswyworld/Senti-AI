@@ -1,0 +1,21 @@
+{
+  "pack_key": "industry.ngo",
+  "display_name": "NGO Donor Tracking Pack",
+  "description": "Grant management and donor retention analytics.",
+  "category": "industry",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "ngo.donor_analytics",
+      "display_name": "Donor Retention Analytics",
+      "description": "Analyze donation retention rates."
+    }
+  ],
+  "required_permissions": [
+    "donations.read"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

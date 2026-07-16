@@ -39,15 +39,17 @@ pub async fn set_quota(limits: QuotaLimits, pg: &PgPool) -> Result<(), CoreError
             reason: "quota limits must be positive".to_string(),
         });
     }
-    sqlx::query!(
+    sqlx::query(
         r#"INSERT INTO mcp_connection_quotas (connection_id, max_calls_per_minute, max_calls_per_day, updated_at)
            VALUES ($1, $2, $3, NOW())
            ON CONFLICT (connection_id) DO UPDATE SET
                max_calls_per_minute = EXCLUDED.max_calls_per_minute,
                max_calls_per_day    = EXCLUDED.max_calls_per_day,
                updated_at           = NOW()"#,
-        limits.connection_id, limits.max_calls_per_minute, limits.max_calls_per_day,
     )
+    .bind(limits.connection_id)
+    .bind(limits.max_calls_per_minute)
+    .bind(limits.max_calls_per_day)
     .execute(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
@@ -59,39 +61,46 @@ pub async fn set_quota(limits: QuotaLimits, pg: &PgPool) -> Result<(), CoreError
 /// invocation, not after, so a call that would breach the limit is never
 /// attempted in the first place.
 pub async fn check_quota(connection_id: Uuid, pg: &PgPool) -> Result<QuotaStatus, CoreError> {
-    let limits = sqlx::query!(
+    let limits_row = sqlx::query(
         r#"SELECT max_calls_per_minute, max_calls_per_day
            FROM mcp_connection_quotas WHERE connection_id = $1"#,
-        connection_id,
     )
+    .bind(connection_id)
     .fetch_optional(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
 
     // Defaults mirror the column defaults on mcp_connection_quotas itself,
     // so an unconfigured connection is still meaningfully rate-limited.
-    let (max_per_minute, max_per_day) = limits
-        .map(|r| (r.max_calls_per_minute, r.max_calls_per_day))
-        .unwrap_or((60, 10000));
+    let (max_per_minute, max_per_day) = if let Some(r) = limits_row {
+        use sqlx::Row;
+        (r.get::<i32, _>("max_calls_per_minute"), r.get::<i32, _>("max_calls_per_day"))
+    } else {
+        (60, 10000)
+    };
 
-    let counts = sqlx::query!(
+    let counts_row = sqlx::query(
         r#"SELECT
-               COUNT(*) FILTER (WHERE called_at > NOW() - INTERVAL '1 minute') AS "last_minute!",
-               COUNT(*) FILTER (WHERE called_at > NOW() - INTERVAL '1 day')    AS "last_day!"
+               COUNT(*) FILTER (WHERE called_at > NOW() - INTERVAL '1 minute') AS last_minute,
+               COUNT(*) FILTER (WHERE called_at > NOW() - INTERVAL '1 day')    AS last_day
            FROM mcp_tool_call_log WHERE connection_id = $1"#,
-        connection_id,
     )
+    .bind(connection_id)
     .fetch_one(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
 
+    use sqlx::Row;
+    let calls_last_minute = counts_row.get::<i64, _>("last_minute");
+    let calls_last_day = counts_row.get::<i64, _>("last_day");
+
     let is_within_limits =
-        counts.last_minute < max_per_minute as i64 && counts.last_day < max_per_day as i64;
+        calls_last_minute < max_per_minute as i64 && calls_last_day < max_per_day as i64;
 
     Ok(QuotaStatus {
         connection_id,
-        calls_last_minute: counts.last_minute,
-        calls_last_day: counts.last_day,
+        calls_last_minute,
+        calls_last_day,
         max_calls_per_minute: max_per_minute,
         max_calls_per_day: max_per_day,
         is_within_limits,
@@ -106,10 +115,12 @@ pub async fn check_quota(connection_id: Uuid, pg: &PgPool) -> Result<QuotaStatus
 /// actually meant to enforce.
 pub async fn record_call_start(connection_id: Uuid, tool_name: &str, pg: &PgPool) -> Result<Uuid, CoreError> {
     let call_id = Uuid::new_v4();
-    sqlx::query!(
+    sqlx::query(
         r#"INSERT INTO mcp_tool_call_log (call_id, connection_id, tool_name) VALUES ($1, $2, $3)"#,
-        call_id, connection_id, tool_name,
     )
+    .bind(call_id)
+    .bind(connection_id)
+    .bind(tool_name)
     .execute(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
@@ -123,10 +134,13 @@ pub async fn record_call_outcome(
     error_summary: Option<&str>,
     pg: &PgPool,
 ) -> Result<(), CoreError> {
-    sqlx::query!(
+    sqlx::query(
         r#"UPDATE mcp_tool_call_log SET succeeded = $1, latency_ms = $2, error_summary = $3 WHERE call_id = $4"#,
-        succeeded, latency_ms, error_summary, call_id,
     )
+    .bind(succeeded)
+    .bind(latency_ms)
+    .bind(error_summary)
+    .bind(call_id)
     .execute(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;

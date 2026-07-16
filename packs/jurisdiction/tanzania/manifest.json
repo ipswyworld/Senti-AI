@@ -1,0 +1,20 @@
+{
+  "pack_key": "jurisdiction.tanzania",
+  "display_name": "Tanzania TRA Tax Pack",
+  "description": "Tanzania Revenue Authority calculations.",
+  "category": "jurisdiction",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "tanzania.tra_calculate",
+      "display_name": "TRA Tax Calculator",
+      "description": "Calculate PAYE and VAT for Tanzania."
+    }
+  ],
+  "required_permissions": [
+    "tax.calculate"
+  ],
+  "lifecycle_hooks": [
+    "on_install"
+  ]
+}

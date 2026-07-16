@@ -1,0 +1,23 @@
+{
+  "pack_key": "business_function.payroll",
+  "display_name": "Payroll Engine Pack",
+  "description": "Automated payroll processing and tax calculation.",
+  "category": "business_function",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "payroll.process",
+      "display_name": "Process Payroll",
+      "description": "Process payroll runs."
+    }
+  ],
+  "required_permissions": [
+    "payroll.process",
+    "payroll.read"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate",
+    "on_upgrade"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "pack_key": "jurisdiction.south_africa",
+  "display_name": "South Africa SARS Pack",
+  "description": "SARS PAYE and VAT calculations.",
+  "category": "jurisdiction",
+  "version": "1.0.0",
+  "capabilities": [
+    {
+      "capability_key": "za.paye_calculate",
+      "display_name": "SARS PAYE Calculator",
+      "description": "Calculate South African PAYE."
+    }
+  ],
+  "required_permissions": [
+    "tax.calculate"
+  ],
+  "lifecycle_hooks": [
+    "on_install",
+    "on_activate"
+  ]
+}

@@ -11,6 +11,9 @@ pub mod engine;
 pub mod extractor;
 pub mod discovery;
 
+#[path = "../compute_engines/mod.rs"]
+pub mod compute_engines;
+
 pub use senti_fee_engine::{Formula, ComputeError, ValidationError};
 pub use senti_fee_registry as registry;
 
