@@ -86,3 +86,14 @@ class MarketBrain:
 
     def current_state(self) -> dict:
         return {node_id: node.current_shock for node_id, node in self._nodes.items()}
+
+    def neighbors(self, node_id: str) -> list:
+        """Layer 15 addition (markets/portfolio/hedging/ needed a public
+        read of a node's real outgoing edges - previously only
+        propagate_shock walked _edges internally, nothing external could
+        query the real graph structure without reaching into a private
+        attribute). Real, direct read of the same _edges dict
+        propagate_shock uses - not a second graph representation."""
+        if node_id not in self._nodes:
+            raise KeyError(f"unknown node '{node_id}'")
+        return list(self._edges.get(node_id, []))

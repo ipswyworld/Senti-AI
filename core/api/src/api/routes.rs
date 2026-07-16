@@ -2,7 +2,7 @@ use axum::{Router, routing::{get, post, put, delete, patch}};
 use axum::middleware as axum_middleware;
 use crate::AppState;
 use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments, momo};
-use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, agent_ops};
+use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, agent_ops, channels_api, channels_portal, runtime_ops};
 use super::{team, admin, proxy, workspace, my_day, command_palette, work_inbox, decision_log, knowledge_hub, activity_timeline};
 
 
@@ -278,6 +278,14 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/agents/:key/monitoring",             get(agent_ops::get_monitoring))
         .route("/api/v2/agents/:key/monitoring/alerts",      post(agent_ops::raise_alert))
         .route("/api/v2/agents/:key/security/authorize",     post(agent_ops::authorize))
+        // Layer 18: runtime/'s pool_manager/scheduler/resource_manager
+        // finally have a real caller (see runtime_ops.rs).
+        .route("/api/v2/runtime/dispatch",                   post(runtime_ops::dispatch))
+        .route("/api/v2/runtime/pool/stats",                  get(runtime_ops::all_pool_stats))
+        .route("/api/v2/runtime/pool/:agent_role/stats",       get(runtime_ops::pool_stats))
+        .route("/api/v2/runtime/pool/:agent_role/return/:slot_id", post(runtime_ops::return_slot))
+        .route("/api/v2/runtime/quota/:tenant_id",            get(runtime_ops::get_quota).post(runtime_ops::set_quota))
+        .route("/api/v2/runtime/monitoring/alerts",           get(runtime_ops::monitoring_alerts))
         // Automation & Workflow Engine (Track 2 Wave 2.12)
         .route("/api/v2/workflows",                  post(workflows::start_workflow))
         .route("/api/v2/workflows/:id",               get(workflows::get_workflow))
@@ -460,6 +468,12 @@ pub fn build(state: AppState) -> Router {
 
         // -- Phase G: Channel identity (for Teams, Slack user linking) --
         .route("/api/v2/channels/register",     post(omnichannel::register_channel_identity))
+        // Layer 14: channels/api/ (real "api" ChannelType) + channels/portal/
+        // (real tenant self-service channel config)
+        .route("/api/v2/channels/api/message",             post(channels_api::send_message))
+        .route("/api/v2/channels/portal/configs",           get(channels_portal::list_configs).post(channels_portal::upsert_config))
+        .route("/api/v2/channels/portal/configs/:channel_type", delete(channels_portal::delete_config))
+        .route("/api/v2/channels/portal/usage",             get(channels_portal::usage_summary))
 
         // -- FEE ENGINE PROXY ROUTES (were 404) ------------------------
         .route("/api/v2/financial/paye",          post(proxy::proxy_fee_paye))

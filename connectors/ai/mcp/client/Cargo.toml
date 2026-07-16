@@ -15,6 +15,11 @@ tracing     = { workspace = true }
 tracing-subscriber = "0.3"
 dotenvy     = { version = "0.15" }
 anyhow      = { workspace = true }
+# Layer 19, Part 2 (MCP Layer completion, connectors/CHARTER.md HIGH
+# priority blocker): registry/permissions/quotas/caching all use a real
+# Lazy<Mutex<_>> in-process store, same pattern this session used
+# throughout Layer 15's new managers.
+once_cell   = { workspace = true }
 
 [lints]
 workspace = true

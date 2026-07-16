@@ -65,6 +65,13 @@ mod agent_invocation;
 // Task #161: SentiAgentSystem::boot() + a real caller for
 // agents/lifecycle/monitoring/security — see agent_ops.rs's own header.
 mod agent_ops;
+// Layer 14: channels/api/ (the real "api" ChannelType, never populated)
+// and channels/portal/ (real tenant self-service channel config).
+mod channels_api;
+mod channels_portal;
+// Layer 18: runtime/'s pool_manager/scheduler/resource_manager finally
+// have a real caller - see runtime_ops.rs's own header.
+mod runtime_ops;
 
 
 
@@ -99,6 +106,11 @@ pub struct AppState {
     pub agent_lifecycle: Arc<senti_agent_lifecycle::store::LifecycleStore>,
     pub agent_monitoring: Arc<senti_agent_monitoring::store::MonitoringStore>,
     pub agent_security:  Arc<senti_agent_security::engine::SecurityEngine>,
+    // Layer 18 fix: runtime/'s pool_manager/scheduler/resource_manager
+    // finally have a live caller - see core/api/src/runtime_ops.rs.
+    pub fleet_pool:      Arc<senti_fleet_runtime::AgentPoolManager>,
+    pub fleet_resources: Arc<senti_fleet_runtime::FleetResourceManager>,
+    pub fleet_scheduler: Arc<senti_fleet_runtime::FleetScheduler>,
 }
 
 #[tokio::main]
@@ -208,6 +220,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let agent_monitoring = Arc::new(senti_agent_monitoring::store::MonitoringStore::new());
     let agent_security = Arc::new(senti_agent_security::engine::SecurityEngine::new());
 
+    // Layer 18 fix: register a real pool per real agent role, from the
+    // real registry SentiAgentSystem::boot() just populated - the whole
+    // point of runtime/CHARTER.md's "10,000 Tax Agent instances" design
+    // is one bounded pool per role, not one pool for the whole fleet.
+    // Default capacity is deliberately conservative (10 per role) -
+    // real tuning per role is a separate, later concern once real
+    // traffic data exists to tune against.
+    let fleet_pool = Arc::new(senti_fleet_runtime::AgentPoolManager::new());
+    for def in swarm_system.registry.all() {
+        fleet_pool.register_role(&def.key, 10);
+    }
+    tracing::info!("Fleet pool registered {} agent-role pools (capacity 10 each)", swarm_system.registry.len());
+    let fleet_resources = Arc::new(senti_fleet_runtime::FleetResourceManager::with_default_limit(5));
+    let fleet_scheduler = Arc::new(senti_fleet_runtime::FleetScheduler::new((*fleet_pool).clone(), (*fleet_resources).clone()));
+
     let state = AppState {
         config: config.clone(),
         pg,
@@ -225,6 +252,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         agent_lifecycle,
         agent_monitoring,
         agent_security,
+        fleet_pool,
+        fleet_resources,
+        fleet_scheduler,
     };
 
 

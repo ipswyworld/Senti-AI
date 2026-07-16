@@ -116,6 +116,48 @@ pub static ACTIVE_THREADS: Lazy<Gauge> = Lazy::new(|| {
     ).unwrap()
 });
 
+// ── FLEET RUNTIME METRICS (Layer 18 fix) ───────────────────────
+// Real counters for senti_fleet_runtime's pool/scheduler/resource_manager
+// - previously dormant (zero Cargo dependency from core/api), now wired
+// via core/api/src/runtime_ops.rs.
+
+pub static FLEET_DISPATCH_DECISIONS: Lazy<CounterVec> = Lazy::new(|| {
+    register_counter_vec!(
+        "senti_fleet_dispatch_decisions_total",
+        "Fleet scheduler dispatch decisions",
+        &["agent_role", "decision"]
+    ).unwrap()
+});
+
+pub static FLEET_POOL_BORROW_DURATION: Lazy<HistogramVec> = Lazy::new(|| {
+    register_histogram_vec!(
+        "senti_fleet_pool_borrow_duration_ms",
+        "Time a pool slot was held before being returned",
+        &["agent_role"],
+        vec![10.0, 50.0, 100.0, 300.0, 1000.0, 5000.0]
+    ).unwrap()
+});
+
+pub static FLEET_QUOTA_REJECTIONS: Lazy<CounterVec> = Lazy::new(|| {
+    register_counter_vec!(
+        "senti_fleet_quota_rejections_total",
+        "Tenant requests rejected for being over their fleet concurrency quota",
+        &["tenant_id"]
+    ).unwrap()
+});
+
+pub fn record_fleet_dispatch(agent_role: &str, decision: &str) {
+    FLEET_DISPATCH_DECISIONS.with_label_values(&[agent_role, decision]).inc();
+}
+
+pub fn record_fleet_borrow_duration(agent_role: &str, duration_ms: f64) {
+    FLEET_POOL_BORROW_DURATION.with_label_values(&[agent_role]).observe(duration_ms);
+}
+
+pub fn record_fleet_quota_rejection(tenant_id: &str) {
+    FLEET_QUOTA_REJECTIONS.with_label_values(&[tenant_id]).inc();
+}
+
 // ── RENDER METRICS ────────────────────────────────────────────
 
 pub fn render() -> Vec<u8> {
