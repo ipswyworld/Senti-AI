@@ -1,4 +1,4 @@
-// web/superadmin/src/pages/security/RBAC.tsx
+// senti_control_centre/src/pages/security/RBAC.tsx (stale pre-merge path fixed; real current path)
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../../lib/api';

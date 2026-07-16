@@ -1702,8 +1702,9 @@ impl Formula for DebtAvalanchePayoffFormula {
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
         let mut debts = input.debts.clone();
-        // Sort highest rate first
-        debts.sort_by(|a, b| b.rate.partial_cmp(&a.rate).unwrap());
+        // Sort highest rate first. `total_cmp` gives a total order over f64 without the
+        // fallibility of `partial_cmp().unwrap()`; rates here are always finite percentages.
+        debts.sort_by(|a, b| b.rate.total_cmp(&a.rate));
         
         let mut total_months = 0;
         let mut balances: Vec<f64> = debts.iter().map(|d| d.balance).collect();
@@ -1796,8 +1797,9 @@ impl Formula for DebtSnowballPayoffFormula {
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
         let mut debts = input.debts.clone();
-        // Sort lowest balance first
-        debts.sort_by(|a, b| a.balance.partial_cmp(&b.balance).unwrap());
+        // Sort lowest balance first. `total_cmp` gives a total order over f64 without the
+        // fallibility of `partial_cmp().unwrap()`; balances here are always finite money amounts.
+        debts.sort_by(|a, b| a.balance.total_cmp(&b.balance));
         
         let mut total_months = 0;
         let mut balances: Vec<f64> = debts.iter().map(|d| d.balance).collect();
@@ -3001,6 +3003,8 @@ impl Formula for PassiveIncomeCoverRatioFormula {
 
 #[cfg(test)]
 mod tests {
+    // Test code - .unwrap() on a known-good fixture is standard and acceptable here.
+    #![allow(clippy::unwrap_used)]
     use super::*;
 
     #[test]

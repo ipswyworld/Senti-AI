@@ -40,7 +40,7 @@ impl AgentLoader {
     }
 
     pub fn register_agent(&self, agent_id: &str, dependencies: Vec<String>) {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock().expect("LoaderState mutex poisoned by a prior panicking holder");
         state.registrations.insert(agent_id.to_string(), AgentRegistration {
             agent_id: agent_id.to_string(),
             dependencies,
@@ -49,7 +49,7 @@ impl AgentLoader {
     }
 
     pub fn resolve_dependencies(&self, agent_id: &str) -> Result<Vec<String>, LoaderError> {
-        let state = self.state.lock().unwrap();
+        let state = self.state.lock().expect("LoaderState mutex poisoned by a prior panicking holder");
         let mut order = Vec::new();
         let mut visited = HashSet::new();
         let mut temp_mark = HashSet::new();
@@ -95,7 +95,7 @@ impl AgentLoader {
     }
 
     pub fn set_initialized(&self, agent_id: &str) -> Result<(), LoaderError> {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock().expect("LoaderState mutex poisoned by a prior panicking holder");
         let reg = state.registrations.get_mut(agent_id)
             .ok_or_else(|| LoaderError::AgentNotFound(agent_id.to_string()))?;
         reg.initialized = true;

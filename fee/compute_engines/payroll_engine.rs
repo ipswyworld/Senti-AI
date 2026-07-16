@@ -28,7 +28,10 @@ pub struct PayrollOutput {
 }
 
 pub fn calculate_net_pay(input: &PayrollInput) -> Result<PayrollOutput, String> {
-    let date = input.effective_date.unwrap_or_else(|| NaiveDate::from_ymd_opt(2025, 1, 1).unwrap());
+    // Safe: 2025-01-01 is a hardcoded, always-valid calendar date.
+    let date = input.effective_date.unwrap_or_else(|| {
+        NaiveDate::from_ymd_opt(2025, 1, 1).expect("2025-01-01 is a valid calendar date")
+    });
     
     // Total gross pay = gross base salary + allowances
     let gross_pay = input.gross_salary + input.allowances;
@@ -59,6 +62,8 @@ pub fn calculate_net_pay(input: &PayrollInput) -> Result<PayrollOutput, String> 
 
 #[cfg(test)]
 mod tests {
+    // Test code - .unwrap() on a known-good fixture is standard and acceptable here.
+    #![allow(clippy::unwrap_used)]
     use super::*;
 
     #[test]

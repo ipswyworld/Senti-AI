@@ -24,7 +24,7 @@ impl MessageBus {
     pub fn publish(&self, message: Message) -> Result<usize, broadcast::error::SendError<Message>> {
         // Record in receiver history for audit
         {
-            let mut history = self.history.lock().unwrap();
+            let mut history = self.history.lock().expect("history mutex poisoned by a panicking holder; no panics occur while holding this lock");
             history.entry(message.recipient.clone())
                 .or_default()
                 .push(message.clone());
@@ -37,7 +37,7 @@ impl MessageBus {
     }
 
     pub fn get_received_messages(&self, receiver_id: &str) -> Vec<Message> {
-        let history = self.history.lock().unwrap();
+        let history = self.history.lock().expect("history mutex poisoned by a panicking holder; no panics occur while holding this lock");
         history.get(receiver_id).cloned().unwrap_or_default()
     }
 }

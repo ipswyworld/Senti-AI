@@ -1,4 +1,4 @@
-// web/superadmin/src/pages/operations/Announcements.tsx
+// senti_control_centre/src/pages/operations/Announcements.tsx (stale pre-merge path fixed; real current path)
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';

@@ -299,13 +299,27 @@ pub fn validate_json(
 
                     // Pattern check
                     if let Some(pattern) = rule.pattern {
-                        let re = regex::Regex::new(pattern).unwrap();
-                        if !re.is_match(s) {
-                            return Err(ValidationError {
-                                field:   field.to_string(),
-                                rule:    "pattern".into(),
-                                message: format!("Field '{}' does not match required format", field),
-                            });
+                        match regex::Regex::new(pattern) {
+                            Ok(re) => {
+                                if !re.is_match(s) {
+                                    return Err(ValidationError {
+                                        field:   field.to_string(),
+                                        rule:    "pattern".into(),
+                                        message: format!("Field '{}' does not match required format", field),
+                                    });
+                                }
+                            }
+                            Err(e) => {
+                                // A malformed pattern is a schema bug, not a client
+                                // error — fail closed (reject the request) rather
+                                // than panic, and surface it for operators to fix.
+                                tracing::error!("Invalid validation regex for field '{}': {}", field, e);
+                                return Err(ValidationError {
+                                    field:   field.to_string(),
+                                    rule:    "pattern".into(),
+                                    message: format!("Field '{}' could not be validated", field),
+                                });
+                            }
                         }
                     }
 

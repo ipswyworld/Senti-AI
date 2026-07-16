@@ -92,10 +92,16 @@ pub async fn slack_webhook(
 }
 
 pub async fn send_slack_message(token: &str, channel: &str, text: &str) -> bool {
-    let client = reqwest::Client::builder()
+    let client = match reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(10))
         .build()
-        .unwrap();
+    {
+        Ok(c) => c,
+        Err(e) => {
+            tracing::error!("Failed to build HTTP client for Slack message send: {}", e);
+            return false;
+        }
+    };
     let resp = client.post("https://slack.com/api/chat.postMessage")
         .header("Authorization", format!("Bearer {}", token))
         .json(&serde_json::json!({

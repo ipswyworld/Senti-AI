@@ -29,7 +29,7 @@ impl MetricsManager {
     }
 
     pub fn record_cost(&self, agent_id: &str, tokens: u64, charge: f64) {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock().expect("MetricsState mutex poisoned by a prior panicking holder");
         let entry = state.agent_costs.entry(agent_id.to_string())
             .or_insert(CostMetric {
                 total_cost_tokens: 0,
@@ -40,14 +40,14 @@ impl MetricsManager {
     }
 
     pub fn record_latency(&self, action: &str, ms: u64) {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock().expect("MetricsState mutex poisoned by a prior panicking holder");
         state.latencies.entry(action.to_string())
             .or_default()
             .push(ms);
     }
 
     pub fn get_agent_cost(&self, agent_id: &str) -> Option<CostMetric> {
-        let state = self.state.lock().unwrap();
+        let state = self.state.lock().expect("MetricsState mutex poisoned by a prior panicking holder");
         state.agent_costs.get(agent_id).cloned()
     }
 }

@@ -38,6 +38,7 @@ impl<'a> DashboardManager<'a> {
 
 #[cfg(test)]
 mod tests {
+    // Test code - .unwrap() on a known-good fixture is standard and acceptable here.
     #![allow(clippy::unwrap_used)]
     use super::*;
 

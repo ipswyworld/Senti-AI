@@ -1,4 +1,4 @@
-// apps/web/control_center/src/components/CommandPalette.tsx
+// senti_control_centre/src/components/CommandPalette.tsx (stale pre-merge path fixed; real current path)
 
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';

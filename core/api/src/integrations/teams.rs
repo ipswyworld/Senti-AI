@@ -88,10 +88,16 @@ pub async fn send_teams_reply(service_url: &str, conversation_id: &str, text: &s
         conversation_id
     );
 
-    let client = reqwest::Client::builder()
+    let client = match reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(10))
         .build()
-        .unwrap();
+    {
+        Ok(c) => c,
+        Err(e) => {
+            tracing::error!("Failed to build HTTP client for Teams reply: {}", e);
+            return false;
+        }
+    };
 
     let resp = client.post(&url)
         .header("Authorization", format!("Bearer {}", bot_token))
@@ -123,10 +129,16 @@ pub async fn notify_teams_channel(webhook_url: &str, title: &str, body: &str, pr
         }]
     });
 
-    let client = reqwest::Client::builder()
+    let client = match reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(10))
         .build()
-        .unwrap();
+    {
+        Ok(c) => c,
+        Err(e) => {
+            tracing::error!("Failed to build HTTP client for Teams channel notify: {}", e);
+            return;
+        }
+    };
 
     let _ = client.post(webhook_url)
         .header("Content-Type", "application/json")
@@ -135,6 +147,10 @@ pub async fn notify_teams_channel(webhook_url: &str, title: &str, body: &str, pr
 }
 
 fn strip_html_tags(html: &str) -> String {
-    let tag_re = regex::Regex::new(r"<[^>]+>").unwrap();
+    // Hardcoded, compile-time-constant pattern — provably valid regex
+    // syntax, not user input, so failure here would only ever indicate a
+    // code-level typo caught immediately by any test exercising this path.
+    let tag_re = regex::Regex::new(r"<[^>]+>")
+        .expect("static HTML tag-stripping regex is a known-valid pattern");
     tag_re.replace_all(html, "").to_string()
 }

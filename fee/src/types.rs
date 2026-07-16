@@ -37,6 +37,21 @@ impl FeeResult {
             rate_version: 0,
         }
     }
+
+    /// A platform-side failure (missing/misconfigured formula, malformed
+    /// compute output) as opposed to `needs_data`, which signals a *user*
+    /// input problem. Kept as a distinct constructor so callers/logs can
+    /// tell the two apart even though the wire shape is identical today.
+    pub fn internal_error(intent: &str, message: &str) -> Self {
+        Self {
+            intent:       intent.to_string(),
+            is_complete:  false,
+            answer:       Some(format!("Sorry, something went wrong computing this: {}", message)),
+            calculations: Vec::new(),
+            formula_used: "error".to_string(),
+            rate_version: 0,
+        }
+    }
 }
 
 

@@ -48,7 +48,9 @@ impl MessageStreamer {
         entry.1.insert(chunk.sequence, chunk.data);
 
         if entry.1.len() as u32 == entry.0 {
-            let (_, map) = self.buffers.remove(&chunk.stream_id).unwrap().1;
+            let (_, map) = self.buffers.remove(&chunk.stream_id)
+                .expect("entry for chunk.stream_id was just inserted/looked up above in this call, so it is still present in the map")
+                .1;
             Some(map.into_values().flatten().collect())
         } else {
             None

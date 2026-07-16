@@ -33,7 +33,7 @@ impl AuditManager {
     }
 
     pub fn log_event(&self, actor: &str, action: &str, details: &str, compliance: bool) {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock().expect("AuditState mutex poisoned by a prior panicking holder");
         state.records.push(AuditRecord {
             audit_id:   Uuid::new_v4(),
             timestamp:  Chronos.utc_now(),
@@ -45,7 +45,7 @@ impl AuditManager {
     }
 
     pub fn get_history(&self) -> Vec<AuditRecord> {
-        let state = self.state.lock().unwrap();
+        let state = self.state.lock().expect("AuditState mutex poisoned by a prior panicking holder");
         state.records.clone()
     }
 }

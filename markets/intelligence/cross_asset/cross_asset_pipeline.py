@@ -17,21 +17,38 @@ for p in (_ROOT, _ROOT / "markets", _ROOT / "models" / "senti_ml",
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
+# AUDIT FIX: this used to fall back to a silent no-op stub class
+# (add_node/add_relationship/reset_shocks all `pass`, propagate_shock
+# returning `{origin: mag}` as if no propagation happened) whenever both
+# import paths failed. That stub was already broken in a way that proves
+# it was never really exercised or tested: MarketBrain is constructed
+# below with `decay_per_hop=`/`max_hops=` kwargs (matching the real
+# markets/digital_twin/market_brain.py::MarketBrain.__init__ signature),
+# but the stub's `__init__(self)` took no arguments at all - so if this
+# fallback had ever actually triggered, it would have crashed with a
+# TypeError immediately, not silently degraded. A stub that would blow up
+# the moment it's used is not a real safety net; it just hides the real
+# failure (a broken sys.path / missing dependency) behind a confusing
+# stack trace one line later. Real fix: let the ImportError surface
+# directly with a clear, actionable message instead.
 try:
     from market_brain import MarketBrain
 except ImportError:
     try:
         from markets.digital_twin.market_brain import MarketBrain
-    except ImportError:
-        # Fallback in case of path resolution variance
-        class MarketBrain:
-            def __init__(self):
-                self.nodes = {}
-                self.relationships = []
-            def add_node(self, node_id, node_type): pass
-            def add_relationship(self, from_node, to_node, weight): pass
-            def reset_shocks(self): pass
-            def propagate_shock(self, origin, mag): return {origin: mag}
+    except ImportError as e:
+        logging.getLogger("markets.intelligence.cross_asset").error(
+            "CrossAssetPipeline cannot import the real MarketBrain from "
+            "either 'market_brain' or 'markets.digital_twin.market_brain' "
+            "- sys.path is missing the digital_twin module or it failed "
+            "to import for a real reason (see chained exception below). "
+            "Refusing to silently degrade to a fake pipeline that returns "
+            "unpropagated shock magnitudes."
+        )
+        raise ImportError(
+            "CrossAssetPipeline requires the real markets.digital_twin.market_brain.MarketBrain "
+            "- no fallback is provided (see comment above this import block)."
+        ) from e
 
 from markets.intelligence.macro.macro_pipeline import MacroPipeline
 from markets.intelligence.news.news_pipeline import NewsPipeline

@@ -348,7 +348,9 @@ impl Formula for BondDurationModifiedFormula {
             "Modified Duration = Macaulay Duration / (1 + y)",
             "Bond risk metrics standard"
         )
-        .with_step("Modified Duration", "Mac_Dur / (1+y)", format!("{} / (1 + {})", BondDurationMacaulayFormula.compute(input).unwrap().value, input.yield_to_maturity), format!("{}", output.value))
+        // Derive Macaulay duration from the already-computed output instead of recomputing
+        // (avoids a fallible re-call to `compute` inside `explain`, which has no Result to propagate).
+        .with_step("Modified Duration", "Mac_Dur / (1+y)", format!("{} / (1 + {})", output.value * (1.0 + input.yield_to_maturity), input.yield_to_maturity), format!("{}", output.value))
     }
 }
 

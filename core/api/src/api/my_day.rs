@@ -87,7 +87,7 @@ pub async fn get_my_day(
            VALUES ($1,$2,$3,0,$4,$5,$6,$7,$8)
            ON CONFLICT (user_id, briefing_date) DO NOTHING"#,
         q.user_id, today, summary, tasks_open, overdue, approvals, unread_announcements,
-        serde_json::to_value(&priorities_json).unwrap(),
+        serde_json::to_value(&priorities_json).unwrap_or(serde_json::Value::Null),
     ).execute(db).await.ok();
 
     (StatusCode::OK, Json(json!({

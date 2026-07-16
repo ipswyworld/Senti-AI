@@ -44,7 +44,8 @@ impl GovernanceEngine {
     }
 
     pub fn register_tenant(&self, scope: TenantScope) {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock()
+            .expect("governance state mutex poisoned by a panicking holder; no panics occur while holding this lock");
         state.tenant_scopes.insert(scope.tenant_id.clone(), scope);
     }
 
@@ -67,7 +68,9 @@ impl GovernanceEngine {
 
         // 3. Budgets check
         if let Some(tenant_id) = sender_tenant {
-            let state = self.state.lock().unwrap();
+            let state = self.state.lock().map_err(|_| GovernanceError::IsolationFailure {
+                reason: "governance state lock was poisoned by a panicking holder".to_string(),
+            })?;
             if let Some(scope) = state.tenant_scopes.get(tenant_id) {
                 let consumed = state.consumed_tokens.get(tenant_id).cloned().unwrap_or(0);
                 // Extract token count from metadata if available
@@ -96,7 +99,8 @@ impl GovernanceEngine {
     }
 
     pub fn consume_tokens(&self, tenant_id: &str, amount: u64) {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock()
+            .expect("governance state mutex poisoned by a panicking holder; no panics occur while holding this lock");
         let entry = state.consumed_tokens.entry(tenant_id.to_string()).or_default();
         *entry += amount;
     }

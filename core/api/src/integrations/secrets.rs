@@ -37,7 +37,10 @@ impl GcpSecretManagerBackend {
             http: reqwest::Client::builder()
                 .timeout(std::time::Duration::from_secs(5))
                 .build()
-                .unwrap(),
+                // Only fails on a broken TLS backend / system resolver init,
+                // which is an unrecoverable process-startup environment
+                // fault, not a runtime condition callers can handle.
+                .expect("Failed to build HTTP client for GCP Secret Manager backend"),
         }
     }
 }
@@ -112,7 +115,9 @@ impl VaultBackend {
             http: reqwest::Client::builder()
                 .timeout(std::time::Duration::from_secs(5))
                 .build()
-                .unwrap(),
+                // Same rationale as GcpSecretManagerBackend::new above:
+                // this only fails on unrecoverable process-startup faults.
+                .expect("Failed to build HTTP client for Vault backend"),
         }
     }
 }

@@ -1,4 +1,4 @@
-// web/superadmin/src/pages/ml/TrainingJobs.tsx
+// senti_control_centre/src/pages/ml/TrainingJobs.tsx (stale pre-merge path fixed; real current path)
 
 import { useState } from 'react';
 import { PageHeader } from '../../components/common/PageHeader';

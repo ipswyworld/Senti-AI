@@ -40,7 +40,7 @@ impl QueueManager {
     }
 
     pub fn push_task(&self, task: ScheduledTask, queue_type: QueueType) {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock().expect("QueuesState mutex poisoned by a prior panicking holder");
         match queue_type {
             QueueType::Critical => state.critical_queue.push_back(task),
             QueueType::High => state.high_queue.push_back(task),
@@ -53,7 +53,7 @@ impl QueueManager {
     }
 
     pub fn pop_next_task(&self) -> Option<(ScheduledTask, QueueType)> {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock().expect("QueuesState mutex poisoned by a prior panicking holder");
         
         // Critical has highest precedence
         if let Some(task) = state.critical_queue.pop_front() {
@@ -79,12 +79,12 @@ impl QueueManager {
     }
 
     pub fn get_dead_letter_task(&self) -> Option<ScheduledTask> {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock().expect("QueuesState mutex poisoned by a prior panicking holder");
         state.dead_letter_queue.pop_front()
     }
 
     pub fn queue_len(&self, queue_type: QueueType) -> usize {
-        let state = self.state.lock().unwrap();
+        let state = self.state.lock().expect("QueuesState mutex poisoned by a prior panicking holder");
         match queue_type {
             QueueType::Critical => state.critical_queue.len(),
             QueueType::High => state.high_queue.len(),

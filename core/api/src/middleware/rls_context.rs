@@ -18,8 +18,9 @@ pub struct RlsContext {
 }
 
 /// Middleware that extracts JWT claims and stores RlsContext in request extensions.
-/// Every downstream handler that needs DB access reads from extensions:
-///   let ctx = req.extensions().get::<RlsContext>().unwrap();
+/// Every downstream handler that needs DB access reads from extensions via the
+/// `rls_ctx` helper below, which returns a `Result` instead of panicking:
+///   let ctx = rls_ctx(&req)?;
 pub async fn rls_context_middleware(
     mut req: Request,
     next:    Next,

@@ -45,19 +45,19 @@ impl MessagingManager {
             msg.signature = Some("runtime_signed_hash".to_string());
         }
 
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock().expect("MessagingState mutex poisoned by a prior panicking holder");
         state.delivery_log.insert(msg.message_id, false);
         Ok(msg.message_id)
     }
 
     pub fn acknowledge_message(&self, message_id: Uuid) {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock().expect("MessagingState mutex poisoned by a prior panicking holder");
         state.delivery_log.insert(message_id, true);
         state.pending_retries.remove(&message_id);
     }
 
     pub fn fail_message(&self, message_id: Uuid, max_retries: u32) -> bool {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock().expect("MessagingState mutex poisoned by a prior panicking holder");
         let retries = state.pending_retries.entry(message_id).or_insert(0);
         *retries += 1;
 
@@ -70,7 +70,7 @@ impl MessagingManager {
     }
 
     pub fn is_acknowledged(&self, message_id: Uuid) -> bool {
-        let state = self.state.lock().unwrap();
+        let state = self.state.lock().expect("MessagingState mutex poisoned by a prior panicking holder");
         state.delivery_log.get(&message_id).cloned().unwrap_or(false)
     }
 }

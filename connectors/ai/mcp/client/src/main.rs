@@ -223,7 +223,10 @@ async fn dispatch_tool(name: &str, args: &Value) -> String {
     match name {
         "calculate_paye" => {
             let gross = args["gross_salary_kes"].as_f64().unwrap_or(0.0);
-            let formula = fee::registry::get("paye_kenya").unwrap();
+            let formula = match fee::registry::get("paye_kenya") {
+                Some(f) => f,
+                None => return "Error: formula 'paye_kenya' is not registered".to_string(),
+            };
             let input = serde_json::json!({
                 "gross_salary": gross,
                 "effective_date": serde_json::Value::Null
@@ -256,7 +259,10 @@ async fn dispatch_tool(name: &str, args: &Value) -> String {
             let p = args["principal_kes"].as_f64().unwrap_or(0.0);
             let r = args["annual_rate_pct"].as_f64().unwrap_or(0.0);
             let n = args["months"].as_u64().unwrap_or(0) as u32;
-            let formula = fee::registry::get("loan_emi").unwrap();
+            let formula = match fee::registry::get("loan_emi") {
+                Some(f) => f,
+                None => return "Error: formula 'loan_emi' is not registered".to_string(),
+            };
             let input = serde_json::json!({
                 "principal": p,
                 "annual_rate_pct": r,
@@ -281,7 +287,10 @@ async fn dispatch_tool(name: &str, args: &Value) -> String {
         }
         "calculate_tot" => {
             let sales = args["gross_sales_kes"].as_f64().unwrap_or(0.0);
-            let formula = fee::registry::get("tot_kenya").unwrap();
+            let formula = match fee::registry::get("tot_kenya") {
+                Some(f) => f,
+                None => return "Error: formula 'tot_kenya' is not registered".to_string(),
+            };
             let input = serde_json::json!({
                 "revenue": sales,
                 "effective_date": serde_json::Value::Null
@@ -302,7 +311,10 @@ async fn dispatch_tool(name: &str, args: &Value) -> String {
         "calculate_par" => {
             let overdue = args["overdue_balance_kes"].as_f64().unwrap_or(0.0);
             let total = args["total_portfolio_kes"].as_f64().unwrap_or(0.0);
-            let formula = fee::registry::get("par_ratio").unwrap();
+            let formula = match fee::registry::get("par_ratio") {
+                Some(f) => f,
+                None => return "Error: formula 'par_ratio' is not registered".to_string(),
+            };
             let input = serde_json::json!({
                 "overdue_balance": overdue,
                 "total_portfolio": total,

@@ -100,6 +100,8 @@ pub fn dispatch(params: &HashMap<String, Value>) -> Result<Value, CoreError> {
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::unwrap_used)]
+    // Test code - .unwrap() on a known-good fixture is standard and acceptable here.
     use super::*;
 
     fn params(service: &str, action: &str) -> HashMap<String, Value> {

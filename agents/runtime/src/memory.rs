@@ -30,22 +30,22 @@ impl MemorySynchronizer {
     }
 
     pub fn load_context(&self, context_id: Uuid) -> Option<MemoryContext> {
-        let state = self.state.lock().unwrap();
+        let state = self.state.lock().expect("MemoryState mutex poisoned by a prior panicking holder");
         state.contexts.get(&context_id).cloned()
     }
 
     pub fn save_context(&self, context_id: Uuid, context: MemoryContext) {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock().expect("MemoryState mutex poisoned by a prior panicking holder");
         state.contexts.insert(context_id, context);
     }
 
     pub fn update_cache(&self, key: &str, value: serde_json::Value) {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock().expect("MemoryState mutex poisoned by a prior panicking holder");
         state.cache.insert(key.to_string(), value);
     }
 
     pub fn get_cached_value(&self, key: &str) -> Option<serde_json::Value> {
-        let state = self.state.lock().unwrap();
+        let state = self.state.lock().expect("MemoryState mutex poisoned by a prior panicking holder");
         state.cache.get(key).cloned()
     }
 }

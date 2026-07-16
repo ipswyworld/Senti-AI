@@ -36,11 +36,17 @@ pub async fn deliver_webhook(
     let timestamp = senti_chronos::Chronos.utc_now().timestamp();
     let signature = sign_payload(secret, &payload, timestamp);
 
-    let client = reqwest::Client::builder()
+    let client = match reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(10))
         .user_agent("Senti-Webhook/2.0")
         .build()
-        .unwrap();
+    {
+        Ok(c) => c,
+        Err(e) => {
+            tracing::error!("Failed to build HTTP client for webhook delivery: {}", e);
+            return;
+        }
+    };
 
     let result = client.post(endpoint_url)
         .header("Content-Type",    "application/json")

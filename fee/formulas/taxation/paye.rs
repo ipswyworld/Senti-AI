@@ -69,7 +69,10 @@ impl Formula for PayeFormula {
             category: "taxation",
             jurisdiction: Jurisdiction::Kenya,
             version: "2025",
-            effective_date: Some(NaiveDate::from_ymd_opt(2025, 1, 1).unwrap()),
+            // Safe: 2025-01-01 is a hardcoded, always-valid calendar date.
+            effective_date: Some(
+                NaiveDate::from_ymd_opt(2025, 1, 1).expect("2025-01-01 is a valid calendar date"),
+            ),
             deterministic: true,
             input_units: &["KES"],
             output_unit: "KES",
@@ -82,7 +85,10 @@ impl Formula for PayeFormula {
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        let date = input.effective_date.unwrap_or_else(|| NaiveDate::from_ymd_opt(2025, 1, 1).unwrap());
+        // Safe: 2025-01-01 is a hardcoded, always-valid calendar date.
+        let date = input.effective_date.unwrap_or_else(|| {
+            NaiveDate::from_ymd_opt(2025, 1, 1).expect("2025-01-01 is a valid calendar date")
+        });
         let rules = senti_fee_jurisdiction::get_rules(Jurisdiction::Kenya, date)
             .map_err(|e| ComputeError::Internal(e))?;
 
@@ -183,6 +189,8 @@ impl Formula for PayeFormula {
 
 #[cfg(test)]
 mod tests {
+    // Test code - .unwrap() on a known-good fixture is standard and acceptable here.
+    #![allow(clippy::unwrap_used)]
     use super::*;
 
     #[test]

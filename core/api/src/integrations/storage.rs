@@ -39,7 +39,10 @@ impl StorageClient {
             http:    reqwest::Client::builder()
                 .timeout(std::time::Duration::from_secs(60))
                 .build()
-                .unwrap(),
+                // Only fails on an unrecoverable process-startup fault
+                // (broken TLS backend); there is no valid StorageClient
+                // without an HTTP client, so fail fast at construction.
+                .expect("Failed to build HTTP client for StorageClient"),
         }
     }
 

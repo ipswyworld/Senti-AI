@@ -118,7 +118,10 @@ impl Formula for RunwayFormula {
             runs.push(months as f64);
         }
 
-        runs.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        // `total_cmp` gives a total order over f64 without the fallibility of
+        // `partial_cmp().unwrap()`; `runs` here is always a plain count of whole months (finite),
+        // so NaN is never actually produced.
+        runs.sort_by(|a, b| a.total_cmp(b));
 
         let p10 = runs[(simulations as f64 * 0.10) as usize];
         let p50 = runs[(simulations as f64 * 0.50) as usize];
@@ -168,6 +171,8 @@ impl Formula for RunwayFormula {
 
 #[cfg(test)]
 mod tests {
+    // Test code - .unwrap() on a known-good fixture is standard and acceptable here.
+    #![allow(clippy::unwrap_used)]
     use super::*;
 
     #[test]

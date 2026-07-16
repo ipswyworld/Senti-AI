@@ -1,4 +1,6 @@
-// web/superadmin/src/lib/api.ts
+// senti_control_centre/src/lib/api.ts
+// (stale header fixed: this file was inherited from the pre-merge
+// web/superadmin/ app; senti_control_centre is the real, current path.)
 
 import { useAuthStore } from '../stores/authStore';
 import { getRoleByKey } from './roles';
@@ -307,7 +309,32 @@ async function request<T>(
     if (resp.status === 204) return undefined as T;
     return resp.json();
   } catch (e) {
-    console.warn(`API connection failed for ${method} ${path}. Falling back to mock data.`);
+    // A real, already-classified error from a reachable backend (401 logout,
+    // non-2xx response) must never be masked by mock data - re-throw it so
+    // callers see the actual failure instead of a silently-fabricated
+    // "success" response.
+    if (e instanceof ApiError) throw e;
+
+    // Only a genuine network-level failure (backend unreachable) reaches
+    // here. Mock fallback is dev-only and opt-in - AUDIT FIX: this used to
+    // fall back to mock data unconditionally, in every build, for every
+    // error including real backend errors, which meant a production outage
+    // or bug would silently render as a working app with fabricated data
+    // instead of a visible failure. Now it requires both DEV mode and an
+    // explicit opt-in flag, and always logs loudly when it does trigger.
+    const mockFallbackEnabled =
+      import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCK_FALLBACK === 'true';
+
+    if (!mockFallbackEnabled) {
+      console.error(`API request failed: ${method} ${path}`, e);
+      throw e instanceof Error ? e : new ApiError(0, 'Network request failed');
+    }
+
+    console.warn(
+      `[MOCK DATA] Backend unreachable for ${method} ${path} - serving fabricated ` +
+      `local data because VITE_ENABLE_MOCK_FALLBACK=true in a dev build. ` +
+      `This never happens in production.`
+    );
     return getMockData<T>(method, path, body, params);
   }
 }

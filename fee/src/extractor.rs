@@ -14,35 +14,40 @@ pub struct QueryInputs {
     pub income:     Option<f64>,
 }
 
+// Safe: every pattern below is a hardcoded string literal known to be valid
+// regex syntax at compile time, so `Regex::new` on it can never fail at
+// runtime; `.expect()` documents that invariant instead of silently
+// panicking via `.unwrap()`.
+
 static AMOUNT_RE: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"(?i)(?:kes?|ksh?|usd|eur|gbp|\$|€|£)?\s*(\d[\d,]*(?:\.\d+)?)(?:\s*(?:million|m\b))?")
-        .unwrap()
+        .expect("AMOUNT_RE pattern is a valid hardcoded regex")
 });
 
 static PCT_RE: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"(\d+(?:\.\d+)?)\s*%").unwrap()
+    Regex::new(r"(\d+(?:\.\d+)?)\s*%").expect("PCT_RE pattern is a valid hardcoded regex")
 });
 
 static MONTHS_RE: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"(\d+)\s*month(?:s)?").unwrap()
+    Regex::new(r"(\d+)\s*month(?:s)?").expect("MONTHS_RE pattern is a valid hardcoded regex")
 });
 
 static YEARS_RE: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"(\d+)\s*year(?:s)?").unwrap()
+    Regex::new(r"(\d+)\s*year(?:s)?").expect("YEARS_RE pattern is a valid hardcoded regex")
 });
 
 static INCOME_RE: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"(?i)(?:earn|salary|income|make|paid|mshahara|gross)\s+(?:of\s+)?(?:kes?|ksh?)?\s*([\d,]+(?:\.\d+)?)")
-        .unwrap()
+        .expect("INCOME_RE pattern is a valid hardcoded regex")
 });
 
 static CURRENCY_RE: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"(?i)\b(usd|eur|gbp|tzs|ugx|kes|ksh)\b").unwrap()
+    Regex::new(r"(?i)\b(usd|eur|gbp|tzs|ugx|kes|ksh)\b").expect("CURRENCY_RE pattern is a valid hardcoded regex")
 });
 
 static EXPENSE_RE: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"(?i)(rent|food|transport|savings?|akiba|kodi|chakula|usafiri|loan|debt|school|insurance|electricity|water|fuel)\s+(?:kes?|ksh?)?\s*([\d,]+(?:\.\d+)?)")
-        .unwrap()
+        .expect("EXPENSE_RE pattern is a valid hardcoded regex")
 });
 
 pub fn extract(query: &str) -> QueryInputs {

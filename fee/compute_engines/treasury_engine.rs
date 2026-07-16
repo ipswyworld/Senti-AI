@@ -135,6 +135,8 @@ pub fn compute_treasury_metrics(input: &TreasuryEngineInput) -> Result<TreasuryE
 
 #[cfg(test)]
 mod tests {
+    // Test code - .unwrap() on a known-good fixture is standard and acceptable here.
+    #![allow(clippy::unwrap_used)]
     use super::*;
 
     #[test]

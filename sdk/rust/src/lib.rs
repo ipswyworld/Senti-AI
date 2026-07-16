@@ -1,9 +1,3 @@
-// KNOWN PRE-EXISTING DEBT — see platform/chronos/src/lib.rs's identical note.
-// 2 pre-existing unwrap() call sites found by the first workspace-wide
-// clippy run under the new deny lints; tracked in SENTI_TODO.md as a
-// follow-up, not fixed inline here.
-#![allow(clippy::unwrap_used, clippy::panic)]
-
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use hmac::{Hmac, Mac};
@@ -20,6 +14,8 @@ pub enum SentiError {
     Network(#[from] reqwest::Error),
     #[error("JSON error: {0}")]
     Json(#[from] serde_json::Error),
+    #[error("Invalid client configuration: {0}")]
+    Config(String),
 }
 
 #[derive(Debug, Deserialize)]
@@ -76,7 +72,9 @@ pub struct SentiClient {
 impl SentiClient {
     pub fn new(api_key: impl Into<String>) -> Result<Self, SentiError> {
         let api_key = api_key.into();
-        assert!(!api_key.is_empty(), "API key required");
+        if api_key.is_empty() {
+            return Err(SentiError::Config("API key required".to_string()));
+        }
         Ok(Self {
             http:     Client::builder().timeout(std::time::Duration::from_secs(30)).build()?,
             api_key,
@@ -158,11 +156,26 @@ impl SentiClient {
             Some(s) => *s,
             None => return false,
         };
-        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() as i64;
+        // Fail closed (reject the signature) rather than panic if the
+        // system clock is somehow before the Unix epoch — this is a
+        // security verification function, so any unexpected condition
+        // should resolve to "not verified", never a crash.
+        let now = match SystemTime::now().duration_since(UNIX_EPOCH) {
+            Ok(d) => d.as_secs() as i64,
+            Err(_) => return false,
+        };
         if (now - ts).abs() > 300 {
             return false;
         }
-        let mut mac = HmacSha256::new_from_slice(secret.as_bytes()).unwrap();
+        // HMAC-SHA256 accepts a key of any length (short keys are
+        // zero-padded, long keys are hashed down internally per the HMAC
+        // spec), so `new_from_slice` cannot actually fail here — but
+        // still fail closed rather than panic if that invariant is ever
+        // violated by a future dependency change.
+        let mut mac = match HmacSha256::new_from_slice(secret.as_bytes()) {
+            Ok(m) => m,
+            Err(_) => return false,
+        };
         mac.update(format!("{}.{}", ts, payload).as_bytes());
         let computed = hex::encode(mac.finalize().into_bytes());
         use subtle::ConstantTimeEq;

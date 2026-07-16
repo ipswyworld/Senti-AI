@@ -265,6 +265,8 @@ fn tech_debt_score(complexity: f64, age_days: f64, test_coverage_pct: f64) -> Va
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::unwrap_used)]
+    // Test code - .unwrap() on a known-good fixture is standard and acceptable here.
     use super::*;
 
     #[test]

@@ -60,10 +60,22 @@ pub async fn run(args: LoginArgs, format: OutputFormat) -> Result<(), Box<dyn st
         format!("{}/auth/login", config.api_url)
     };
 
+    // AUDIT FIX: the control flow above provably sets `phone` whenever we
+    // reach this branch (the earlier prompt fills in whichever of
+    // phone/email is still None, and this branch only runs when `email`
+    // is None), but that invariant depends on ~30 lines of surrounding
+    // logic staying correct - a bare `.unwrap()` here would silently
+    // start panicking a shipped CLI binary if a future edit ever broke
+    // it. Real error handling instead: an explicit, actionable message
+    // if the invariant is ever violated, propagated through this
+    // function's own Result return type rather than a crash.
     let payload = if let Some(ref email_addr) = email {
         serde_json::json!({ "email": email_addr })
     } else {
-        serde_json::json!({ "phone": phone.as_ref().unwrap() })
+        let phone_number = phone
+            .as_ref()
+            .ok_or("Internal error: no phone number or email available for login")?;
+        serde_json::json!({ "phone": phone_number })
     };
 
     let response = client

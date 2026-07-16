@@ -13,3 +13,14 @@ chrono = { version = "0.4", features = ["serde"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 
 [workspace]
+
+# AUDIT FIX (2026-07-17): cli/ is its own standalone workspace root (see
+# CHARTER.md), so it never inherited the repo-root Cargo.toml's
+# [workspace.lints.clippy] unwrap_used/panic = "deny" - it was a real,
+# undetected blind spot (one bare `.unwrap()` found in commands/login.rs,
+# fixed the same pass). Since this crate has no parent workspace to
+# inherit from, the same policy is declared directly here rather than
+# via `workspace = true`.
+[lints.clippy]
+unwrap_used = "deny"
+panic       = "deny"

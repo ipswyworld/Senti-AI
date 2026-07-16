@@ -143,7 +143,8 @@ pub fn calculate_nssf_kenya(gross_salary: f64) -> Result<JsValue, JsValue> {
 
 #[wasm_bindgen]
 pub fn calculate_housing_levy_kenya(gross_salary: f64) -> Result<JsValue, JsValue> {
-    let date = NaiveDate::from_ymd_opt(2025, 1, 1).unwrap();
+    // Safe: 2025-01-01 is a hardcoded, always-valid calendar date.
+    let date = NaiveDate::from_ymd_opt(2025, 1, 1).expect("2025-01-01 is a valid calendar date");
     let rules = senti_fee_jurisdiction::get_rules(senti_fee_engine::Jurisdiction::Kenya, date)
         .map_err(|e| JsValue::from_str(&format!("Failed to retrieve rules: {:?}", e)))?;
     let levy = (gross_salary * rules.housing_levy_rate * 100.0).round() / 100.0;

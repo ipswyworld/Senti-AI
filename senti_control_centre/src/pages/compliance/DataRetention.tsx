@@ -1,4 +1,4 @@
-// web/superadmin/src/pages/compliance/DataRetention.tsx
+// senti_control_centre/src/pages/compliance/DataRetention.tsx (stale pre-merge path fixed; real current path)
 
 import { useQuery } from '@tanstack/react-query';
 import { adminApi } from '../../lib/api';

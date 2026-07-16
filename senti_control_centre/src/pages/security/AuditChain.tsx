@@ -1,4 +1,4 @@
-// web/superadmin/src/pages/security/AuditChain.tsx
+// senti_control_centre/src/pages/security/AuditChain.tsx (stale pre-merge path fixed; real current path)
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';

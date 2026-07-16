@@ -11,7 +11,13 @@ pub static REQUESTS_TOTAL: Lazy<CounterVec> = Lazy::new(|| {
         "senti_requests_total",
         "Total requests processed",
         &["mode", "intent", "status"]
-    ).unwrap()
+    )
+    // `register_*!` only fails if a metric of this name was already
+    // registered with different help text/label names (a
+    // duplicate-registration programmer error) — not a runtime condition
+    // reachable from request traffic. Each of these `Lazy` statics
+    // evaluates its closure exactly once, at first access.
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
 });
 
 pub static REQUEST_DURATION: Lazy<HistogramVec> = Lazy::new(|| {
@@ -21,7 +27,13 @@ pub static REQUEST_DURATION: Lazy<HistogramVec> = Lazy::new(|| {
         &["mode", "intent"],
         vec![5.0, 10.0, 25.0, 50.0, 100.0, 250.0, 500.0,
              1000.0, 2500.0, 5000.0, 10000.0, 30000.0]
-    ).unwrap()
+    )
+    // `register_*!` only fails if a metric of this name was already
+    // registered with different help text/label names (a
+    // duplicate-registration programmer error) — not a runtime condition
+    // reachable from request traffic. Each of these `Lazy` statics
+    // evaluates its closure exactly once, at first access.
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
 });
 
 // ── FEE METRICS ───────────────────────────────────────────────
@@ -31,7 +43,13 @@ pub static FEE_EXECUTIONS: Lazy<CounterVec> = Lazy::new(|| {
         "senti_fee_executions_total",
         "FEE formula executions",
         &["formula", "complete"]
-    ).unwrap()
+    )
+    // `register_*!` only fails if a metric of this name was already
+    // registered with different help text/label names (a
+    // duplicate-registration programmer error) — not a runtime condition
+    // reachable from request traffic. Each of these `Lazy` statics
+    // evaluates its closure exactly once, at first access.
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
 });
 
 pub static FEE_DURATION: Lazy<HistogramVec> = Lazy::new(|| {
@@ -40,7 +58,13 @@ pub static FEE_DURATION: Lazy<HistogramVec> = Lazy::new(|| {
         "FEE execution duration",
         &["formula"],
         vec![0.1, 0.5, 1.0, 5.0, 10.0, 50.0]
-    ).unwrap()
+    )
+    // `register_*!` only fails if a metric of this name was already
+    // registered with different help text/label names (a
+    // duplicate-registration programmer error) — not a runtime condition
+    // reachable from request traffic. Each of these `Lazy` statics
+    // evaluates its closure exactly once, at first access.
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
 });
 
 // ── ML METRICS ────────────────────────────────────────────────
@@ -50,7 +74,13 @@ pub static ML_CALLS: Lazy<CounterVec> = Lazy::new(|| {
         "senti_ml_calls_total",
         "ML worker calls",
         &["worker", "status"]
-    ).unwrap()
+    )
+    // `register_*!` only fails if a metric of this name was already
+    // registered with different help text/label names (a
+    // duplicate-registration programmer error) — not a runtime condition
+    // reachable from request traffic. Each of these `Lazy` statics
+    // evaluates its closure exactly once, at first access.
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
 });
 
 pub static ML_DURATION: Lazy<HistogramVec> = Lazy::new(|| {
@@ -59,7 +89,13 @@ pub static ML_DURATION: Lazy<HistogramVec> = Lazy::new(|| {
         "ML worker call duration",
         &["worker"],
         vec![100.0, 500.0, 1000.0, 5000.0, 10000.0, 30000.0]
-    ).unwrap()
+    )
+    // `register_*!` only fails if a metric of this name was already
+    // registered with different help text/label names (a
+    // duplicate-registration programmer error) — not a runtime condition
+    // reachable from request traffic. Each of these `Lazy` statics
+    // evaluates its closure exactly once, at first access.
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
 });
 
 // ── SAFETY METRICS ────────────────────────────────────────────
@@ -69,7 +105,13 @@ pub static SAFETY_EVENTS: Lazy<CounterVec> = Lazy::new(|| {
         "senti_safety_events_total",
         "Safety gate events",
         &["event_type"]
-    ).unwrap()
+    )
+    // `register_*!` only fails if a metric of this name was already
+    // registered with different help text/label names (a
+    // duplicate-registration programmer error) — not a runtime condition
+    // reachable from request traffic. Each of these `Lazy` statics
+    // evaluates its closure exactly once, at first access.
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
 });
 
 // ── MEMORY METRICS ────────────────────────────────────────────
@@ -79,7 +121,13 @@ pub static MEMORY_OPS: Lazy<CounterVec> = Lazy::new(|| {
         "senti_memory_ops_total",
         "Memory tier operations",
         &["tier", "operation", "status"]
-    ).unwrap()
+    )
+    // `register_*!` only fails if a metric of this name was already
+    // registered with different help text/label names (a
+    // duplicate-registration programmer error) — not a runtime condition
+    // reachable from request traffic. Each of these `Lazy` statics
+    // evaluates its closure exactly once, at first access.
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
 });
 
 // ── AUTH METRICS ──────────────────────────────────────────────
@@ -89,7 +137,13 @@ pub static AUTH_EVENTS: Lazy<CounterVec> = Lazy::new(|| {
         "senti_auth_events_total",
         "Auth events",
         &["event", "tier"]
-    ).unwrap()
+    )
+    // `register_*!` only fails if a metric of this name was already
+    // registered with different help text/label names (a
+    // duplicate-registration programmer error) — not a runtime condition
+    // reachable from request traffic. Each of these `Lazy` statics
+    // evaluates its closure exactly once, at first access.
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
 });
 
 pub static RATE_LIMIT_HITS: Lazy<CounterVec> = Lazy::new(|| {
@@ -97,7 +151,13 @@ pub static RATE_LIMIT_HITS: Lazy<CounterVec> = Lazy::new(|| {
         "senti_rate_limit_hits_total",
         "Rate limit exceeded events",
         &["tier"]
-    ).unwrap()
+    )
+    // `register_*!` only fails if a metric of this name was already
+    // registered with different help text/label names (a
+    // duplicate-registration programmer error) — not a runtime condition
+    // reachable from request traffic. Each of these `Lazy` statics
+    // evaluates its closure exactly once, at first access.
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
 });
 
 // ── RUNTIME METRICS ───────────────────────────────────────────
@@ -106,14 +166,26 @@ pub static WS_CONNECTIONS: Lazy<Gauge> = Lazy::new(|| {
     prometheus::register_gauge!(
         "senti_websocket_connections_active",
         "Active WebSocket connections"
-    ).unwrap()
+    )
+    // `register_*!` only fails if a metric of this name was already
+    // registered with different help text/label names (a
+    // duplicate-registration programmer error) — not a runtime condition
+    // reachable from request traffic. Each of these `Lazy` statics
+    // evaluates its closure exactly once, at first access.
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
 });
 
 pub static ACTIVE_THREADS: Lazy<Gauge> = Lazy::new(|| {
     prometheus::register_gauge!(
         "senti_chat_threads_active",
         "Active chat threads"
-    ).unwrap()
+    )
+    // `register_*!` only fails if a metric of this name was already
+    // registered with different help text/label names (a
+    // duplicate-registration programmer error) — not a runtime condition
+    // reachable from request traffic. Each of these `Lazy` statics
+    // evaluates its closure exactly once, at first access.
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
 });
 
 // ── FLEET RUNTIME METRICS (Layer 18 fix) ───────────────────────
@@ -126,7 +198,13 @@ pub static FLEET_DISPATCH_DECISIONS: Lazy<CounterVec> = Lazy::new(|| {
         "senti_fleet_dispatch_decisions_total",
         "Fleet scheduler dispatch decisions",
         &["agent_role", "decision"]
-    ).unwrap()
+    )
+    // `register_*!` only fails if a metric of this name was already
+    // registered with different help text/label names (a
+    // duplicate-registration programmer error) — not a runtime condition
+    // reachable from request traffic. Each of these `Lazy` statics
+    // evaluates its closure exactly once, at first access.
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
 });
 
 pub static FLEET_POOL_BORROW_DURATION: Lazy<HistogramVec> = Lazy::new(|| {
@@ -135,7 +213,13 @@ pub static FLEET_POOL_BORROW_DURATION: Lazy<HistogramVec> = Lazy::new(|| {
         "Time a pool slot was held before being returned",
         &["agent_role"],
         vec![10.0, 50.0, 100.0, 300.0, 1000.0, 5000.0]
-    ).unwrap()
+    )
+    // `register_*!` only fails if a metric of this name was already
+    // registered with different help text/label names (a
+    // duplicate-registration programmer error) — not a runtime condition
+    // reachable from request traffic. Each of these `Lazy` statics
+    // evaluates its closure exactly once, at first access.
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
 });
 
 pub static FLEET_QUOTA_REJECTIONS: Lazy<CounterVec> = Lazy::new(|| {
@@ -143,7 +227,13 @@ pub static FLEET_QUOTA_REJECTIONS: Lazy<CounterVec> = Lazy::new(|| {
         "senti_fleet_quota_rejections_total",
         "Tenant requests rejected for being over their fleet concurrency quota",
         &["tenant_id"]
-    ).unwrap()
+    )
+    // `register_*!` only fails if a metric of this name was already
+    // registered with different help text/label names (a
+    // duplicate-registration programmer error) — not a runtime condition
+    // reachable from request traffic. Each of these `Lazy` statics
+    // evaluates its closure exactly once, at first access.
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
 });
 
 pub fn record_fleet_dispatch(agent_role: &str, decision: &str) {

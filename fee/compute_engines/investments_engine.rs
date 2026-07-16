@@ -152,6 +152,8 @@ pub fn compute_investments_metrics(input: &InvestmentsInput) -> Result<Investmen
 
 #[cfg(test)]
 mod tests {
+    // Test code - .unwrap() on a known-good fixture is standard and acceptable here.
+    #![allow(clippy::unwrap_used)]
     use super::*;
 
     #[test]

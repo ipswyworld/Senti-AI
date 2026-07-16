@@ -1,4 +1,4 @@
-// web/superadmin/src/pages/security/Watchlist.tsx
+// senti_control_centre/src/pages/security/Watchlist.tsx (stale pre-merge path fixed; real current path)
 
 import { useQuery } from '@tanstack/react-query';
 import { adminApi } from '../../lib/api';

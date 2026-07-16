@@ -515,6 +515,8 @@ pub fn cumulative_inflation(rates_pct: &[f64]) -> Result<f64, CalculatorError> {
 
 #[cfg(test)]
 mod tests {
+    // Test code - .unwrap() on a known-good fixture is standard and acceptable here.
+    #![allow(clippy::unwrap_used)]
     use super::*;
 
     #[test]

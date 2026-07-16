@@ -73,6 +73,8 @@ pub fn compute_banking_risk(input: &BankingRiskInput) -> Result<BankingRiskOutpu
 
 #[cfg(test)]
 mod tests {
+    // Test code - .unwrap() on a known-good fixture is standard and acceptable here.
+    #![allow(clippy::unwrap_used)]
     use super::*;
 
     #[test]

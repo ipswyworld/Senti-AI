@@ -114,6 +114,8 @@ pub fn compare_scenarios(state: &FinancialState, levers: &[ScenarioLever], perio
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::unwrap_used)]
+    // Test code - .unwrap() on a known-good fixture is standard and acceptable here.
     use super::*;
 
     fn baseline() -> FinancialState {

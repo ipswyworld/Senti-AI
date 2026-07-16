@@ -1,4 +1,4 @@
-// web/superadmin/src/pages/analytics/CostDashboard.tsx
+// senti_control_centre/src/pages/analytics/CostDashboard.tsx (stale pre-merge path fixed; real current path)
 
 import { useQuery } from '@tanstack/react-query';
 import { adminApi } from '../../lib/api';

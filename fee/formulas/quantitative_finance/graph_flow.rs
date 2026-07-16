@@ -109,8 +109,11 @@ impl Formula for DebtMinimizationFormula {
             .map(|(k, v)| (k.clone(), -*v))
             .collect();
 
-        creditors.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
-        debtors.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+        // `total_cmp` gives a total order over f64 (treating NaN as greater than all other
+        // values) without the fallibility of `partial_cmp().unwrap()`; balances here are plain
+        // sums of finite money amounts, so this never actually encounters NaN in practice.
+        creditors.sort_by(|a, b| b.1.total_cmp(&a.1));
+        debtors.sort_by(|a, b| b.1.total_cmp(&a.1));
 
         let mut transfers = Vec::new();
         let mut ci = 0;
@@ -151,6 +154,8 @@ impl Formula for DebtMinimizationFormula {
 
 #[cfg(test)]
 mod tests {
+    // Test code - .unwrap() on a known-good fixture is standard and acceptable here.
+    #![allow(clippy::unwrap_used)]
     use super::*;
 
     #[test]

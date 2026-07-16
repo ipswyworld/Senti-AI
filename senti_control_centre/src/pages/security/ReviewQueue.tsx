@@ -1,4 +1,4 @@
-// web/superadmin/src/pages/security/ReviewQueue.tsx
+// senti_control_centre/src/pages/security/ReviewQueue.tsx (stale pre-merge path fixed; real current path)
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../../lib/api';

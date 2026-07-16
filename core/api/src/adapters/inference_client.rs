@@ -325,8 +325,10 @@ impl InferenceClient for HttpInferenceClient {
             }
         }
 
-        // Sort by score descending
-        scores.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap());
+        // Sort by score descending. Scores are clamped into [0,1] above so
+        // NaN shouldn't occur, but fall back to `Equal` rather than panic
+        // if a worker ever returns a malformed value.
+        scores.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
         Ok(scores)
     }
 

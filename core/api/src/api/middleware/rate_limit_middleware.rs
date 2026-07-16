@@ -29,10 +29,17 @@ pub async fn apply(
     match result {
         rate_limit::RateLimitResult::Allowed { remaining } => {
             let mut response = next.run(req).await;
-            response.headers_mut().insert(
-                "X-RateLimit-Remaining",
-                remaining.to_string().parse().unwrap(),
-            );
+            // A plain integer's Display output is always valid header-value
+            // ASCII, but guard against a future change to `remaining`'s type
+            // by falling back to a safe static value instead of panicking.
+            match remaining.to_string().parse() {
+                Ok(header_value) => {
+                    response.headers_mut().insert("X-RateLimit-Remaining", header_value);
+                }
+                Err(e) => {
+                    tracing::warn!("Failed to encode X-RateLimit-Remaining header: {}", e);
+                }
+            }
             response
         }
         rate_limit::RateLimitResult::Exceeded { limit, retry_after_secs } => {

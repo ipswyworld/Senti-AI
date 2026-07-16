@@ -40,11 +40,11 @@ impl RuntimeManager {
     }
 
     pub fn get_state(&self) -> RuntimeState {
-        *self.current_state.lock().unwrap()
+        *self.current_state.lock().expect("RuntimeState mutex poisoned by a prior panicking holder")
     }
 
     pub fn transition_to(&self, next: RuntimeState) -> Result<(), RuntimeManagerError> {
-        let mut state = self.current_state.lock().unwrap();
+        let mut state = self.current_state.lock().expect("RuntimeState mutex poisoned by a prior panicking holder");
         let current = *state;
 
         if !Self::is_valid_transition(current, next) {

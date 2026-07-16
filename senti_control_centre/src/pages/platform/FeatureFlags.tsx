@@ -1,4 +1,4 @@
-// web/superadmin/src/pages/platform/FeatureFlags.tsx
+// senti_control_centre/src/pages/platform/FeatureFlags.tsx (stale pre-merge path fixed; real current path)
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../../lib/api';

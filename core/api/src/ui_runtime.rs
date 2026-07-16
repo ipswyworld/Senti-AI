@@ -172,8 +172,12 @@ pub fn blocks_from_json(title: &str, data: &Value) -> Vec<UIBlock> {
             blocks
         }
         Value::Object(map) if map.len() == 1 && map.values().next().map(|v| v.is_number()).unwrap_or(false) => {
-            let (k, v) = map.iter().next().unwrap();
-            vec![UIBlock::Metric { label: k.clone(), value: v.as_f64().unwrap_or(0.0), delta_pct: None }]
+            // Safe: the match guard above already established `map.len() == 1`,
+            // so `map.iter().next()` is guaranteed to yield the sole entry.
+            match map.iter().next() {
+                Some((k, v)) => vec![UIBlock::Metric { label: k.clone(), value: v.as_f64().unwrap_or(0.0), delta_pct: None }],
+                None => vec![UIBlock::Text { content: serde_json::to_string_pretty(data).unwrap_or_default() }],
+            }
         }
         Value::Object(map) if map.contains_key("value") && map.get("value").map(|v| v.is_number()).unwrap_or(false) => {
             vec![UIBlock::Metric {

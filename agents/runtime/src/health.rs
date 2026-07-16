@@ -43,11 +43,11 @@ impl HealthManager {
     }
 
     pub fn get_metrics(&self) -> HealthMetrics {
-        self.metrics.lock().unwrap().clone()
+        self.metrics.lock().expect("HealthMetrics mutex poisoned by a prior panicking holder").clone()
     }
 
     pub fn update_metrics(&self, mut update_fn: impl FnMut(&mut HealthMetrics)) {
-        let mut metrics = self.metrics.lock().unwrap();
+        let mut metrics = self.metrics.lock().expect("HealthMetrics mutex poisoned by a prior panicking holder");
         update_fn(&mut metrics);
     }
 }

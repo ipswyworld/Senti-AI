@@ -84,6 +84,8 @@ pub fn compute_crypto_metrics(input: &CryptoEngineInput) -> Result<CryptoEngineO
 
 #[cfg(test)]
 mod tests {
+    // Test code - .unwrap() on a known-good fixture is standard and acceptable here.
+    #![allow(clippy::unwrap_used)]
     use super::*;
 
     #[test]

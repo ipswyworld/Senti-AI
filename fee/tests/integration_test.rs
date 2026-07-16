@@ -1,3 +1,7 @@
+// Test code - .unwrap()/panic!() on a known-good fixture, or panicking with a
+// descriptive message on a test assertion failure, is standard and acceptable here.
+#![allow(clippy::unwrap_used, clippy::panic)]
+
 use std::sync::Arc;
 use serde::{Serialize, Deserialize};
 use serde_json::json;

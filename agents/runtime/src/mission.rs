@@ -55,11 +55,11 @@ impl MissionExecutor {
     }
 
     pub fn get_state(&self) -> MissionState {
-        *self.current_state.lock().unwrap()
+        *self.current_state.lock().expect("MissionState mutex poisoned by a prior panicking holder")
     }
 
     pub fn transition_to(&self, next: MissionState, reason: &str) -> Result<(), MissionExecutorError> {
-        let mut state = self.current_state.lock().unwrap();
+        let mut state = self.current_state.lock().expect("MissionState mutex poisoned by a prior panicking holder");
         let current = *state;
 
         if !Self::is_valid_transition(current, next) {
@@ -67,7 +67,7 @@ impl MissionExecutor {
         }
 
         *state = next;
-        self.history.lock().unwrap().push(MissionStateChange {
+        self.history.lock().expect("MissionExecutor history mutex poisoned by a prior panicking holder").push(MissionStateChange {
             from: current,
             to: next,
             timestamp: Chronos.utc_now(),

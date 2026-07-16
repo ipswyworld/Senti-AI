@@ -1,4 +1,4 @@
-// web/superadmin/src/pages/compliance/RegulatorExports.tsx
+// senti_control_centre/src/pages/compliance/RegulatorExports.tsx (stale pre-merge path fixed; real current path)
 
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';

@@ -54,11 +54,11 @@ impl SwarmExecutor {
     }
 
     pub fn get_state(&self) -> SwarmState {
-        *self.current_state.lock().unwrap()
+        *self.current_state.lock().expect("SwarmState mutex poisoned by a prior panicking holder")
     }
 
     pub fn transition_to(&self, next: SwarmState, reason: &str) -> Result<(), SwarmExecutorError> {
-        let mut state = self.current_state.lock().unwrap();
+        let mut state = self.current_state.lock().expect("SwarmState mutex poisoned by a prior panicking holder");
         let current = *state;
 
         if !Self::is_valid_transition(current, next) {
@@ -66,7 +66,7 @@ impl SwarmExecutor {
         }
 
         *state = next;
-        self.history.lock().unwrap().push(SwarmStateChange {
+        self.history.lock().expect("SwarmExecutor history mutex poisoned by a prior panicking holder").push(SwarmStateChange {
             from: current,
             to: next,
             timestamp: Chronos.utc_now(),

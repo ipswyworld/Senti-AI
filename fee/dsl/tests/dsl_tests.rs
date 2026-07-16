@@ -1,3 +1,6 @@
+// Test code - .unwrap() on a known-good fixture is standard and acceptable here.
+#![allow(clippy::unwrap_used)]
+
 use std::collections::HashMap;
 use std::sync::Arc;
 use senti_fee_engine::{Formula, Jurisdiction};

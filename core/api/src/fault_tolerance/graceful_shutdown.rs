@@ -18,8 +18,18 @@ pub async fn wait_for_signal(mut shutdown_rx: broadcast::Receiver<()>) {
 #[cfg(unix)]
 async fn wait_sigterm() {
     use tokio::signal::unix::{signal, SignalKind};
-    let mut stream = signal(SignalKind::terminate()).unwrap();
-    stream.recv().await;
+    match signal(SignalKind::terminate()) {
+        Ok(mut stream) => {
+            stream.recv().await;
+        }
+        Err(e) => {
+            // Failing to install the SIGTERM handler shouldn't crash the
+            // process — fall back to waiting forever, same as the
+            // non-unix branch; Ctrl-C / the broadcast channel still work.
+            tracing::error!("Failed to install SIGTERM handler: {}", e);
+            std::future::pending::<()>().await
+        }
+    }
 }
 
 #[cfg(not(unix))]

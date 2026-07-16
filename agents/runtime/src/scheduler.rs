@@ -90,32 +90,32 @@ impl AgentScheduler {
     }
 
     pub fn schedule_task(&self, task: ScheduledTask) {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock().expect("SchedulerState mutex poisoned by a prior panicking holder");
         state.queue.push(task);
     }
 
     pub fn pop_next_task(&self) -> Option<ScheduledTask> {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock().expect("SchedulerState mutex poisoned by a prior panicking holder");
         state.queue.pop()
     }
 
     pub fn assign_task(&self, task_id: Uuid, agent_id: &str) {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock().expect("SchedulerState mutex poisoned by a prior panicking holder");
         state.active_assignments.insert(task_id, agent_id.to_string());
     }
 
     pub fn complete_task(&self, task_id: Uuid) {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.state.lock().expect("SchedulerState mutex poisoned by a prior panicking holder");
         state.active_assignments.remove(&task_id);
     }
 
     pub fn is_active(&self, task_id: Uuid) -> bool {
-        let state = self.state.lock().unwrap();
+        let state = self.state.lock().expect("SchedulerState mutex poisoned by a prior panicking holder");
         state.active_assignments.contains_key(&task_id)
     }
 
     pub fn queue_len(&self) -> usize {
-        let state = self.state.lock().unwrap();
+        let state = self.state.lock().expect("SchedulerState mutex poisoned by a prior panicking holder");
         state.queue.len()
     }
 }

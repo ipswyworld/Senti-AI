@@ -165,6 +165,8 @@ impl StateMachineInstance {
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::unwrap_used)]
+    // Test code - .unwrap() on a known-good fixture is standard and acceptable here.
     use super::*;
 
     fn invoice_workflow() -> StateMachineDefinition {

@@ -1,4 +1,4 @@
-// web/superadmin/src/pages/ml/Evaluation.tsx
+// senti_control_centre/src/pages/ml/Evaluation.tsx (stale pre-merge path fixed; real current path)
 
 import { PageHeader } from '../../components/common/PageHeader';
 import { MetricCard } from '../../components/common/MetricCard';

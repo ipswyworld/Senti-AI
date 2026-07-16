@@ -2238,6 +2238,63 @@ pub fn execute(query: &str, intent: &Intent, rate_version: u32) -> FeeResult {
     }
 }
 
+/// Look up a registered formula by id, converting a missing registration
+/// into a user-facing `FeeResult` instead of panicking. A missing formula
+/// here indicates a genuine platform bug (renamed/removed from the
+/// registry) rather than a problem with the user's input — so it is
+/// reported via `FeeResult::internal_error`, distinct from `needs_data`.
+fn lookup_formula(formula_id: &str, intent: &str) -> Result<Arc<dyn senti_fee_engine::AnyFormula>, FeeResult> {
+    senti_fee_registry::get(formula_id).ok_or_else(|| {
+        FeeResult::internal_error(intent, &format!("formula '{}' is not registered", formula_id))
+    })
+}
+
+/// Compute an already-looked-up formula, converting a compute-time failure
+/// into a user-facing `FeeResult` instead of panicking. See `lookup_formula`
+/// for why this is `internal_error` rather than `needs_data`.
+fn compute_formula(
+    formula: &dyn senti_fee_engine::AnyFormula,
+    formula_id: &str,
+    intent: &str,
+    input_val: &serde_json::Value,
+) -> Result<serde_json::Value, FeeResult> {
+    formula.compute_json(input_val).map_err(|e| {
+        FeeResult::internal_error(intent, &format!("computation failed for '{}': {:?}", formula_id, e))
+    })
+}
+
+/// Extract a required f64 field from a formula's JSON compute output. A
+/// missing or mistyped field here means the formula's output schema drifted
+/// from what this handler expects — a platform bug, logged via `eprintln!`
+/// (this crate does not depend on `tracing`) rather than panicking, since a
+/// single missing display field shouldn't crash the whole request.
+fn out_f64(out: &serde_json::Value, field: &str, formula_id: &str) -> f64 {
+    match out.get(field).and_then(|v| v.as_f64()) {
+        Some(v) => v,
+        None => {
+            eprintln!(
+                "fee::engine: formula '{}' output missing/invalid f64 field '{}'",
+                formula_id, field
+            );
+            0.0
+        }
+    }
+}
+
+/// String counterpart of `out_f64`; see its doc comment for the rationale.
+fn out_str(out: &serde_json::Value, field: &str, formula_id: &str) -> String {
+    match out.get(field).and_then(|v| v.as_str()) {
+        Some(v) => v.to_string(),
+        None => {
+            eprintln!(
+                "fee::engine: formula '{}' output missing/invalid string field '{}'",
+                formula_id, field
+            );
+            String::new()
+        }
+    }
+}
+
 fn execute_paye(_query: &str, inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult {
     let gross: f64 = match inputs.income.or_else(|| inputs.amounts.first().copied()) {
         Some(v) => v,
@@ -2247,24 +2304,31 @@ fn execute_paye(_query: &str, inputs: &extractor::QueryInputs, rate_version: u32
         ),
     };
 
-    let formula = senti_fee_registry::get("paye_kenya").unwrap();
     let input_val = serde_json::json!({
         "gross_salary": gross,
         "effective_date": serde_json::Value::Null
     });
 
+    let formula = match lookup_formula("paye_kenya", "CheckTaxPaye") {
+        Ok(f) => f,
+        Err(e) => return e,
+    };
+
     if let Err(e) = formula.validate_json(&input_val) {
         return FeeResult::needs_data("CheckTaxPaye", &e.to_string());
     }
 
-    let out = formula.compute_json(&input_val).unwrap();
-    let p = out["gross_salary"].as_f64().unwrap();
-    let paye = out["paye"].as_f64().unwrap();
-    let nssf = out["nssf"].as_f64().unwrap();
-    let sha = out["sha"].as_f64().unwrap();
-    let hl = out["housing_levy"].as_f64().unwrap();
-    let tot_ded = out["total_deductions"].as_f64().unwrap();
-    let net = out["take_home"].as_f64().unwrap();
+    let out = match compute_formula(formula.as_ref(), "paye_kenya", "CheckTaxPaye", &input_val) {
+        Ok(v) => v,
+        Err(e) => return e,
+    };
+    let p = out_f64(&out, "gross_salary", "paye_kenya");
+    let paye = out_f64(&out, "paye", "paye_kenya");
+    let nssf = out_f64(&out, "nssf", "paye_kenya");
+    let sha = out_f64(&out, "sha", "paye_kenya");
+    let hl = out_f64(&out, "housing_levy", "paye_kenya");
+    let tot_ded = out_f64(&out, "total_deductions", "paye_kenya");
+    let net = out_f64(&out, "take_home", "paye_kenya");
 
     let answer = format!(
         "PAYE Calculation — KES {:.0} gross salary\n\
@@ -2306,7 +2370,10 @@ fn execute_tot(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
         ),
     };
 
-    let formula = senti_fee_registry::get("tot_kenya").unwrap();
+    let formula = match lookup_formula("tot_kenya", "CheckTaxTot") {
+        Ok(f) => f,
+        Err(e) => return e,
+    };
     let input_val = serde_json::json!({
         "revenue": revenue,
         "effective_date": serde_json::Value::Null
@@ -2316,8 +2383,11 @@ fn execute_tot(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
         return FeeResult::needs_data("CheckTaxTot", &e.to_string());
     }
 
-    let out = formula.compute_json(&input_val).unwrap();
-    let tot = out["tot"].as_f64().unwrap();
+    let out = match compute_formula(formula.as_ref(), "tot_kenya", "CheckTaxTot", &input_val) {
+        Ok(v) => v,
+        Err(e) => return e,
+    };
+    let tot = out_f64(&out, "tot", "tot_kenya");
 
     let answer = format!(
         "Turnover Tax (TOT) — KES {:.2} gross turnover\n\
@@ -2364,7 +2434,10 @@ fn execute_emi(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
         ),
     };
 
-    let formula = senti_fee_registry::get("loan_emi").unwrap();
+    let formula = match lookup_formula("loan_emi", "CalculateLoanEmi") {
+        Ok(f) => f,
+        Err(e) => return e,
+    };
     let input_val = serde_json::json!({
         "principal": principal,
         "annual_rate_pct": rate,
@@ -2375,10 +2448,13 @@ fn execute_emi(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
         return FeeResult::needs_data("CalculateLoanEmi", &e.to_string());
     }
 
-    let out = formula.compute_json(&input_val).unwrap();
-    let emi = out["monthly_payment"].as_f64().unwrap();
-    let total_payment = out["total_repayment"].as_f64().unwrap();
-    let total_interest = out["total_interest"].as_f64().unwrap();
+    let out = match compute_formula(formula.as_ref(), "loan_emi", "CalculateLoanEmi", &input_val) {
+        Ok(v) => v,
+        Err(e) => return e,
+    };
+    let emi = out_f64(&out, "monthly_payment", "loan_emi");
+    let total_payment = out_f64(&out, "total_repayment", "loan_emi");
+    let total_interest = out_f64(&out, "total_interest", "loan_emi");
 
     let answer = format!(
         "Reducing Balance Loan EMI\n\
@@ -2419,7 +2495,10 @@ fn execute_budget(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResu
         );
     }
 
-    let formula = senti_fee_registry::get("monthly_budget").unwrap();
+    let formula = match lookup_formula("monthly_budget", "BuildBudget") {
+        Ok(f) => f,
+        Err(e) => return e,
+    };
     let input_val = serde_json::json!({
         "income": income,
         "expenses": inputs.expenses
@@ -2429,9 +2508,12 @@ fn execute_budget(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResu
         return FeeResult::needs_data("BuildBudget", &e.to_string());
     }
 
-    let out = formula.compute_json(&input_val).unwrap();
-    let total_expenses = out["total_expenses"].as_f64().unwrap();
-    let remaining = out["remaining"].as_f64().unwrap();
+    let out = match compute_formula(formula.as_ref(), "monthly_budget", "BuildBudget", &input_val) {
+        Ok(v) => v,
+        Err(e) => return e,
+    };
+    let total_expenses = out_f64(&out, "total_expenses", "monthly_budget");
+    let remaining = out_f64(&out, "remaining", "monthly_budget");
 
     let mut answer_lines = vec![
         "Monthly Budget Summary".to_string(),
@@ -2443,7 +2525,12 @@ fn execute_budget(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResu
 
     if let Some(arr) = out["validation_notes"].as_array() {
         for note in arr {
-            answer_lines.push(format!("  ⚠ {}", note.as_str().unwrap()));
+            // `validation_notes` entries are always strings by construction (see
+            // BudgetOutput::validation_notes); skip silently if that ever changes
+            // rather than panicking on a purely cosmetic warning line.
+            if let Some(s) = note.as_str() {
+                answer_lines.push(format!("  ⚠ {}", s));
+            }
         }
     }
 
@@ -2472,7 +2559,10 @@ fn execute_par(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
     let overdue: f64 = inputs.amounts[0];
     let total: f64 = inputs.amounts[1];
 
-    let formula = senti_fee_registry::get("par_ratio").unwrap();
+    let formula = match lookup_formula("par_ratio", "CalculatePar") {
+        Ok(f) => f,
+        Err(e) => return e,
+    };
     let input_val = serde_json::json!({
         "overdue_balance": overdue,
         "total_portfolio": total,
@@ -2483,10 +2573,13 @@ fn execute_par(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
         return FeeResult::needs_data("CalculatePar", &e.to_string());
     }
 
-    let out = formula.compute_json(&input_val).unwrap();
-    let par = out["par_pct"].as_f64().unwrap();
-    let limit = out["sasra_limit"].as_f64().unwrap();
-    let message = out["message"].as_str().unwrap().to_string();
+    let out = match compute_formula(formula.as_ref(), "par_ratio", "CalculatePar", &input_val) {
+        Ok(v) => v,
+        Err(e) => return e,
+    };
+    let par = out_f64(&out, "par_pct", "par_ratio");
+    let limit = out_f64(&out, "sasra_limit", "par_ratio");
+    let message = out_str(&out, "message", "par_ratio");
 
     FeeResult {
         intent: "CalculatePar".to_string(),
@@ -2512,7 +2605,10 @@ fn execute_runway(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResu
     let cash: f64 = inputs.amounts[0];
     let burn: f64 = inputs.amounts[1];
 
-    let formula = senti_fee_registry::get("cash_runway_monte_carlo").unwrap();
+    let formula = match lookup_formula("cash_runway_monte_carlo", "CashRunway") {
+        Ok(f) => f,
+        Err(e) => return e,
+    };
     let input_val = serde_json::json!({
         "initial_cash": cash,
         "monthly_burn": burn,
@@ -2523,11 +2619,14 @@ fn execute_runway(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResu
         return FeeResult::needs_data("CashRunway", &e.to_string());
     }
 
-    let out = formula.compute_json(&input_val).unwrap();
-    let p10 = out["p10_months"].as_f64().unwrap();
-    let p50 = out["p50_months"].as_f64().unwrap();
-    let p90 = out["p90_months"].as_f64().unwrap();
-    let advisory = out["advisory"].as_str().unwrap();
+    let out = match compute_formula(formula.as_ref(), "cash_runway_monte_carlo", "CashRunway", &input_val) {
+        Ok(v) => v,
+        Err(e) => return e,
+    };
+    let p10 = out_f64(&out, "p10_months", "cash_runway_monte_carlo");
+    let p50 = out_f64(&out, "p50_months", "cash_runway_monte_carlo");
+    let p90 = out_f64(&out, "p90_months", "cash_runway_monte_carlo");
+    let advisory = out_str(&out, "advisory", "cash_runway_monte_carlo");
 
     let answer = format!(
         "Cash Runway (1,000 simulations)\n\
@@ -2558,7 +2657,10 @@ fn execute_vat(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
         None => return FeeResult::needs_data("CheckTaxVat", "I need the sale amount for VAT calculation."),
     };
 
-    let formula = senti_fee_registry::get("vat_kenya").unwrap();
+    let formula = match lookup_formula("vat_kenya", "CheckTaxVat") {
+        Ok(f) => f,
+        Err(e) => return e,
+    };
     let input_val = serde_json::json!({
         "amount": amount,
         "effective_date": serde_json::Value::Null
@@ -2568,9 +2670,12 @@ fn execute_vat(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
         return FeeResult::needs_data("CheckTaxVat", &e.to_string());
     }
 
-    let out = formula.compute_json(&input_val).unwrap();
-    let vat = out["vat"].as_f64().unwrap();
-    let total = out["total"].as_f64().unwrap();
+    let out = match compute_formula(formula.as_ref(), "vat_kenya", "CheckTaxVat", &input_val) {
+        Ok(v) => v,
+        Err(e) => return e,
+    };
+    let vat = out_f64(&out, "vat", "vat_kenya");
+    let total = out_f64(&out, "total", "vat_kenya");
 
     let answer = format!(
         "VAT Calculation\n\
@@ -2598,7 +2703,10 @@ fn execute_nssf(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult
         None => return FeeResult::needs_data("CheckTaxNssf", "I need the gross salary for NSSF calculation."),
     };
 
-    let formula = senti_fee_registry::get("nssf_kenya").unwrap();
+    let formula = match lookup_formula("nssf_kenya", "CheckTaxNssf") {
+        Ok(f) => f,
+        Err(e) => return e,
+    };
     let input_val = serde_json::json!({
         "gross_salary": gross,
         "effective_date": serde_json::Value::Null
@@ -2608,8 +2716,11 @@ fn execute_nssf(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult
         return FeeResult::needs_data("CheckTaxNssf", &e.to_string());
     }
 
-    let out = formula.compute_json(&input_val).unwrap();
-    let nssf = out["nssf"].as_f64().unwrap();
+    let out = match compute_formula(formula.as_ref(), "nssf_kenya", "CheckTaxNssf", &input_val) {
+        Ok(v) => v,
+        Err(e) => return e,
+    };
+    let nssf = out_f64(&out, "nssf", "nssf_kenya");
 
     let answer = format!(
         "NSSF Contribution — KES {:.2} gross\n\
@@ -2636,7 +2747,10 @@ fn execute_sha(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
         None => return FeeResult::needs_data("CheckTaxSha", "I need the gross salary for SHA calculation."),
     };
 
-    let formula = senti_fee_registry::get("sha_kenya").unwrap();
+    let formula = match lookup_formula("sha_kenya", "CheckTaxSha") {
+        Ok(f) => f,
+        Err(e) => return e,
+    };
     let input_val = serde_json::json!({
         "gross_salary": gross,
         "effective_date": serde_json::Value::Null
@@ -2646,8 +2760,11 @@ fn execute_sha(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
         return FeeResult::needs_data("CheckTaxSha", &e.to_string());
     }
 
-    let out = formula.compute_json(&input_val).unwrap();
-    let sha = out["sha"].as_f64().unwrap();
+    let out = match compute_formula(formula.as_ref(), "sha_kenya", "CheckTaxSha", &input_val) {
+        Ok(v) => v,
+        Err(e) => return e,
+    };
+    let sha = out_f64(&out, "sha", "sha_kenya");
 
     let answer = format!(
         "SHA Contribution\n\
@@ -2674,8 +2791,12 @@ fn execute_housing(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeRes
         None => return FeeResult::needs_data("CheckTaxHousingLevy", "I need the gross salary for Housing Levy calculation."),
     };
 
-    let date = NaiveDate::from_ymd_opt(2025, 1, 1).unwrap();
-    let rules = senti_fee_jurisdiction::get_rules(senti_fee_engine::Jurisdiction::Kenya, date).unwrap();
+    // Safe: 2025-01-01 is a hardcoded, always-valid calendar date.
+    let date = NaiveDate::from_ymd_opt(2025, 1, 1).expect("2025-01-01 is a valid calendar date");
+    let rules = match senti_fee_jurisdiction::get_rules(senti_fee_engine::Jurisdiction::Kenya, date) {
+        Ok(r) => r,
+        Err(e) => return FeeResult::internal_error("CheckTaxHousingLevy", &format!("{:?}", e)),
+    };
     let levy = (gross * rules.housing_levy_rate * 100.0).round() / 100.0;
 
     let answer = format!(
