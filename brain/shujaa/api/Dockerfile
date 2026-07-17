@@ -47,6 +47,16 @@ WORKDIR /app
 COPY brain/shujaa/ ./
 RUN rm -rf ./ml_workers
 
+# Final Remediation Part 2 (task #158): server.py's new /packs/marketplace/*
+# endpoints import `packs.pack_common`/`packs.marketplace.manager` (real,
+# repo-root packages, confirmed by reading them in full - a working
+# PackMarketplaceManager with zero HTTP callers until this fix). Same
+# "build context is the repo root" reasoning as this file's own header
+# comment - packs/ needs to land under /app for `import packs.x` to
+# resolve, since PYTHONPATH=/app below. No __init__.py needed at packs/
+# root - Python 3.3+ implicit namespace packages handle this.
+COPY packs/ ./packs/
+
 RUN chown -R shujaa:shujaa /app && chmod -R 550 /app
 USER shujaa
 

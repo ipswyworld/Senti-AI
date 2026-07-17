@@ -1,0 +1,6 @@
+{
+  "user_hash": "user_hash_abc123",
+  "tenant_id": "acme_ltd",
+  "rbac_roles": ["accountant"],
+  "abac_clearance_level": 2
+}

@@ -1,6 +1,10 @@
 # CHARTER: sentinel/
 
-**Scope:** Senti Sentinel — the Financial Crime Intelligence Platform. Not an LLM wrapper: a real multi-engine system (Graph, Behavioral, Risk, Typology, Rule, Simulation engines + specialist ML models), with Shujaa as its reasoning/communication interface, not its decision-maker. This is the single widest vision-to-code gap in the entire repository — currently only a PEP fuzzy-matcher exists (`core/api/src/compliance/watchlist.rs`).
+**Scope:** Senti Sentinel — the Financial Crime Intelligence Platform. Not an LLM wrapper: a real multi-engine system (Graph, Behavioral, Risk, Typology, Rule, Simulation engines + specialist ML models), with Shujaa as its reasoning/communication interface, not its decision-maker.
+
+**Status correction (2026-07-17): the "only a PEP fuzzy-matcher exists" framing is stale.** Real code now exists: `core/api/src/sentinel_operations.rs` (alerts, playbooks, cyber_risk/insider_risk detectors) and `core/api/src/sentinel.rs` (rule engine: large-transaction, rapid-succession, shared-ownership-graph detectors, the last one reusing World Model's `kg_entities`/`kg_relationships`). The remaining real gap (task #167, in progress) is the ML/graph/correlation depth layer — entity-resolution correlation, a deterministic risk-ranking scorer, a statistical sequence-anomaly detector, a behavioral-deviation detector, a simulation lab, and a continuous-learning feedback loop — built as real, deterministic/statistical algorithms now. This CHARTER's "specialist ML models" (Behavior GNN, Sequence Transformer, Account Embeddings, Anomaly Autoencoder) remain an honest, named, deferred follow-up: they need real domain training data (Track 4's corpus doesn't cover this domain) and GPU training infrastructure, neither of which exist yet — not something to fabricate.
+
+**RIST decision (2026-07-17):** Senti RIST's scope is formally absorbed into this platform (risk/graph/correlation) plus `security/`'s Governance Center (security/trust) — see `security/CHARTER.md`'s matching note. Closes task #70.
 
 **Existing sub-structure** (pre-scaffolded, no implementation yet — maps closely to the full Sentinel spec):
 - `graph/`, `models/`, `correlation/` — the Graph Engine, specialist ML models (Behavior Model, Graph GNN, Account Embeddings, Sequence Transformer, Entity Resolution, Anomaly Autoencoder, Risk Ranking Model).

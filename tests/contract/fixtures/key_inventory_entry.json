@@ -1,0 +1,5 @@
+{
+  "tenant_id": "acme_ltd",
+  "has_active_dek": true,
+  "derivation_method": "HKDF-SHA256(master_key, tenant_id) - see core/api/src/security/envelope_encryption.rs"
+}

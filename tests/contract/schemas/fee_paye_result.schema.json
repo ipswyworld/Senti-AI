@@ -1,0 +1,14 @@
+{
+  "$id": "fee_paye_result",
+  "$comment": "Real shape of fee::registry::get(\"paye_kenya\").compute_json() output - confirmed by reading connectors/ai/mcp/client/src/main.rs's dispatch_tool(\"calculate_paye\") in full, the real, already-verified consumer of this exact shape (core<->fee boundary).",
+  "type": "object",
+  "required": ["paye", "nssf", "sha", "housing_levy", "total_deductions", "take_home"],
+  "properties": {
+    "paye":               { "type": "number" },
+    "nssf":               { "type": "number" },
+    "sha":                { "type": "number" },
+    "housing_levy":       { "type": "number" },
+    "total_deductions":   { "type": "number" },
+    "take_home":          { "type": "number" }
+  }
+}

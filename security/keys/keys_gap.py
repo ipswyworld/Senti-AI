@@ -1,6 +1,19 @@
 # security/keys/keys_gap.py
 #
-# Layer 13: was an empty pre-scaffolded folder. Real, honest gap -
+# PARTIALLY FIXED (Final Remediation Part 5, 2026-07-17): real key
+# INVENTORY now exists - GET /api/v2/security/keys/inventory
+# (core/api/src/security_center.rs::key_inventory) confirms a tenant has
+# an active, working DEK (via a real encrypt/decrypt roundtrip) without
+# ever exposing key material. Rotation-scheduling UI/API is still a real,
+# honest gap: envelope_encryption.rs's DEK is deterministically derived
+# via HKDF(master_key, tenant_id, fixed info string), so there is no way
+# to produce a genuinely different key without adding HKDF-info
+# versioning to EnvelopeEncryption itself - a correctness-sensitive
+# change to the encryption core not attempted without a compiler
+# available to verify it. Building a "rotate" button that doesn't
+# actually change the key would be dishonest, so it wasn't built.
+#
+# Layer 13 (historical): was an empty pre-scaffolded folder. Real, honest gap -
 # security/CHARTER.md is explicit this is the "ongoing key-management
 # *product* surface," distinct from Track 1's PKI certificate ROTATION
 # work (operational/DevOps, already done - task #32). Confirmed directly:

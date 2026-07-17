@@ -1,0 +1,14 @@
+{
+  "$id": "digital_worker_persona",
+  "$comment": "Real shape of core::digital_workers::DigitalWorkerPersona (core/api/src/digital_workers.rs), backing GET /api/v2/digital-workers and GET /api/v2/digital-workers/:key.",
+  "type": "object",
+  "required": ["key", "display_name", "description", "allowed_tools", "goal_templates", "persona_allowed_roles"],
+  "properties": {
+    "key":                   { "type": "string" },
+    "display_name":          { "type": "string" },
+    "description":           { "type": "string" },
+    "allowed_tools":         { "type": "array", "items": { "type": "string" } },
+    "goal_templates":        { "type": "array", "items": { "type": "string" } },
+    "persona_allowed_roles": { "type": "array", "items": { "type": "string" } }
+  }
+}

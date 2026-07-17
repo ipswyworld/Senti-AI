@@ -1,0 +1,7 @@
+{
+  "subject_ref": "0712345678",
+  "last_bucket": "b3_100k_1m",
+  "prior_bucket": "b0_lt_1k",
+  "transition_frequency": 0.0,
+  "baseline_transition_count": 0
+}

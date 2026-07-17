@@ -36,6 +36,7 @@ mod chronos_time_travel;
 mod unified_registry;
 mod decision_engine_api;
 mod digital_workers;
+mod scheduled_goals;
 mod company_memory;
 mod sentinel;
 mod continuous_learning;
@@ -257,6 +258,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         fleet_scheduler,
     };
 
+    // Final Remediation Part 6 (task #168): start the real scheduled-goals
+    // polling loop at boot, same pattern as the fleet pool/scheduler wiring
+    // above - a background tokio task holding a cloned AppState, not a
+    // per-request path. 60s poll interval: fine-grained enough for
+    // real business-hour scheduling (the smallest real Recurrence unit
+    // is Daily), coarse enough not to hammer Postgres.
+    tokio::spawn(scheduled_goals::run_scheduler_loop(state.clone(), 60));
 
     // Build routes using api::routes::build
     let app = api::routes::build(state);

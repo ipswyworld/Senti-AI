@@ -1,0 +1,6 @@
+{
+  "subject_ref": "0712345678",
+  "domains_hit": ["aml", "cyber_risk"],
+  "rule_names_hit": ["rapid_succession", "cyber_risk_rapid_sessions"],
+  "total_detections": 3
+}

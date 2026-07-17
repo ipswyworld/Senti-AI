@@ -2,7 +2,7 @@ use axum::{Router, routing::{get, post, put, delete, patch}};
 use axum::middleware as axum_middleware;
 use crate::AppState;
 use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments, momo};
-use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, agent_ops, channels_api, channels_portal, runtime_ops};
+use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, scheduled_goals, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, agent_ops, channels_api, channels_portal, runtime_ops};
 use super::{team, admin, proxy, workspace, my_day, command_palette, work_inbox, decision_log, knowledge_hub, activity_timeline};
 
 
@@ -247,6 +247,11 @@ pub fn build(state: AppState) -> Router {
         // Chronos time policies (Track 2 Wave 0.4)
         .route("/api/v2/chronos/org-time-policy",  get(chronos_policy::get_org_time_policy).post(chronos_policy::set_org_time_policy))
         .route("/api/v2/chronos/user-time-profile", get(chronos_policy::get_user_time_profile).post(chronos_policy::set_user_time_profile))
+        // Final Remediation Part 1: real HTTP surface over platform/chronos's
+        // already-real business_day.rs, closing brain/shujaa's temporal
+        // reasoning placeholder-datetime gap.
+        .route("/api/v2/chronos/business-day",      get(chronos_policy::get_business_day))
+        .route("/api/v2/chronos/add-business-days", get(chronos_policy::get_add_business_days))
         // Knowledge Graph first slice (Track 2 Wave 1.7)
         .route("/api/v2/kg/entities",              post(knowledge_graph::create_entity))
         .route("/api/v2/kg/entities/:id",          get(knowledge_graph::get_entity))
@@ -331,10 +336,19 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/sentinel/alerts/:alert_id",             patch(sentinel_operations::update_alert))
         .route("/api/v2/sentinel/playbooks/start",                post(sentinel_operations::start_playbook_run))
         .route("/api/v2/sentinel/playbooks/runs/:run_id/advance",  post(sentinel_operations::advance_playbook_step))
+        // Final Remediation Part 3 (task #167): closes the real gap that
+        // cyber_risk/insider_risk detectors had zero callers, plus real
+        // cross-domain correlation and sequence-anomaly detection.
+        .route("/api/v2/sentinel/operations/run-detections",  post(sentinel_operations::run_operations_detections))
+        .route("/api/v2/sentinel/correlation",                 get(sentinel_operations::cross_domain_correlation))
+        .route("/api/v2/sentinel/sequence-anomalies",           get(sentinel_operations::detect_sequence_anomalies))
         // Digital Workers first persona (Track 2 Wave 3.21)
         .route("/api/v2/digital-workers",              get(digital_workers::list_personas))
         .route("/api/v2/digital-workers/:key",         get(digital_workers::get_persona))
         .route("/api/v2/digital-workers/:key/goals",   post(digital_workers::start_persona_goal))
+        // Final Remediation Part 6 (task #168): scheduled/cron persona goals
+        .route("/api/v2/scheduler/goals",                    get(scheduled_goals::list_scheduled_goals).post(scheduled_goals::create_scheduled_goal))
+        .route("/api/v2/scheduler/goals/:schedule_id/disable", post(scheduled_goals::disable_scheduled_goal))
         // Company Memory first slice (Track 2 Wave 3.22)
         .route("/api/v2/company-memory",               get(company_memory::list_memory_entities))
         .route("/api/v2/company-memory/decisions/:id/link", post(company_memory::link_decision))
@@ -413,6 +427,11 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/security/abac/check",               post(security_center::check_abac))
         .route("/api/v2/security/abac/grant-clearance",     post(security_center::grant_clearance))
         .route("/api/v2/security/dlp/scan",                  post(security_center::scan_content))
+        // Final Remediation Part 5 (task #102): real IAM self-service +
+        // key-management product surface
+        .route("/api/v2/security/iam/my-access",             get(security_center::my_access))
+        .route("/api/v2/security/iam/clearances",             get(security_center::list_clearances))
+        .route("/api/v2/security/keys/inventory",             get(security_center::key_inventory))
         // Sentinel Simulation Engine (deterministic scenarios)
         .route("/api/v2/sentinel/simulation/run",             post(sentinel_simulation::run_simulation))
         .route("/api/v2/sentinel/simulation/runs",             get(sentinel_simulation::list_simulation_runs))
@@ -703,6 +722,10 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/knowledge",               get(knowledge_hub::search_knowledge_hub))
         .route("/api/v2/knowledge/:id",           get(knowledge_hub::get_knowledge_article))
         .route("/api/v2/timeline",                get(activity_timeline::get_timeline))
+        // Final Remediation Part 4 (task #101): real request-replay retrieval
+        .route("/api/v2/observability/replay",                    get(crate::observability::replay::list_replay_entries))
+        .route("/api/v2/observability/replay/:request_id",        get(crate::observability::replay::get_replay_entry))
+        .route("/api/v2/observability/replay/:request_id/preview", get(crate::observability::replay::preview_replay))
 
 
         // Rate limiting on all protected routes
@@ -751,7 +774,17 @@ pub fn build(state: AppState) -> Router {
             state.clone(),
             crate::api::middleware::maker_checker::maker_checker_middleware,
         ))
-        .layer(axum::Extension(rate_limiter));
+        .layer(axum::Extension(rate_limiter))
+        // Final Remediation Part 4 (task #101): real request/response
+        // capture for replay/debugging - real no-op unless explicitly
+        // sampled in via REPLAY_CAPTURE_SAMPLE_RATE (default 0.0,
+        // disabled). Needs state, so from_fn_with_state; placed before
+        // request_tracing::apply so the x-request-id header
+        // SetRequestIdLayer assigns is already present when this reads it.
+        .layer(axum_middleware::from_fn_with_state(
+            state.clone(),
+            crate::observability::replay::capture_middleware,
+        ));
 
     // Track 2 Wave 2.15: request-id + structured per-request tracing spans,
     // applied outermost so it wraps every other layer above.

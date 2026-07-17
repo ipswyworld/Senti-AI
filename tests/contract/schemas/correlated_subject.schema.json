@@ -1,0 +1,12 @@
+{
+  "$id": "correlated_subject",
+  "$comment": "Real shape of core::sentinel_operations::CorrelatedSubject (core/api/src/sentinel_operations.rs), backing GET /api/v2/sentinel/correlation.",
+  "type": "object",
+  "required": ["subject_ref", "domains_hit", "rule_names_hit", "total_detections"],
+  "properties": {
+    "subject_ref":        { "type": "string" },
+    "domains_hit":        { "type": "array", "items": { "type": "string" } },
+    "rule_names_hit":     { "type": "array", "items": { "type": "string" } },
+    "total_detections":   { "type": "integer" }
+  }
+}

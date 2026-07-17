@@ -1,8 +1,12 @@
 # CHARTER: security/
 
-**Scope:** The new cross-cutting Security/Governance Center product surface — SIEM, SOC, DLP, data masking, and ABAC. This is the layer that's currently 0% built anywhere in the codebase, distinct from the security crates that already exist and work.
+**Scope:** The cross-cutting Security/Governance Center product surface — SIEM, SOC, DLP, data masking, and ABAC. Distinct from the security crates that already exist and work.
 
-**Existing sub-structure** (pre-scaffolded, no implementation yet): `csp/` (content security policy), `encryption/`, `iam/`, `keys/` (key management/rotation), `network/` (network-layer security), `waf/` (web application firewall rules/config).
+**Status correction (2026-07-17): this was NOT 0% built.** `core/api/src/security_center.rs` (435 lines, real) already implements SIEM-lite (burst-detection correlation over `security_events`) and a first-pass ABAC (clearance-level checks + business-hours gate). The real remaining gap is narrower: SOC playbook execution (currently starts a workflow "best-effort" with undefined steps), context-aware DLP (currently real but regex-pattern-only, log-only rather than hard-blocking), and the `encryption/`/`iam/`/`keys/` product surfaces on top of the already-real `core/api/src/security/envelope_encryption.rs`. See task #102 (in progress) for the live build closing this out.
+
+**RIST decision (closes task #70, 2026-07-17):** Senti RIST (Risk, Intelligence, Security, Trust) was a named-but-never-built flagship concept with zero code/schema/docs presence anywhere. Formally decided: RIST's intended scope is absorbed into Sentinel (risk/graph/correlation — see `sentinel/CHARTER.md`'s matching note) and this Security/Governance Center (security/trust) rather than built as a third, separate platform. No `rist/` folder gets created; this line is the permanent record of that decision.
+
+**Existing sub-structure:** `csp/` (content security policy), `network/` (network-layer security), `waf/` (web application firewall rules/config) — still pre-scaffolded, no implementation yet. `encryption/`, `iam/`, `keys/` — real product-surface build in progress per #102 (key-rotation surface over the real envelope_encryption.rs DEK/HKDF machinery; IAM policy CRUD over the real ABAC clearance-level model).
 
 **Canonical decision (Track 0):** This folder does **not** replace or duplicate the already-built security systems:
 - `agents/security/` (built, real Rust crate) — agent-runtime security controls. Keep as-is.

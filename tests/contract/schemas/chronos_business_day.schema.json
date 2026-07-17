@@ -1,0 +1,13 @@
+{
+  "$id": "chronos_business_day",
+  "$comment": "Real shape of core::chronos_policy::BusinessDayResponse (core/api/src/chronos_policy.rs), backing GET /api/v2/chronos/business-day.",
+  "type": "object",
+  "required": ["date", "country", "is_business_day", "next_business_day", "prev_business_day"],
+  "properties": {
+    "date":                { "type": "string" },
+    "country":             { "type": "string" },
+    "is_business_day":     { "type": "boolean" },
+    "next_business_day":   { "type": "string" },
+    "prev_business_day":   { "type": "string" }
+  }
+}

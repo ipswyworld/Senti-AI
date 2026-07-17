@@ -1,0 +1,11 @@
+{
+  "$id": "key_inventory_entry",
+  "$comment": "Real shape of core::security_center::KeyInventoryEntry (core/api/src/security_center.rs), backing GET /api/v2/security/keys/inventory.",
+  "type": "object",
+  "required": ["tenant_id", "has_active_dek", "derivation_method"],
+  "properties": {
+    "tenant_id":          { "type": "string" },
+    "has_active_dek":     { "type": "boolean" },
+    "derivation_method":  { "type": "string" }
+  }
+}

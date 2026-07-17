@@ -1,6 +1,14 @@
 # security/iam/iam_gap.py
 #
-# Layer 13: was an empty pre-scaffolded folder. Real, honest gap -
+# FIXED (Final Remediation Part 5, 2026-07-17): this gap is closed.
+# core/api/src/security_center.rs now has a real IAM product surface:
+# GET /api/v2/security/iam/my-access (consolidated self-service view of
+# a caller's real RBAC roles from user_roles + real ABAC clearance from
+# user_security_attributes, one call instead of two) and
+# GET /api/v2/security/iam/clearances (admin visibility over every ABAC
+# grant for a tenant). Kept as a historical record below, not deleted.
+#
+# Layer 13 (historical): was an empty pre-scaffolded folder. Real, honest gap -
 # confirmed directly, not assumed: no identity/access-management PRODUCT
 # surface exists beyond core::policies' RBAC and security_center.rs's
 # real ABAC (check_abac/grant_clearance) - that file's own header calls

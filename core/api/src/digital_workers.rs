@@ -12,6 +12,21 @@
 // fanning out to the other ~20 personas named in the backlog
 // (bookkeeper, payroll_officer, finance_manager, ... ) is populating the
 // same registry, not new architecture.
+//
+// Final Remediation Part 7 (2026-07-17): this persona registry and
+// senti_control_centre/src/lib/roles.ts's ~215-role organizational
+// catalog were confirmed to be two genuinely disconnected systems - no
+// permission check gated which human role could invoke which persona.
+// Closed here with `persona_allowed_roles`, checked against the real
+// `user_roles` table (migrations/20250100000005_admin.sql - keyed by
+// user_hash, matching Claims.sub directly; confirmed this table had
+// zero readers anywhere in core/api/src before this). Per explicit user
+// decision: the access rule is deliberately conservative, not an
+// invented broader mapping - each persona is invocable only by the
+// human role sharing its exact key, plus 'superadmin' as the universal
+// override. Broadening this (e.g. letting 'finance_manager' invoke the
+// 'accountant' persona) is a real product/security decision for a
+// human to make explicitly, not something to infer here.
 
 use axum::extract::{State, Path};
 use axum::Json;
@@ -29,6 +44,11 @@ pub struct DigitalWorkerPersona {
     /// maps to an ordered list of (description, tool_name) pairs handed
     /// straight to the Planning Engine's create_goal.
     pub goal_templates: Vec<String>,
+    /// Real access gate (Part 7): the real `user_roles.role` values
+    /// (see migrations/20250100000005_admin.sql) allowed to invoke this
+    /// persona via start_persona_goal. Conservative default: the
+    /// persona's own key plus "superadmin" — see module header comment.
+    pub persona_allowed_roles: Vec<String>,
 }
 
 fn persona_registry() -> Vec<DigitalWorkerPersona> {
@@ -44,6 +64,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
                 "superpack.domain_knowledge".to_string(),
             ],
             goal_templates: vec!["month_end_close".to_string()],
+            persona_allowed_roles: vec!["accountant".to_string(), "superadmin".to_string()],
         },
         // business/ tier
         DigitalWorkerPersona {
@@ -55,6 +76,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
                 "audit.duplicate_detect".to_string(), "gen.excel_cashflow".to_string(), "gen.csv_export".to_string(),
             ],
             goal_templates: vec!["weekly_reconciliation".to_string()],
+            persona_allowed_roles: vec!["bookkeeper".to_string(), "superadmin".to_string()],
         },
         DigitalWorkerPersona {
             key: "payroll_officer".to_string(),
@@ -65,6 +87,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
                 "gen.excel_paye_schedule".to_string(), "gen.pdf_payslip".to_string(), "superpack.domain_knowledge".to_string(),
             ],
             goal_templates: vec!["monthly_payroll_run".to_string()],
+            persona_allowed_roles: vec!["payroll_officer".to_string(), "superadmin".to_string()],
         },
         DigitalWorkerPersona {
             key: "compliance_officer".to_string(),
@@ -75,6 +98,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
                 "audit.aml_pattern".to_string(), "superpack.domain_knowledge".to_string(),
             ],
             goal_templates: vec!["customer_onboarding_review".to_string()],
+            persona_allowed_roles: vec!["compliance_officer".to_string(), "superadmin".to_string()],
         },
         // institutional/ tier
         DigitalWorkerPersona {
@@ -86,6 +110,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
                 "bank.stress_test".to_string(), "bank.ifrs9_ecl".to_string(), "analytics.scenario_planner".to_string(),
             ],
             goal_templates: vec!["quarterly_risk_review".to_string()],
+            persona_allowed_roles: vec!["risk_officer".to_string(), "superadmin".to_string()],
         },
         DigitalWorkerPersona {
             key: "aml_officer".to_string(),
@@ -96,6 +121,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
                 "audit.unexplained_wealth".to_string(), "superpack.domain_knowledge".to_string(),
             ],
             goal_templates: vec!["sar_investigation_prep".to_string()],
+            persona_allowed_roles: vec!["aml_officer".to_string(), "superadmin".to_string()],
         },
         // personal/ tier
         DigitalWorkerPersona {
@@ -107,6 +133,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
                 "analytics.kpi_calculator".to_string(), "gen.chart_trend".to_string(),
             ],
             goal_templates: vec!["personal_budget_review".to_string()],
+            persona_allowed_roles: vec!["finance_assistant".to_string(), "superadmin".to_string()],
         },
         DigitalWorkerPersona {
             key: "budgeting".to_string(),
@@ -114,6 +141,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
             description: "Focused strictly on building and tracking a personal budget — narrower than finance_assistant's broader runway+trend view.".to_string(),
             allowed_tools: vec!["fee.budget".to_string(), "analytics.budget_variance".to_string(), "gen.excel_budget".to_string()],
             goal_templates: vec!["build_personal_budget".to_string()],
+            persona_allowed_roles: vec!["budgeting".to_string(), "superadmin".to_string()],
         },
         DigitalWorkerPersona {
             key: "reminders".to_string(),
@@ -121,6 +149,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
             description: "Periodic personal-finance check-in summaries — deliberately minimal tool scope since reminders are primarily a scheduling/notification concept, not a calculation one.".to_string(),
             allowed_tools: vec!["gen.pdf_summary".to_string()],
             goal_templates: vec!["periodic_checkin_summary".to_string()],
+            persona_allowed_roles: vec!["reminders".to_string(), "superadmin".to_string()],
         },
         DigitalWorkerPersona {
             key: "planning".to_string(),
@@ -131,6 +160,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
                 "analytics.scenario_planner".to_string(), "analytics.kpi_calculator".to_string(),
             ],
             goal_templates: vec!["scenario_comparison".to_string()],
+            persona_allowed_roles: vec!["planning".to_string(), "superadmin".to_string()],
         },
         DigitalWorkerPersona {
             key: "concierge".to_string(),
@@ -138,6 +168,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
             description: "General-purpose personal assistant drawing on Superpack domain knowledge for everyday financial questions.".to_string(),
             allowed_tools: vec!["superpack.domain_knowledge".to_string(), "gen.pdf_summary".to_string(), "analytics.kpi_calculator".to_string()],
             goal_templates: vec!["general_inquiry_summary".to_string()],
+            persona_allowed_roles: vec!["concierge".to_string(), "superadmin".to_string()],
         },
         // business/ tier (continued)
         DigitalWorkerPersona {
@@ -149,6 +180,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
                 "gen.excel_financial_model".to_string(), "fee.vat".to_string(), "fee.paye".to_string(),
             ],
             goal_templates: vec!["monthly_finance_review".to_string()],
+            persona_allowed_roles: vec!["finance_manager".to_string(), "superadmin".to_string()],
         },
         DigitalWorkerPersona {
             key: "procurement_officer".to_string(),
@@ -156,6 +188,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
             description: "Vendor invoice review and duplicate-payment detection ahead of procurement approval.".to_string(),
             allowed_tools: vec!["audit.duplicate_detect".to_string(), "gen.csv_export".to_string(), "superpack.domain_knowledge".to_string()],
             goal_templates: vec!["vendor_invoice_review".to_string()],
+            persona_allowed_roles: vec!["procurement_officer".to_string(), "superadmin".to_string()],
         },
         DigitalWorkerPersona {
             key: "inventory_manager".to_string(),
@@ -163,6 +196,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
             description: "Inventory cost analysis and export for reconciliation against physical stock counts.".to_string(),
             allowed_tools: vec!["analytics.cost_analysis".to_string(), "gen.csv_export".to_string(), "superpack.domain_knowledge".to_string()],
             goal_templates: vec!["inventory_cost_review".to_string()],
+            persona_allowed_roles: vec!["inventory_manager".to_string(), "superadmin".to_string()],
         },
         DigitalWorkerPersona {
             key: "sales_assistant".to_string(),
@@ -170,6 +204,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
             description: "Revenue breakdown and trend visualization to support a sales team's pipeline review.".to_string(),
             allowed_tools: vec!["analytics.revenue_breakdown".to_string(), "gen.chart_bar".to_string(), "gen.chart_trend".to_string(), "superpack.domain_knowledge".to_string()],
             goal_templates: vec!["sales_performance_review".to_string()],
+            persona_allowed_roles: vec!["sales_assistant".to_string(), "superadmin".to_string()],
         },
         DigitalWorkerPersona {
             key: "operations_manager".to_string(),
@@ -177,6 +212,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
             description: "Break-even and cost analysis with a consolidated BI dashboard for operational review.".to_string(),
             allowed_tools: vec!["analytics.breakeven".to_string(), "analytics.cost_analysis".to_string(), "gen.dashboard_bi".to_string()],
             goal_templates: vec!["operations_review".to_string()],
+            persona_allowed_roles: vec!["operations_manager".to_string(), "superadmin".to_string()],
         },
         // institutional/ tier (continued)
         DigitalWorkerPersona {
@@ -185,6 +221,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
             description: "Pattern-based fraud investigation: AML pattern analysis, Benford's Law screening, and unexplained-wealth checks.".to_string(),
             allowed_tools: vec!["audit.aml_pattern".to_string(), "audit.unexplained_wealth".to_string(), "audit.benfords_law".to_string(), "compliance.aml_screen".to_string()],
             goal_templates: vec!["fraud_investigation_prep".to_string()],
+            persona_allowed_roles: vec!["fraud_analyst".to_string(), "superadmin".to_string()],
         },
         DigitalWorkerPersona {
             key: "auditor".to_string(),
@@ -196,6 +233,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
                 "audit.variance_analysis".to_string(), "audit.checklist_gen".to_string(),
             ],
             goal_templates: vec!["internal_audit_cycle".to_string()],
+            persona_allowed_roles: vec!["auditor".to_string(), "superadmin".to_string()],
         },
         DigitalWorkerPersona {
             key: "regulator".to_string(),
@@ -203,6 +241,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
             description: "Prepares regulatory submission materials (e.g. CBK returns) for an institution — helps prepare for a regulator, is not itself a regulator.".to_string(),
             allowed_tools: vec!["bank.cbk_report".to_string(), "bank.car".to_string(), "bank.lcr".to_string(), "superpack.domain_knowledge".to_string()],
             goal_templates: vec!["regulatory_submission_prep".to_string()],
+            persona_allowed_roles: vec!["regulator".to_string(), "superadmin".to_string()],
         },
         DigitalWorkerPersona {
             key: "treasury_officer".to_string(),
@@ -210,6 +249,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
             description: "ALCO-pack-style consolidated treasury review: NIM, yield on assets, cost-income, and FX exposure.".to_string(),
             allowed_tools: vec!["bank.alco_report".to_string(), "bank.nim".to_string(), "bank.yield_assets".to_string(), "bank.cost_income".to_string(), "fee.forex".to_string()],
             goal_templates: vec!["treasury_review".to_string()],
+            persona_allowed_roles: vec!["treasury_officer".to_string(), "superadmin".to_string()],
         },
         DigitalWorkerPersona {
             key: "investment_officer".to_string(),
@@ -217,6 +257,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
             description: "Scenario comparison and trend visualization to support investment allocation decisions.".to_string(),
             allowed_tools: vec!["analytics.scenario_planner".to_string(), "gen.chart_trend".to_string(), "superpack.domain_knowledge".to_string()],
             goal_templates: vec!["investment_scenario_review".to_string()],
+            persona_allowed_roles: vec!["investment_officer".to_string(), "superadmin".to_string()],
         },
         DigitalWorkerPersona {
             key: "credit_officer".to_string(),
@@ -224,6 +265,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
             description: "Loan EMI/PAR calculation and ratio-anomaly screening to support a credit decision.".to_string(),
             allowed_tools: vec!["fee.emi".to_string(), "fee.par".to_string(), "audit.ratio_anomaly".to_string(), "superpack.domain_knowledge".to_string()],
             goal_templates: vec!["credit_assessment".to_string()],
+            persona_allowed_roles: vec!["credit_officer".to_string(), "superadmin".to_string()],
         },
         DigitalWorkerPersona {
             key: "portfolio_manager".to_string(),
@@ -231,6 +273,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
             description: "Portfolio scenario analysis with a consolidated BI dashboard view.".to_string(),
             allowed_tools: vec!["analytics.scenario_planner".to_string(), "gen.chart_trend".to_string(), "gen.dashboard_bi".to_string()],
             goal_templates: vec!["portfolio_review".to_string()],
+            persona_allowed_roles: vec!["portfolio_manager".to_string(), "superadmin".to_string()],
         },
         DigitalWorkerPersona {
             key: "executive_assistant".to_string(),
@@ -238,6 +281,7 @@ fn persona_registry() -> Vec<DigitalWorkerPersona> {
             description: "Executive summary generation (PDF/PPTX) and KPI consolidation for leadership review.".to_string(),
             allowed_tools: vec!["gen.pdf_summary".to_string(), "gen.pptx_exec_summary".to_string(), "analytics.kpi_calculator".to_string()],
             goal_templates: vec!["executive_briefing_prep".to_string()],
+            persona_allowed_roles: vec!["executive_assistant".to_string(), "superadmin".to_string()],
         },
     ]
 }
@@ -380,6 +424,81 @@ pub struct StartPersonaGoalPayload {
     pub goal_template: String,
 }
 
+/// Real, shared implementation behind both the HTTP handler
+/// (start_persona_goal, below) and the Part 6 scheduler
+/// (scheduled_goals.rs), which has no live JWT to extract a `Claims`
+/// from — it constructs one from the persisted `scheduled_goals` row's
+/// own `tenant_id`/`created_by` instead. Same access-gate/tool-scope
+/// enforcement either way; a scheduled goal is never allowed to bypass
+/// the checks a live request would go through.
+pub async fn start_persona_goal_internal(
+    state: AppState,
+    claims: Claims,
+    key: &str,
+    goal_template: &str,
+) -> Result<serde_json::Value, AppError> {
+    let persona = persona_registry().into_iter().find(|p| p.key == key)
+        .ok_or_else(|| AppError::NotFound(format!("No digital worker persona named '{}'", key)))?;
+
+    // Part 7 real access gate: the caller must hold one of this persona's
+    // allowed real user_roles.role grants (tenant-scoped, matching the
+    // real table's own PRIMARY KEY shape). A caller with zero matching
+    // roles is refused before anything is planned or executed.
+    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let granted_roles: Vec<String> = sqlx::query_scalar!(
+        r#"SELECT role FROM user_roles WHERE user_hash = $1 AND (tenant_id = $2 OR tenant_id = '')"#,
+        claims.sub, tenant_id,
+    )
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    let has_access = granted_roles.iter().any(|r| persona.persona_allowed_roles.contains(r));
+    if !has_access {
+        return Err(AppError::Validation(format!(
+            "Persona '{}' requires one of these roles: {:?} — caller has: {:?}",
+            key, persona.persona_allowed_roles, granted_roles
+        )));
+    }
+
+    if !persona.goal_templates.iter().any(|t| t == goal_template) {
+        return Err(AppError::Validation(format!(
+            "Persona '{}' has no goal template '{}'. Available: {:?}",
+            key, goal_template, persona.goal_templates
+        )));
+    }
+
+    let steps = goal_template_steps(goal_template)
+        .ok_or_else(|| AppError::Internal(format!("Goal template '{}' is registered but has no step definition", goal_template)))?;
+
+    // Enforce the persona's tool allow-list before handing off — a
+    // persona should never be able to kick off a goal step calling a
+    // tool outside its declared scope, even via a template that (through
+    // a future bug) named one.
+    for step in &steps {
+        if let Some(tool_name) = &step.tool_name {
+            if !persona.allowed_tools.contains(tool_name) {
+                return Err(AppError::Internal(format!(
+                    "Goal template '{}' references tool '{}' outside persona '{}''s allowed scope — refusing to start",
+                    goal_template, tool_name, key
+                )));
+            }
+        }
+    }
+
+    let result = create_goal(
+        State(state),
+        claims,
+        Json(CreateGoalPayload {
+            description: format!("{}: {}", persona.display_name, goal_template),
+            steps,
+            parent_goal_id: None,
+        }),
+    ).await?;
+
+    Ok(serde_json::to_value(result.0).unwrap_or_default())
+}
+
 /// Kick off one of a persona's pre-built goal templates via the Planning
 /// Engine (Wave 2.13) — this is the "thin persona layer over the same
 /// ... tool-binding" the backlog asks for: the persona doesn't have its
@@ -391,43 +510,6 @@ pub async fn start_persona_goal(
     Path(key): Path<String>,
     Json(payload): Json<StartPersonaGoalPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let persona = persona_registry().into_iter().find(|p| p.key == key)
-        .ok_or_else(|| AppError::NotFound(format!("No digital worker persona named '{}'", key)))?;
-
-    if !persona.goal_templates.contains(&payload.goal_template) {
-        return Err(AppError::Validation(format!(
-            "Persona '{}' has no goal template '{}'. Available: {:?}",
-            key, payload.goal_template, persona.goal_templates
-        )));
-    }
-
-    let steps = goal_template_steps(&payload.goal_template)
-        .ok_or_else(|| AppError::Internal(format!("Goal template '{}' is registered but has no step definition", payload.goal_template)))?;
-
-    // Enforce the persona's tool allow-list before handing off — a
-    // persona should never be able to kick off a goal step calling a
-    // tool outside its declared scope, even via a template that (through
-    // a future bug) named one.
-    for step in &steps {
-        if let Some(tool_name) = &step.tool_name {
-            if !persona.allowed_tools.contains(tool_name) {
-                return Err(AppError::Internal(format!(
-                    "Goal template '{}' references tool '{}' outside persona '{}''s allowed scope — refusing to start",
-                    payload.goal_template, tool_name, key
-                )));
-            }
-        }
-    }
-
-    let result = create_goal(
-        State(state),
-        claims,
-        Json(CreateGoalPayload {
-            description: format!("{}: {}", persona.display_name, payload.goal_template),
-            steps,
-            parent_goal_id: None,
-        }),
-    ).await?;
-
-    Ok(Json(serde_json::to_value(result.0).unwrap_or_default()))
+    let result = start_persona_goal_internal(state, claims, &key, &payload.goal_template).await?;
+    Ok(Json(result))
 }

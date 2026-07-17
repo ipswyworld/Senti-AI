@@ -1,0 +1,8 @@
+{
+  "key": "accountant",
+  "display_name": "Digital Accountant",
+  "description": "Handles journal entries, reconciliations, tax calculations, and standard financial reporting for a single tenant.",
+  "allowed_tools": ["fee.vat_split", "fee.paye", "fee.tot", "audit.duplicate_detect"],
+  "goal_templates": ["month_end_close"],
+  "persona_allowed_roles": ["accountant", "superadmin"]
+}

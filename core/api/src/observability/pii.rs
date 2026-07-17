@@ -32,14 +32,31 @@ pub fn mask_amount(amount: f64) -> String {
     format!("KES {}", magnitude)
 }
 
-/// Strip PII from log messages before writing
+// Final Remediation Part 4 (task #101): this function's own comment said
+// "in production use the `regex` crate to substitute" - `regex` is
+// already a real workspace dependency (core/api/Cargo.toml), so this was
+// a real, honest-but-unfixed gap (the patterns were built and named but
+// `_patterns` was underscore-prefixed and never applied - the function
+// unconditionally returned the input unchanged). Fixed for real, with
+// the same lazily-compiled-once convention core/security's sanitizer.rs
+// and fee/src/extractor.rs already use for their own regexes.
+static PII_PATTERNS: once_cell::sync::Lazy<Vec<(regex::Regex, &'static str)>> = once_cell::sync::Lazy::new(|| {
+    vec![
+        (regex::Regex::new(r"\b07\d{8}\b").expect("hardcoded valid regex"), "07***"),
+        (regex::Regex::new(r"\b254\d{9}\b").expect("hardcoded valid regex"), "254***"),
+        (regex::Regex::new(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b").expect("hardcoded valid regex"), "***@***"),
+        // Kenyan national ID (7-8 digits standalone) - same shape
+        // security_center.rs's scan_for_pii() already treats as PII.
+        (regex::Regex::new(r"\b\d{7,8}\b").expect("hardcoded valid regex"), "***ID***"),
+    ]
+});
+
+/// Strip PII from log messages before writing - real regex substitution,
+/// not a passthrough.
 pub fn sanitize_log_message(msg: &str) -> String {
-    // Sanitize common PII patterns
-    let _patterns = [
-        (r"07\d{8}", "07***"),
-        (r"254\d{9}", "254***"),
-        (r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", "***@***"),
-    ];
-    // Simplified: in production use the `regex` crate to substitute
-    msg.to_string()
+    let mut out = msg.to_string();
+    for (pattern, replacement) in PII_PATTERNS.iter() {
+        out = pattern.replace_all(&out, *replacement).into_owned();
+    }
+    out
 }

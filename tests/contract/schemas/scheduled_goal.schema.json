@@ -1,0 +1,19 @@
+{
+  "$id": "scheduled_goal",
+  "$comment": "Real shape of core::scheduled_goals::ScheduledGoalRow (core/api/src/scheduled_goals.rs), backing GET /api/v2/scheduler/goals and POST /api/v2/scheduler/goals.",
+  "type": "object",
+  "required": ["schedule_id", "tenant_id", "created_by", "persona_key", "goal_template", "recurrence", "next_run_at", "is_active"],
+  "properties": {
+    "schedule_id":     { "type": "string" },
+    "tenant_id":       { "type": "string" },
+    "created_by":      { "type": "string" },
+    "persona_key":     { "type": "string" },
+    "goal_template":   { "type": "string" },
+    "recurrence":      { "type": "object" },
+    "next_run_at":     { "type": "string" },
+    "last_run_at":     { "type": ["string", "null"] },
+    "last_run_status": { "type": ["string", "null"] },
+    "last_run_error":  { "type": ["string", "null"] },
+    "is_active":       { "type": "boolean" }
+  }
+}

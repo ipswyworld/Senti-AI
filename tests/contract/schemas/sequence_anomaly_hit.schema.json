@@ -1,0 +1,13 @@
+{
+  "$id": "sequence_anomaly_hit",
+  "$comment": "Real shape of core::sentinel_operations::SequenceAnomalyHit (core/api/src/sentinel_operations.rs), backing GET /api/v2/sentinel/sequence-anomalies.",
+  "type": "object",
+  "required": ["subject_ref", "last_bucket", "prior_bucket", "transition_frequency", "baseline_transition_count"],
+  "properties": {
+    "subject_ref":               { "type": "string" },
+    "last_bucket":                { "type": "string" },
+    "prior_bucket":                { "type": "string" },
+    "transition_frequency":         { "type": "number" },
+    "baseline_transition_count":     { "type": "integer" }
+  }
+}

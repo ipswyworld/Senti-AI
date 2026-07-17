@@ -1,0 +1,12 @@
+{
+  "$id": "iam_my_access",
+  "$comment": "Real shape of core::security_center::MyAccessView (core/api/src/security_center.rs), backing GET /api/v2/security/iam/my-access.",
+  "type": "object",
+  "required": ["user_hash", "rbac_roles", "abac_clearance_level"],
+  "properties": {
+    "user_hash":             { "type": "string" },
+    "tenant_id":              { "type": ["string", "null"] },
+    "rbac_roles":             { "type": "array", "items": { "type": "string" } },
+    "abac_clearance_level":   { "type": "integer" }
+  }
+}

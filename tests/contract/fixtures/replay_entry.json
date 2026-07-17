@@ -1,0 +1,12 @@
+{
+  "request_id": "b3e1a2c4-1234-4a5b-9c6d-000000000002",
+  "tenant_id": "acme_ltd",
+  "method": "POST",
+  "path": "/api/v2/digital-workers/accountant/goals",
+  "request_headers": { "content-type": "application/json" },
+  "request_body": "{\"goal_template\": \"month_end_close\"}",
+  "response_status": 200,
+  "response_body": "{\"goal_id\": \"...\"}",
+  "latency_ms": 42,
+  "captured_at": "2026-07-17T12:00:00Z"
+}

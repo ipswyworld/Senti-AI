@@ -12,9 +12,9 @@
 // core/api (which already owns the DB pool) rather than in the pure
 // chronos crate itself.
 
-use axum::extract::State;
+use axum::extract::{State, Query};
 use axum::Json;
-use chrono::NaiveTime;
+use chrono::{NaiveDate, NaiveTime};
 use serde::{Deserialize, Serialize};
 use senti_chronos::OrganizationClock;
 use crate::{AppState, error::AppError, auth::Claims};
@@ -230,4 +230,72 @@ pub async fn set_user_time_profile(
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
     Ok(Json(serde_json::json!({ "user_hash": user_hash, "status": "saved" })))
+}
+
+// Layer "Final Remediation" Part 1: `platform/chronos`'s business-day
+// calendar logic (business_day.rs, holidays/{kenya,nigeria,rwanda,
+// tanzania,uganda,south_africa,uk,usa}.rs - all real, confirmed by
+// reading them in full) had no HTTP surface. brain/shujaa/reasoning/
+// temporal/solver.py and cognitive_core/temporal_reasoning/calendar/
+// used raw Python `datetime` as an explicitly-documented placeholder
+// because of exactly this gap. This closes it: a real, DB-free
+// wrapper around senti_chronos::business_day's already-real functions
+// (is_business_day/next_business_day/prev_business_day/
+// add_business_days/business_days_between) - no new calendar logic,
+// this crate already has it.
+
+#[derive(Debug, Deserialize)]
+pub struct BusinessDayQuery {
+    pub date:    NaiveDate,
+    pub country: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct BusinessDayResponse {
+    pub date:               NaiveDate,
+    pub country:            String,
+    pub is_business_day:    bool,
+    pub next_business_day:  NaiveDate,
+    pub prev_business_day:  NaiveDate,
+}
+
+/// GET /api/v2/chronos/business-day?date=YYYY-MM-DD&country=KE
+pub async fn get_business_day(
+    Query(q): Query<BusinessDayQuery>,
+) -> Result<Json<BusinessDayResponse>, AppError> {
+    let is_biz = senti_chronos::business_day::is_business_day(q.date, &q.country)
+        .map_err(|e| AppError::Validation(format!("Invalid country/calendar '{}': {}", q.country, e)))?;
+    let next = senti_chronos::business_day::next_business_day(q.date, &q.country)
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+    let prev = senti_chronos::business_day::prev_business_day(q.date, &q.country)
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(BusinessDayResponse {
+        date:              q.date,
+        country:           q.country,
+        is_business_day:   is_biz,
+        next_business_day: next,
+        prev_business_day: prev,
+    }))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct AddBusinessDaysQuery {
+    pub date:    NaiveDate,
+    pub days:    i32,
+    pub country: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct AddBusinessDaysResponse {
+    pub result: NaiveDate,
+}
+
+/// GET /api/v2/chronos/add-business-days?date=YYYY-MM-DD&days=5&country=KE
+pub async fn get_add_business_days(
+    Query(q): Query<AddBusinessDaysQuery>,
+) -> Result<Json<AddBusinessDaysResponse>, AppError> {
+    let result = senti_chronos::business_day::add_business_days(q.date, q.days, &q.country)
+        .map_err(|e| AppError::Validation(format!("Invalid country/calendar '{}': {}", q.country, e)))?;
+    Ok(Json(AddBusinessDaysResponse { result }))
 }

@@ -570,6 +570,84 @@ async def verify_audit_chain(tenant_id: str, authorization: Optional[str] = Head
         raise HTTPException(status_code=502, detail=str(e))
 
 
+# ── PACKS MARKETPLACE (Final Remediation Part 2, task #158) ─────────
+#
+# packs/marketplace/manager.py's PackMarketplaceManager (407 lines, real:
+# manifest scanning, semver dependency resolution, dynamic lifecycle-hook
+# loading, file + Postgres persistence into the real `plugins`/
+# `pack_events` tables) had zero HTTP callers anywhere in the codebase
+# before this - confirmed by grepping every .py file for the class name.
+# This is the same "real code, never wired to a live path" gap this
+# session found and fixed twice already (brain/shujaa's own boot gap;
+# runtime/'s fleet crate). Fix here is the same shape: expose the
+# already-real manager over HTTP, no new marketplace logic. Distinct
+# from core/api/src/marketplace/handlers.rs's MarketplaceItem/
+# activate_item (that's the general plugin-item browsing/activation
+# surface backing the frontend Marketplace page) - this is specifically
+# the packs/ tree's manifest-driven install/uninstall lifecycle, a
+# different real object model (on-disk manifest.json + dynamic hooks.py
+# per pack), not a duplicate.
+#
+# Honest scope note: this closes the "0% built, zero callers" gap -
+# PackMarketplaceManager itself has no submission/review workflow
+# (a vendor "propose a pack" -> pending -> approved pipeline) or
+# revenue-share/billing hooks; those are real, separate, unbuilt pieces,
+# not fabricated here. Auth: matches this file's own stated design
+# ("this process has no independent auth of its own") - no bearer-token
+# passthrough here since PackMarketplaceManager doesn't call core/api,
+# it talks directly to the local filesystem + Postgres.
+
+_pack_marketplace_manager = None
+
+
+def _get_pack_marketplace_manager():
+    global _pack_marketplace_manager
+    if _pack_marketplace_manager is None:
+        from packs.marketplace.manager import PackMarketplaceManager
+        _pack_marketplace_manager = PackMarketplaceManager()
+    return _pack_marketplace_manager
+
+
+@app.get("/packs/marketplace")
+async def list_pack_marketplace():
+    """Real listing: available packs (scanned from packs/*/manifest.json
+    files) plus installed packs (merged from installed.json + the real
+    `plugins` table when Postgres is reachable)."""
+    try:
+        return await _get_pack_marketplace_manager().list_packs()
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Pack marketplace listing failed: {e}")
+
+
+class InstallPackRequest(BaseModel):
+    version: Optional[str] = None
+
+
+@app.post("/packs/marketplace/{pack_id}/install")
+async def install_pack(pack_id: str, req: InstallPackRequest = InstallPackRequest()):
+    """Real install: version-constraint check, dependency-graph check
+    against already-installed packs, dynamic lifecycle hook execution
+    (on_install/on_upgrade + on_activate), then real persistence."""
+    try:
+        return await _get_pack_marketplace_manager().install_pack(pack_id, req.version)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Pack install failed: {e}")
+
+
+@app.post("/packs/marketplace/{pack_id}/uninstall")
+async def uninstall_pack(pack_id: str):
+    """Real uninstall: dynamic on_deactivate/on_uninstall hook execution,
+    then real removal from file + Postgres persistence."""
+    try:
+        return await _get_pack_marketplace_manager().uninstall_pack(pack_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Pack uninstall failed: {e}")
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8110")), log_level="info")

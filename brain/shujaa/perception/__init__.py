@@ -4,22 +4,31 @@ transforming raw multimodal input (text, voice, images, documents, events,
 tool results) into a normalized internal representation before reasoning
 begins."
 
-Honest scope: TEXT and TOOL_RESULT are implemented for real below. VOICE,
-IMAGE, and DOCUMENT explicitly raise PerceptionError("not yet implemented")
-rather than silently returning a fake normalization - nothing in this
-codebase was confirmed this session to back voice/image ingestion, and
-while models/senti_ml/Dockerfile.worker installs Tesseract OCR (suggesting
-*something* does document/OCR processing somewhere), which worker owns
-that endpoint wasn't verified, so wiring DOCUMENT to a guessed endpoint
-would be worse than being explicit about the gap. EVENT is implemented
-minimally (structural pass-through) since events are already
-structured JSON by construction, not raw content needing interpretation.
+Final Remediation Part 1 correction (2026-07-17): the previous version of
+this file claimed VOICE/IMAGE/DOCUMENT were "not yet implemented - nothing
+in this codebase was confirmed this session to back voice/image
+ingestion." That was wrong - real, working implementations already exist
+as sibling submodules and were simply never wired into this dispatcher:
+- perception/voice/transcribe_voice() - real OpenAI Whisper API + Google
+  Web Speech (via SpeechRecognition) transcription, graceful fallback.
+- perception/vision/process_image() - real Tesseract OCR + Claude Vision
+  image understanding, graceful fallback.
+- perception/document/parse_document() - real PDF (pdfplumber)/DOCX
+  (python-docx)/CSV/Excel (pandas) parsing.
+All three raise their own real, specific exceptions (VoiceError,
+VisionError, DocumentParserError) when their optional dependency isn't
+installed - not silently faked - so PerceptionError below now wraps
+those instead of pre-emptively refusing to call real code.
 """
+import asyncio
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Optional
 
 import tool_use
+from perception.voice import transcribe_voice, VoiceError
+from perception.vision import process_image, VisionError
+from perception.document import parse_document, DocumentParserError
 
 
 class Modality(str, Enum):
@@ -29,9 +38,6 @@ class Modality(str, Enum):
     VOICE       = "voice"
     IMAGE       = "image"
     DOCUMENT    = "document"
-
-
-_NOT_YET_IMPLEMENTED = {Modality.VOICE, Modality.IMAGE, Modality.DOCUMENT}
 
 
 class PerceptionError(Exception):
@@ -94,20 +100,107 @@ def normalize_event(event: dict) -> NormalizedPerception:
     return NormalizedPerception(modality=Modality.EVENT, text=text, structured=event)
 
 
-def normalize(modality: Modality, raw: Any, metadata: Optional[dict] = None) -> NormalizedPerception:
-    """Single entry point dispatching by modality. Raises PerceptionError
-    for VOICE/IMAGE/DOCUMENT rather than guessing - see module docstring."""
-    if modality in _NOT_YET_IMPLEMENTED:
-        raise PerceptionError(
-            f"modality '{modality.value}' is not implemented yet - no backing "
-            f"service was confirmed for it. See module docstring for what was "
-            f"checked (Tesseract OCR is installed in models/senti_ml/Dockerfile."
-            f"worker, but which worker/endpoint owns document ingestion wasn't verified)."
+async def normalize_voice(raw: bytes, metadata: Optional[dict] = None) -> NormalizedPerception:
+    """Real transcription via perception/voice's transcribe_voice() -
+    OpenAI Whisper API or local Google Web Speech, not reimplemented here.
+    `raw` is the audio file's bytes; `metadata` may carry filename/
+    language/use_whisper_api, all passed straight through."""
+    metadata = metadata or {}
+    try:
+        text, transcribe_meta = await transcribe_voice(
+            raw,
+            filename=metadata.get("filename", "voice.wav"),
+            language=metadata.get("language", "en-US"),
+            use_whisper_api=metadata.get("use_whisper_api", False),
         )
+    except VoiceError as e:
+        raise PerceptionError(f"voice transcription failed: {e}") from e
+    return NormalizedPerception(
+        modality=Modality.VOICE,
+        text=text,
+        structured=transcribe_meta,
+        source_metadata=metadata,
+    )
+
+
+async def normalize_image(raw: bytes, metadata: Optional[dict] = None) -> NormalizedPerception:
+    """Real OCR/vision via perception/vision's process_image() - Tesseract
+    OCR and/or Claude Vision, not reimplemented here. `raw` is the image
+    file's bytes."""
+    metadata = metadata or {}
+    try:
+        text, vision_meta = await process_image(
+            raw,
+            mime_type=metadata.get("mime_type", "image/jpeg"),
+            filename=metadata.get("filename", "image.jpg"),
+            prompt=metadata.get("prompt"),
+            use_llm=metadata.get("use_llm", False),
+        )
+    except VisionError as e:
+        raise PerceptionError(f"image processing failed: {e}") from e
+    return NormalizedPerception(
+        modality=Modality.IMAGE,
+        text=text,
+        structured=vision_meta,
+        source_metadata=metadata,
+    )
+
+
+async def normalize_document(raw: bytes, metadata: Optional[dict] = None) -> NormalizedPerception:
+    """Real document parsing via perception/document's parse_document() -
+    PDF/DOCX/CSV/Excel/plain text, not reimplemented here. Image-format
+    documents (scanned invoices etc.) fall through to normalize_image()'s
+    OCR path instead, since parse_document() only handles structured
+    document formats, not raster images."""
+    metadata = metadata or {}
+    filename = metadata.get("filename", "document")
+    mime_type = metadata.get("mime_type", "")
+    if mime_type.startswith("image/"):
+        return await normalize_image(raw, metadata)
+    try:
+        text, doc_meta = await parse_document(raw, filename=filename, mime_type=mime_type)
+    except DocumentParserError as e:
+        raise PerceptionError(f"document parsing failed: {e}") from e
+    return NormalizedPerception(
+        modality=Modality.DOCUMENT,
+        text=text,
+        structured=doc_meta,
+        source_metadata=metadata,
+    )
+
+
+def normalize(modality: Modality, raw: Any, metadata: Optional[dict] = None) -> NormalizedPerception:
+    """Single entry point dispatching by modality. VOICE/IMAGE/DOCUMENT
+    delegate to real async submodule functions - since this dispatcher
+    itself is sync (matching every existing caller, which doesn't await
+    it), those three run their real async implementation to completion
+    via asyncio.run()/get_event_loop() before returning, same as any
+    other blocking-from-the-caller's-perspective normalization here."""
     if modality == Modality.TEXT:
         return normalize_text(raw, metadata)
     if modality == Modality.TOOL_RESULT:
         return normalize_tool_result(raw)
     if modality == Modality.EVENT:
         return normalize_event(raw)
+    if modality in (Modality.VOICE, Modality.IMAGE, Modality.DOCUMENT):
+        coro = {
+            Modality.VOICE:    normalize_voice,
+            Modality.IMAGE:    normalize_image,
+            Modality.DOCUMENT: normalize_document,
+        }[modality](raw, metadata)
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return asyncio.run(coro)
+        else:
+            # Already inside an event loop (the common case - cognitive_core's
+            # think() loop is async) - callers there should await
+            # normalize_voice/normalize_image/normalize_document directly
+            # instead of this sync wrapper, since a running loop can't be
+            # re-entered with asyncio.run().
+            raise PerceptionError(
+                f"normalize({modality.value}, ...) was called synchronously from "
+                f"inside a running event loop - await normalize_{modality.value}(...) "
+                f"directly instead (see perception/__init__.py)."
+            )
     raise PerceptionError(f"unhandled modality '{modality.value}'")

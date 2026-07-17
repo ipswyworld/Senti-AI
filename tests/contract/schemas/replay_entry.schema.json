@@ -1,0 +1,18 @@
+{
+  "$id": "replay_entry",
+  "$comment": "Real shape of core::observability::replay::ReplayEntry (core/api/src/observability/replay.rs), backing GET /api/v2/observability/replay and GET /api/v2/observability/replay/:request_id.",
+  "type": "object",
+  "required": ["request_id", "method", "path", "captured_at"],
+  "properties": {
+    "request_id":        { "type": "string" },
+    "tenant_id":          { "type": ["string", "null"] },
+    "method":             { "type": "string" },
+    "path":                { "type": "string" },
+    "request_headers":       { "type": ["object", "null"] },
+    "request_body":           { "type": ["string", "null"] },
+    "response_status":          { "type": ["integer", "null"] },
+    "response_body":              { "type": ["string", "null"] },
+    "latency_ms":                    { "type": ["integer", "null"] },
+    "captured_at":                     { "type": "string" }
+  }
+}
