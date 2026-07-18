@@ -73,6 +73,9 @@ mod channels_portal;
 // Layer 18: runtime/'s pool_manager/scheduler/resource_manager finally
 // have a real caller - see runtime_ops.rs's own header.
 mod runtime_ops;
+// apps/web/personal redesign: real self-service Settings surface
+// (Memory/Personalization/Security/Notifications) - see me.rs's own header.
+mod me;
 
 
 

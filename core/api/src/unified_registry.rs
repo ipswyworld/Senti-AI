@@ -72,7 +72,7 @@ pub async fn register_entry(
     Ok(Json(RegistryEntry {
         entry_id: row.entry_id, kind: row.kind, registry_key: row.registry_key,
         display_name: row.display_name, source_registry: row.source_registry,
-        tenant_id: row.tenant_id, tags: row.tags.unwrap_or_default(),
+        tenant_id: row.tenant_id, tags: row.tags,
         metadata: row.metadata, registered_at: row.registered_at,
     }))
 }
@@ -118,7 +118,7 @@ pub async fn search(
     Ok(Json(rows.into_iter().map(|r| RegistryEntry {
         entry_id: r.entry_id, kind: r.kind, registry_key: r.registry_key,
         display_name: r.display_name, source_registry: r.source_registry,
-        tenant_id: r.tenant_id, tags: r.tags.unwrap_or_default(),
+        tenant_id: r.tenant_id, tags: r.tags,
         metadata: r.metadata, registered_at: r.registered_at,
     }).collect()))
 }

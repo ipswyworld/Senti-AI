@@ -2,28 +2,49 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ===== DESIGN SYSTEM — Senti AI Personal Finance ===== */
+/* ===== DESIGN SYSTEM — Senti AI Personal Finance =====
+   Restrained color strategy (per this project's own product register
+   guidance): teal stays the identity accent, but the redesign pulls it
+   back to selection/primary-action/state-indicator use only, matching
+   how Claude/ChatGPT actually use color - mostly neutral surface, one
+   accent color earning its keep in a handful of specific places. This
+   supersedes the earlier "Committed" pass (teal sidebar gradient, teal-
+   tinted borders/shadows everywhere), which read as a finance dashboard
+   rather than a chat product. */
 
 :root {
-  /* Core palette */
+  /* Core palette - teal preserved as the identity accent, not the surface */
   --color-primary: #0D9488;
   --color-primary-dark: #064E3B;
   --color-primary-light: #5EEAD4;
-  --color-background: #F0FDFA;
-  --color-surface: #FFFFFF;
-  --color-text: #134E4A;
-  --color-text-muted: #5F7A77;
-  --color-border: #D1FAE5;
-  --color-sidebar: #0F766E;
-  --color-sidebar-hover: #115E59;
-  --color-sidebar-active: #0D9488;
 
-  /* Shadows — tinted, never pure-black */
-  --shadow-xs: 0 1px 2px rgba(13, 148, 136, 0.04);
-  --shadow-sm: 0 1px 3px rgba(13, 148, 136, 0.06), 0 1px 2px -1px rgba(13, 148, 136, 0.06);
-  --shadow-md: 0 4px 12px rgba(13, 148, 136, 0.08), 0 2px 4px -2px rgba(13, 148, 136, 0.05);
-  --shadow-lg: 0 8px 24px -4px rgba(13, 148, 136, 0.12), 0 4px 8px -4px rgba(13, 148, 136, 0.06);
-  --shadow-xl: 0 16px 48px -8px rgba(13, 148, 136, 0.16), 0 8px 16px -8px rgba(13, 148, 136, 0.08);
+  /* Content surface: true near-white, chroma toward teal's own hue at
+     the barely-perceptible level (0.01) rather than default-warm. */
+  --color-background: #FAFCFC;
+  --color-surface: #FFFFFF;
+
+  /* Second neutral layer for the sidebar (per product register: "A
+     second neutral layer for sidebars, toolbars, and panels, slightly
+     cooler or warmer than the content surface") - not a solid teal
+     block anymore. */
+  --color-sidebar: #F5F7F7;
+  --color-sidebar-hover: #EAEEED;
+  --color-sidebar-active: #E3EFED;
+  --color-sidebar-border: #E7EBEA;
+
+  /* Text: near-black neutral for real contrast, not the old dark-teal
+     that read as "colored text" rather than "body text." */
+  --color-text: #191E1D;
+  --color-text-muted: #6B7573;
+  --color-text-faint: #9CA3A1;
+  --color-border: #E5E9E8;
+
+  /* Shadows - tinted, barely: identity carried at the edge, not the fill */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 22, 0.03);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 22, 0.05), 0 1px 2px -1px rgba(15, 23, 22, 0.04);
+  --shadow-md: 0 4px 12px rgba(15, 23, 22, 0.06), 0 2px 4px -2px rgba(15, 23, 22, 0.04);
+  --shadow-lg: 0 8px 24px -4px rgba(15, 23, 22, 0.1), 0 4px 8px -4px rgba(15, 23, 22, 0.05);
+  --shadow-xl: 0 16px 48px -8px rgba(15, 23, 22, 0.14), 0 8px 16px -8px rgba(15, 23, 22, 0.06);
 
   /* Radii */
   --radius-sm: 8px;
@@ -45,6 +66,38 @@
   --space-10: 2.5rem;
   --space-12: 3rem;
   --space-16: 4rem;
+}
+
+/* Real dark palette (Settings > Appearance) - same restrained strategy,
+   inverted: near-black content surface, teal accent lightened so it
+   still hits real contrast on a dark ground, same second-neutral-layer
+   principle for the sidebar (here: distinguishably darker, not
+   distinguishably lighter). Every component below reads --color-* vars
+   rather than hardcoded hex, so this cascades correctly everywhere
+   without per-component dark overrides. */
+:root.dark {
+  --color-primary: #2DD4BF;
+  --color-primary-dark: #99F6E4;
+  --color-primary-light: #0F766E;
+
+  --color-background: #14181A;
+  --color-surface: #1B2022;
+
+  --color-sidebar: #101314;
+  --color-sidebar-hover: #1E2426;
+  --color-sidebar-active: #1F3230;
+  --color-sidebar-border: #262C2E;
+
+  --color-text: #EDF1F0;
+  --color-text-muted: #9AA6A3;
+  --color-text-faint: #6B7573;
+  --color-border: #2A3133;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28), 0 1px 2px -1px rgba(0, 0, 0, 0.24);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.32), 0 2px 4px -2px rgba(0, 0, 0, 0.24);
+  --shadow-lg: 0 8px 24px -4px rgba(0, 0, 0, 0.4), 0 4px 8px -4px rgba(0, 0, 0, 0.28);
+  --shadow-xl: 0 16px 48px -8px rgba(0, 0, 0, 0.48), 0 8px 16px -8px rgba(0, 0, 0, 0.3);
 }
 
 /* ===== BASE LAYER ===== */
@@ -69,14 +122,14 @@
 
   h1, h2, h3, h4, h5, h6 {
     text-wrap: balance;
-    line-height: 1.2;
-    font-weight: 700;
+    line-height: 1.25;
+    font-weight: 600;
     color: var(--color-text);
   }
 
-  h1 { font-size: 1.875rem; letter-spacing: -0.025em; }
-  h2 { font-size: 1.5rem; letter-spacing: -0.02em; }
-  h3 { font-size: 1.25rem; letter-spacing: -0.015em; }
+  h1 { font-size: 1.75rem; letter-spacing: -0.02em; }
+  h2 { font-size: 1.375rem; letter-spacing: -0.015em; }
+  h3 { font-size: 1.125rem; letter-spacing: -0.01em; }
 
   p {
     line-height: 1.65;
@@ -87,7 +140,7 @@
     font-family: inherit;
   }
 
-  /* Focus rings — teal-tinted */
+  /* Focus rings — teal-tinted, one of the accent's earned uses */
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
@@ -103,19 +156,22 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(13, 148, 136, 0.2);
+    background: rgba(25, 30, 29, 0.14);
     border-radius: var(--radius-pill);
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(13, 148, 136, 0.35);
+    background: rgba(25, 30, 29, 0.24);
   }
 }
 
 /* ===== COMPONENTS LAYER ===== */
 @layer components {
-  /* Double-Bezel Card */
+  /* Card - now a deliberate choice, not the default wrapper for everything.
+     background-color reads --color-surface (not @apply bg-white) so dark
+     mode's :root.dark override actually cascades here. */
   .card {
-    @apply bg-white rounded-2xl border border-primary-100/60;
+    @apply rounded-2xl border border-borderMuted;
+    background-color: var(--color-surface);
     box-shadow: var(--shadow-sm);
     transition: box-shadow 0.3s var(--ease-premium), transform 0.3s var(--ease-premium);
   }
@@ -123,9 +179,9 @@
     box-shadow: var(--shadow-md);
   }
 
-  /* Card with inner bezel */
   .card-bezel {
-    @apply bg-white rounded-2xl border border-primary-100/60;
+    @apply rounded-2xl border border-borderMuted;
+    background-color: var(--color-surface);
     box-shadow: var(--shadow-sm);
     position: relative;
   }
@@ -134,11 +190,10 @@
     position: absolute;
     inset: 3px;
     border-radius: 13px;
-    border: 1px solid rgba(13, 148, 136, 0.04);
+    border: 1px solid rgba(15, 23, 22, 0.03);
     pointer-events: none;
   }
 
-  /* Interactive card */
   .card-interactive {
     @apply card cursor-pointer;
     transition: box-shadow 0.3s var(--ease-premium), transform 0.25s var(--ease-premium);
@@ -151,31 +206,32 @@
     transform: scale(0.97);
   }
 
-  /* Buttons */
+  /* Buttons - teal reserved for the primary action only */
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white rounded-full;
     background-color: var(--color-primary);
-    box-shadow: 0 1px 3px rgba(13, 148, 136, 0.3);
+    box-shadow: 0 1px 3px rgba(13, 148, 136, 0.25);
     transition: all 0.25s var(--ease-premium);
   }
   .btn-primary:hover {
     background-color: #0c8277;
-    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.35);
+    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.3);
     transform: translateY(-1px);
   }
   .btn-primary:active {
     transform: scale(0.97);
   }
 
+  /* Secondary/ghost - neutral by default now, not teal-tinted at rest */
   .btn-secondary {
     @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-full;
-    color: var(--color-primary);
-    background-color: rgba(13, 148, 136, 0.08);
-    border: 1px solid rgba(13, 148, 136, 0.15);
+    color: var(--color-text);
+    background-color: var(--color-sidebar);
+    border: 1px solid var(--color-border);
     transition: all 0.25s var(--ease-premium);
   }
   .btn-secondary:hover {
-    background-color: rgba(13, 148, 136, 0.14);
+    background-color: var(--color-sidebar-hover);
     border-color: rgba(13, 148, 136, 0.25);
   }
   .btn-secondary:active {
@@ -188,19 +244,20 @@
     transition: all 0.2s var(--ease-premium);
   }
   .btn-ghost:hover {
-    background-color: rgba(13, 148, 136, 0.06);
-    color: var(--color-primary);
+    background-color: var(--color-sidebar-hover);
+    color: var(--color-text);
   }
 
   /* Form inputs */
   .input {
-    @apply w-full px-4 py-2.5 text-sm rounded-xl bg-white;
-    border: 1px solid rgba(13, 148, 136, 0.15);
+    @apply w-full px-4 py-2.5 text-sm rounded-xl;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
     color: var(--color-text);
     transition: all 0.2s var(--ease-premium);
   }
   .input::placeholder {
-    color: #94A3B8;
+    color: var(--color-text-faint);
   }
   .input:focus {
     outline: none;
@@ -216,7 +273,7 @@
   /* Progress bars */
   .progress-track {
     @apply w-full h-2 rounded-full overflow-hidden;
-    background-color: rgba(13, 148, 136, 0.1);
+    background-color: var(--color-sidebar-hover);
   }
   .progress-fill {
     @apply h-full rounded-full;
@@ -247,6 +304,28 @@
     @apply badge;
     background-color: rgba(34, 197, 94, 0.1);
     color: #16A34A;
+  }
+
+  /* ── Sidebar nav item (unified nav + chat history) ──────────────── */
+  .sidebar-item {
+    @apply flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium truncate;
+    color: var(--color-text-muted);
+    transition: background-color 0.15s var(--ease-premium), color 0.15s var(--ease-premium);
+  }
+  .sidebar-item:hover {
+    background-color: var(--color-sidebar-hover);
+    color: var(--color-text);
+  }
+  .sidebar-item[aria-current="true"],
+  .sidebar-item.is-active {
+    background-color: var(--color-sidebar-active);
+    color: var(--color-primary-dark);
+    font-weight: 600;
+  }
+
+  .sidebar-section-label {
+    @apply px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wide;
+    color: var(--color-text-faint);
   }
 }
 

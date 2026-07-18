@@ -168,7 +168,7 @@ pub async fn get_unit_tree(
              JOIN tree t ON bu.parent_unit_id = t.unit_id
              WHERE bu.is_active
            )
-           SELECT unit_id, name, unit_type, depth, path FROM tree ORDER BY path"#,
+           SELECT unit_id as "unit_id!", name as "name!", unit_type as "unit_type!", depth, path FROM tree ORDER BY path"#,
         tenant_id,
     ).fetch_all(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 

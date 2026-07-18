@@ -1,59 +1,51 @@
 import { create } from 'zustand';
 
+// Real auth-derived state only. The previous version of this store
+// defaulted isAuthenticated to `true` and shipped a hardcoded fake user
+// (name/email/phone) that was never replaced by real data - meaning the
+// app would render as "logged in" as a fake person before any real
+// request ever ran. Fixed: default to signed-out, populate from the
+// real /api/v2/auth/me response once fetched (see AuthGate.jsx).
+
+const hasToken = () => Boolean(localStorage.getItem('senti_token'));
+
+const initialsFrom = (name) => {
+  if (!name) return null;
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return null;
+  return (parts[0][0] + (parts[1]?.[0] || '')).toUpperCase();
+};
+
 const useStore = create((set) => ({
-  // Sidebar state
-  sidebarCollapsed: false,
-  toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
-  setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
+  // Auth state - real, derived from localStorage token presence at boot,
+  // then reconciled against a real /api/v2/auth/me call by AuthGate.
+  isAuthenticated: hasToken(),
+  authChecked: false,
+  user: null, // { name, tier, memberSince, initials } once /me resolves
 
-  // Mobile sidebar (overlay on mobile)
-  mobileSidebarOpen: false,
-  setMobileSidebarOpen: (open) => set({ mobileSidebarOpen: open }),
-  toggleMobileSidebar: () => set((state) => ({ mobileSidebarOpen: !state.mobileSidebarOpen })),
+  setAuth: (meResponse) => set({
+    isAuthenticated: true,
+    authChecked: true,
+    user: {
+      name: meResponse?.name_display || null,
+      tier: meResponse?.tier || 'personal',
+      memberSince: meResponse?.member_since || null,
+      initials: initialsFrom(meResponse?.name_display) || 'ME',
+    },
+  }),
 
-  // Auth state
-  isAuthenticated: true,
-  user: {
-    name: 'Jabari Mwangi',
-    email: 'jabari@sentiai.co.ke',
-    phone: '+254 712 345 678',
-    initials: 'JM',
-    currency: 'KES',
+  markAuthChecked: () => set({ authChecked: true }),
+
+  // Called right after a successful login/register once a token is
+  // stored - flips isAuthenticated on and forces AuthGate to re-verify
+  // it against the real /me endpoint (authChecked: false) rather than
+  // trusting the token blindly.
+  loginSucceeded: () => set({ isAuthenticated: true, authChecked: false }),
+
+  clearAuth: () => {
+    localStorage.removeItem('senti_token');
+    set({ isAuthenticated: false, authChecked: true, user: null });
   },
-
-  // Theme
-  theme: 'light',
-  toggleTheme: () => set((state) => ({
-    theme: state.theme === 'light' ? 'dark' : 'light',
-  })),
-
-  // Active chat
-  activeChatId: 1,
-  setActiveChatId: (id) => set({ activeChatId: id }),
-
-  // Budget modal
-  expenseModalOpen: false,
-  setExpenseModalOpen: (open) => set({ expenseModalOpen: open }),
-
-  // Goal detail
-  expandedGoalId: null,
-  setExpandedGoalId: (id) => set((state) => ({
-    expandedGoalId: state.expandedGoalId === id ? null : id,
-  })),
-
-  // Notifications
-  notifications: [
-    { id: 1, title: 'Budget Alert', message: 'Food spending is at 97% of budget', read: false, time: '2h ago' },
-    { id: 2, title: 'Goal Milestone', message: 'Emergency Fund reached 65%', read: false, time: '1d ago' },
-    { id: 3, title: 'Rate Alert', message: 'USD/KES dropped below 130', read: true, time: '2d ago' },
-  ],
-  notificationsOpen: false,
-  setNotificationsOpen: (open) => set({ notificationsOpen: open }),
-  markNotificationRead: (id) => set((state) => ({
-    notifications: state.notifications.map((n) =>
-      n.id === id ? { ...n, read: true } : n
-    ),
-  })),
 }));
 
 export default useStore;

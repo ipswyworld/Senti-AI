@@ -98,9 +98,14 @@ pub async fn run_quality_check(
             .ok_or_else(|| AppError::Validation("rule_config.column is required for not_null checks".to_string()))?;
 
         let sql = format!("SELECT COUNT(*) FROM {} WHERE {} IS NULL", table, column);
-        let count: i64 = sqlx::query_scalar(&sql).fetch_one(&state.pg).await
-            .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?
-            .unwrap_or(0);
+        // Dynamic SQL (table/column are runtime values, so this can't use
+        // the compile-time-checked query! macro) - query_scalar's output
+        // type can't be inferred from context here, needs an explicit
+        // turbofish. COUNT(*) always returns exactly one non-null bigint
+        // row, so this is a plain i64, not Option<i64> (fetch_one already
+        // errors if no row comes back).
+        let count: i64 = sqlx::query_scalar::<_, i64>(&sql).fetch_one(&state.pg).await
+            .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
         (if count == 0 { "pass" } else { "fail" }, count as i32)
     } else {

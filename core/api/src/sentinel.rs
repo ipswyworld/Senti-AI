@@ -177,15 +177,15 @@ async fn detect_behavioral_deviation(tenant_id: &str, pg: &sqlx::PgPool) -> Resu
              HAVING COUNT(*) >= $2
            ),
            recent AS (
-             SELECT txn_id, payer_phone, amount::FLOAT8 as "amount!: f64"
+             SELECT txn_id, payer_phone, amount::FLOAT8 as amt
              FROM payment_link_transactions
              WHERE tenant_id = $1 AND status = 'completed' AND is_simulated = FALSE AND payer_phone IS NOT NULL
                AND created_at > NOW() - INTERVAL '24 hours'
            )
-           SELECT r.txn_id, r.payer_phone as "payer_phone!", r.amount, b.baseline_avg as "baseline_avg!: f64", b.baseline_count as "baseline_count!"
+           SELECT r.txn_id, r.payer_phone as "payer_phone!", r.amt as "amount!: f64", b.baseline_avg as "baseline_avg!: f64", b.baseline_count as "baseline_count!"
            FROM recent r
            JOIN baseline b ON b.payer_phone = r.payer_phone
-           WHERE r.amount > b.baseline_avg * $3"#,
+           WHERE r.amt > b.baseline_avg * $3"#,
         tenant_id, BEHAVIORAL_BASELINE_MIN_TXN_COUNT, BEHAVIORAL_DEVIATION_MULTIPLIER,
     )
     .fetch_all(pg)

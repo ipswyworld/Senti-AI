@@ -60,6 +60,18 @@ pub fn build(state: AppState) -> Router {
         // Step-up Auth
         .route("/api/v2/auth/step-up/challenge", post(auth::step_up_challenge))
         .route("/api/v2/auth/step-up/verify",    post(auth::step_up_verify))
+        // Self-service Settings surface (apps/web/personal redesign) -
+        // real user_memory/user_sessions/notification_prefs, scoped to
+        // the caller only (see me.rs's own header for what's real here).
+        .route("/api/v2/me/memory",              get(crate::me::get_memory).patch(crate::me::update_memory).delete(crate::me::clear_memory))
+        .route("/api/v2/me/sessions",             get(crate::me::list_my_sessions))
+        .route("/api/v2/me/sessions/:session_id", delete(crate::me::revoke_my_session))
+        .route("/api/v2/me/notification-prefs",   get(crate::me::get_notification_prefs).put(crate::me::set_notification_pref))
+        .route("/api/v2/me/transactions",         get(crate::me::list_transactions).post(crate::me::create_transaction))
+        .route("/api/v2/me/transactions/summary", get(crate::me::transaction_summary))
+        .route("/api/v2/me/export",                get(crate::me::export_my_data))
+        .route("/api/v2/me/passkeys",              get(crate::me::list_my_passkeys))
+        .route("/api/v2/me/passkeys/:created_at",  delete(crate::me::delete_my_passkey))
         // Developer keys & webhooks
         .route("/api/v2/developer/keys", get(developer::list_api_keys).post(developer::create_api_key))
         .route("/api/v2/developer/keys/:key_id", get(developer::revoke_api_key).delete(developer::revoke_api_key))
@@ -76,8 +88,11 @@ pub fn build(state: AppState) -> Router {
                post(query::submit_feedback))
         // Chat threads
         .route("/api/v2/chat/thread", post(chat::create_thread).get(chat::list_threads))
-        .route("/api/v2/chat/thread/:thread_id", get(chat::get_thread).delete(chat::archive_thread))
+        .route("/api/v2/chat/thread/:thread_id", get(chat::get_thread).delete(chat::archive_thread).patch(chat::rename_thread))
+        .route("/api/v2/chat/thread/:thread_id/regenerate", post(chat::regenerate_last_message))
         .route("/api/v2/chat/message", post(chat::send_message))
+        .route("/api/v2/chat/message/:message_id", patch(chat::edit_message))
+        .route("/api/v2/chat/search", get(crate::me::search_chat))
         // Documents
         .route("/api/v2/documents/upload", post(documents::upload_document))
         .route("/api/v2/documents", get(documents::list_documents))
@@ -523,18 +538,30 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/momo/callback",           post(momo::callback))
 
         // -- MARKETS PROXY ROUTES --------------------------------------
-        .route("/api/v2/markets/prices/:symbol",  get(proxy::proxy_markets_prices))
+        // Real duplicates found and fixed: /api/v2/markets/prices/:symbol
+        // and /api/v2/markets/ai/analyze were also registered in the
+        // richer markets:: route block below (Instruments/Price data/
+        // Technical analysis/Knowledge base/Senti AI integration) - Axum
+        // panics at router-build time on duplicate method+path pairs.
+        // That block is the newer, more complete one; removed the
+        // duplicates here rather than there.
         .route("/api/v2/markets/technical/:symbol",get(proxy::proxy_markets_technical))
         .route("/api/v2/markets/news",            get(proxy::proxy_markets_news))
         .route("/api/v2/markets/backtest",        post(proxy::proxy_markets_backtest))
         .route("/api/v2/markets/screener",        post(proxy::proxy_markets_screener))
         .route("/api/v2/markets/trade-plan",      post(proxy::proxy_markets_trade_plan))
-        .route("/api/v2/markets/ai/analyze",      post(proxy::proxy_markets_ai_analyze))
 
         // -- BUSINESS ENGINE PROXY ROUTES ------------------------------
-        .route("/api/v2/pos/sale",                post(proxy::proxy_business_pos_sale))
+        // Real duplicate found and fixed: /api/v2/gl/trial-balance was
+        // registered here AND in the "── GL ──" block below (business::
+        // proxy_gl_trial_balance) - Axum panics at router-build time on
+        // any duplicate method+path registration. The GL block below is
+        // the coherent, intentional one (provision/journal/trial-balance/
+        // income-statement/balance-sheet as one group); this one-off
+        // entry among unrelated routes was the accidental stray, removed.
+        // (/api/v2/pos/sale below has the same issue vs. the "── POS ──"
+        // block's business::proxy_pos_sale - removed here too.)
         .route("/api/v2/payroll/run",             post(proxy::proxy_business_payroll))
-        .route("/api/v2/gl/trial-balance",        get(proxy::proxy_business_gl_trial_balance))
         .route("/api/v2/expense-claims",          post(proxy::proxy_business_expense_claims))
         .route("/api/v2/payment-links",           post(proxy::proxy_business_payment_links))
 
@@ -748,7 +775,8 @@ pub fn build(state: AppState) -> Router {
         .merge(public)
         .merge(protected)
         .layer(axum::Extension(graphql_schema))
-        .layer(axum_middleware::from_fn(
+        .layer(axum_middleware::from_fn_with_state(
+            state.clone(),
             crate::middleware::rls_context::rls_context_middleware,
         ))
         .layer(axum_middleware::from_fn(
@@ -787,6 +815,48 @@ pub fn build(state: AppState) -> Router {
         ));
 
     // Track 2 Wave 2.15: request-id + structured per-request tracing spans,
-    // applied outermost so it wraps every other layer above.
-    crate::observability::request_tracing::apply(router).with_state(state)
+    // applied outermost so it wraps every other layer above. CORS is
+    // added last (outermost of all) so browser preflight OPTIONS
+    // requests are answered before auth/CSRF/rate-limit middleware ever
+    // see them - none of those understand OPTIONS and would otherwise
+    // reject the preflight, breaking every cross-origin browser caller.
+    crate::observability::request_tracing::apply(router)
+        .with_state(state)
+        .layer(build_cors_layer())
+}
+
+// Real fix, added alongside the apps/web/personal frontend rebuild:
+// core/api had zero CORS configuration anywhere. Every apps/web/* dev
+// server (and any real deployment where the frontend and API sit on
+// different origins/subdomains) runs on a different origin than this
+// API, so the browser silently blocked every request before it reached
+// this server - the frontend's fetch() calls failed with a generic
+// "network error" that had nothing to do with the frontend code.
+//
+// CORS_ALLOWED_ORIGINS (comma-separated) restricts this to a real
+// allowlist in any environment that sets it. Unset defaults to
+// reflecting/allowing any origin - permissive, but this API's auth is
+// Bearer-token-in-header (see auth/extractor.rs), never cookies, so
+// there is no ambient-credential/CSRF-via-CORS exposure from being
+// permissive here the way there would be for a cookie-authed API.
+fn build_cors_layer() -> tower_http::cors::CorsLayer {
+    use tower_http::cors::{Any, CorsLayer};
+    use axum::http::HeaderValue;
+
+    match std::env::var("CORS_ALLOWED_ORIGINS") {
+        Ok(origins) if !origins.trim().is_empty() => {
+            let allowed: Vec<HeaderValue> = origins
+                .split(',')
+                .filter_map(|o| HeaderValue::from_str(o.trim()).ok())
+                .collect();
+            CorsLayer::new()
+                .allow_origin(allowed)
+                .allow_methods(Any)
+                .allow_headers(Any)
+        }
+        _ => CorsLayer::new()
+            .allow_origin(Any)
+            .allow_methods(Any)
+            .allow_headers(Any),
+    }
 }

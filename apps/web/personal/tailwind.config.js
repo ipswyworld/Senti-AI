@@ -6,11 +6,21 @@ export default {
   ],
   theme: {
     extend: {
+      // Real fix for dark mode (Settings > Appearance): these were
+      // previously hardcoded hex, which Tailwind's JIT bakes into fixed
+      // static CSS at build time - a .dark class toggle at runtime could
+      // never have affected bg-background/text-text/bg-sidebar/etc.
+      // utilities. Pointing them at the same --color-* custom properties
+      // index.css's :root / :root.dark define makes every Tailwind
+      // utility class used across the app dark-mode-aware automatically,
+      // no per-component overrides needed. The 50-900 primary steps stay
+      // literal (they're used for specific fixed accents like badges,
+      // not swapped between themes).
       colors: {
         primary: {
-          DEFAULT: "#0D9488",
-          dark: "#064E3B",
-          light: "#5EEAD4",
+          DEFAULT: "var(--color-primary)",
+          dark: "var(--color-primary-dark)",
+          light: "var(--color-primary-light)",
           50: "#F0FDFA",
           100: "#CCFBF1",
           200: "#99F6E4",
@@ -22,13 +32,18 @@ export default {
           800: "#115E59",
           900: "#134E4A",
         },
-        surface: "#FFFFFF",
-        background: "#F0FDFA",
+        surface: "var(--color-surface)",
+        background: "var(--color-background)",
         sidebar: {
-          DEFAULT: "#0F766E",
-          hover: "#115E59",
-          active: "#0D9488",
+          DEFAULT: "var(--color-sidebar)",
+          hover: "var(--color-sidebar-hover)",
+          active: "var(--color-sidebar-active)",
+          border: "var(--color-sidebar-border)",
         },
+        text: "var(--color-text)",
+        textMuted: "var(--color-text-muted)",
+        textFaint: "var(--color-text-faint)",
+        borderMuted: "var(--color-border)",
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
@@ -40,9 +55,18 @@ export default {
         'premium': 'cubic-bezier(0.32, 0.72, 0, 1)',
       },
       boxShadow: {
-        'card': '0 1px 3px 0 rgba(13, 148, 136, 0.06), 0 1px 2px -1px rgba(13, 148, 136, 0.06)',
-        'card-hover': '0 4px 12px 0 rgba(13, 148, 136, 0.1), 0 2px 4px -2px rgba(13, 148, 136, 0.06)',
-        'elevated': '0 8px 24px -4px rgba(13, 148, 136, 0.12), 0 4px 8px -4px rgba(13, 148, 136, 0.06)',
+        'card': '0 1px 3px 0 rgba(15, 23, 22, 0.05), 0 1px 2px -1px rgba(15, 23, 22, 0.04)',
+        'card-hover': '0 4px 12px 0 rgba(15, 23, 22, 0.07), 0 2px 4px -2px rgba(15, 23, 22, 0.04)',
+        'elevated': '0 8px 24px -4px rgba(15, 23, 22, 0.1), 0 4px 8px -4px rgba(15, 23, 22, 0.05)',
+      },
+      // Semantic z-index scale (never arbitrary 999/9999 values).
+      zIndex: {
+        'sticky': '20',
+        'dropdown': '30',
+        'modal-backdrop': '40',
+        'modal': '50',
+        'toast': '60',
+        'tooltip': '70',
       },
       animation: {
         'fade-in': 'fadeIn 0.5s cubic-bezier(0.32, 0.72, 0, 1) forwards',

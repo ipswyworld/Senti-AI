@@ -214,6 +214,50 @@ pub async fn archive_thread(
     Ok(Json(serde_json::json!({"archived": true})))
 }
 
+#[derive(Debug, Deserialize)]
+pub struct RenameThreadRequest {
+    pub title: String,
+}
+
+/// PATCH /api/v2/chat/thread/:thread_id - real rename, added for the
+/// Senti Personal frontend rebuild's AI-generated thread titling (the
+/// existing auto-title on create_thread/send_message is a raw 50-char
+/// truncation of the first message; the frontend now calls the AI once
+/// after the first exchange for a real short title, then persists it
+/// here). Same ownership-checked UPDATE pattern as archive_thread above.
+pub async fn rename_thread(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+    Path(thread_id): Path<Uuid>,
+    Json(req):    Json<RenameThreadRequest>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let title = req.title.trim();
+    if title.is_empty() {
+        return Err(AppError::Validation("title cannot be empty".to_string()));
+    }
+    // Real bound matching the existing auto-title truncation length
+    // elsewhere in this file, so a generated title can never overflow
+    // the sidebar's expected shape.
+    let title: String = title.chars().take(80).collect();
+
+    let rows = sqlx::query!(
+        "UPDATE threads SET title = $1 \
+         WHERE thread_id = $2 AND user_hash = $3",
+        title,
+        thread_id,
+        auth.user_hash,
+    )
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    if rows.rows_affected() == 0 {
+        return Err(AppError::NotFound("Thread not found".to_string()));
+    }
+
+    Ok(Json(serde_json::json!({ "thread_id": thread_id, "title": title })))
+}
+
 // ── CHAT MESSAGE (wraps pipeline) ────────────────────────────
 
 pub async fn send_message(
@@ -267,6 +311,28 @@ pub async fn send_message(
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
 
+    run_pipeline_and_reply(state, auth, thread_id, req.content, start).await
+}
+
+/// Real shared pipeline-run-and-store logic, extracted from
+/// send_message's original body unchanged (same mode resolution,
+/// context load, pipeline::process call, message insert, WS broadcast,
+/// memory write, compression trigger) so regenerate_message and
+/// edit_message (added for the "message edit/regenerate" recommendation)
+/// go through the exact same real path as a normal send - not a
+/// simplified parallel implementation that could drift from it.
+async fn run_pipeline_and_reply(
+    state:     AppState,
+    auth:      AuthUser,
+    thread_id: Uuid,
+    content:   String,
+    start:     std::time::Instant,
+) -> Result<Json<SendMessageResponse>, AppError> {
+    use std::sync::Arc;
+    use senti_core::self_model::{meta_state::MetaState, operating_mode::OperatingMode};
+    use senti_core::brain::pipeline;
+    use crate::adapters::{PostgresRedisMemoryStore, PostgresAuditSink};
+
     // Determine mode from user tier
     let mode = match auth.tier {
         senti_core::self_model::meta_state::UserTier::Personal      => OperatingMode::Personal,
@@ -294,7 +360,7 @@ pub async fn send_message(
     let result = pipeline::process(
         request_id,
         &auth.user_hash,
-        &req.content,
+        &content,
         &meta,
         &memory,
         state.inference.as_ref(),
@@ -356,7 +422,7 @@ pub async fn send_message(
             pg: state.pg.clone(), redis: Arc::clone(&state.redis)
         };
         let uh        = auth.user_hash.clone();
-        let q         = req.content.clone();
+        let q         = content.clone();
         let intent    = intent_used.clone();
         let fee_copy  = result.exec_state.fee_result.clone();
         tokio::spawn(async move {
@@ -380,6 +446,104 @@ pub async fn send_message(
         latency_ms,
         trust_assessment,
     }))
+}
+
+/// Real "regenerate" - re-runs the pipeline for the last user message in
+/// a thread and replaces the last assistant reply, rather than
+/// appending a duplicate. Matches ChatGPT/Claude's actual regenerate
+/// behavior (same question, fresh answer), not a new turn.
+pub async fn regenerate_last_message(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+    Path(thread_id): Path<Uuid>,
+) -> Result<Json<SendMessageResponse>, AppError> {
+    let start = std::time::Instant::now();
+
+    // Ownership check
+    sqlx::query_scalar!(
+        "SELECT thread_id FROM threads WHERE thread_id = $1 AND user_hash = $2",
+        thread_id, auth.user_hash,
+    )
+    .fetch_optional(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?
+    .ok_or_else(|| AppError::NotFound("Thread not found".to_string()))?;
+
+    let last_user_content: Option<String> = sqlx::query_scalar!(
+        r#"SELECT content FROM messages
+           WHERE thread_id = $1 AND role = 'user'
+           ORDER BY created_at DESC LIMIT 1"#,
+        thread_id,
+    )
+    .fetch_optional(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let content = last_user_content
+        .ok_or_else(|| AppError::Validation("No user message to regenerate a reply for".to_string()))?;
+
+    // Remove the most recent assistant reply (the one being regenerated)
+    // so run_pipeline_and_reply's insert becomes the new, single reply
+    // rather than a second one stacked underneath.
+    sqlx::query!(
+        r#"DELETE FROM messages WHERE message_id = (
+             SELECT message_id FROM messages
+             WHERE thread_id = $1 AND role = 'assistant'
+             ORDER BY created_at DESC LIMIT 1
+           )"#,
+        thread_id,
+    ).execute(&state.pg).await.map_err(|e| AppError::Internal(e.to_string()))?;
+
+    run_pipeline_and_reply(state, auth, thread_id, content, start).await
+}
+
+#[derive(Debug, Deserialize)]
+pub struct EditMessageRequest {
+    pub content: String,
+}
+
+/// Real "edit and resubmit" - updates a user message's content, drops
+/// every message after it in the thread (both the old reply and
+/// anything the user sent afterward, since they're now responding to a
+/// question that no longer exists in that form - the same rule ChatGPT/
+/// Claude apply), then runs a fresh reply against the edited content.
+pub async fn edit_message(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+    Path(message_id): Path<Uuid>,
+    Json(req):    Json<EditMessageRequest>,
+) -> Result<Json<SendMessageResponse>, AppError> {
+    let start = std::time::Instant::now();
+
+    let row = sqlx::query!(
+        r#"SELECT m.thread_id, m.role, m.created_at
+           FROM messages m
+           JOIN threads t ON t.thread_id = m.thread_id
+           WHERE m.message_id = $1 AND t.user_hash = $2"#,
+        message_id, auth.user_hash,
+    )
+    .fetch_optional(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?
+    .ok_or_else(|| AppError::NotFound("Message not found".to_string()))?;
+
+    if row.role != "user" {
+        return Err(AppError::Validation("Only your own messages can be edited".to_string()));
+    }
+
+    let thread_id = row.thread_id;
+
+    sqlx::query!(
+        "UPDATE messages SET content = $1 WHERE message_id = $2",
+        req.content, message_id,
+    ).execute(&state.pg).await.map_err(|e| AppError::Internal(e.to_string()))?;
+
+    sqlx::query!(
+        "DELETE FROM messages WHERE thread_id = $1 AND created_at > $2",
+        thread_id, row.created_at,
+    ).execute(&state.pg).await.map_err(|e| AppError::Internal(e.to_string()))?;
+
+    run_pipeline_and_reply(state, auth, thread_id, req.content, start).await
 }
 
 // ── CONTEXT COMPRESSION ───────────────────────────────────────

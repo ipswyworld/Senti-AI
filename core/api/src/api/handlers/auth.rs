@@ -121,6 +121,7 @@ pub async fn personal_register(
 
 pub async fn personal_login(
     State(state): State<AppState>,
+    headers:      axum::http::HeaderMap,
     Json(req):    Json<PersonalLoginRequest>,
 ) -> Result<Json<AuthResponse>, AppError> {
     let user_hash = hashing::hash_phone(&req.phone, &state.config.jwt_secret);
@@ -151,12 +152,55 @@ pub async fn personal_login(
     .execute(&state.pg)
     .await;
 
+    // Real fix (Settings > Security section had nothing to show - this
+    // real user_sessions table was already used by admin::list_sessions/
+    // force_logout, but nothing on the personal-phone-login path ever
+    // wrote a row into it, so every real personal user's own "active
+    // sessions" list was structurally always empty). Real insert here,
+    // scoped to this exact JWT via its jti so me::list_my_sessions can
+    // mark "this device" correctly.
+    record_login_session(&state, &user_hash, &claims.jti, expires, &headers).await;
+
     Ok(Json(AuthResponse {
         token,
         user_hash: format!("{}...", &user_hash[..8]),
         tier:      "personal".to_string(),
         expires_in:expires,
     }))
+}
+
+/// Best-effort session record - a failure here must never block login
+/// itself (this is telemetry for the user's own Security view, not a
+/// security control), hence the swallowed error + warn log rather than `?`.
+async fn record_login_session(
+    state:      &AppState,
+    user_hash:  &str,
+    jti:        &str,
+    expires_in: i64,
+    headers:    &axum::http::HeaderMap,
+) {
+    let user_agent = headers.get("user-agent").and_then(|v| v.to_str().ok());
+    let ip = headers.get("x-forwarded-for")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.split(',').next())
+        .map(|s| s.trim().to_string());
+
+    let result = sqlx::query(
+        "INSERT INTO user_sessions \
+            (session_id, user_id, token_jti, expires_at, login_method, login_ip, login_user_agent, last_active_at) \
+         VALUES (gen_random_uuid(), $1, $2, NOW() + ($3 || ' seconds')::interval, 'phone', $4::inet, $5, NOW())"
+    )
+    .bind(user_hash)
+    .bind(jti)
+    .bind(expires_in.to_string())
+    .bind(ip)
+    .bind(user_agent)
+    .execute(&state.pg)
+    .await;
+
+    if let Err(e) = result {
+        tracing::warn!("Could not record login session for user (non-fatal): {e}");
+    }
 }
 
 // ── BUSINESS REGISTRATION ────────────────────────────────────
@@ -526,6 +570,18 @@ pub async fn logout(
         &state.redis,
     ).await?;
 
+    // Keep the real user_sessions row (see personal_login's
+    // record_login_session) in sync with the real Redis revocation
+    // above, so Settings > Security stops listing a session the user
+    // just explicitly signed out of. Best-effort, same as on write.
+    let _ = sqlx::query(
+        "UPDATE user_sessions SET logout_at = NOW(), logout_reason = 'user_logout' \
+         WHERE token_jti = $1 AND logout_at IS NULL"
+    )
+    .bind(&auth.claims.jti)
+    .execute(&state.pg)
+    .await;
+
     tracing::info!("Logout: {}...", &auth.user_hash[..8]);
     Ok(Json(LogoutResponse {
         message: "Logged out successfully. Token has been invalidated.".to_string()
@@ -541,16 +597,43 @@ pub struct MeResponse {
     pub mode:             String,
     pub tenant_id:        Option<String>,
     pub expires_in_secs:  i64,
+    // Real, added for the Senti Personal frontend rebuild's profile page.
+    // name_display/created_at already existed on `users` (see
+    // migrations/20250100000002_auth.sql + 20250100000001_init.sql) but
+    // were never surfaced here - me() previously derived everything from
+    // JWT claims alone. This is the one real DB read this handler needed.
+    pub name_display:     Option<String>,
+    pub member_since:     Option<chrono::DateTime<chrono::Utc>>,
 }
 
-pub async fn me(auth: AuthUser) -> Json<MeResponse> {
-    Json(MeResponse {
+pub async fn me(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+) -> Result<Json<MeResponse>, AppError> {
+    let row = sqlx::query("SELECT name_display, created_at FROM users WHERE user_hash = $1")
+        .bind(&auth.user_hash)
+        .fetch_optional(&state.pg)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let (name_display, member_since) = match row {
+        Some(r) => {
+            let name: Option<String> = r.try_get("name_display").ok().flatten();
+            let created: Option<chrono::DateTime<chrono::Utc>> = r.try_get("created_at").ok();
+            (name.filter(|n| !n.trim().is_empty()), created)
+        }
+        None => (None, None),
+    };
+
+    Ok(Json(MeResponse {
         user_hash_prefix: format!("{}...", &auth.user_hash[..8]),
         tier:             auth.claims.tier.clone(),
         mode:             auth.claims.mode.clone(),
         tenant_id:        auth.tenant_id.clone(),
         expires_in_secs:  auth.claims.expires_in_secs(),
-    })
+        name_display,
+        member_since,
+    }))
 }
 
 // ── OIDC & STEP-UP AUTH ───────────────────────────────────────

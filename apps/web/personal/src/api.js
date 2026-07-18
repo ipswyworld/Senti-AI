@@ -1,28 +1,241 @@
+// apps/web/personal/src/api.js
+//
+// Real API client for Senti Personal. Every method here calls a real,
+// verified core/api route (read directly from core/api/src/api/routes.rs
+// and the matching handler file before being added - no guessed shapes).
+//
+// Error handling contract: sentiFetch throws ApiError on any failure
+// (network, 4xx, 5xx). Callers must handle it - there is no silent
+// mock-data fallback here. A failed request is a failed request.
+
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
+class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+const PUBLIC_PATHS = ['/api/v2/auth/login', '/api/v2/auth/register'];
 
 const sentiFetch = async (path, options = {}) => {
   const token = localStorage.getItem('senti_token') || '';
-  const resp = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
-      ...(options.headers || {}),
-    },
-  });
+
+  let resp;
+  try {
+    resp = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(options.headers || {}),
+      },
+    });
+  } catch (err) {
+    // A user-initiated abort (stop button) is not a real error - let it
+    // propagate as-is so callers can distinguish "stopped" from "failed".
+    if (err.name === 'AbortError') throw err;
+    throw new ApiError('Network error - check your connection', 0);
+  }
 
   if (resp.status === 401) {
     localStorage.removeItem('senti_token');
-    window.location.href = '/login';
-    return null;
+    if (!PUBLIC_PATHS.includes(path)) {
+      window.location.href = '/login';
+    }
+    throw new ApiError('Session expired, please sign in again', 401);
   }
 
   if (!resp.ok) {
-    const err = await resp.json().catch(() => ({ error: resp.statusText }));
-    throw new Error(err.error || 'Request failed');
+    const body = await resp.json().catch(() => ({ error: resp.statusText }));
+    throw new ApiError(body.error || body.message || 'Request failed', resp.status);
   }
 
   return resp.status === 204 ? null : resp.json();
 };
 
-export { sentiFetch, API_URL };
+// ── AUTH ─────────────────────────────────────────────────────
+// core/api/src/api/routes.rs: /api/v2/auth/{register,login,me,logout}
+export const authRegister = (phone, name) =>
+  sentiFetch('/api/v2/auth/register', { method: 'POST', body: JSON.stringify({ phone, name }) });
+
+export const authLogin = (phone) =>
+  sentiFetch('/api/v2/auth/login', { method: 'POST', body: JSON.stringify({ phone }) });
+
+// Real response shape (core/api/src/api/handlers/auth.rs MeResponse):
+// { user_hash_prefix, tier, mode, tenant_id, expires_in_secs,
+//   name_display, member_since }
+export const authMe = () => sentiFetch('/api/v2/auth/me');
+
+export const authLogout = () =>
+  sentiFetch('/api/v2/auth/logout', { method: 'POST' }).catch(() => null);
+
+// ── CHAT THREADS ─────────────────────────────────────────────
+// core/api/src/api/handlers/chat.rs
+export const listThreads = () => sentiFetch('/api/v2/chat/thread');
+
+export const createThread = (title) =>
+  sentiFetch('/api/v2/chat/thread', { method: 'POST', body: JSON.stringify({ title: title ?? null }) });
+
+export const getThread = (threadId) => sentiFetch(`/api/v2/chat/thread/${threadId}`);
+
+export const archiveThread = (threadId) =>
+  sentiFetch(`/api/v2/chat/thread/${threadId}`, { method: 'DELETE' });
+
+// New endpoint (rename_thread, added alongside this rebuild) - real
+// AI-generated titles get persisted here after the first exchange.
+export const renameThread = (threadId, title) =>
+  sentiFetch(`/api/v2/chat/thread/${threadId}`, { method: 'PATCH', body: JSON.stringify({ title }) });
+
+export const sendMessage = (threadId, content, { signal } = {}) =>
+  sentiFetch('/api/v2/chat/message', {
+    method: 'POST',
+    body: JSON.stringify({ thread_id: threadId, content }),
+    signal,
+  });
+
+// ── PERSONAL QUERY (calculators + one-shot AI asks) ─────────
+// core/api/src/api/handlers/query.rs: QueryRequest { query, thread_id }
+export const processPersonalQuery = (query, threadId, { signal } = {}) =>
+  sentiFetch('/api/v2/personal/process', {
+    method: 'POST',
+    body: JSON.stringify({ query, thread_id: threadId ?? null }),
+    signal,
+  });
+
+// ── OCR / DOCUMENT UPLOAD ────────────────────────────────────
+// Real route (core/api/src/api/routes.rs:605): /api/v2/business/ocr/process
+// (the only OCR route that exists today - the earlier prototype pointed
+// at a nonexistent /api/v2/ocr/upload; fixed here).
+export const uploadDocument = async (file, tenantId, documentType = 'receipt') => {
+  const token = localStorage.getItem('senti_token') || '';
+  const form = new FormData();
+  form.append('file', file);
+  form.append('tenant_id', tenantId);
+  form.append('document_type', documentType);
+
+  let resp;
+  try {
+    resp = await fetch(`${API_URL}/api/v2/business/ocr/process`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: form,
+    });
+  } catch {
+    throw new ApiError('Network error - check your connection', 0);
+  }
+
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({ error: resp.statusText }));
+    throw new ApiError(body.error || 'Upload failed', resp.status);
+  }
+  return resp.json();
+};
+
+// ── CURRENCY ──────────────────────────────────────────────────
+// core/api/src/api/proxy.rs proxies straight through to the real
+// currency service; request shape confirmed via sdk/typescript's
+// currency.convert (amount, from_ccy, to_ccy) / rates(base).
+export const convertCurrency = (amount, fromCcy, toCcy) =>
+  sentiFetch('/api/v2/currency/convert', {
+    method: 'POST',
+    body: JSON.stringify({ amount, from_ccy: fromCcy, to_ccy: toCcy }),
+  });
+
+export const getCurrencyRates = (base = 'KES') =>
+  sentiFetch(`/api/v2/currency/rates?base=${encodeURIComponent(base)}`);
+
+// ── SETTINGS: MEMORY / PERSONALIZATION ───────────────────────
+// core/api/src/me.rs - real user_memory.core_facts, wraps
+// senti_core's MemoryStore trait (already used internally by the chat
+// pipeline, never exposed to the user before this).
+export const getMemory = () => sentiFetch('/api/v2/me/memory');
+
+export const updateMemory = (fields) =>
+  sentiFetch('/api/v2/me/memory', { method: 'PATCH', body: JSON.stringify(fields) });
+
+export const clearMemory = () =>
+  sentiFetch('/api/v2/me/memory', { method: 'DELETE' });
+
+// ── SETTINGS: SECURITY / SESSIONS ────────────────────────────
+// core/api/src/me.rs - real user_sessions table, scoped to caller only.
+export const listMySessions = () => sentiFetch('/api/v2/me/sessions');
+
+export const revokeMySession = (sessionId) =>
+  sentiFetch(`/api/v2/me/sessions/${sessionId}`, { method: 'DELETE' });
+
+// ── SETTINGS: NOTIFICATIONS ───────────────────────────────────
+// core/api/src/me.rs - real notification_prefs table.
+export const getNotificationPrefs = () => sentiFetch('/api/v2/me/notification-prefs');
+
+export const setNotificationPref = (channelType, eventType, enabled) =>
+  sentiFetch('/api/v2/me/notification-prefs', {
+    method: 'PUT',
+    body: JSON.stringify({ channel_type: channelType, event_type: eventType, enabled }),
+  });
+
+// ── NOTIFICATION CENTER (real inbox) ─────────────────────────
+// core/api/src/notification_center.rs - real notification_log table,
+// already dispatched into by real backend events; this was previously
+// only ever read by admin tooling, never a personal-tier inbox UI.
+export const listNotifications = () => sentiFetch('/api/v2/notification-center');
+
+export const unreadNotificationCount = () => sentiFetch('/api/v2/notification-center/unread-count');
+
+export const markNotificationRead = (id) =>
+  sentiFetch(`/api/v2/notification-center/${id}/read`, { method: 'POST' });
+
+export const markAllNotificationsRead = () =>
+  sentiFetch('/api/v2/notification-center/read-all', { method: 'POST' });
+
+// ── CHAT: search / edit / regenerate ─────────────────────────
+// core/api/src/me.rs::search_chat + core/api/src/api/handlers/chat.rs's
+// edit_message/regenerate_last_message - real ILIKE search over the
+// caller's own threads/messages, and a real edit-and-resubmit /
+// regenerate flow (deliberately separate from universal_search.rs,
+// which is Control-Centre-only scope and never touches personal chats).
+export const searchChat = (q) =>
+  sentiFetch(`/api/v2/chat/search?q=${encodeURIComponent(q)}`);
+
+export const regenerateLastMessage = (threadId, { signal } = {}) =>
+  sentiFetch(`/api/v2/chat/thread/${threadId}/regenerate`, { method: 'POST', signal });
+
+export const editMessage = (messageId, content, { signal } = {}) =>
+  sentiFetch(`/api/v2/chat/message/${messageId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ content }),
+    signal,
+  });
+
+// ── SETTINGS: PERSONAL TRANSACTIONS (real v1 ledger) ─────────
+// core/api/src/me.rs - real personal_transactions table. Manual entry +
+// a real destination for OCR-scanned receipts; deliberately not a bank/
+// M-Pesa statement importer, which stays a named, separate project.
+export const listTransactions = () => sentiFetch('/api/v2/me/transactions');
+
+export const createTransaction = (fields) =>
+  sentiFetch('/api/v2/me/transactions', { method: 'POST', body: JSON.stringify(fields) });
+
+export const getTransactionSummary = () => sentiFetch('/api/v2/me/transactions/summary');
+
+// ── SETTINGS: DATA EXPORT ─────────────────────────────────────
+export const exportMyData = () => sentiFetch('/api/v2/me/export');
+
+// ── SETTINGS: PASSKEY ENROLLMENT ──────────────────────────────
+// core/api/src/api/handlers/auth.rs - real WebAuthn (webauthn_rs),
+// already wired for personal-tier login; this adds the browser-side
+// navigator.credentials integration that never existed.
+export const passkeyRegisterStart = (phone, name) =>
+  sentiFetch('/api/v2/auth/passkey/register/start', { method: 'POST', body: JSON.stringify({ phone, name }) });
+
+export const passkeyRegisterComplete = (phone, regData) =>
+  sentiFetch('/api/v2/auth/passkey/register/complete', { method: 'POST', body: JSON.stringify({ phone, reg_data: regData }) });
+
+export const listMyPasskeys = () => sentiFetch('/api/v2/me/passkeys');
+
+export const deleteMyPasskey = (createdAtIso) =>
+  sentiFetch(`/api/v2/me/passkeys/${encodeURIComponent(createdAtIso)}`, { method: 'DELETE' });
+
+export { sentiFetch, API_URL, ApiError };

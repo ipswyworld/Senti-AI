@@ -95,7 +95,7 @@ axum = { version = "0.7", features = ["ws", "multipart"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 # Track 2 Wave 2.15: request-id propagation + structured per-request
 # tracing spans (method/path/status/latency).
-tower-http = { version = "0.6", features = ["trace", "request-id", "util"] }
+tower-http = { version = "0.6", features = ["trace", "request-id", "util", "cors"] }
 
 # Track 3 Wave 3.6: real distributed tracing — the OTLP export the Wave
 # 2.15 comment above (previously) deferred, now actually wired. Version
@@ -125,7 +125,13 @@ tracing-opentelemetry = { version = "0.24" }
 yrs = "0.18"
 
 # Database Connection
-sqlx = { version = "0.7", features = [ "runtime-tokio", "postgres", "chrono", "uuid" ] }
+sqlx = { version = "0.7", features = [ "runtime-tokio", "postgres", "chrono", "uuid", "bigdecimal" ] }
+# sqlx's `bigdecimal` feature pulls in bigdecimal 0.3 transitively for
+# NUMERIC columns, but that alone doesn't give `BigDecimal: Serialize` -
+# several handlers (api/admin.rs's subscription/revenue JSON responses)
+# serialize a NUMERIC-derived value directly via serde_json::json!, so
+# this needs bigdecimal's own (optional) serde feature turned on too.
+bigdecimal = { version = "0.3", features = ["serde"] }
 deadpool-redis = { workspace = true }
 prometheus = { version = "0.13" }
 lazy_static = { version = "1" }

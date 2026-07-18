@@ -17,12 +17,47 @@ use serde::Serialize;
 use sqlx::PgPool;
 use crate::error::AppError;
 
+// The `clickhouse` crate (0.11) only ships a `serde::time::date` helper
+// (for the `time` crate's `Date`), not a `chrono` one - `clickhouse::
+// serde::chrono::date` doesn't exist in this version, despite the rest
+// of this codebase using chrono everywhere. Rather than pull in a second
+// date-handling crate just for this one field, this mirrors the same
+// wire format clickhouse::serde::time::date uses (ClickHouse's `Date` =
+// u16 days since the Unix epoch, verified by reading that module's real
+// serialize() directly) for chrono::NaiveDate instead.
+mod chrono_date_ch {
+    use chrono::NaiveDate;
+    use serde::{Serialize, Serializer, de::Error as _};
+
+    pub fn serialize<S>(date: &NaiveDate, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        let epoch = NaiveDate::from_ymd_opt(1970, 1, 1).expect("valid epoch date");
+        let days = (*date - epoch).num_days();
+        u16::try_from(days)
+            .map_err(|_| serde::ser::Error::custom(format!("{date} cannot be represented as ClickHouse Date")))?
+            .serialize(serializer)
+    }
+
+    #[allow(dead_code)]
+    pub fn deserialize<'de, D>(deserializer: D) -> Result<NaiveDate, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let days: u16 = serde::Deserialize::deserialize(deserializer)?;
+        let epoch = NaiveDate::from_ymd_opt(1970, 1, 1).expect("valid epoch date");
+        epoch.checked_add_signed(chrono::Duration::days(i64::from(days)))
+            .ok_or_else(|| D::Error::custom("date out of range"))
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Row)]
 pub struct GlTransactionFactRow {
     pub line_id:      String,
     pub journal_id:   String,
     pub tenant_id:    String,
-    #[serde(with = "clickhouse::serde::chrono::date")]
+    #[serde(with = "chrono_date_ch")]
     pub date:         NaiveDate,
     pub period:        String,
     pub source:        String,
@@ -63,7 +98,7 @@ impl FinanceLakehouseSink {
         let rows = sqlx::query!(
             r#"SELECT
                    l.line_id, l.journal_id, e.tenant_id, e.date, e.period, e.source,
-                   l.account_id, a.account_name, a.account_type,
+                   l.account_id, a.name as account_name, a.account_type,
                    l.debit, l.credit, e.currency, l.cost_center, l.project_code, e.status
                FROM gl_journal_lines l
                JOIN gl_journal_entries e ON e.journal_id = l.journal_id

@@ -31,7 +31,7 @@ fn tenant_of(ctx: &Context<'_>) -> String {
         .unwrap_or_else(|| "personal".to_string())
 }
 
-fn pg(ctx: &Context<'_>) -> GqlResult<&sqlx::PgPool> {
+fn pg<'ctx>(ctx: &Context<'ctx>) -> GqlResult<&'ctx sqlx::PgPool> {
     Ok(&ctx.data::<AppState>()?.pg)
 }
 

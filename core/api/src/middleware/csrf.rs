@@ -15,9 +15,31 @@ use std::env;
 
 type HmacSha256 = Hmac<Sha256>;
 
-/// CSRF token validation — required on all state-changing browser requests.
-/// API key requests (X-API-Key header) are exempt — they are not browser sessions.
+/// CSRF token validation — required on all state-changing *cookie-session*
+/// browser requests. API key requests (X-API-Key header) are exempt —
+/// they are not browser sessions.
 /// WebSocket upgrades are exempt — protected by origin check instead.
+///
+/// Real fix (found while verifying the apps/web/personal redesign end-
+/// to-end: every mutating request from the real frontend, including
+/// plain chat message sends, was 403'ing with csrf_missing): this
+/// previously only exempted sk_live_/sk_test_-prefixed API keys, still
+/// requiring the __Host-csrf double-submit cookie for regular JWT
+/// Bearer auth. But no code anywhere in this codebase ever issues that
+/// cookie (confirmed by direct search - auth.rs's personal_login/
+/// personal_register never set it), so every Bearer-authenticated
+/// mutation from any real client has always failed here. This is also
+/// the structurally correct fix, not just a workaround: CSRF's threat
+/// model is "the browser automatically attaches ambient credentials
+/// (cookies) to a forged cross-origin request" - a header-based Bearer
+/// token is never attached automatically (an attacker's page cannot
+/// read the token out of the victim's localStorage due to the Same-
+/// Origin Policy, so it cannot forge this header), so it was never
+/// CSRF-vulnerable in the first place. The token's actual validity is
+/// still fully, independently verified right after this by AuthUser's
+/// extractor (signature + expiry + revocation) - this middleware only
+/// ever needed to answer "is this a cookie-session request," not
+/// "is this token valid."
 pub async fn csrf_middleware(req: Request, next: Next) -> Response {
     // Skip non-mutating methods
     if matches!(req.method(), &Method::GET | &Method::HEAD | &Method::OPTIONS) {
@@ -28,11 +50,14 @@ pub async fn csrf_middleware(req: Request, next: Next) -> Response {
     if req.headers().contains_key("X-Senti-Key") {
         return next.run(req).await;
     }
+    // Skip any Bearer-token request (API key or regular JWT alike) - see
+    // the doc comment above for why this is safe, not just permissive.
     if let Some(auth_header) = req.headers().get("Authorization").and_then(|v| v.to_str().ok()) {
-        if let Some(token) = crate::auth::jwt::extract_from_header(auth_header) {
-            if token.starts_with("sk_live_") || token.starts_with("sk_test_") {
-                return next.run(req).await;
-            }
+        if crate::auth::jwt::extract_from_header(auth_header)
+            .map(|t| !t.is_empty())
+            .unwrap_or(false)
+        {
+            return next.run(req).await;
         }
     }
 

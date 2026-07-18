@@ -60,7 +60,7 @@ pub async fn account_balance_as_of(
         .map_err(|_| AppError::Validation("as_of must be YYYY-MM-DD".to_string()))?;
 
     let account = sqlx::query!(
-        r#"SELECT account_name, account_type FROM gl_accounts WHERE account_id = $1"#,
+        r#"SELECT name as account_name, account_type FROM gl_accounts WHERE account_id = $1"#,
         account_id,
     )
     .fetch_optional(&state.pg)
@@ -104,7 +104,7 @@ pub async fn business_snapshot_as_of(
 
     let rows = sqlx::query!(
         r#"SELECT
-               a.account_id, a.account_name, a.account_type,
+               a.account_id, a.name as account_name, a.account_type,
                COALESCE(SUM(l.credit), 0) - COALESCE(SUM(l.debit), 0) AS "balance!",
                COUNT(l.line_id)                                        AS "entry_count!"
            FROM gl_accounts a
@@ -112,8 +112,8 @@ pub async fn business_snapshot_as_of(
            LEFT JOIN gl_journal_entries e ON e.journal_id = l.journal_id
                AND e.date <= $2 AND e.status = 'posted'
            WHERE a.tenant_id = $1
-           GROUP BY a.account_id, a.account_name, a.account_type
-           ORDER BY a.account_type, a.account_name"#,
+           GROUP BY a.account_id, a.name, a.account_type
+           ORDER BY a.account_type, a.name"#,
         tenant_id, as_of,
     )
     .fetch_all(&state.pg)

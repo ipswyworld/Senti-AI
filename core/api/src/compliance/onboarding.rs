@@ -165,7 +165,7 @@ pub async fn assess_risk(
 
     sqlx::query!(
         r#"INSERT INTO cdd_edd_assessments (onboarding_id, tenant_id, risk_factors, risk_score, tier, assessed_by)
-           VALUES ($1, $2, $3, $4, $5, 'system')"#,
+           VALUES ($1, $2, $3, $4::float8, $5, 'system')"#,
         onboarding_id, tenant_id, risk_factors, score, tier,
     )
     .execute(&state.pg)

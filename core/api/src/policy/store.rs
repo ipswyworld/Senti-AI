@@ -110,7 +110,11 @@ pub async fn load_tenant_policy(
             tenant_id:             tenant_id.to_string(),
             version:               r.version as u32,
             effective_from:        r.effective_from,
-            max_loan_amount:       r.max_loan_amount,
+            // r.max_loan_amount is Option<BigDecimal> (NUMERIC column) now
+            // that sqlx's bigdecimal feature is enabled - PolicyPackSnapshot
+            // wants Option<f64>, matching the plain f64 literals the
+            // default-policy constructors above use.
+            max_loan_amount:       r.max_loan_amount.map(|d| d.to_string().parse().unwrap_or(0.0)),
             allowed_capabilities,
             blocked_tools:         r.blocked_tools,
             requires_approval:     r.requires_approval,

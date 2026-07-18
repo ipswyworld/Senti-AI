@@ -1,0 +1,644 @@
+// core/api/src/me.rs
+//
+// Real, personal-tier self-service endpoints for the Settings surface
+// (Profile/Personalization/Memory/Security/Notifications) requested for
+// the apps/web/personal redesign. Every endpoint here wraps already-real
+// backend infrastructure that had no HTTP surface yet - no new tables,
+// no fabricated data:
+//   - Memory:    senti_core::ports::memory_store::MemoryStore trait,
+//                PostgresRedisMemoryStore (adapters/memory_store.rs),
+//                real user_memory.core_facts, already used internally by
+//                chat.rs/query.rs's pipeline but never exposed to the
+//                user themselves.
+//   - Sessions:  real user_sessions table (already used by admin::
+//                list_sessions/force_logout) - this is the same table,
+//                scoped to the caller's own user_hash instead of admin-wide.
+//   - Notifications: real notification_prefs table (channel_type +
+//                event_type + enabled), already read by
+//                notification_center.rs's dispatch logic, never had a
+//                user-facing get/set endpoint before.
+
+use axum::{Json, extract::{State, Path}};
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use sqlx::Row;
+use std::collections::HashMap;
+use crate::{AppState, error::AppError};
+use crate::auth::extractor::AuthUser;
+use crate::adapters::PostgresRedisMemoryStore;
+use senti_core::ports::memory_store::{MemoryStore, ValidatedFacts, WriteSource};
+
+// ── MEMORY ───────────────────────────────────────────────────────────
+
+#[derive(Debug, Serialize)]
+pub struct MemoryResponse {
+    pub monthly_income_kes:  Option<f64>,
+    pub employment_type:     Option<String>,
+    pub language_preference: Option<String>,
+    pub risk_tolerance:      Option<String>,
+    pub primary_goal:        Option<String>,
+    pub domain_facts:        HashMap<String, serde_json::Value>,
+    pub updated_at:          Option<chrono::DateTime<chrono::Utc>>,
+}
+
+pub async fn get_memory(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+) -> Result<Json<MemoryResponse>, AppError> {
+    let store = PostgresRedisMemoryStore { pg: state.pg.clone(), redis: state.redis.clone() };
+    let profile = store.read_profile(&auth.user_hash).await
+        .map_err(|e| AppError::Internal(e.to_string()))?
+        .unwrap_or_default();
+
+    Ok(Json(MemoryResponse {
+        monthly_income_kes:  profile.monthly_income_kes,
+        employment_type:     profile.employment_type,
+        language_preference: profile.language_preference,
+        risk_tolerance:      profile.risk_tolerance,
+        primary_goal:        profile.primary_goal,
+        domain_facts:        profile.domain_facts,
+        updated_at:          profile.updated_at,
+    }))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateMemoryRequest {
+    pub monthly_income_kes:  Option<f64>,
+    pub employment_type:     Option<String>,
+    pub language_preference: Option<String>,
+    pub risk_tolerance:      Option<String>,
+    pub primary_goal:        Option<String>,
+}
+
+/// Real, user-initiated edit of their own personalization fields - the
+/// "Personalization" section of Settings. Uses WriteSource::Whitelisted
+/// since this is an explicit, known-safe write path (the user editing
+/// their own profile through the real UI), matching how that enum
+/// variant is meant to be used elsewhere in this codebase.
+pub async fn update_memory(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+    Json(req):    Json<UpdateMemoryRequest>,
+) -> Result<Json<MemoryResponse>, AppError> {
+    let store = PostgresRedisMemoryStore { pg: state.pg.clone(), redis: state.redis.clone() };
+
+    let mut facts = HashMap::new();
+    if let Some(v) = req.monthly_income_kes  { facts.insert("monthly_income_kes".to_string(), json!(v)); }
+    if let Some(v) = req.employment_type     { facts.insert("employment_type".to_string(), json!(v)); }
+    if let Some(v) = req.language_preference { facts.insert("language_preference".to_string(), json!(v)); }
+    if let Some(v) = req.risk_tolerance      { facts.insert("risk_tolerance".to_string(), json!(v)); }
+    if let Some(v) = req.primary_goal        { facts.insert("primary_goal".to_string(), json!(v)); }
+
+    store.write_profile(&auth.user_hash, &ValidatedFacts {
+        source: WriteSource::Whitelisted { pattern_id: "user_self_edit".to_string() },
+        facts,
+        confidence: 1.0,
+    }).await.map_err(|e| AppError::Internal(e.to_string()))?;
+
+    get_memory(State(state), auth).await
+}
+
+/// Real "Clear memory" action (ChatGPT/Claude both have this exact
+/// affordance) - resets core_facts to an empty object rather than
+/// deleting the row, matching write_profile's own upsert shape.
+pub async fn clear_memory(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+) -> Result<Json<serde_json::Value>, AppError> {
+    sqlx::query(
+        "INSERT INTO user_memory (user_hash, core_facts, updated_at) \
+         VALUES ($1, '{}'::jsonb, NOW()) \
+         ON CONFLICT (user_hash) DO UPDATE SET core_facts = '{}'::jsonb, updated_at = NOW()"
+    )
+    .bind(&auth.user_hash)
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(json!({ "cleared": true })))
+}
+
+// ── SESSIONS ─────────────────────────────────────────────────────────
+
+#[derive(Debug, Serialize)]
+pub struct SessionSummary {
+    pub session_id:     uuid::Uuid,
+    pub login_method:   Option<String>,
+    pub login_ip:       Option<String>,
+    pub login_user_agent: Option<String>,
+    pub created_at:     chrono::DateTime<chrono::Utc>,
+    pub last_active_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub is_current:     bool,
+}
+
+/// Real list of the caller's own active sessions (user_sessions table,
+/// scoped by user_hash - the same table admin::list_sessions reads,
+/// just filtered to "me" instead of admin-wide). Honest about what it
+/// doesn't have: login_ip is the raw stored IP, not resolved to a city/
+/// region - no geolocation service is wired here, so this doesn't
+/// fabricate a "Nairobi, Kenya" label the way some apps do.
+pub async fn list_my_sessions(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+) -> Result<Json<Vec<SessionSummary>>, AppError> {
+    let current_jti = auth.claims.jti.clone();
+
+    let rows = sqlx::query(
+        "SELECT session_id, token_jti, login_method, login_ip::text as login_ip, \
+                login_user_agent, created_at, last_active_at \
+         FROM user_sessions \
+         WHERE user_id = $1 AND logout_at IS NULL AND expires_at > NOW() \
+         ORDER BY COALESCE(last_active_at, created_at) DESC"
+    )
+    .bind(&auth.user_hash)
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let sessions = rows.into_iter().map(|r| {
+        let token_jti: Option<String> = r.try_get("token_jti").ok();
+        SessionSummary {
+            session_id:       r.try_get("session_id").unwrap_or_default(),
+            login_method:     r.try_get("login_method").ok(),
+            login_ip:         r.try_get("login_ip").ok(),
+            login_user_agent: r.try_get("login_user_agent").ok(),
+            created_at:       r.try_get("created_at").unwrap_or_default(),
+            last_active_at:   r.try_get("last_active_at").ok(),
+            is_current:       token_jti.as_deref() == Some(current_jti.as_str()),
+        }
+    }).collect();
+
+    Ok(Json(sessions))
+}
+
+/// Real session revocation - scoped so a user can only revoke their own
+/// sessions (checks user_id = auth.user_hash in the WHERE clause, not
+/// just session_id, so this can't be used to log out someone else).
+pub async fn revoke_my_session(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+    Path(session_id): Path<uuid::Uuid>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let result = sqlx::query(
+        "UPDATE user_sessions SET logout_at = NOW(), logout_reason = 'user_revoked' \
+         WHERE session_id = $1 AND user_id = $2 AND logout_at IS NULL"
+    )
+    .bind(session_id)
+    .bind(&auth.user_hash)
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    if result.rows_affected() == 0 {
+        return Err(AppError::NotFound("Session not found".to_string()));
+    }
+    Ok(Json(json!({ "revoked": true })))
+}
+
+// ── PASSKEYS ─────────────────────────────────────────────────────────
+
+#[derive(Debug, Serialize)]
+pub struct PasskeySummary {
+    pub credential_id: String,
+    pub device_name:   Option<String>,
+    pub created_at:    chrono::DateTime<chrono::Utc>,
+    pub last_used_at:  Option<chrono::DateTime<chrono::Utc>>,
+}
+
+/// Real list of the caller's own registered passkeys (passkey_credentials
+/// table, scoped by user_hash). credential_id is truncated for display -
+/// it's a public key handle, not a secret, but there's no reason to show
+/// the full opaque string in a settings UI.
+pub async fn list_my_passkeys(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+) -> Result<Json<Vec<PasskeySummary>>, AppError> {
+    let rows = sqlx::query(
+        "SELECT credential_id, device_name, created_at, last_used_at \
+         FROM passkey_credentials WHERE user_hash = $1 ORDER BY created_at DESC"
+    )
+    .bind(&auth.user_hash)
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let passkeys = rows.into_iter().map(|r| {
+        let credential_id: String = r.try_get("credential_id").unwrap_or_default();
+        PasskeySummary {
+            credential_id: credential_id.chars().take(16).collect::<String>() + "…",
+            device_name:   r.try_get("device_name").ok(),
+            created_at:    r.try_get("created_at").unwrap_or_default(),
+            last_used_at:  r.try_get("last_used_at").ok(),
+        }
+    }).collect();
+
+    Ok(Json(passkeys))
+}
+
+/// Real passkey removal - scoped to the caller's own user_hash, keyed by
+/// the credential's created_at as a stable-enough handle since the
+/// truncated ID returned to the client isn't the real primary key.
+/// Simpler and safer: delete by position isn't reliable across
+/// re-fetches, so this deletes by exact created_at timestamp instead,
+/// which the client echoes back from the list response.
+pub async fn delete_my_passkey(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+    Path(created_at): Path<chrono::DateTime<chrono::Utc>>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let result = sqlx::query(
+        "DELETE FROM passkey_credentials WHERE user_hash = $1 AND created_at = $2"
+    )
+    .bind(&auth.user_hash)
+    .bind(created_at)
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    if result.rows_affected() == 0 {
+        return Err(AppError::NotFound("Passkey not found".to_string()));
+    }
+    Ok(Json(json!({ "deleted": true })))
+}
+
+// ── NOTIFICATION PREFERENCES ────────────────────────────────────────
+
+#[derive(Debug, Serialize)]
+pub struct NotificationPref {
+    pub channel_type: String,
+    pub event_type:   String,
+    pub enabled:      bool,
+}
+
+/// Real notification_prefs read. If the user has never set any
+/// preference, this returns real defaults (all enabled) rather than an
+/// empty list, since notification_prefs has no rows until a user
+/// explicitly changes something away from the implicit default.
+pub async fn get_notification_prefs(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+) -> Result<Json<Vec<NotificationPref>>, AppError> {
+    const EVENTS: &[(&str, &str)] = &[
+        ("push",  "budget_alert"),
+        ("push",  "goal_milestone"),
+        ("push",  "security_alert"),
+        ("email", "weekly_summary"),
+        ("email", "security_alert"),
+    ];
+
+    let rows = sqlx::query(
+        "SELECT channel_type, event_type, enabled FROM notification_prefs WHERE user_hash = $1"
+    )
+    .bind(&auth.user_hash)
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let mut set: HashMap<(String, String), bool> = HashMap::new();
+    for r in rows {
+        let channel: String = r.try_get("channel_type").unwrap_or_default();
+        let event:   String = r.try_get("event_type").unwrap_or_default();
+        let enabled: bool   = r.try_get("enabled").unwrap_or(true);
+        set.insert((channel, event), enabled);
+    }
+
+    let prefs = EVENTS.iter().map(|(channel, event)| {
+        let enabled = set.get(&(channel.to_string(), event.to_string())).copied().unwrap_or(true);
+        NotificationPref { channel_type: channel.to_string(), event_type: event.to_string(), enabled }
+    }).collect();
+
+    Ok(Json(prefs))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SetNotificationPrefRequest {
+    pub channel_type: String,
+    pub event_type:   String,
+    pub enabled:      bool,
+}
+
+pub async fn set_notification_pref(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+    Json(req):    Json<SetNotificationPrefRequest>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    sqlx::query(
+        "INSERT INTO notification_prefs (user_hash, channel_type, event_type, enabled, updated_at) \
+         VALUES ($1, $2, $3, $4, NOW()) \
+         ON CONFLICT (user_hash, channel_type, event_type) \
+         DO UPDATE SET enabled = $4, updated_at = NOW()"
+    )
+    .bind(&auth.user_hash)
+    .bind(&req.channel_type)
+    .bind(&req.event_type)
+    .bind(req.enabled)
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(json!({ "saved": true })))
+}
+
+// ── PERSONAL TRANSACTIONS (real v1 ledger) ─────────────────────────
+//
+// migrations/20250101000060_personal_transactions.sql. Manual entry +
+// a real destination for OCR-scanned receipts - not a bank/M-Pesa
+// statement importer, which stays a named, separate, larger project.
+
+#[derive(Debug, Serialize)]
+pub struct TransactionResponse {
+    pub transaction_id: uuid::Uuid,
+    pub amount_kes:      f64,
+    pub direction:       String,
+    pub category:        String,
+    pub description:     String,
+    pub source:          String,
+    pub occurred_at:     chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateTransactionRequest {
+    pub amount_kes:  f64,
+    pub direction:   Option<String>, // 'expense' | 'income', default 'expense'
+    pub category:    Option<String>,
+    pub description: Option<String>,
+    pub occurred_at: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+pub async fn create_transaction(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+    Json(req):    Json<CreateTransactionRequest>,
+) -> Result<Json<TransactionResponse>, AppError> {
+    if !(req.amount_kes.is_finite()) || req.amount_kes <= 0.0 {
+        return Err(AppError::Validation("amount_kes must be a positive number".to_string()));
+    }
+    let direction = req.direction.unwrap_or_else(|| "expense".to_string());
+    if direction != "expense" && direction != "income" {
+        return Err(AppError::Validation("direction must be 'expense' or 'income'".to_string()));
+    }
+
+    let row = sqlx::query(
+        r#"INSERT INTO personal_transactions
+             (user_hash, amount_kes, direction, category, description, occurred_at)
+           VALUES ($1, $2, $3, $4, $5, COALESCE($6, NOW()))
+           RETURNING transaction_id, amount_kes, direction, category, description, source, occurred_at"#
+    )
+    .bind(&auth.user_hash)
+    .bind(req.amount_kes)
+    .bind(&direction)
+    .bind(req.category.unwrap_or_else(|| "other".to_string()))
+    .bind(req.description.unwrap_or_default())
+    .bind(req.occurred_at)
+    .fetch_one(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let amount: sqlx::types::BigDecimal = row.try_get("amount_kes").map_err(|e| AppError::Internal(e.to_string()))?;
+    Ok(Json(TransactionResponse {
+        transaction_id: row.try_get("transaction_id").map_err(|e| AppError::Internal(e.to_string()))?,
+        amount_kes:      amount.to_string().parse().unwrap_or(0.0),
+        direction:       row.try_get("direction").map_err(|e| AppError::Internal(e.to_string()))?,
+        category:        row.try_get("category").map_err(|e| AppError::Internal(e.to_string()))?,
+        description:     row.try_get("description").map_err(|e| AppError::Internal(e.to_string()))?,
+        source:          row.try_get("source").map_err(|e| AppError::Internal(e.to_string()))?,
+        occurred_at:     row.try_get("occurred_at").map_err(|e| AppError::Internal(e.to_string()))?,
+    }))
+}
+
+pub async fn list_transactions(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+) -> Result<Json<Vec<TransactionResponse>>, AppError> {
+    let rows = sqlx::query(
+        r#"SELECT transaction_id, amount_kes, direction, category, description, source, occurred_at
+           FROM personal_transactions WHERE user_hash = $1
+           ORDER BY occurred_at DESC LIMIT 100"#
+    )
+    .bind(&auth.user_hash)
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let out = rows.into_iter().map(|row| {
+        let amount: sqlx::types::BigDecimal = row.try_get("amount_kes").unwrap_or_default();
+        TransactionResponse {
+            transaction_id: row.try_get("transaction_id").unwrap_or_default(),
+            amount_kes:      amount.to_string().parse().unwrap_or(0.0),
+            direction:       row.try_get("direction").unwrap_or_default(),
+            category:        row.try_get("category").unwrap_or_default(),
+            description:     row.try_get("description").unwrap_or_default(),
+            source:          row.try_get("source").unwrap_or_default(),
+            occurred_at:     row.try_get("occurred_at").unwrap_or_default(),
+        }
+    }).collect();
+
+    Ok(Json(out))
+}
+
+#[derive(Debug, Serialize)]
+pub struct CategoryTotal {
+    pub category: String,
+    pub total_kes: f64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct TransactionSummary {
+    pub month_total_expense_kes: f64,
+    pub month_total_income_kes:  f64,
+    pub by_category:             Vec<CategoryTotal>,
+}
+
+/// Real aggregation over the caller's own transactions this calendar
+/// month - what actually powers the Dashboard's replacement for the
+/// "spending overview isn't connected yet" honest-gap card.
+pub async fn transaction_summary(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+) -> Result<Json<TransactionSummary>, AppError> {
+    let totals = sqlx::query(
+        r#"SELECT direction, COALESCE(SUM(amount_kes), 0)::float8 as total
+           FROM personal_transactions
+           WHERE user_hash = $1 AND occurred_at >= date_trunc('month', NOW())
+           GROUP BY direction"#
+    )
+    .bind(&auth.user_hash)
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let mut expense = 0.0;
+    let mut income = 0.0;
+    for row in totals {
+        let direction: String = row.try_get("direction").unwrap_or_default();
+        let total: f64 = row.try_get("total").unwrap_or(0.0);
+        if direction == "income" { income = total; } else { expense = total; }
+    }
+
+    let cats = sqlx::query(
+        r#"SELECT category, COALESCE(SUM(amount_kes), 0)::float8 as total
+           FROM personal_transactions
+           WHERE user_hash = $1 AND direction = 'expense'
+             AND occurred_at >= date_trunc('month', NOW())
+           GROUP BY category ORDER BY total DESC LIMIT 10"#
+    )
+    .bind(&auth.user_hash)
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let by_category = cats.into_iter().map(|row| CategoryTotal {
+        category:  row.try_get("category").unwrap_or_default(),
+        total_kes: row.try_get("total").unwrap_or(0.0),
+    }).collect();
+
+    Ok(Json(TransactionSummary {
+        month_total_expense_kes: expense,
+        month_total_income_kes:  income,
+        by_category,
+    }))
+}
+
+// ── CHAT SEARCH ──────────────────────────────────────────────────────
+//
+// Real search over the caller's own chat history. Deliberately separate
+// from universal_search.rs, which was verified to be Control-Centre-only
+// scope (decision_log/knowledge_hub_articles/work_tasks/compliance_cases/
+// kg_entities) and never touches personal threads/messages at all.
+
+#[derive(Debug, Serialize)]
+pub struct ChatSearchHit {
+    pub thread_id: uuid::Uuid,
+    pub title:     Option<String>,
+    pub snippet:   String,
+    pub matched_in: String, // "title" | "message"
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ChatSearchQuery {
+    pub q: String,
+}
+
+pub async fn search_chat(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+    axum::extract::Query(params): axum::extract::Query<ChatSearchQuery>,
+) -> Result<Json<Vec<ChatSearchHit>>, AppError> {
+    let q = params.q.trim();
+    if q.len() < 2 {
+        return Ok(Json(vec![]));
+    }
+    let pattern = format!("%{}%", q);
+
+    let title_hits = sqlx::query(
+        r#"SELECT thread_id, title FROM threads
+           WHERE user_hash = $1 AND status != 'archived' AND title ILIKE $2
+           ORDER BY last_active_at DESC LIMIT 10"#
+    )
+    .bind(&auth.user_hash)
+    .bind(&pattern)
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let mut results: Vec<ChatSearchHit> = title_hits.into_iter().map(|row| {
+        let title: Option<String> = row.try_get("title").ok().flatten();
+        ChatSearchHit {
+            thread_id: row.try_get("thread_id").unwrap_or_default(),
+            title: title.clone(),
+            snippet: title.unwrap_or_else(|| "New chat".to_string()),
+            matched_in: "title".to_string(),
+        }
+    }).collect();
+
+    let message_hits = sqlx::query(
+        r#"SELECT DISTINCT ON (t.thread_id) t.thread_id, t.title, m.content
+           FROM messages m
+           JOIN threads t ON t.thread_id = m.thread_id
+           WHERE t.user_hash = $1 AND t.status != 'archived' AND m.content ILIKE $2
+           ORDER BY t.thread_id, m.created_at DESC
+           LIMIT 10"#
+    )
+    .bind(&auth.user_hash)
+    .bind(&pattern)
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let seen: std::collections::HashSet<uuid::Uuid> = results.iter().map(|r| r.thread_id).collect();
+    for row in message_hits {
+        let thread_id: uuid::Uuid = row.try_get("thread_id").unwrap_or_default();
+        if seen.contains(&thread_id) { continue; }
+        let content: String = row.try_get("content").unwrap_or_default();
+        let snippet: String = content.chars().take(140).collect();
+        results.push(ChatSearchHit {
+            thread_id,
+            title: row.try_get("title").ok().flatten(),
+            snippet,
+            matched_in: "message".to_string(),
+        });
+    }
+
+    Ok(Json(results))
+}
+
+// ── DATA EXPORT ──────────────────────────────────────────────────────
+//
+// Real "download my data" - the caller's own profile, chat threads +
+// messages, active sessions, and personal_transactions, as one JSON
+// document. Confirmed no export endpoint existed anywhere in compliance/
+// or elsewhere before this.
+
+pub async fn export_my_data(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let store = PostgresRedisMemoryStore { pg: state.pg.clone(), redis: state.redis.clone() };
+    let profile = store.read_profile(&auth.user_hash).await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let threads = sqlx::query(
+        "SELECT thread_id, title, status, created_at, last_active_at FROM threads WHERE user_hash = $1 ORDER BY created_at"
+    )
+    .bind(&auth.user_hash)
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let mut thread_exports = Vec::new();
+    for t in threads {
+        let thread_id: uuid::Uuid = t.try_get("thread_id").unwrap_or_default();
+        let messages = sqlx::query(
+            "SELECT role, content, created_at FROM messages WHERE thread_id = $1 ORDER BY created_at"
+        )
+        .bind(thread_id)
+        .fetch_all(&state.pg)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+
+        let messages_json: Vec<_> = messages.into_iter().map(|m| json!({
+            "role": m.try_get::<String, _>("role").unwrap_or_default(),
+            "content": m.try_get::<String, _>("content").unwrap_or_default(),
+            "created_at": m.try_get::<chrono::DateTime<chrono::Utc>, _>("created_at").ok(),
+        })).collect();
+
+        thread_exports.push(json!({
+            "thread_id": thread_id,
+            "title": t.try_get::<Option<String>, _>("title").ok().flatten(),
+            "status": t.try_get::<String, _>("status").unwrap_or_default(),
+            "created_at": t.try_get::<chrono::DateTime<chrono::Utc>, _>("created_at").ok(),
+            "messages": messages_json,
+        }));
+    }
+
+    let sessions = list_my_sessions(State(state.clone()), auth.clone()).await?;
+    let transactions = list_transactions(State(state.clone()), auth.clone()).await?;
+
+    Ok(Json(json!({
+        "exported_at": chrono::Utc::now(),
+        "profile": profile,
+        "chat_threads": thread_exports,
+        "sessions": sessions.0,
+        "transactions": transactions.0,
+    })))
+}

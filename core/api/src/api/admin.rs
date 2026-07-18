@@ -436,7 +436,7 @@ pub async fn get_revenue(
     let active_subs = sqlx::query_scalar!("SELECT COUNT(*) FROM senti_subscriptions WHERE status = 'active'")
         .fetch_one(&state.pg).await.unwrap_or(Some(0));
     let mrr: Option<f64> = sqlx::query_scalar!(
-        "SELECT SUM(price) FROM senti_subscriptions WHERE status = 'active' AND billing_cycle = 'monthly'"
+        "SELECT SUM(price)::FLOAT8 FROM senti_subscriptions WHERE status = 'active' AND billing_cycle = 'monthly'"
     ).fetch_one(&state.pg).await.unwrap_or(None);
     let churned = sqlx::query_scalar!("SELECT COUNT(*) FROM senti_subscriptions WHERE status = 'cancelled' AND cancelled_at > date_trunc('month', NOW())")
         .fetch_one(&state.pg).await.unwrap_or(Some(0));

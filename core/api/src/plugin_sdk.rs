@@ -81,7 +81,7 @@ pub async fn install_plugin(
 
     // Best-effort event log - a failed write here shouldn't roll back a
     // successful install (see pack_common::events' own doc comment).
-    if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::Installed, None, installed_by.as_deref()).await {
+    if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::Installed, None, Some(installed_by.as_str())).await {
         tracing::warn!("failed to record pack_events row for install of {}: {}", plugin_id, e);
     }
 
@@ -119,7 +119,7 @@ pub async fn activate_plugin(
 ) -> Result<Json<serde_json::Value>, AppError> {
     sqlx::query!("UPDATE plugins SET is_active = TRUE WHERE plugin_id = $1", plugin_id)
         .execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
-    if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::Activated, None, claims.sub.as_deref()).await {
+    if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::Activated, None, Some(claims.sub.as_str())).await {
         tracing::warn!("failed to record pack_events row for activate of {}: {}", plugin_id, e);
     }
     Ok(Json(serde_json::json!({ "plugin_id": plugin_id, "status": "active" })))
@@ -132,7 +132,7 @@ pub async fn deactivate_plugin(
 ) -> Result<Json<serde_json::Value>, AppError> {
     sqlx::query!("UPDATE plugins SET is_active = FALSE WHERE plugin_id = $1", plugin_id)
         .execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
-    if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::Deactivated, None, claims.sub.as_deref()).await {
+    if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::Deactivated, None, Some(claims.sub.as_str())).await {
         tracing::warn!("failed to record pack_events row for deactivate of {}: {}", plugin_id, e);
     }
     Ok(Json(serde_json::json!({ "plugin_id": plugin_id, "status": "inactive" })))
@@ -145,7 +145,7 @@ pub async fn uninstall_plugin(
 ) -> Result<Json<serde_json::Value>, AppError> {
     sqlx::query!("UPDATE plugins SET is_active = FALSE WHERE plugin_id = $1", plugin_id)
         .execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
-    if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::Uninstalled, None, claims.sub.as_deref()).await {
+    if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::Uninstalled, None, Some(claims.sub.as_str())).await {
         tracing::warn!("failed to record pack_events row for uninstall of {}: {}", plugin_id, e);
     }
     Ok(Json(serde_json::json!({ "plugin_id": plugin_id, "status": "uninstalled" })))
@@ -217,7 +217,7 @@ pub async fn update_plugin_config(
         payload.display_name, payload.description, payload.manifest, plugin_id, tenant_id,
     ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
-    if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::ConfigUpdated, None, claims.sub.as_deref()).await {
+    if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::ConfigUpdated, None, Some(claims.sub.as_str())).await {
         tracing::warn!("failed to record pack_events row for config update of {}: {}", plugin_id, e);
     }
 
@@ -264,7 +264,7 @@ pub async fn publish_plugin(
 
     sqlx::query!("UPDATE plugins SET published = TRUE, updated_at = NOW() WHERE plugin_id = $1", plugin_id)
         .execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
-    if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::Published, None, claims.sub.as_deref()).await {
+    if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::Published, None, Some(claims.sub.as_str())).await {
         tracing::warn!("failed to record pack_events row for publish of {}: {}", plugin_id, e);
     }
 

@@ -3,12 +3,14 @@
 // and injects them into request extensions for downstream handlers
 
 use axum::{
-    extract::Request,
+    extract::{Request, State},
     middleware::Next,
     response::{IntoResponse, Json, Response},
     http::StatusCode,
 };
 use serde_json::json;
+use crate::AppState;
+use crate::auth::jwt;
 
 #[derive(Clone, Debug)]
 pub struct RlsContext {
@@ -21,33 +23,31 @@ pub struct RlsContext {
 /// Every downstream handler that needs DB access reads from extensions via the
 /// `rls_ctx` helper below, which returns a `Result` instead of panicking:
 ///   let ctx = rls_ctx(&req)?;
+///
+/// Real fix (found while verifying the apps/web/personal frontend rebuild
+/// end-to-end, task: get login actually working): this previously read
+/// X-Tenant-ID/X-User-ID/X-User-Role *headers*, on the assumption an
+/// upstream gateway had already verified the JWT and forwarded its claims
+/// as headers - no such gateway exists in this deployment (core/api IS
+/// the edge for direct browser/SDK clients), so those headers were never
+/// set by any real caller and every non-public authenticated request
+/// 401'd with "missing_context" before ever reaching its handler. This
+/// now verifies the JWT itself (the exact same jwt::verify + Authorization
+/// header path AuthUser's extractor uses in auth/extractor.rs, kept in
+/// sync deliberately) and derives real tenant_id/user_id from the claims.
+///
+/// Personal-tier users have no tenant (claims.tenant_id is None by
+/// design - see auth::extractor::AuthUser) and must not be rejected for
+/// that; every other handler in this codebase already treats a personal
+/// user's tenant scope as the literal string "personal" (see e.g.
+/// chronos_time_travel.rs, sentinel.rs: `claims.tenant_id.clone()
+/// .unwrap_or_else(|| "personal".to_string())`) - this mirrors that same
+/// convention so RlsContext.tenant_id is never empty for a real user.
 pub async fn rls_context_middleware(
+    State(state): State<AppState>,
     mut req: Request,
     next:    Next,
 ) -> Response {
-    // JWT claims are already verified by the auth middleware upstream.
-    // Here we just extract and package them for the RLS layer.
-    let tenant_id = req
-        .headers()
-        .get("X-Tenant-ID")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("")
-        .to_string();
-
-    let user_id = req
-        .headers()
-        .get("X-User-ID")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("")
-        .to_string();
-
-    let role = req
-        .headers()
-        .get("X-User-Role")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("user")
-        .to_string();
-
     // Public endpoints (health, auth/login) are allowed without context
     let path = req.uri().path();
     let is_public = matches!(
@@ -64,7 +64,23 @@ pub async fn rls_context_middleware(
       || path.starts_with("/api/v2/mpesa/")
       || path.starts_with("/internal/agent/");
 
-    if !is_public && (tenant_id.is_empty() || user_id.is_empty()) {
+    let claims = req
+        .headers()
+        .get("Authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(jwt::extract_from_header)
+        .and_then(|token| jwt::verify(token, &state.config.jwt_secret).ok());
+
+    let (tenant_id, user_id, role) = match claims {
+        Some(c) => (
+            c.tenant_id.unwrap_or_else(|| "personal".to_string()),
+            c.sub,
+            c.tier,
+        ),
+        None => (String::new(), String::new(), "user".to_string()),
+    };
+
+    if !is_public && user_id.is_empty() {
         return (
             StatusCode::UNAUTHORIZED,
             Json(json!({
