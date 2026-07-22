@@ -1,4 +1,11 @@
-import React, { useState } from 'react';
+// Real phone-based auth, matching core/api's actual personal-tier
+// contract (PersonalLoginRequest{phone}/PersonalRegisterRequest{phone,
+// name?} - no password, no email, no OTP in beta mode - confirmed by
+// reading core/api/src/api/handlers/auth.rs before writing this). The
+// previous version collected email/password/fullName and never
+// forwarded any of it anywhere; both buttons just called the store's
+// fake signIn(). Now the phone number entered is what's actually sent.
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -15,6 +22,8 @@ import {
 import LinearGradient from 'react-native-linear-gradient';
 import { colors, gradients, radii, spacing, typography } from '../theme/colors';
 import { useStore } from '../store/useStore';
+import { authApi, getToken } from '../lib/api';
+import { isBiometricsAvailable, hasBiometricUnlockEnabled, unlockWithBiometrics } from '../lib/biometrics';
 
 interface AuthScreenProps {
   navigation: any;
@@ -22,28 +31,80 @@ interface AuthScreenProps {
 
 export default function AuthScreen({ navigation }: AuthScreenProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [phone, setPhone] = useState('');
   const [fullName, setFullName] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const { signIn, isLoading } = useStore();
+  const { signIn, isLoading, authError, bootstrap } = useStore();
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  // Real, honestly-gated check: biometric login only ever shows for a
+  // RETURNING user - hardware must support it, a real token from a
+  // previous phone sign-in must still be sitting in storage, and the
+  // user must have previously opted in via ProfileScreen's toggle.
+  // First-time sign-in/registration still requires the real phone
+  // number - there is no biometric account creation path.
+  const [canUseBiometrics, setCanUseBiometrics] = useState(false);
+  const [biometricBusy, setBiometricBusy] = useState(false);
+  const [biometricError, setBiometricError] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const [{ available }, enabled, token] = await Promise.all([
+        isBiometricsAvailable(),
+        hasBiometricUnlockEnabled(),
+        getToken(),
+      ]);
+      setCanUseBiometrics(available && enabled && !!token);
+    })();
+  }, []);
+
+  const handleBiometricLogin = async () => {
+    setBiometricError(null);
+    setBiometricBusy(true);
+    try {
+      const { success, error } = await unlockWithBiometrics();
+      if (!success) {
+        setBiometricError(error || 'Biometric unlock failed');
+        return;
+      }
+      // Real success path: proceed with the already-stored real JWT by
+      // re-running the same bootstrap() check StackNavigator relies on
+      // (GET /api/v2/auth/me) - not a fabricated signed-in state.
+      await bootstrap();
+    } finally {
+      setBiometricBusy(false);
+    }
+  };
 
   const isLogin = mode === 'login';
 
-  const handleAuth = () => {
-    signIn();
-  };
-
-  const handleBiometric = () => {
-    signIn();
+  const handleAuth = async () => {
+    setLocalError(null);
+    const trimmedPhone = phone.trim();
+    if (!trimmedPhone) {
+      setLocalError('Enter your phone number');
+      return;
+    }
+    try {
+      if (!isLogin) {
+        // Registration issues its own token same as login; sign in
+        // immediately with the same phone afterward via the store so
+        // both paths land in the same authenticated state.
+        await authApi.register(trimmedPhone, fullName.trim() || undefined);
+      }
+      await signIn(trimmedPhone);
+    } catch (e: any) {
+      setLocalError(e?.message || 'Sign-in failed');
+    }
   };
 
   const toggleMode = () => {
     setMode(isLogin ? 'register' : 'login');
-    setEmail('');
-    setPassword('');
+    setPhone('');
     setFullName('');
+    setLocalError(null);
   };
+
+  const errorText = localError || authError;
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -79,7 +140,7 @@ export default function AuthScreen({ navigation }: AuthScreenProps) {
           <View style={styles.formSection}>
             {!isLogin && (
               <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Full Name</Text>
+                <Text style={styles.inputLabel}>Full Name (optional)</Text>
                 <View style={styles.inputWrapper}>
                   <TextInput
                     style={styles.input}
@@ -95,50 +156,26 @@ export default function AuthScreen({ navigation }: AuthScreenProps) {
             )}
 
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Email</Text>
+              <Text style={styles.inputLabel}>Phone number</Text>
               <View style={styles.inputWrapper}>
                 <TextInput
                   style={styles.input}
-                  placeholder="james@example.com"
+                  placeholder="0712345678"
                   placeholderTextColor={colors.muted}
-                  value={email}
-                  onChangeText={setEmail}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
+                  value={phone}
+                  onChangeText={setPhone}
+                  keyboardType="phone-pad"
                   autoCorrect={false}
-                  accessibilityLabel="Email address"
+                  accessibilityLabel="Phone number"
+                  onSubmitEditing={handleAuth}
                 />
               </View>
             </View>
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Password</Text>
-              <View style={styles.inputWrapper}>
-                <TextInput
-                  style={[styles.input, styles.passwordInput]}
-                  placeholder="••••••••"
-                  placeholderTextColor={colors.muted}
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry={!showPassword}
-                  accessibilityLabel="Password"
-                />
-                <TouchableOpacity
-                  style={styles.showPasswordBtn}
-                  onPress={() => setShowPassword(!showPassword)}
-                  accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  <Text style={styles.showPasswordText}>
-                    {showPassword ? 'Hide' : 'Show'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {isLogin && (
-              <TouchableOpacity style={styles.forgotBtn} accessibilityLabel="Reset password">
-                <Text style={styles.forgotText}>Forgot password?</Text>
-              </TouchableOpacity>
+            {errorText && (
+              <Text style={styles.errorText} accessibilityLabel="Sign-in error">
+                {errorText}
+              </Text>
             )}
 
             {/* Primary Auth Button */}
@@ -165,35 +202,27 @@ export default function AuthScreen({ navigation }: AuthScreenProps) {
               </LinearGradient>
             </TouchableOpacity>
 
-            {/* Divider */}
-            <View style={styles.divider}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>or continue with</Text>
-              <View style={styles.dividerLine} />
-            </View>
-
-            {/* M-Pesa Button */}
-            <TouchableOpacity
-              style={styles.mpesaButton}
-              onPress={handleAuth}
-              activeOpacity={0.85}
-              accessibilityLabel="Sign in with M-Pesa"
-            >
-              <Text style={styles.mpesaIcon}>📱</Text>
-              <Text style={styles.mpesaButtonText}>Sign in with M-Pesa</Text>
-            </TouchableOpacity>
-
-            {/* Biometric */}
-            {isLogin && (
-              <TouchableOpacity
-                style={styles.biometricButton}
-                onPress={handleBiometric}
-                activeOpacity={0.7}
-                accessibilityLabel="Sign in with biometrics"
-              >
-                <Text style={styles.biometricIcon}>🔐</Text>
-                <Text style={styles.biometricText}>Use Biometric Login</Text>
-              </TouchableOpacity>
+            {canUseBiometrics && (
+              <>
+                {biometricError && (
+                  <Text style={styles.errorText} accessibilityLabel="Biometric error">
+                    {biometricError}
+                  </Text>
+                )}
+                <TouchableOpacity
+                  style={styles.biometricButton}
+                  onPress={handleBiometricLogin}
+                  activeOpacity={0.8}
+                  disabled={biometricBusy}
+                  accessibilityLabel="Use biometric login"
+                >
+                  {biometricBusy ? (
+                    <ActivityIndicator color={colors.primary} />
+                  ) : (
+                    <Text style={styles.biometricButtonText}>Use biometric login</Text>
+                  )}
+                </TouchableOpacity>
+              </>
             )}
           </View>
 
@@ -289,26 +318,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md + 2,
   },
-  passwordInput: {
-    paddingRight: spacing.xs,
-  },
-  showPasswordBtn: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  showPasswordText: {
-    ...typography.label,
-    color: colors.primary,
-  },
-  forgotBtn: {
-    alignSelf: 'flex-end',
-    marginBottom: spacing.xl,
-    marginTop: -spacing.sm,
-  },
-  forgotText: {
+  errorText: {
     ...typography.bodySm,
-    color: colors.primary,
-    fontWeight: '500',
+    color: colors.error,
+    marginBottom: spacing.lg,
+    marginTop: -spacing.sm,
   },
   primaryButton: {
     borderRadius: radii.full,
@@ -330,62 +344,18 @@ const styles = StyleSheet.create({
     color: colors.textOnPrimary,
     letterSpacing: 0.3,
   },
-  divider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: spacing['2xl'],
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: colors.border,
-  },
-  dividerText: {
-    ...typography.bodySm,
-    color: colors.textSecondary,
-    opacity: 0.5,
-    marginHorizontal: spacing.lg,
-  },
-  mpesaButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.mpesa,
-    borderRadius: radii.full,
-    paddingVertical: spacing.md + 2,
-    marginBottom: spacing.lg,
-    shadowColor: colors.mpesa,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 12,
-    elevation: 4,
-  },
-  mpesaIcon: {
-    fontSize: 20,
-    marginRight: spacing.sm,
-  },
-  mpesaButtonText: {
-    ...typography.headingMd,
-    color: colors.textOnPrimary,
-    letterSpacing: 0.2,
-  },
   biometricButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.md,
     borderRadius: radii.full,
     borderWidth: 1.5,
     borderColor: colors.border,
-    backgroundColor: colors.surfaceElevated,
+    paddingVertical: spacing.md + 2,
+    alignItems: 'center',
+    marginBottom: spacing.lg,
   },
-  biometricIcon: {
-    fontSize: 18,
-    marginRight: spacing.sm,
-  },
-  biometricText: {
-    ...typography.label,
-    color: colors.textSecondary,
+  biometricButtonText: {
+    ...typography.headingMd,
+    color: colors.primary,
+    letterSpacing: 0.3,
   },
   toggleContainer: {
     flexDirection: 'row',

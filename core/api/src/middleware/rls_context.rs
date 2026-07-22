@@ -17,6 +17,15 @@ pub struct RlsContext {
     pub tenant_id: String,
     pub user_id:   String,
     pub role:      String,
+    /// Real gap closed (task #211): branch-scoped RBAC. `None` means
+    /// "unscoped" - this caller sees every branch (staff with no branch
+    /// assignment, or any non-staff tier, which never carries a branch
+    /// at all). `Some(branch_id)` means handlers that support branch
+    /// scoping (e.g. admin::branch_rollup) should filter to just that
+    /// branch. Derived from claims.branch_id the exact same way
+    /// tenant_id/user_id/role already are below - same code shape,
+    /// deliberately not a parallel mechanism.
+    pub branch_id: Option<String>,
 }
 
 /// Middleware that extracts JWT claims and stores RlsContext in request extensions.
@@ -60,6 +69,13 @@ pub async fn rls_context_middleware(
         | "/api/v2/mpesa/callback"
         | "/api/v2/admin/nodes"
         | "/api/v2/admin/dispatch"
+        // Real staff/admin auth (Senti Control Centre) - added alongside
+        // building these endpoints (auth/staff.rs). staff_login has no
+        // token yet by definition; create_staff_account does its own
+        // real authorization inline (bootstrap-only-when-empty, then
+        // superadmin-only) rather than depending on this middleware.
+        | "/api/v2/auth/staff/login"
+        | "/api/v2/auth/staff/register"
     ) || path.starts_with("/erp/webhook/")
       || path.starts_with("/api/v2/mpesa/")
       || path.starts_with("/internal/agent/");
@@ -71,13 +87,14 @@ pub async fn rls_context_middleware(
         .and_then(jwt::extract_from_header)
         .and_then(|token| jwt::verify(token, &state.config.jwt_secret).ok());
 
-    let (tenant_id, user_id, role) = match claims {
+    let (tenant_id, user_id, role, branch_id) = match claims {
         Some(c) => (
             c.tenant_id.unwrap_or_else(|| "personal".to_string()),
             c.sub,
             c.tier,
+            c.branch_id,
         ),
-        None => (String::new(), String::new(), "user".to_string()),
+        None => (String::new(), String::new(), "user".to_string(), None),
     };
 
     if !is_public && user_id.is_empty() {
@@ -90,7 +107,7 @@ pub async fn rls_context_middleware(
         ).into_response();
     }
 
-    req.extensions_mut().insert(RlsContext { tenant_id, user_id, role });
+    req.extensions_mut().insert(RlsContext { tenant_id, user_id, role, branch_id });
     next.run(req).await
 }
 

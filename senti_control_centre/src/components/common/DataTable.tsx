@@ -1,7 +1,17 @@
 // frontend/apps/superadmin/src/components/common/DataTable.tsx
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import type { TableColumn, TableAction, PaginationState } from '../../types';
+
+// Row list virtualization (large tables - e.g. unpaginated exports,
+// full audit dumps) - only the rows scrolled into view actually mount,
+// keeping the DOM small regardless of how many records `data` holds.
+// Kept to a conservative default row height; real rows vary a little
+// (badges/progress bars wrap sometimes) but overscan below absorbs
+// that without visible pop-in.
+const ROW_HEIGHT_PX = 37;
+const MAX_BODY_HEIGHT_PX = 600;
 
 interface DataTableProps<T> {
   data:         T[];
@@ -77,6 +87,14 @@ export function DataTable<T extends Record<string, any>>({
     a.download= `${exportFilename}-${new Date().toISOString().slice(0,10)}.csv`;
     a.click();
   };
+
+  const tableBodyRef = useRef<HTMLDivElement>(null);
+  const rowVirtualizer = useVirtualizer({
+    count: sorted.length,
+    getScrollElement: () => tableBodyRef.current,
+    estimateSize: () => ROW_HEIGHT_PX,
+    overscan: 10,
+  });
 
   const allSelected = selected.size === sorted.length && sorted.length > 0;
   const toggleAll   = () => setSelected(allSelected ? new Set() : new Set(sorted.map((_, i) => i)));
@@ -170,8 +188,8 @@ export function DataTable<T extends Record<string, any>>({
         )}
       </div>
 
-      {/* Table */}
-      <div style={{overflowX:'auto'}}>
+      {/* Table - scrollable body enables row virtualization below */}
+      <div ref={tableBodyRef} style={{overflow:'auto', maxHeight: MAX_BODY_HEIGHT_PX}}>
         <table style={{width:'100%',borderCollapse:'collapse',fontSize:11}}>
           <thead>
             <tr>
@@ -227,45 +245,75 @@ export function DataTable<T extends Record<string, any>>({
                 style={{padding:'40px',textAlign:'center',color:'var(--text-muted)',fontSize:12}}>
                 {emptyMessage}
               </td></tr>
-            ) : sorted.map((row, i) => (
-              <tr key={i}
-                style={{borderBottom:'1px solid var(--border-color)',
-                  background: selected.has(i) ? 'var(--bg-active)' : undefined}}
-                onMouseEnter={e=>(e.currentTarget.style.background='var(--bg-hover)')}
-                onMouseLeave={e=>(e.currentTarget.style.background=selected.has(i)?'var(--bg-active)':'')}>
-                {selectable && (
-                  <td style={{padding:'9px 10px'}}>
-                    <input type="checkbox" checked={selected.has(i)} onChange={()=>toggleRow(i)}
-                      style={{accentColor:'#3B7FFF'}} />
-                  </td>
-                )}
-                {columns.map(col => (
-                  <td key={String(col.key)} style={{padding:'9px 10px',verticalAlign:'middle'}}>
-                    {renderCell(col, row)}
-                  </td>
-                ))}
-                {actions && actions.length > 0 && (
-                  <td style={{padding:'9px 10px',textAlign:'right'}}>
-                    <div style={{display:'flex',gap:4,justifyContent:'flex-end'}}>
-                      {actions.filter(a => !a.hidden?.(row)).map((a, ai) => (
-                        <button key={ai} onClick={() => a.onClick(row)}
-                          style={{fontSize:8,fontWeight:700,padding:'3px 7px',borderRadius:4,
-                            cursor:'pointer',border:'none',fontFamily:'inherit',
-                            background: a.variant==='danger' ? 'rgba(255,56,88,.12)' :
-                                        a.variant==='primary' ? '#3B7FFF' : 'var(--bg-primary)',
-                            color: a.variant==='danger' ? 'var(--accent-red-text)' :
-                                   a.variant==='primary' ? 'var(--ink-on-accent)' : 'var(--text-secondary)',
-                            borderWidth: a.variant==='ghost'||!a.variant ? 1 : 0,
-                            borderStyle:'solid',
-                            borderColor: a.variant==='danger' ? 'rgba(255,56,88,.3)' : 'var(--border-color)'}}>
-                          {a.label}
-                        </button>
-                      ))}
-                    </div>
-                  </td>
-                )}
-              </tr>
-            ))}
+            ) : (() => {
+              // Virtualized rows: only the ones scrolled into view mount.
+              // Two spacer <tr>s (top/bottom) stand in for the off-screen
+              // rows so native scrollbar height/position stay correct -
+              // the standard tanstack-virtual pattern for real <table>
+              // elements (can't absolutely-position individual <tr>s the
+              // way you can with a plain <div> list).
+              const virtualRows = rowVirtualizer.getVirtualItems();
+              const totalSize = rowVirtualizer.getTotalSize();
+              const paddingTop = virtualRows.length > 0 ? virtualRows[0].start : 0;
+              const paddingBottom = virtualRows.length > 0 ? totalSize - virtualRows[virtualRows.length - 1].end : 0;
+              const colSpan = columns.length + (selectable?1:0) + (actions?1:0);
+
+              return (
+                <>
+                  {paddingTop > 0 && (
+                    <tr aria-hidden="true"><td colSpan={colSpan} style={{padding:0,height:paddingTop,border:'none'}} /></tr>
+                  )}
+                  {virtualRows.map(virtualRow => {
+                    const i = virtualRow.index;
+                    const row = sorted[i];
+                    return (
+                      <tr key={i}
+                        data-index={i}
+                        ref={rowVirtualizer.measureElement}
+                        style={{borderBottom:'1px solid var(--border-color)',
+                          background: selected.has(i) ? 'var(--bg-active)' : undefined}}
+                        onMouseEnter={e=>(e.currentTarget.style.background='var(--bg-hover)')}
+                        onMouseLeave={e=>(e.currentTarget.style.background=selected.has(i)?'var(--bg-active)':'')}>
+                        {selectable && (
+                          <td style={{padding:'9px 10px'}}>
+                            <input type="checkbox" checked={selected.has(i)} onChange={()=>toggleRow(i)}
+                              style={{accentColor:'#3B7FFF'}} />
+                          </td>
+                        )}
+                        {columns.map(col => (
+                          <td key={String(col.key)} style={{padding:'9px 10px',verticalAlign:'middle'}}>
+                            {renderCell(col, row)}
+                          </td>
+                        ))}
+                        {actions && actions.length > 0 && (
+                          <td style={{padding:'9px 10px',textAlign:'right'}}>
+                            <div style={{display:'flex',gap:4,justifyContent:'flex-end'}}>
+                              {actions.filter(a => !a.hidden?.(row)).map((a, ai) => (
+                                <button key={ai} onClick={() => a.onClick(row)}
+                                  style={{fontSize:8,fontWeight:700,padding:'3px 7px',borderRadius:4,
+                                    cursor:'pointer',border:'none',fontFamily:'inherit',
+                                    background: a.variant==='danger' ? 'rgba(255,56,88,.12)' :
+                                                a.variant==='primary' ? '#3B7FFF' : 'var(--bg-primary)',
+                                    color: a.variant==='danger' ? 'var(--accent-red-text)' :
+                                           a.variant==='primary' ? 'var(--ink-on-accent)' : 'var(--text-secondary)',
+                                    borderWidth: a.variant==='ghost'||!a.variant ? 1 : 0,
+                                    borderStyle:'solid',
+                                    borderColor: a.variant==='danger' ? 'rgba(255,56,88,.3)' : 'var(--border-color)'}}>
+                                  {a.label}
+                                </button>
+                              ))}
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                  {paddingBottom > 0 && (
+                    <tr aria-hidden="true"><td colSpan={colSpan} style={{padding:0,height:paddingBottom,border:'none'}} /></tr>
+                  )}
+                </>
+              );
+            })()}
           </tbody>
         </table>
       </div>

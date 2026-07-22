@@ -6,6 +6,7 @@ import { adminApi } from '../../lib/api';
 import { DataTable, Badge } from '../../components/common/DataTable';
 import { MetricCard } from '../../components/common/MetricCard';
 import { PageHeader, Btn, Modal, FormField, Input, Select } from '../../components/common/PageHeader';
+import { QueryState } from '../../components/common/QueryState';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { useAuthStore } from '../../stores/authStore';
 import type { IncidentSeverity } from '../../types';
@@ -18,6 +19,19 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
   resolved:      [],
 };
 
+// Mobile treatment (<=768px) - this is one of the handful of pages
+// someone actually opens from a phone during an on-call page, so the
+// 4-up metric grid and filter-tab row need to stay usable at narrow
+// widths instead of squeezing/overflowing. Scoped to this page only via
+// the incidents-* classes below (does not touch the shared .grid-4
+// rule other pages rely on).
+const MOBILE_STYLE = `
+  @media (max-width:768px){
+    .incidents-metrics{grid-template-columns:repeat(2,1fr)!important}
+    .incidents-filters{flex-wrap:wrap}
+  }
+`;
+
 export default function Incidents() {
   const qc       = useQueryClient();
   const addNotif = useNotificationStore(s => s.add);
@@ -28,7 +42,7 @@ export default function Incidents() {
   const [form,   setForm]    = useState({ title:'', description:'', severity:'P2' as IncidentSeverity, affected_services:'' });
   const [note,   setNote]    = useState('');
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['incidents', filter],
     queryFn:  () => adminApi.incidents({ status: filter, limit:50 }),
     refetchInterval: 30_000,
@@ -63,12 +77,13 @@ export default function Incidents() {
 
   return (
     <>
+      <style>{MOBILE_STYLE}</style>
       <PageHeader
         title="Incident Management"
         subtitle="Platform incident lifecycle and response coordination"
         actions={<Btn variant="danger" onClick={() => setCreate(true)}>Declare Incident</Btn>}
       />
-      <div className="grid-4" style={{marginBottom:18}}>
+      <div className="grid-4 incidents-metrics" style={{marginBottom:18}}>
         <MetricCard label="Open"         value={open}  color={open>0?'red':'green'} />
         <MetricCard label="Acknowledged" value={acked} color={acked>0?'amber':'green'} />
         <MetricCard label="P0/P1"        value={p0p1}  color={p0p1>0?'red':'green'} />
@@ -76,7 +91,7 @@ export default function Incidents() {
       </div>
 
       {/* Filter tabs */}
-      <div style={{display:'flex',gap:6,marginBottom:12}}>
+      <div className="incidents-filters" style={{display:'flex',gap:6,marginBottom:12}}>
         {[
           {label:'Active',   value:'open,acknowledged,investigating'},
           {label:'Mitigated',value:'mitigated'},
@@ -93,30 +108,37 @@ export default function Incidents() {
         ))}
       </div>
 
-      <DataTable
-        data={incidents}
-        loading={isLoading}
-        columns={[
-          {key:'severity',    header:'Sev',     type:'badge'},
-          {key:'status',      header:'Status',  type:'badge'},
-          {key:'title',       header:'Title',   type:'text', sortable:true},
-          {key:'affected_services',header:'Services',
-            render:(v:any)=>(
-              <div style={{display:'flex',flexWrap:'wrap',gap:2}}>
-                {(Array.isArray(v)?v:[]).slice(0,3).map((s:string,i:number)=>(
-                  <span key={i} style={{fontSize:8,padding:'1px 5px',borderRadius:3,
-                    background:'rgba(59,127,255,.1)',color:'var(--accent-blue-text)',border:'1px solid rgba(59,127,255,.2)'}}>{s}</span>
-                ))}
-              </div>
-            )},
-          {key:'created_by',  header:'Reporter', type:'text'},
-          {key:'created_at',  header:'Created',  type:'date', sortable:true},
-          {key:'resolved_at', header:'Resolved', type:'date'},
-        ]}
-        actions={[
-          {label:'Manage', variant:'primary', onClick:(r)=>setSelected(r), hidden:(r)=>r.status==='resolved'},
-        ]}
-      />
+      {/* DataTable owns its own loading skeleton / empty-row rendering -
+          QueryState here only surfaces a real fetch error, which this
+          page previously dropped silently (a failed request rendered as
+          an empty incidents table with no indication anything was
+          wrong). */}
+      <QueryState error={error}>
+        <DataTable
+          data={incidents}
+          loading={isLoading}
+          columns={[
+            {key:'severity',    header:'Sev',     type:'badge'},
+            {key:'status',      header:'Status',  type:'badge'},
+            {key:'title',       header:'Title',   type:'text', sortable:true},
+            {key:'affected_services',header:'Services',
+              render:(v:any)=>(
+                <div style={{display:'flex',flexWrap:'wrap',gap:2}}>
+                  {(Array.isArray(v)?v:[]).slice(0,3).map((s:string,i:number)=>(
+                    <span key={i} style={{fontSize:8,padding:'1px 5px',borderRadius:3,
+                      background:'rgba(59,127,255,.1)',color:'var(--accent-blue-text)',border:'1px solid rgba(59,127,255,.2)'}}>{s}</span>
+                  ))}
+                </div>
+              )},
+            {key:'created_by',  header:'Reporter', type:'text'},
+            {key:'created_at',  header:'Created',  type:'date', sortable:true},
+            {key:'resolved_at', header:'Resolved', type:'date'},
+          ]}
+          actions={[
+            {label:'Manage', variant:'primary', onClick:(r)=>setSelected(r), hidden:(r)=>r.status==='resolved'},
+          ]}
+        />
+      </QueryState>
 
       {/* Create Incident */}
       <Modal open={create} onClose={() => setCreate(false)} title="Declare Incident">

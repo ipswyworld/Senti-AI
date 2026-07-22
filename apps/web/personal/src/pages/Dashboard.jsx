@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   IconMessageCircle2,
   IconCalculator,
@@ -36,22 +37,43 @@ function fmtKes(n) {
 // connected yet" placeholder now that the backend is real.
 function TransactionsCard() {
   const toast = useToast();
-  const [summary, setSummary] = useState(null);
-  const [recent, setRecent] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ amount_kes: '', direction: 'expense', category: 'food', description: '' });
 
-  const load = () => {
-    setLoading(true);
-    return Promise.all([getTransactionSummary(), listTransactions()])
-      .then(([s, txns]) => { setSummary(s); setRecent((txns || []).slice(0, 5)); })
-      .catch((err) => toast.error(err.message || 'Could not load your transactions.'))
-      .finally(() => setLoading(false));
-  };
+  const { data: summary, isLoading: summaryLoading, error: summaryError } = useQuery({
+    queryKey: ['transaction-summary'],
+    queryFn: getTransactionSummary,
+  });
 
-  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const { data: allTransactions, isLoading: txnsLoading, error: txnsError } = useQuery({
+    queryKey: ['transactions'],
+    queryFn: listTransactions,
+  });
+
+  // react-query v5 dropped the useQuery onError callback - surface fetch
+  // failures the same way the rest of this app does (toast), via effect.
+  useEffect(() => {
+    const err = summaryError || txnsError;
+    if (err) toast.error(err.message || 'Could not load your transactions.');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summaryError, txnsError]);
+
+  const loading = summaryLoading || txnsLoading;
+  const recent = (allTransactions || []).slice(0, 5);
+
+  const addTransaction = useMutation({
+    mutationFn: createTransaction,
+    onSuccess: () => {
+      toast.success('Added.');
+      setForm({ amount_kes: '', direction: 'expense', category: 'food', description: '' });
+      setShowForm(false);
+      queryClient.invalidateQueries({ queryKey: ['transaction-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+    },
+    onError: (err) => toast.error(err.message || 'Could not add that transaction.'),
+  });
+  const saving = addTransaction.isPending;
 
   const setField = (name, value) => setForm((prev) => ({ ...prev, [name]: value }));
 
@@ -63,27 +85,16 @@ function TransactionsCard() {
     }));
   };
 
-  const handleAdd = async (e) => {
+  const handleAdd = (e) => {
     e.preventDefault();
     const amount = Number(form.amount_kes);
     if (!amount || amount <= 0) { toast.error('Enter an amount greater than 0.'); return; }
-    setSaving(true);
-    try {
-      await createTransaction({
-        amount_kes: amount,
-        direction: form.direction,
-        category: form.category,
-        description: form.description.trim() || undefined,
-      });
-      toast.success('Added.');
-      setForm({ amount_kes: '', direction: 'expense', category: 'food', description: '' });
-      setShowForm(false);
-      load();
-    } catch (err) {
-      toast.error(err.message || 'Could not add that transaction.');
-    } finally {
-      setSaving(false);
-    }
+    addTransaction.mutate({
+      amount_kes: amount,
+      direction: form.direction,
+      category: form.category,
+      description: form.description.trim() || undefined,
+    });
   };
 
   const categories = form.direction === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
@@ -201,18 +212,17 @@ function RecentThreadsSkeleton() {
 export default function Dashboard() {
   const user = useStore((s) => s.user);
   const toast = useToast();
-  const [threads, setThreads] = useState([]);
-  const [loading, setLoading] = useState(true);
+
+  const { data: threadsData, isLoading: loading, error: threadsError } = useQuery({
+    queryKey: ['threads'],
+    queryFn: listThreads,
+  });
+  const threads = (threadsData || []).slice(0, 5);
 
   useEffect(() => {
-    let cancelled = false;
-    listThreads()
-      .then((data) => { if (!cancelled) setThreads((data || []).slice(0, 5)); })
-      .catch((err) => { if (!cancelled) toast.error(err.message || 'Could not load recent activity.'); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+    if (threadsError) toast.error(threadsError.message || 'Could not load recent activity.');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [threadsError]);
 
   const firstName = user?.name ? user.name.split(' ')[0] : null;
 

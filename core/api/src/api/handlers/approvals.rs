@@ -33,11 +33,24 @@ pub async fn submit_approval(
     Json(req): Json<SubmitApprovalRequest>,
 ) -> impl IntoResponse {
     // Validate operation_type is in allowed set
+    //
+    // #223: extended with two generic Control Centre staff-destructive-
+    // action types (staff_user_suspend, staff_role_assign) - the real
+    // maker-checker gate senti_control_centre/src/lib/useApprovalGate.ts
+    // routes into when the acting staff member's role.ts entry has
+    // requiresApproval === true, instead of executing the action
+    // directly. Reuses this existing table/endpoint rather than adding
+    // a parallel admin_approvals table - there's no admin_approvals
+    // table anywhere in migrations/ (confirmed via grep), and this one
+    // already has the full submit/list/approve/reject lifecycle plus a
+    // maker != checker invariant enforced at approval time.
     const ALLOWED_OPS: &[&str] = &[
         "payroll_approve",
         "journal_reverse",
         "erp_sync_write",
         "credit_limit_change",
+        "staff_user_suspend",
+        "staff_role_assign",
     ];
     if !ALLOWED_OPS.contains(&req.operation_type.as_str()) {
         return (

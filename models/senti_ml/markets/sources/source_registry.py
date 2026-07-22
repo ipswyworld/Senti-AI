@@ -10,6 +10,7 @@ from .fred_source      import FREDSource
 from .news_source      import NewsAPISource
 from .finnhub_source   import FinnhubSource
 from .coingecko_source import CoinGeckoSource
+from .twelvedata_source import TwelveDataSource
 from .symbol_registry  import classify_asset, AssetClass
 from .provenance       import score_provenance, ProvenanceRecord
 
@@ -29,6 +30,13 @@ class SourceRegistry:
 
     def _init_sources(self):
         self.sources = {
+            # Twelve Data is registered first and is the real primary for
+            # equities/forex (see fetch_ohlcv/fetch_multi_latest routing
+            # below) - a licensed, documented provider, unlike yfinance
+            # (an unofficial Yahoo scraper). Fails closed to `yfinance`
+            # whenever TWELVEDATA_API_KEY isn't set or a call errors, so
+            # this registration is safe with no key configured yet.
+            "twelvedata": TwelveDataSource(),
             "yfinance":  YFinanceSource(),
             "fred":      FREDSource(),
             "newsapi":   NewsAPISource(),
@@ -43,9 +51,12 @@ class SourceRegistry:
     ) -> list[OHLCV]:
         """Route OHLCV requests by asset class: crypto goes to CoinGecko
         (yfinance's crypto coverage is inconsistent and CoinGecko is the
-        purpose-built source for it), everything else stays on yfinance
-        as primary, matching the prior single-source behavior for
-        equities/ETFs/indices/forex/commodities/bonds."""
+        purpose-built source for it). Equities/forex/ETFs/indices now
+        route to Twelve Data first (licensed primary - real gap fix,
+        production traffic was previously 100% dependent on yfinance, an
+        unofficial scraper with no data license), falling back to
+        yfinance only when Twelve Data has no key configured or its call
+        comes back empty."""
         asset_class = classify_asset(symbol)
         if asset_class == AssetClass.CRYPTO:
             coingecko = self.sources.get("coingecko")
@@ -57,6 +68,15 @@ class SourceRegistry:
             # fall through to yfinance as a last resort even for crypto -
             # some crypto tickers (e.g. major pairs) do resolve there too
 
+        twelvedata = self.sources.get("twelvedata")
+        if isinstance(twelvedata, TwelveDataSource) and twelvedata._configured():
+            data = await twelvedata.fetch_ohlcv(symbol, timeframe, start, end)
+            if data:
+                return data
+            logger.warning(f"No OHLCV data from twelvedata for {symbol}, falling back to yfinance")
+
+        # Fallback source — used when Twelve Data has no key configured
+        # yet, or its call returned nothing.
         source = self.sources.get("yfinance")
         if not source:
             return []
@@ -67,19 +87,29 @@ class SourceRegistry:
         return []
 
     async def fetch_multi_latest(self, symbols: list[str]) -> dict[str, float]:
-        """Fetch latest prices for multiple symbols, split by asset class
-        between yfinance (non-crypto) and coingecko (crypto), then merged -
-        a single blended call would silently drop crypto tickers yfinance
-        can't reliably price."""
+        """Fetch latest prices for multiple symbols, split by asset class:
+        crypto goes to CoinGecko; everything else tries Twelve Data first
+        (licensed primary), falling back to yfinance per-symbol for
+        anything Twelve Data didn't return (no key configured, or a
+        symbol it doesn't cover) - never a single blended call, since
+        that would silently drop tickers any one source can't price."""
         crypto_symbols = [s for s in symbols if classify_asset(s) == AssetClass.CRYPTO]
         other_symbols  = [s for s in symbols if s not in crypto_symbols]
 
         results: dict[str, float] = {}
 
         if other_symbols:
-            yf = self.sources.get("yfinance")
-            if isinstance(yf, YFinanceSource):
-                results.update(await yf.fetch_multi_latest(other_symbols))
+            twelvedata = self.sources.get("twelvedata")
+            remaining = list(other_symbols)
+            if isinstance(twelvedata, TwelveDataSource) and twelvedata._configured():
+                td_results = await twelvedata.fetch_multi_latest(other_symbols)
+                results.update(td_results)
+                remaining = [s for s in other_symbols if s not in td_results]
+
+            if remaining:
+                yf = self.sources.get("yfinance")
+                if isinstance(yf, YFinanceSource):
+                    results.update(await yf.fetch_multi_latest(remaining))
 
         if crypto_symbols:
             cg = self.sources.get("coingecko")

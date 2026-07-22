@@ -5,6 +5,15 @@ pub struct StructuredResponse {
     pub warnings:       Vec<Warning>,
     pub confidence:     ResponseConfidence,
     pub response_type:  ResponseType,
+    /// Structured UI blocks (table/chart/metric/form/spreadsheet/
+    /// file_artifact) matching the `UIBlock` union already defined in
+    /// ui/web/types.ts and ui/mobile/types.ts. Empty on every existing
+    /// response path unless a caller explicitly populates it (see the
+    /// FEE branch in pipeline.rs, which turns real calculation output
+    /// into a `table` block) - this is additive, nothing that produced
+    /// a response before this field existed needs to change behavior.
+    #[serde(default)]
+    pub blocks: Vec<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -79,6 +88,7 @@ impl StructuredResponse {
                 sources:  vec!["safety_interceptor".to_string()],
             },
             response_type: ResponseType::Refusal,
+            blocks: Vec::new(),
         }
     }
 }

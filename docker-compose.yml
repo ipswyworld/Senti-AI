@@ -52,6 +52,45 @@ services:
       <<: *hc-defaults
     logging: *default-logging
 
+  # Real connection pooler in front of Postgres - previously entirely
+  # absent (no PgBouncer/Citus/read-replica-routing anywhere in this
+  # repo, confirmed by direct search). Placed here rather than raising
+  # Postgres's own max_connections further, since a pooler is the bigger
+  # win per unit effort at this stage (each of core/api's own sqlx pools
+  # already got a real size increase separately - see main.rs/
+  # grpc_server.rs's DB_POOL_MAX_CONNECTIONS env vars - PgBouncer
+  # multiplexes those and every other service's connections on top of
+  # that, not instead of it).
+  #
+  # Session pooling mode (not the higher-throughput "transaction" mode)
+  # deliberately, because sqlx uses server-side prepared statements by
+  # default, which transaction-mode pooling breaks unless every client
+  # disables its statement cache - a real, separate app-level change
+  # this compose file shouldn't silently force. Session mode still gives
+  # real connection reuse/multiplexing benefit with zero client changes.
+  # Point DATABASE_URL at pgbouncer:6432 instead of postgres:5432 to
+  # actually route traffic through it (not done automatically here -
+  # a deliberate, reviewable switch, not a silent default change).
+  pgbouncer:
+    image: edoburu/pgbouncer:1.21.0
+    <<: *default-restart
+    environment:
+      DATABASE_URL: "postgres://${POSTGRES_USER:-senti}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set (no default — see .env.example)}@postgres:5432/${POSTGRES_DB:-senti_v2}"
+      POOL_MODE: session
+      MAX_CLIENT_CONN: 200
+      DEFAULT_POOL_SIZE: 25
+      ADMIN_USERS: ${POSTGRES_USER:-senti}
+    ports:
+      - "6432:6432"
+    networks:
+      - senti-net
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432"]
+      <<: *hc-defaults
+    logging: *default-logging
+
   redis:
     image: redis:7-alpine
     <<: *default-restart

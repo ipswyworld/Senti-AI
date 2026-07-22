@@ -87,6 +87,8 @@ impl FromRequestParts<AppState> for AuthUser {
                 exp: senti_chronos::Chronos.utc_now().timestamp() + 3600,
                 iat: senti_chronos::Chronos.utc_now().timestamp(),
                 jti: "".to_string(),
+                role: None,
+                branch_id: None,
             };
 
             return Ok(AuthUser {

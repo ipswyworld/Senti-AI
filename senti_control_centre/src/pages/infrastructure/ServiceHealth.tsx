@@ -1,17 +1,61 @@
 // frontend/apps/superadmin/src/pages/infrastructure/ServiceHealth.tsx
 
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../../lib/api';
 import { MetricCard } from '../../components/common/MetricCard';
 import { Badge } from '../../components/common/DataTable';
 import { PageHeader } from '../../components/common/PageHeader';
+import { QueryState } from '../../components/common/QueryState';
+import { useAuthStore } from '../../stores/authStore';
+
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 export default function ServiceHealth() {
-  const { data, isLoading, dataUpdatedAt } = useQuery({
+  const qc = useQueryClient();
+  const { data, isLoading, error, dataUpdatedAt } = useQuery({
     queryKey: ['service-health'],
     queryFn:  adminApi.serviceHealth,
+    // Real push (#214) below now delivers updates the instant the backend
+    // recomputes health; this interval is kept only as a resync safety
+    // net (e.g. if the WS never connects behind a proxy that blocks
+    // upgrades), same hybrid pattern established for NotificationBell.jsx.
     refetchInterval: 15_000,
   });
+
+  // Live push replacing pure polling: subscribe to the staff broadcast
+  // socket and, on a "service_health" event, write the fresh payload
+  // straight into the query cache (avoids an extra round-trip refetch).
+  useEffect(() => {
+    const token = useAuthStore.getState().token;
+    if (!token) return undefined;
+
+    const wsUrl = `${BASE_URL.replace(/^http/, 'ws')}/api/v2/ws/staff?token=${encodeURIComponent(token)}`;
+    let socket: WebSocket | undefined;
+    let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const connect = () => {
+      socket = new WebSocket(wsUrl);
+      socket.onmessage = (e) => {
+        try {
+          const msg = JSON.parse(e.data);
+          if (msg.event === 'service_health') {
+            qc.setQueryData(['service-health'], msg.payload);
+          }
+        } catch { /* ignore malformed frame */ }
+      };
+      socket.onclose = () => {
+        reconnectTimer = setTimeout(connect, 10_000);
+      };
+      socket.onerror = () => socket?.close();
+    };
+    connect();
+
+    return () => {
+      clearTimeout(reconnectTimer);
+      socket?.close();
+    };
+  }, [qc]);
 
   const services = data?.services || [];
   const healthy  = services.filter((s: any) => s.status === 'healthy').length;
@@ -31,9 +75,13 @@ export default function ServiceHealth() {
         <MetricCard label="Avg P95"  value={services.length?`${Math.round(services.reduce((a:any,s:any)=>a+(s.latency_p95||0),0)/services.length)}ms`:'—'} />
       </div>
       <div className="card">
-        {isLoading ? (
-          <div style={{color:'var(--text-muted)',textAlign:'center',padding:'32px'}}>Loading service health...</div>
-        ) : (
+        <QueryState
+          loading={isLoading}
+          error={error}
+          empty={!isLoading && !error && services.length === 0}
+          loadingMessage="Loading service health..."
+          emptyMessage="No health data available"
+        >
           <table style={{width:'100%',borderCollapse:'collapse',fontSize:11}}>
             <thead>
               <tr>{['Service','Port','Status','Node','P50','P95','P99','Error %','Uptime','Req/min'].map(h=>(
@@ -70,14 +118,9 @@ export default function ServiceHealth() {
                   </td>
                 </tr>
               ))}
-              {services.length === 0 && (
-                <tr><td colSpan={10} style={{padding:'32px',textAlign:'center',color:'var(--text-muted)'}}>
-                  No health data available
-                </td></tr>
-              )}
             </tbody>
           </table>
-        )}
+        </QueryState>
       </div>
 
       {/* Infrastructure legend */}

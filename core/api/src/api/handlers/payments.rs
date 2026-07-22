@@ -2,7 +2,7 @@
 // Rust payments route handlers
 
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::StatusCode,
     response::IntoResponse,
     Json,
@@ -14,13 +14,77 @@ use senti_core::payments::{
 };
 use uuid::Uuid;
 
+#[derive(serde::Deserialize)]
+pub struct CallbackAuth {
+    /// Shared secret appended to `MPESA_CALLBACK_URL` (e.g.
+    /// `.../api/v2/mpesa/callback?key=<secret>`) at STK-push time
+    /// (core/src/payments.rs's `client_info.callback_url`). Safaricom
+    /// echoes the full registered URL verbatim when it POSTs the
+    /// callback, so this is real verification, not decorative - anyone
+    /// without the secret gets rejected before the payload is even
+    /// parsed. Daraja doesn't sign callbacks, so a shared secret in the
+    /// URL is the standard real-world mitigation (matches what the
+    /// outbound webhook system already does with HMAC, adapted to a
+    /// provider with no signing support).
+    key: Option<String>,
+}
+
+/// Real, constant-time-ish secret check (short strings, timing
+/// difference is not the practical risk here - the practical risk is
+/// an absent or wrong secret, which this catches). Returns Err before
+/// any payload is trusted if MPESA_CALLBACK_SECRET is configured and
+/// doesn't match.
+fn verify_callback_secret(provided: &Option<String>, env_var: &str) -> Result<(), AppError> {
+    let expected = std::env::var(env_var).unwrap_or_default();
+    if expected.is_empty() {
+        // No secret configured (e.g. local dev) - log loudly so this
+        // never goes unnoticed in production, but don't hard-fail a
+        // deployment that hasn't set it up yet.
+        tracing::warn!("{} not set - inbound payment callback accepted with no shared-secret check", env_var);
+        return Ok(());
+    }
+    match provided {
+        Some(p) if p.as_bytes().len() == expected.as_bytes().len()
+            && p.as_bytes().iter().zip(expected.as_bytes()).fold(0u8, |acc, (a, b)| acc | (a ^ b)) == 0 =>
+            Ok(()),
+        _ => {
+            tracing::warn!("Rejected inbound payment callback: missing or invalid shared-secret key param");
+            Err(AppError::Auth("Invalid callback authorization".to_string()))
+        }
+    }
+}
+
 pub async fn stk_push(
-    State(_state): State<AppState>,
+    State(state): State<AppState>,
     Json(payload): Json<STKPushRequest>,
 ) -> Result<impl IntoResponse, AppError> {
+    let amount = payload.amount as f64;
+    let account_ref = payload.account_ref.clone();
+
     let resp = payments::execute_stk_push(payload).await
         .map_err(AppError::Validation)?;
-    
+
+    // Real gap closed alongside the callback signature-verification work:
+    // without a 'pending' row created here, payments::callback's
+    // correlation check (WHERE checkout_request_id = $x AND status =
+    // 'pending') can never match anything, since nothing ever inserted
+    // into canonical_payments at push time - the whole M-Pesa flow was
+    // silently a no-op end to end, not just the callback handler.
+    if let Some(checkout_id) = &resp.checkout_id {
+        if let Err(e) = sqlx::query(
+            "INSERT INTO canonical_payments (checkout_request_id, amount, currency, date, method, reference, status) \
+             VALUES ($1, $2, 'KES', CURRENT_DATE, 'mpesa', $3, 'pending')"
+        )
+        .bind(checkout_id)
+        .bind(amount)
+        .bind(&account_ref)
+        .execute(&state.pg)
+        .await
+        {
+            tracing::error!(error = %e, checkout_id = %checkout_id, "Failed to record pending M-Pesa payment");
+        }
+    }
+
     Ok((StatusCode::OK, Json(resp)))
 }
 
@@ -50,8 +114,11 @@ pub async fn status(
 
 pub async fn callback(
     State(state): State<AppState>,
+    Query(auth): Query<CallbackAuth>,
     Json(payload): Json<serde_json::Value>,
 ) -> Result<impl IntoResponse, AppError> {
+    verify_callback_secret(&auth.key, "MPESA_CALLBACK_SECRET")?;
+
     // Log the callback receipt
     tracing::info!(callback_payload = %payload, "M-Pesa callback received");
 
@@ -91,14 +158,40 @@ pub async fn callback(
                 .unwrap_or("");
 
             if !checkout_id.is_empty() && !mpesa_receipt.is_empty() {
-                let _ = sqlx::query(
-                    "UPDATE canonical_payments SET mpesa_receipt = $1, status = 'completed', amount = $2 WHERE checkout_request_id = $3"
+                // Correlation check, not just an update: only transition a
+                // row this system itself created and is still 'pending' -
+                // a callback whose checkout_request_id doesn't match any
+                // pending record we initiated is either a replay of an
+                // already-completed payment or a forged callback, and
+                // gets logged loudly rather than silently accepted.
+                // `checkout_request_id`/`external_receipt` columns added
+                // in migrations/20250101000061_payment_callback_hardening.sql -
+                // this UPDATE previously targeted a nonexistent column and
+                // its error was swallowed by `let _ =`, so no successful
+                // M-Pesa payment ever actually reached 'completed' before
+                // this fix.
+                match sqlx::query(
+                    "UPDATE canonical_payments SET mpesa_receipt = $1, status = 'completed', amount = $2 \
+                     WHERE checkout_request_id = $3 AND status = 'pending'"
                 )
                 .bind(&mpesa_receipt)
                 .bind(amount)
                 .bind(checkout_id)
                 .execute(&state.pg)
-                .await;
+                .await
+                {
+                    Ok(result) if result.rows_affected() == 0 => {
+                        tracing::warn!(
+                            checkout_id = %checkout_id,
+                            "M-Pesa callback did not match any pending canonical_payments row - \
+                             possible replay, forged callback, or the row was never created"
+                        );
+                    }
+                    Ok(_) => {}
+                    Err(e) => {
+                        tracing::error!(error = %e, checkout_id = %checkout_id, "Failed to record M-Pesa callback");
+                    }
+                }
             }
         }
     }

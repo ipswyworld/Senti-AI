@@ -139,6 +139,11 @@ clickhouse = { version = "0.11", features = ["tls"] }
 rdkafka = { version = "0.36", features = ["cmake-build"] }
 rust_decimal = "1.42.1"
 
+# Real staff/admin password hashing (Control Centre auth gap fix) -
+# Argon2id, OWASP's current recommendation. No password-hashing crate
+# existed anywhere in this workspace before this.
+argon2 = { version = "0.5" }
+
 # Layer 8 #94: GraphQL/gRPC API surfaces. async-graphql mounts into the
 # existing Axum router on the existing port (core/api/src/graphql.rs) -
 # real resolvers over already-real tables, not a hello-world schema.
@@ -152,6 +157,15 @@ async-graphql-derive = "=7.0.11"
 # proto compiled at build time via build.rs (tonic-build, below).
 tonic = { version = "0.11" }
 prost = { version = "0.12" }
+
+# Track A5: real-time market tick streaming — outbound WebSocket client
+# to Twelve Data's price feed (core/api/src/markets/mod.rs). Version
+# pinned to match the tokio-tungstenite already present in Cargo.lock as
+# a transitive dependency of axum's "ws" feature (server-side), so this
+# is a normal diamond dependency rather than a new major version being
+# introduced. rustls-tls-webpki-roots gives it TLS for wss:// without
+# depending on a system OpenSSL install.
+tokio-tungstenite = { version = "0.24", features = ["rustls-tls-webpki-roots"] }
 
 [build-dependencies]
 tonic-build = { version = "0.11" }

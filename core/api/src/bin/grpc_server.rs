@@ -85,8 +85,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // doc comment) rather than shared via a lib target.
     let database_url = std::env::var("DATABASE_URL")
         .unwrap_or_else(|_| "postgres://senti:senti_dev_password@localhost:5432/senti_db".to_string());
+    // Same real fix as main.rs's pool - was hardcoded to 5. gRPC is a
+    // secondary surface next to the primary HTTP API, so this pool is
+    // sized smaller than main.rs's, not identically - both configurable
+    // independently via env vars.
+    let pool_max: u32 = std::env::var("GRPC_DB_POOL_MAX_CONNECTIONS").ok()
+        .and_then(|v| v.parse().ok()).unwrap_or(10);
+    let pool_min: u32 = std::env::var("GRPC_DB_POOL_MIN_CONNECTIONS").ok()
+        .and_then(|v| v.parse().ok()).unwrap_or(1);
     let pg = PgPoolOptions::new()
-        .max_connections(5)
+        .max_connections(pool_max)
+        .min_connections(pool_min)
         .acquire_timeout(std::time::Duration::from_millis(5000))
         .connect_lazy(&database_url)?;
 

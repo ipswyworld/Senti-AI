@@ -1,6 +1,7 @@
 // frontend/apps/superadmin/src/pages/finance/Payments.tsx
 
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { adminApi } from '../../lib/api';
 import { DataTable } from '../../components/common/DataTable';
@@ -8,6 +9,7 @@ import { MetricCard } from '../../components/common/MetricCard';
 import { PageHeader } from '../../components/common/PageHeader';
 
 export default function Payments() {
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const { data: dash } = useQuery({ queryKey:['payment-dashboard'], queryFn: adminApi.paymentDashboard, refetchInterval:60_000 });
   const { data: txns, isLoading } = useQuery({
@@ -44,6 +46,13 @@ export default function Payments() {
           {key:'mpesa_receipt', header:'M-Pesa Ref',
             render:(v:any)=><span style={{fontFamily:'monospace',fontSize:10,color:'var(--text-secondary)'}}>{v||'—'}</span>},
           {key:'created_at',    header:'Time',      type:'date', sortable:true},
+        ]}
+        actions={[
+          // #225: real inline "view history" affordance — jumps to the
+          // Audit Chain page pre-filtered to this payment via the new
+          // ?resource=&resource_id= query params list_audit_chain_log
+          // now supports server-side.
+          {label:'View history', variant:'ghost', onClick:(r:any)=>navigate(`/security/audit-chain?resource=payment&resource_id=${encodeURIComponent(r.transaction_id)}`)},
         ]}
       />
     </>

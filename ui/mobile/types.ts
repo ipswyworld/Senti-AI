@@ -15,6 +15,11 @@ export interface ChartBlockData {
   chart_type: ChartType;
   series_keys: string[];
   points: Record<string, any>[];
+  // See ui/web/types.ts - same optional financial/simple dispatch.
+  chart_style?: 'financial' | 'simple';
+  // See ui/web/types.ts - optional exchange-qualified ticker for the
+  // TradingView widget; absent -> honest placeholder, not a fake chart.
+  symbol?: string;
 }
 
 export interface MetricBlock {

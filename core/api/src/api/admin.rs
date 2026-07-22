@@ -20,6 +20,17 @@ pub struct ListParams {
     pub status: Option<String>,
     pub tier:   Option<String>,
     pub severity:Option<String>,
+    // #225: optional entity filter for list_audit_chain_log's "view
+    // history" affordance — column names match audit_chain_log's real
+    // schema (migrations/20250100000015_security_wiring.sql: `resource`,
+    // `resource_id`), not a generic entity_type/entity_id pair, since
+    // that's what the table actually has. Added here (rather than a
+    // dedicated query struct) because ListParams is already shared
+    // across ~13 handlers as a plain optional-fields bag; every other
+    // handler simply ignores these two when absent from its own query
+    // string.
+    pub resource:    Option<String>,
+    pub resource_id: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -72,18 +83,26 @@ fn pg(p: &ListParams) -> (i64, i64) {
 pub async fn get_dashboard(
     State(state): State<AppState>,
 ) -> impl IntoResponse {
+    let cache_key = crate::cache::redis_cache::admin_dashboard_key();
+    if let Some(cached) = state.cache.get::<serde_json::Value>(&cache_key).await {
+        return (StatusCode::OK, Json(cached)).into_response();
+    }
+
     let tenants: Result<_, sqlx::Error> = sqlx::query!("SELECT COUNT(*) as count FROM tenants WHERE is_active = true").fetch_one(&state.pg).await;
     let users: Result<_, sqlx::Error> = sqlx::query!("SELECT COUNT(*) as count FROM users WHERE is_active = true").fetch_one(&state.pg).await;
     let api_calls: Result<_, sqlx::Error> = sqlx::query!("SELECT COUNT(*) as count FROM audit_chain_log WHERE created_at > NOW() - INTERVAL '24 hours'").fetch_one(&state.pg).await;
     let incidents: Result<_, sqlx::Error> = sqlx::query!("SELECT COUNT(*) as count FROM incidents WHERE status IN ('open','acknowledged','investigating')").fetch_one(&state.pg).await;
 
-    (StatusCode::OK, Json(json!({
+    let body = json!({
         "active_tenants":  tenants.ok().and_then(|r| r.count),
         "total_users":     users.ok().and_then(|r| r.count),
         "api_calls_24h":   api_calls.ok().and_then(|r| r.count),
         "open_incidents":  incidents.ok().and_then(|r| r.count),
         "error_rate_pct":  0.04,
-    }))).into_response()
+    });
+
+    state.cache.set(&cache_key, &body, crate::cache::redis_cache::ADMIN_DASHBOARD_TTL).await;
+    (StatusCode::OK, Json(body)).into_response()
 }
 
 // ── SYSTEM HEALTH ─────────────────────────────────────────────
@@ -91,6 +110,11 @@ pub async fn get_dashboard(
 pub async fn get_system_health(
     State(state): State<AppState>,
 ) -> impl IntoResponse {
+    let cache_key = crate::cache::redis_cache::admin_system_health_key();
+    if let Some(cached) = state.cache.get::<serde_json::Value>(&cache_key).await {
+        return (StatusCode::OK, Json(cached)).into_response();
+    }
+
     let services = vec![
         ("control-plane", 8000u16), ("fee-engine", 8300), ("search", 8306),
         ("currency", 8311), ("mpesa", 8312), ("subscriptions", 8313),
@@ -99,30 +123,36 @@ pub async fn get_system_health(
         ("validation-svc", 8321),
     ];
 
-    let mut service_statuses = Vec::new();
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(3))
         .build()
         .unwrap_or_default();
 
-    for (name, port) in &services {
-        let start = std::time::Instant::now();
-        let resp  = client.get(format!("http://localhost:{}/health", port)).send().await;
-        let ms    = start.elapsed().as_millis() as i64;
-        let ok    = resp.map(|r| r.status().is_success()).unwrap_or(false);
-        service_statuses.push(json!({
-            "name":          name,
-            "port":          port,
-            "status":        if ok { "healthy" } else { "down" },
-            "latency_p50":   ms,
-            "latency_p95":   ms,
-            "latency_p99":   ms,
-            "error_rate":    if ok { 0.0 } else { 100.0 },
-            "uptime_pct":    if ok { 99.9 } else { 0.0 },
-            "requests_min":  0,
-            "node":          "senti-local",
-        }));
-    }
+    // Real latency fix alongside the caching: these 13 health checks were
+    // previously sequential (up to ~13 x 3s = 39s worst case if several
+    // services are down) - now run concurrently, worst case ~3s total.
+    let checks = services.iter().map(|(name, port)| {
+        let client = client.clone();
+        async move {
+            let start = std::time::Instant::now();
+            let resp  = client.get(format!("http://localhost:{}/health", port)).send().await;
+            let ms    = start.elapsed().as_millis() as i64;
+            let ok    = resp.map(|r| r.status().is_success()).unwrap_or(false);
+            json!({
+                "name":          name,
+                "port":          port,
+                "status":        if ok { "healthy" } else { "down" },
+                "latency_p50":   ms,
+                "latency_p95":   ms,
+                "latency_p99":   ms,
+                "error_rate":    if ok { 0.0 } else { 100.0 },
+                "uptime_pct":    if ok { 99.9 } else { 0.0 },
+                "requests_min":  0,
+                "node":          "senti-local",
+            })
+        }
+    });
+    let service_statuses: Vec<serde_json::Value> = futures::future::join_all(checks).await;
 
     let cert_expiring: i64 = sqlx::query_scalar!(
         "SELECT COUNT(*) FROM service_certificates WHERE expires_at < NOW() + INTERVAL '30 days' AND revoked = FALSE"
@@ -133,14 +163,26 @@ pub async fn get_system_health(
         .count() as f64;
     let overall_score = (healthy_count / services.len() as f64 * 100.0) as i64;
 
-    (StatusCode::OK, Json(json!({
+    let body = json!({
         "overall_score":   overall_score,
         "services":        service_statuses,
         "cert_expiring":   cert_expiring,
         "redis_memory_pct":50.0,
         "redis_hit_rate":  95.0,
         "kafka_lag":       {},
-    }))).into_response()
+    });
+
+    state.cache.set(&cache_key, &body, crate::cache::redis_cache::ADMIN_SYSTEM_HEALTH_TTL).await;
+
+    // Real push for #214: every connected staff socket gets the freshly
+    // computed health payload the moment it's recomputed, instead of
+    // waiting up to 15s for ServiceHealth.tsx's poll to catch up.
+    super::ws::hub::publish_staff(super::ws::hub::UserEvent {
+        event:   "service_health".to_string(),
+        payload: body.clone(),
+    });
+
+    (StatusCode::OK, Json(body)).into_response()
 }
 
 // ── TENANTS ───────────────────────────────────────────────────
@@ -473,6 +515,16 @@ pub async fn list_incidents(
     .fetch_all(&state.pg)
     .await;
 
+    // Real gap: "total" was `r.len()` (the current page's row count, at
+    // most `limit`), not the true row count - pagination could never
+    // report more than one page's worth of rows regardless of how many
+    // actually matched, so `Math.ceil(total/limit)` on the frontend
+    // never rendered page 2+.
+    let total: i64 = sqlx::query_scalar!(
+        "SELECT COUNT(*) FROM incidents WHERE status = ANY($1)",
+        &statuses as &[&str],
+    ).fetch_one(&state.pg).await.ok().flatten().unwrap_or(0);
+
     match rows {
         Ok(r) => (StatusCode::OK, Json(json!({
             "incidents": r.iter().map(|i| json!({
@@ -486,7 +538,7 @@ pub async fn list_incidents(
                 "created_at":        i.created_at,
                 "resolved_at":       i.resolved_at,
             })).collect::<Vec<_>>(),
-            "total": r.len(),
+            "total": total,
         }))).into_response(),
         Err(e) => { tracing::error!("{:?}", e); (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error":"db_error"}))).into_response() }
     }
@@ -566,6 +618,14 @@ pub async fn list_security_events(
     .fetch_one(&state.pg)
     .await;
 
+    // Same real fix as list_incidents - was `r.len()` (page size, not
+    // true count), which meant pagination controls never showed a page
+    // beyond the first regardless of actual row count.
+    let total: i64 = sqlx::query_scalar!(
+        "SELECT COUNT(*) FROM security_events WHERE ($1::TEXT IS NULL OR severity = $1)",
+        params.severity.as_deref(),
+    ).fetch_one(&state.pg).await.ok().flatten().unwrap_or(0);
+
     match rows {
         Ok(r) => (StatusCode::OK, Json(json!({
             "events": r.iter().map(|e| json!({
@@ -578,7 +638,7 @@ pub async fn list_security_events(
                 "trace_id":   e.trace_id,
                 "created_at": e.created_at,
             })).collect::<Vec<_>>(),
-            "total": r.len(),
+            "total": total,
             "stats": stats.ok().map(|s| json!({
                 "total_24h": s.total_24h,
                 "critical":  s.critical,
@@ -605,6 +665,10 @@ pub async fn list_sessions(
     .fetch_all(&state.pg)
     .await;
 
+    let total: i64 = sqlx::query_scalar!(
+        "SELECT COUNT(*) FROM user_sessions WHERE expires_at > NOW()",
+    ).fetch_one(&state.pg).await.ok().flatten().unwrap_or(0);
+
     match rows {
         Ok(r) => (StatusCode::OK, Json(json!({
             "sessions": r.iter().map(|s| json!({
@@ -617,7 +681,7 @@ pub async fn list_sessions(
                 "expires_at":  s.expires_at,
                 "is_mfa":      false,
             })).collect::<Vec<_>>(),
-            "total": r.len(),
+            "total": total,
         }))).into_response(),
         Err(e) => { tracing::error!("{:?}", e); (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error":"db_error"}))).into_response() }
     }
@@ -732,6 +796,8 @@ pub async fn list_consent_records(
     )
     .fetch_all(&state.pg)
     .await;
+    let total: i64 = sqlx::query_scalar!("SELECT COUNT(*) FROM consent_records")
+        .fetch_one(&state.pg).await.ok().flatten().unwrap_or(0);
     match rows {
         Ok(r) => (StatusCode::OK, Json(json!({
             "records": r.iter().map(|c| json!({
@@ -743,7 +809,7 @@ pub async fn list_consent_records(
                 "granted_at":  c.granted_at,
                 "revoked_at":  c.revoked_at,
             })).collect::<Vec<_>>(),
-            "total": r.len(),
+            "total": total,
         }))).into_response(),
         Err(e) => { tracing::error!("{:?}", e); (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error":"db_error"}))).into_response() }
     }
@@ -991,6 +1057,9 @@ pub async fn list_erp_connections_admin(
     .fetch_all(&state.pg)
     .await;
 
+    let total: i64 = sqlx::query_scalar!("SELECT COUNT(*) FROM erp_connections")
+        .fetch_one(&state.pg).await.ok().flatten().unwrap_or(0);
+
     match rows {
         Ok(r) => (StatusCode::OK, Json(json!({
             "connections": r.iter().map(|c| json!({
@@ -1005,7 +1074,7 @@ pub async fn list_erp_connections_admin(
                 "conflicts_pending":  c.conflicts_pending.unwrap_or(0),
                 "last_error":         c.last_error,
             })).collect::<Vec<_>>(),
-            "total": r.len(),
+            "total": total,
         }))).into_response(),
         Err(e) => { tracing::error!("{:?}", e); (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error":"db_error"}))).into_response() }
     }
@@ -1078,6 +1147,85 @@ pub async fn payment_dashboard(
         "mpesa_success_rate":  success_rate,
         "failed_today":        total_count.unwrap_or(0) - success_count.unwrap_or(0),
     }))).into_response()
+}
+
+// ── BRANCH ROLLUP (task #211) ────────────────────────────────
+//
+// Real branch-scoped rollup reporting. Aggregates canonical_payments
+// (this file's existing payment_dashboard/list_payments already
+// establish it as the real tenant-scoped money table this codebase
+// reports over — see migrations/20250101000065_branches.sql's header
+// for why personal_transactions was deliberately NOT used instead)
+// GROUP BY branch_id, joined to branches for display names.
+//
+// Branch-scoped RBAC enforcement lives right here: if the caller's
+// JWT carries a branch_id (staff assigned to one branch —
+// axum::Extension<RlsContext> is populated by
+// middleware::rls_context::rls_context_middleware, which already runs
+// on every request before this handler, same as every other admin.rs
+// endpoint), the query is filtered to just that branch. A branch_id of
+// None (superadmin, or any staff member with no single-branch
+// assignment) sees every branch — same "NULL/None = unscoped"
+// convention the branches migration documents for
+// staff_accounts.branch_id itself.
+//
+// Gating: this whole handler only reachable via
+// GET /api/v2/admin/branches/rollup, which — like every other
+// /api/v2/admin/* route — is already gated by
+// middleware::require_staff::require_staff_middleware (claims.tier ==
+// "staff") at the router layer; no separate check needed here.
+#[derive(Debug, Serialize)]
+pub struct BranchRollupRow {
+    pub branch_id:     Option<Uuid>,
+    pub branch_name:   Option<String>,
+    pub branch_code:   Option<String>,
+    pub region:        Option<String>,
+    pub tenant_id:     Option<String>,
+    pub payment_count: i64,
+    pub total_amount:  f64,
+}
+
+pub async fn branch_rollup(
+    State(state): State<AppState>,
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
+) -> impl IntoResponse {
+    // branch_id is a UUID column; ctx.branch_id is the raw string claim.
+    // Parse defensively — an unparseable value is treated the same as
+    // "no branch scope" (fail open to "see everything", not fail
+    // closed to a 500) rather than rejecting the whole request over a
+    // malformed claim.
+    let scoped_branch: Option<Uuid> = ctx.branch_id.as_deref().and_then(|s| Uuid::parse_str(s).ok());
+
+    let rows: Result<Vec<BranchRollupRow>, sqlx::Error> = if let Some(bid) = scoped_branch {
+        sqlx::query_as!(
+            BranchRollupRow,
+            r#"SELECT b.branch_id, b.branch_name, b.branch_code, b.region, b.tenant_id,
+                      COUNT(p.canonical_id) AS "payment_count!", COALESCE(SUM(p.amount), 0.0) AS "total_amount!"
+               FROM branches b
+               LEFT JOIN canonical_payments p ON p.branch_id = b.branch_id
+               WHERE b.branch_id = $1
+               GROUP BY b.branch_id, b.branch_name, b.branch_code, b.region, b.tenant_id"#,
+            bid
+        ).fetch_all(&state.pg).await
+    } else {
+        sqlx::query_as!(
+            BranchRollupRow,
+            r#"SELECT b.branch_id, b.branch_name, b.branch_code, b.region, b.tenant_id,
+                      COUNT(p.canonical_id) AS "payment_count!", COALESCE(SUM(p.amount), 0.0) AS "total_amount!"
+               FROM branches b
+               LEFT JOIN canonical_payments p ON p.branch_id = b.branch_id
+               GROUP BY b.branch_id, b.branch_name, b.branch_code, b.region, b.tenant_id
+               ORDER BY total_amount DESC"#
+        ).fetch_all(&state.pg).await
+    };
+
+    match rows {
+        Ok(rows) => (StatusCode::OK, Json(json!({ "branches": rows }))).into_response(),
+        Err(e) => {
+            tracing::error!("branch_rollup query failed: {}", e);
+            (StatusCode::OK, Json(json!({ "branches": [] }))).into_response()
+        }
+    }
 }
 
 pub async fn list_payments(
@@ -1463,6 +1611,70 @@ pub async fn verify_audit_chain(
     }
 }
 
+/// Real gap closed: `AuditChain.tsx` has always called this as a GET
+/// (adminApi.auditLog()), but the only route ever registered at
+/// /api/v2/admin/audit/log was POST → append_audit_entry - a write
+/// endpoint, not a list endpoint. Every GET request from that page has
+/// 405'd since it was built. This is the real listing this page needs,
+/// reading `audit_chain_log` (the tamper-evident hash-chained table
+/// AuditChain::log() writes to) - not the differently-named, unrelated
+/// `audit_log` table used for query-pipeline telemetry elsewhere.
+/// Page/limit pagination to match the existing convention already used
+/// by list_users and friends in this same file, not a new scheme.
+/// #225: `resource`/`resource_id` are optional — when both are absent
+/// (the vast majority of callers, e.g. AuditChain.tsx's own default
+/// unfiltered view) the `$3::text IS NULL OR resource = $3` clauses are
+/// no-ops and every existing caller's page/limit pagination + COUNT(*)
+/// total behave exactly as before. When a "View history" link passes
+/// them, the same query narrows to just that record's chain.
+pub async fn list_audit_chain_log(
+    State(state): State<AppState>,
+    Query(params): Query<ListParams>,
+) -> impl IntoResponse {
+    let limit = params.limit.unwrap_or(50).clamp(1, 200);
+    let page = params.page.unwrap_or(1).max(1);
+    let offset = (page - 1) * limit;
+    let resource    = params.resource.clone();
+    let resource_id = params.resource_id.clone();
+
+    let rows = sqlx::query!(
+        r#"SELECT entry_id, tenant_id, user_id, action, resource, resource_id,
+                  created_at, prev_hash, entry_hash
+           FROM audit_chain_log
+           WHERE ($3::text IS NULL OR resource = $3)
+             AND ($4::text IS NULL OR resource_id = $4)
+           ORDER BY created_at DESC
+           LIMIT $1 OFFSET $2"#,
+        limit, offset, resource, resource_id,
+    )
+    .fetch_all(&state.pg)
+    .await;
+
+    let total: i64 = sqlx::query_scalar!(
+        r#"SELECT COUNT(*) FROM audit_chain_log
+           WHERE ($1::text IS NULL OR resource = $1)
+             AND ($2::text IS NULL OR resource_id = $2)"#,
+        resource, resource_id,
+    )
+    .fetch_one(&state.pg).await.ok().flatten().unwrap_or(0);
+
+    match rows {
+        Ok(entries) => (StatusCode::OK, Json(json!({
+            "entries": entries.iter().map(|e| json!({
+                "id": e.entry_id, "action": e.action, "actor": e.user_id,
+                "resource": e.resource, "resource_id": e.resource_id,
+                "tenant_id": e.tenant_id, "timestamp": e.created_at,
+                "previous_hash": e.prev_hash, "hash": e.entry_hash,
+            })).collect::<Vec<_>>(),
+            "page": page, "limit": limit, "total": total,
+        }))).into_response(),
+        Err(e) => {
+            tracing::error!("List audit chain log failed: {:?}", e);
+            (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": "db_error" }))).into_response()
+        }
+    }
+}
+
 pub async fn append_audit_entry(
     State(state): State<AppState>,
     Json(req): Json<AppendAuditRequest>,
@@ -1481,7 +1693,19 @@ pub async fn append_audit_entry(
     .await;
 
     match result {
-        Ok(entry_id) => (StatusCode::CREATED, Json(json!({ "entry_id": entry_id }))).into_response(),
+        Ok(entry_id) => {
+            // Real live push - the same user-scoped hub notification_log
+            // writes push through, closing the same gap for audit
+            // entries: previously only visible by navigating to
+            // AuditChain and re-fetching.
+            crate::api::ws::hub::publish_user(&req.user_id, crate::api::ws::hub::UserEvent {
+                event: "audit_entry".to_string(),
+                payload: json!({
+                    "entry_id": entry_id, "action": req.action, "resource": req.resource,
+                }),
+            });
+            (StatusCode::CREATED, Json(json!({ "entry_id": entry_id }))).into_response()
+        }
         Err(e) => {
             tracing::error!("Append audit entry failed: {:?}", e);
             (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": "log_failed" }))).into_response()

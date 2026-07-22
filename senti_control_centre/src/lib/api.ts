@@ -353,11 +353,22 @@ export const api = {
 };
 
 // ── AUTH ─────────────────────────────────────────────────────
+//
+// Real fix: `login` previously posted {email, password} to
+// /api/v2/auth/login, whose only handler (personal phone-login) can't
+// authenticate staff at all - Login.tsx's role check on the response
+// was always false, and it silently fell through to a client-only mock
+// auth bypass with no dev-only gate, in every build. Now calls the real
+// staff auth endpoints (core/api/src/auth/staff.rs).
 export const authApi = {
-  login:          (email: string, password: string) =>
-    api.post<{ access_token: string; user: any }>('/api/v2/auth/login', { email, password }),
-  verifyMfa:      (token: string, code: string) =>
-    api.post<{ access_token: string }>('/api/v2/auth/mfa/verify', { token, code }),
+  login: (email: string, password: string) =>
+    api.post<{ token: string; staff_id: string; display_name: string; role: string; expires_in: number }>(
+      '/api/v2/auth/staff/login', { email, password }
+    ),
+  registerFirstStaffAccount: (email: string, password: string, display_name: string) =>
+    api.post<{ staff_id: string; role: string }>(
+      '/api/v2/auth/staff/register', { email, password, display_name, role: 'superadmin' }
+    ),
   me:             () => api.get<any>('/api/v2/auth/me'),
   logout:         () => api.post('/api/v2/auth/logout'),
 };
@@ -372,6 +383,7 @@ export const adminApi = {
   nodes:          () => api.get<{ nodes: any[]; total: number }>('/api/v2/admin/nodes'),
   dispatch:       (node_id: string, action: string, params: any) =>
     api.post('/api/v2/admin/dispatch', { node_id, action, params }),
+
 
   // Tenants
   tenants:        (p?: any) => api.get<any>('/api/v2/admin/tenants', p),
@@ -430,7 +442,22 @@ export const adminApi = {
   auditLog:       (p?: any) => api.get<any>('/api/v2/admin/audit/log', p),
   certificates:   () => api.get<any>('/api/v2/admin/security/certificates'),
   watchlistHits:  (p?: any) => api.get<any>('/api/v2/admin/watchlist/hits', p),
-  reviewQueue:    (p?: any) => api.get<any>('/api/v2/admin/review-queue', p),
+  // Real route is /api/v2/admin/review (routes.rs:230) - list_review_queue,
+  // an AI response quality review queue (query/response pairs flagged for
+  // human review, optionally fed into training data), not a KYC/PEP case
+  // queue. '/review-queue' (the old path here) 404s against the real
+  // backend, so this page never loaded real data before this fix.
+  reviewQueue:    (p?: any) => api.get<any>('/api/v2/admin/review', p),
+  claimReview:    (reviewId: string) => api.post<any>(`/api/v2/admin/review/${reviewId}/claim`),
+  resolveReview:  (reviewId: string, action: 'approve' | 'reject' | 'escalate', reviewerNotes?: string) =>
+    api.post<any>(`/api/v2/admin/review/${reviewId}/resolve`, { action, reviewer_notes: reviewerNotes }),
+
+  // Company Memory (core/api/src/company_memory.rs) - decisions and
+  // knowledge-hub articles linked into the org knowledge graph
+  // (kg_entities, entity_type IN ('decision','knowledge_article')).
+  companyMemory:       () => api.get<any>('/api/v2/company-memory'),
+  linkDecision:        (decisionId: string) => api.post<any>(`/api/v2/company-memory/decisions/${decisionId}/link`),
+  linkKnowledgeArticle:(articleId: string) => api.post<any>(`/api/v2/company-memory/articles/${articleId}/link`),
 
   // Compliance
   complianceDashboard: () => api.get<any>('/api/v2/admin/compliance/dashboard'),
@@ -474,6 +501,15 @@ export const adminApi = {
     api.post(`/api/v2/approvals/${id}/approve`, body),
   rejectRequest:  (id: string, body: any) =>
     api.post(`/api/v2/approvals/${id}/reject`, body),
+  // #223: real maker-checker submission — core/api/src/api/handlers/
+  // approvals.rs::submit_approval, same table/endpoint Approvals.tsx
+  // already lists/decides from. `tenant_id` is a required NOT NULL
+  // column on approval_requests even though staff-initiated actions
+  // (user suspension, role assignment) aren't tenant-scoped - 'platform'
+  // is used as the sentinel value for these, consistent with this
+  // codebase's existing "no real tenant applies" convention elsewhere.
+  submitApproval: (body: { operation_type: string; operation_data: any; requested_by: string; source_id?: string; tenant_id?: string }) =>
+    api.post<{ request_id: string; status: string; expires_at: string }>('/api/v2/approvals', { tenant_id: 'platform', ...body }),
 
   // Kafka
   kafkaTopics:    () => api.get<any>('/api/v2/admin/kafka/topics'),
@@ -486,6 +522,9 @@ export const adminApi = {
   // Payments
   paymentDashboard:() => api.get<any>('/api/v2/admin/payments/dashboard'),
   payments:       (p?: any) => api.get<any>('/api/v2/admin/payments', p),
+
+  // Branches (task #211 — real branch-scoped RBAC + rollup reporting)
+  branchRollup:   () => api.get<any>('/api/v2/admin/branches/rollup'),
 
   // Markets
   marketsStatus:  () => api.get<any>('/api/v2/admin/markets/status'),
@@ -523,4 +562,16 @@ export const adminApi = {
   dbStatus:       () => api.get<any>('/api/v2/admin/database/status'),
   dbMigrations:   () => api.get<any>('/api/v2/admin/database/migrations'),
   dbSlowQueries:  () => api.get<any>('/api/v2/admin/database/slow-queries'),
+
+  // Staff sessions & passkeys (#222) — core/api/src/auth/staff.rs,
+  // registered under /api/v2/admin/* so require_staff_middleware gates
+  // them automatically. Mirrors apps/web/personal's me.rs session/passkey
+  // pattern, scoped to staff_sessions/staff_passkey_credentials instead.
+  staffSessions:        () => api.get<any>('/api/v2/admin/staff/sessions'),
+  revokeStaffSession:   (sessionId: string) => api.delete(`/api/v2/admin/staff/sessions/${sessionId}`),
+  staffPasskeys:        () => api.get<any>('/api/v2/admin/staff/passkeys'),
+  deleteStaffPasskey:   (createdAtIso: string) => api.delete(`/api/v2/admin/staff/passkeys/${createdAtIso}`),
+  staffPasskeyRegisterStart:    () => api.post<any>('/api/v2/admin/staff/passkeys/register/start'),
+  staffPasskeyRegisterComplete: (regData: any, deviceName?: string) =>
+    api.post<any>('/api/v2/admin/staff/passkeys/register/complete', { reg_data: regData, device_name: deviceName }),
 };

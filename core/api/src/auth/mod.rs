@@ -7,6 +7,7 @@ pub mod oidc;
 pub mod scim;
 pub mod session_auth;
 pub mod step_up;
+pub mod staff;
 
 pub use extractor::{AuthUser, OptionalAuthUser};
 pub use jwt::{Claims, sign as sign_token, verify as verify_token};

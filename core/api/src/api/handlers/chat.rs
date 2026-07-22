@@ -1,4 +1,4 @@
-use axum::{Json, extract::{State, Path}}; // touched to invalidate cache
+use axum::{Json, extract::{State, Path, Query}}; // touched to invalidate cache
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use chrono::{DateTime, Utc};
@@ -15,6 +15,21 @@ const COMPRESSION_TRIGGER_CHARS: usize = 8_000;
 pub struct CreateThreadRequest {
     pub title:       Option<String>,
     pub thread_type: Option<String>,
+}
+
+/// Real keyset/cursor pagination params, additive and backward-compatible:
+/// callers that never pass `before` get exactly the previous unbounded-
+/// `LIMIT`-only behaviour (COALESCE substitutes a max-future bound when
+/// `before` is NULL, so the WHERE clause is a no-op). Any caller that
+/// wants to page further passes `before` = the oldest `created_at`/
+/// `last_active_at` it already has, moving strictly backward in time -
+/// offset pagination isn't used because it gets slow and can skip/repeat
+/// rows once the underlying table is being written to concurrently,
+/// which keyset pagination doesn't.
+#[derive(Debug, Deserialize, Default)]
+pub struct CursorParams {
+    pub before: Option<DateTime<Utc>>,
+    pub limit:  Option<i64>,
 }
 
 #[derive(Debug, Serialize)]
@@ -49,6 +64,8 @@ pub struct MessageResponse {
     pub fee_used:       bool,
     pub latency_ms:     Option<i32>,
     pub created_at:     DateTime<Utc>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub blocks:         Option<serde_json::Value>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -67,6 +84,13 @@ pub struct SendMessageResponse {
     pub latency_ms:    u64,
     // Track 2 Wave 3.19: Trust & Explainability Layer first slice.
     pub trust_assessment: senti_core::brain::explainability::TrustAssessment,
+    /// Structured UI blocks (table/chart/metric/etc, matching
+    /// ui/web/types.ts's UIBlock union) the pipeline attached to this
+    /// reply, if any. `None`/omitted for every response that doesn't
+    /// produce structured content - existing clients that only read
+    /// `.response` are unaffected.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub blocks: Option<Vec<serde_json::Value>>,
 }
 
 // ── THREAD ENDPOINTS ─────────────────────────────────────────
@@ -106,7 +130,9 @@ pub async fn create_thread(
 pub async fn list_threads(
     State(state): State<AppState>,
     auth:         AuthUser,
+    Query(cursor): Query<CursorParams>,
 ) -> Result<Json<Vec<ThreadSummary>>, AppError> {
+    let limit = cursor.limit.unwrap_or(50).clamp(1, 200);
     let rows = sqlx::query!(
         r#"SELECT t.thread_id, t.title, t.thread_type, t.status,
                   t.last_active_at, t.created_at,
@@ -114,10 +140,13 @@ pub async fn list_threads(
            FROM threads t
            LEFT JOIN messages m ON m.thread_id = t.thread_id
            WHERE t.user_hash = $1 AND t.status = 'active'
+             AND t.last_active_at < COALESCE($2, 'infinity'::timestamptz)
            GROUP BY t.thread_id
            ORDER BY t.last_active_at DESC
-           LIMIT 50"#,
+           LIMIT $3"#,
         auth.user_hash,
+        cursor.before,
+        limit,
     )
     .fetch_all(&state.pg)
     .await
@@ -140,6 +169,7 @@ pub async fn get_thread(
     State(state): State<AppState>,
     auth:         AuthUser,
     Path(thread_id): Path<Uuid>,
+    Query(cursor): Query<CursorParams>,
 ) -> Result<Json<ThreadDetail>, AppError> {
     // Verify ownership
     let thread = sqlx::query!(
@@ -155,15 +185,27 @@ pub async fn get_thread(
     .map_err(|e| AppError::Internal(e.to_string()))?
     .ok_or_else(|| AppError::NotFound("Thread not found".to_string()))?;
 
+    let limit = cursor.limit.unwrap_or(100).clamp(1, 300);
+    // `before` pages backward ("load older messages") - inner query takes
+    // the LIMIT most-recent messages strictly before the cursor in DESC
+    // order (so LIMIT actually bounds the *nearest* history, not an
+    // arbitrary early slice), then the outer ORDER BY restores ASC
+    // chronological order for display. With no cursor this is exactly
+    // the old "latest 100 in chronological order" behaviour.
     let messages = sqlx::query!(
-        r#"SELECT message_id, role, content, intent,
-                  COALESCE((structured_json->>'fee_used')::BOOLEAN, FALSE) AS fee_used,
-                  latency_ms, created_at
-           FROM messages
-           WHERE thread_id = $1
-           ORDER BY created_at ASC
-           LIMIT 100"#,
+        r#"SELECT message_id, role, content, intent, fee_used, latency_ms, created_at, blocks FROM (
+             SELECT message_id, role, content, intent,
+                    COALESCE((structured_json->>'fee_used')::BOOLEAN, FALSE) AS fee_used,
+                    latency_ms, created_at,
+                    structured_json->'blocks' AS blocks
+             FROM messages
+             WHERE thread_id = $1 AND created_at < COALESCE($2, 'infinity'::timestamptz)
+             ORDER BY created_at DESC
+             LIMIT $3
+           ) recent ORDER BY created_at ASC"#,
         thread_id,
+        cursor.before,
+        limit,
     )
     .fetch_all(&state.pg)
     .await
@@ -177,6 +219,7 @@ pub async fn get_thread(
         fee_used:   m.fee_used.unwrap_or(false),
         latency_ms: m.latency_ms,
         created_at: m.created_at,
+        blocks:     m.blocks,
     }).collect();
 
     Ok(Json(ThreadDetail {
@@ -390,7 +433,18 @@ async fn run_pipeline_and_reply(
         response_text,
         intent_used,
         latency_ms as i32,
-        serde_json::json!({"fee_used": fee_used, "response_type": response_type}),
+        serde_json::json!({
+            "fee_used": fee_used,
+            "response_type": response_type,
+            // Stored as null (not []) when empty so `structured_json->'blocks'`
+            // reads back as SQL NULL on history reload, matching
+            // SendMessageResponse's None-when-empty behavior on first send.
+            "blocks": if result.response.blocks.is_empty() {
+                serde_json::Value::Null
+            } else {
+                serde_json::json!(result.response.blocks)
+            },
+        }),
     )
     .fetch_one(&state.pg)
     .await
@@ -413,6 +467,7 @@ async fn run_pipeline_and_reply(
             "fee_used":      fee_used,
             "response_type": response_type.clone(),
             "latency_ms":    latency_ms,
+            "blocks":        result.response.blocks.clone(),
         }),
     });
 
@@ -436,6 +491,11 @@ async fn run_pipeline_and_reply(
     maybe_compress_thread(thread_id, &auth.user_hash, state.clone()).await;
 
     let trust_assessment = senti_core::brain::explainability::assess(&result.response.confidence);
+    let blocks = if result.response.blocks.is_empty() {
+        None
+    } else {
+        Some(result.response.blocks.clone())
+    };
 
     Ok(Json(SendMessageResponse {
         message_id:    asst_msg_id,
@@ -445,6 +505,7 @@ async fn run_pipeline_and_reply(
         response_type,
         latency_ms,
         trust_assessment,
+        blocks,
     }))
 }
 

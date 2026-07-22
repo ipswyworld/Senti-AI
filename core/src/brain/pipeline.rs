@@ -130,6 +130,7 @@ async fn process_inner(
                     sources: vec![mcp_result.tool_name.clone()],
                 },
                 response_type: ResponseType::FactOnly,
+                blocks: Vec::new(),
             };
 
             return Ok(PipelineResult {
@@ -232,6 +233,28 @@ async fn process_inner(
             format!("FEE calculation engine execution complete for intent: {}.", intent.as_str())
         };
 
+        // Real block: when the FEE engine produced calculation rows,
+        // surface them as a genuine `table` UIBlock too (not just prose in
+        // fact_section.summary) - this is the same calculation data
+        // already computed above, reshaped for a structured-content
+        // renderer, not a new/fabricated source of numbers.
+        let blocks = if !calculation_lines.is_empty() {
+            vec![serde_json::json!({
+                "kind": "table",
+                "title": "Calculation breakdown",
+                "columns": ["Label", "Value", "Note"],
+                "rows": calculation_lines.iter().map(|c: &crate::brain::assembler::Calculation| {
+                    serde_json::json!({
+                        "Label": c.label,
+                        "Value": c.value,
+                        "Note": c.note.clone().unwrap_or_default(),
+                    })
+                }).collect::<Vec<_>>(),
+            })]
+        } else {
+            Vec::new()
+        };
+
         let response = StructuredResponse {
             fact_section: Some(FactSection {
                 summary: response_text,
@@ -245,6 +268,7 @@ async fn process_inner(
                 sources: vec!["fee_engine".to_string()],
             },
             response_type,
+            blocks,
         };
 
         exec.fee_result = Some(fee_result);
@@ -350,6 +374,7 @@ async fn process_inner(
                     sources: vec![],
                 },
                 response_type: ResponseType::Refusal,
+                blocks: Vec::new(),
             };
             return Ok(PipelineResult { response, exec_state: exec, tool_calls });
         }
@@ -447,6 +472,7 @@ async fn process_inner(
                         sources: vec![tool_name.to_string()],
                     },
                     response_type: ResponseType::FactOnly,
+                    blocks: Vec::new(),
                 }
             }
             Ok(output) => StructuredResponse::refusal(
@@ -496,6 +522,7 @@ async fn process_inner(
                 sources: vec!["rlm_worker".to_string(), "llm_worker".to_string()],
             },
             response_type: ResponseType::Conversational,
+            blocks: Vec::new(),
         }
     } else {
         // Conversational path
@@ -514,6 +541,7 @@ async fn process_inner(
                 sources: vec!["llm_worker".to_string()],
             },
             response_type: ResponseType::Conversational,
+            blocks: Vec::new(),
         }
     };
 

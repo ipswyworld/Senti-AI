@@ -26,10 +26,23 @@ pub async fn list_decisions(
 ) -> impl IntoResponse {
     let db = &state.pg;
     let category = params.get("category");
+    // Real keyset pagination: `before` (an ISO8601 decided_at from the
+    // oldest row a caller already has) pages further back than the
+    // previous hardcoded-LIMIT-only version ever allowed. Parsed
+    // manually rather than a typed Query struct since this handler
+    // already uses an untyped HashMap for `category` filtering.
+    let before: Option<DateTime<Utc>> = params.get("before").and_then(|s| s.parse().ok());
+    let limit: i64 = params.get("limit").and_then(|s| s.parse().ok()).unwrap_or(50);
+    let limit = limit.clamp(1, 200);
+
     let rows = sqlx::query!(
-        r#"SELECT decision_id, title, category, rationale, decided_at, related_tickets, tags FROM decision_log WHERE ($1::TEXT IS NULL OR category = $1)
-           ORDER BY decided_at DESC LIMIT 50"#,
+        r#"SELECT decision_id, title, category, rationale, decided_at, related_tickets, tags FROM decision_log
+           WHERE ($1::TEXT IS NULL OR category = $1)
+             AND decided_at < COALESCE($2, 'infinity'::timestamptz)
+           ORDER BY decided_at DESC LIMIT $3"#,
         category,
+        before,
+        limit,
     ).fetch_all(db).await.unwrap_or_default();
 
     (StatusCode::OK, Json(json!({
@@ -37,7 +50,8 @@ pub async fn list_decisions(
             "decision_id": d.decision_id, "title": d.title, "category": d.category,
             "rationale": d.rationale, "decided_at": d.decided_at,
             "related_tickets": d.related_tickets, "tags": d.tags,
-        })).collect::<Vec<_>>()
+        })).collect::<Vec<_>>(),
+        "next_cursor": rows.last().map(|d| d.decided_at),
     }))).into_response()
 }
 
@@ -89,8 +103,19 @@ pub struct AggregatedDecision {
 pub async fn list_aggregated_decisions(
     State(state): State<AppState>,
     claims: Claims,
+    Query(params): Query<std::collections::HashMap<String,String>>,
 ) -> Result<Json<Vec<AggregatedDecision>>, AppError> {
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    // Real pagination on the merged, sorted result - not per-source
+    // (the three source queries below each stay capped at a fixed 50-row
+    // *fetch* window before merging, which is a fetch-cost bound, not the
+    // page boundary callers see; the actual page boundary is this filter
+    // + truncate on the merged/sorted list, so a caller paging with
+    // `before` genuinely sees the next chronological page across all
+    // three sources, not just one).
+    let before: Option<DateTime<Utc>> = params.get("before").and_then(|s| s.parse().ok());
+    let limit: usize = params.get("limit").and_then(|s| s.parse().ok()).unwrap_or(100);
+    let limit = limit.clamp(1, 200);
     let mut all = Vec::new();
 
     let manual = sqlx::query!(
@@ -135,7 +160,10 @@ pub async fn list_aggregated_decisions(
     }));
 
     all.sort_by(|a, b| b.decided_at.cmp(&a.decided_at));
-    all.truncate(100);
+    if let Some(cursor) = before {
+        all.retain(|d| d.decided_at < cursor);
+    }
+    all.truncate(limit);
 
     Ok(Json(all))
 }

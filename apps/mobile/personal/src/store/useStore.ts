@@ -1,81 +1,184 @@
+// apps/mobile/personal/src/store/useStore.ts
+//
+// Real store, wired to the real API client (src/lib/api.ts). Replaces
+// two fabrications: signIn() used to be a bare setTimeout that always
+// "succeeded" after 800ms regardless of what was typed; addChatMessage's
+// assistant reply used to come from generateAutoReply(), a hardcoded
+// keyword-matcher returning invented KES figures and bank rates. Both
+// are now real calls against core/api, matching apps/web/personal's
+// actual behavior (phone-based login, no password/email; thread-based
+// chat with real send/edit/regenerate).
+
 import { create } from 'zustand';
-import { ChatMessage, mockChatMessages } from '../data/mockData';
+import { authApi, chatApi, setToken, clearToken, getToken, ThreadSummary, MessageResponse } from '../lib/api';
 
 interface AuthState {
   isAuthenticated: boolean;
   hasCompletedOnboarding: boolean;
   isLoading: boolean;
+  authError: string | null;
+}
+
+export interface StoreChatMessage {
+  message_id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  created_at: string;
+  blocks?: unknown[] | null;
 }
 
 interface AppState extends AuthState {
-  chatMessages: ChatMessage[];
-  signIn: () => void;
-  signOut: () => void;
+  threads: ThreadSummary[];
+  activeThreadId: string | null;
+  chatMessages: StoreChatMessage[];
+  chatLoading: boolean;
+
+  bootstrap: () => Promise<void>;
+  signIn: (phone: string) => Promise<void>;
+  signOut: () => Promise<void>;
   completeOnboarding: () => void;
-  addChatMessage: (message: Omit<ChatMessage, 'id' | 'timestamp'>) => void;
+
+  loadThreads: () => Promise<void>;
+  openThread: (threadId: string) => Promise<void>;
+  sendMessage: (content: string) => Promise<void>;
 }
 
 export const useStore = create<AppState>((set, get) => ({
   isAuthenticated: false,
   hasCompletedOnboarding: false,
-  isLoading: false,
-  chatMessages: mockChatMessages,
+  // Starts true: StackNavigator shows a spinner until bootstrap() (see
+  // App.tsx) resolves the real /api/v2/auth/me check, so a returning
+  // user with a still-valid stored token never flashes the Auth screen
+  // before landing on Main.
+  isLoading: true,
+  authError: null,
 
-  signIn: () => {
-    set({ isLoading: true });
-    setTimeout(() => {
+  threads: [],
+  activeThreadId: null,
+  chatMessages: [],
+  chatLoading: false,
+
+  // Real session check on app start - if a token is already stored and
+  // still valid, /api/v2/auth/me succeeds and we skip straight past the
+  // auth screen (the "continue where you left off" behavior real on
+  // web). Any failure (no token, expired token) just leaves
+  // isAuthenticated false - no fallback to a fake signed-in state.
+  bootstrap: async () => {
+    const token = await getToken();
+    if (!token) { set({ isLoading: false }); return; }
+    try {
+      await authApi.me();
       set({ isAuthenticated: true, isLoading: false });
-    }, 800);
+      await get().loadThreads();
+    } catch {
+      await clearToken();
+      set({ isAuthenticated: false, isLoading: false });
+    }
   },
 
-  signOut: () => {
-    set({ isAuthenticated: false });
+  signIn: async (phone: string) => {
+    set({ isLoading: true, authError: null });
+    try {
+      const resp = await authApi.login(phone);
+      await setToken(resp.token);
+      set({ isAuthenticated: true, isLoading: false });
+      await get().loadThreads();
+    } catch (e: any) {
+      set({ isLoading: false, authError: e?.message || 'Sign-in failed' });
+      throw e;
+    }
+  },
+
+  signOut: async () => {
+    try { await authApi.logout(); } catch { /* best-effort - clear local state regardless */ }
+    await clearToken();
+    set({ isAuthenticated: false, threads: [], activeThreadId: null, chatMessages: [] });
   },
 
   completeOnboarding: () => {
     set({ hasCompletedOnboarding: true });
   },
 
-  addChatMessage: (message) => {
-    const newMessage: ChatMessage = {
-      ...message,
-      id: `c${Date.now()}`,
-      timestamp: new Date().toISOString(),
-    };
+  loadThreads: async () => {
+    try {
+      const threads = await chatApi.listThreads();
+      set({ threads });
+      // "Continue where you left off": default to the most recently
+      // active thread rather than a blank state, matching web.
+      if (threads.length > 0 && !get().activeThreadId) {
+        await get().openThread(threads[0].thread_id);
+      }
+    } catch {
+      // Leave threads empty - the screen renders a real empty state,
+      // not fabricated conversation history.
+    }
+  },
+
+  openThread: async (threadId: string) => {
+    set({ activeThreadId: threadId, chatLoading: true });
+    try {
+      const detail = await chatApi.getThread(threadId);
+      const messages: StoreChatMessage[] = (detail.messages || []).map((m: MessageResponse) => ({
+        message_id: m.message_id,
+        role: m.role as 'user' | 'assistant',
+        content: m.content,
+        created_at: m.created_at,
+        blocks: m.blocks,
+      }));
+      set({ chatMessages: messages, chatLoading: false });
+    } catch {
+      set({ chatLoading: false });
+    }
+  },
+
+  sendMessage: async (content: string) => {
+    const trimmed = content.trim();
+    if (!trimmed) return;
+
+    const optimisticId = `pending-${Date.now()}`;
     set((state) => ({
-      chatMessages: [...state.chatMessages, newMessage],
+      chatMessages: [
+        ...state.chatMessages,
+        { message_id: optimisticId, role: 'user', content: trimmed, created_at: new Date().toISOString() },
+      ],
     }));
 
-    if (message.role === 'user') {
-      setTimeout(() => {
-        const reply: ChatMessage = {
-          id: `c${Date.now() + 1}`,
-          role: 'assistant',
-          content: generateAutoReply(message.content),
-          timestamp: new Date().toISOString(),
-        };
-        set((state) => ({
-          chatMessages: [...state.chatMessages, reply],
-        }));
-      }, 1200);
+    try {
+      const resp = await chatApi.sendMessage(trimmed, get().activeThreadId || undefined);
+      const wasNewThread = !get().activeThreadId;
+      set((state) => ({
+        activeThreadId: resp.thread_id,
+        chatMessages: [
+          ...state.chatMessages,
+          {
+            message_id: resp.message_id,
+            role: 'assistant',
+            content: resp.response,
+            created_at: new Date().toISOString(),
+            blocks: resp.blocks,
+          },
+        ],
+      }));
+      if (wasNewThread) {
+        // A new thread was auto-created server-side by this first
+        // message - refresh the real thread list so it shows up in
+        // navigation instead of only existing in local chat state.
+        await get().loadThreads();
+      }
+    } catch (e: any) {
+      // Real failure - mark the optimistic user message honestly
+      // rather than showing a fabricated assistant reply.
+      set((state) => ({
+        chatMessages: [
+          ...state.chatMessages,
+          {
+            message_id: `error-${Date.now()}`,
+            role: 'assistant',
+            content: `Couldn't send that (${e?.message || 'network error'}). Please try again.`,
+            created_at: new Date().toISOString(),
+          },
+        ],
+      }));
     }
   },
 }));
-
-function generateAutoReply(userMessage: string): string {
-  const lower = userMessage.toLowerCase();
-
-  if (lower.includes('save') || lower.includes('saving')) {
-    return 'Based on your income of KES 185,000 and current expenses, you could save an additional KES 8,000/month by reducing dining out and optimizing your transport routes. Want me to create a savings plan?';
-  }
-  if (lower.includes('budget') || lower.includes('spend')) {
-    return "Your total spending this month is KES 127,340 — that's 69% of your income. Housing takes the biggest share at 35%. You're on track with most categories except Food & Groceries.";
-  }
-  if (lower.includes('loan') || lower.includes('borrow')) {
-    return 'I can calculate loan options for you. Currently, KCB offers personal loans at 13.5% p.a., Equity at 14.2%, and M-Shwari at 7.35% per month for short-term. What amount are you considering?';
-  }
-  if (lower.includes('invest') || lower.includes('stock')) {
-    return 'For your risk profile, I\'d suggest: 40% in MMFs (currently yielding 10-12% p.a.), 30% in T-Bills (91-day at 16.2%), and 30% in NSE blue chips like Safaricom and Equity. Shall I detail each option?';
-  }
-  return "I've noted that. Let me analyze your financial data and get back to you with specific recommendations. Is there a particular financial area you'd like me to focus on?";
-}

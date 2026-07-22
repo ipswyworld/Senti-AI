@@ -7,6 +7,17 @@ import { DataTable } from '../../components/common/DataTable';
 import { MetricCard } from '../../components/common/MetricCard';
 import { PageHeader } from '../../components/common/PageHeader';
 
+// Mobile treatment (<=768px) - security events is one of the on-call
+// pages someone might need at 2am from a phone; the 4-up metric grid
+// and severity-filter row need to stay usable at narrow widths.
+// Scoped to this page only via the security-events-* classes below.
+const MOBILE_STYLE = `
+  @media (max-width:768px){
+    .security-events-metrics{grid-template-columns:repeat(2,1fr)!important}
+    .security-events-filters{flex-wrap:wrap}
+  }
+`;
+
 export default function SecurityEvents() {
   const [page,    setPage]    = useState(1);
   const [severity,setSeverity]= useState('');
@@ -23,15 +34,16 @@ export default function SecurityEvents() {
 
   return (
     <>
+      <style>{MOBILE_STYLE}</style>
       <PageHeader title="Security Events" subtitle="Real-time threat detection feed" />
-      <div className="grid-4" style={{marginBottom:18}}>
+      <div className="grid-4 security-events-metrics" style={{marginBottom:18}}>
         <MetricCard label="Events (24h)"  value={stats.total_24h  ?? '—'} />
         <MetricCard label="Critical"      value={stats.critical   ?? '—'} color="red" />
         <MetricCard label="High"          value={stats.high       ?? '—'} color="amber" />
         <MetricCard label="Blocked IPs"   value={stats.blocked_ips?? '—'} />
       </div>
 
-      <div style={{display:'flex',gap:6,marginBottom:12}}>
+      <div className="security-events-filters" style={{display:'flex',gap:6,marginBottom:12}}>
         {['','critical','high','medium','low'].map(s=>(
           <button key={s} onClick={()=>setSeverity(s)}
             style={{fontSize:10,fontWeight:700,padding:'4px 10px',borderRadius:6,cursor:'pointer',

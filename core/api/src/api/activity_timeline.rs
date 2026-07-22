@@ -1,6 +1,7 @@
 // core/api/src/api/activity_timeline.rs
 
 use axum::{extract::{Path, Query, State}, http::StatusCode, response::IntoResponse, Json};
+use chrono::{DateTime, Utc};
 use serde_json::json;
 use uuid::Uuid;
 use crate::AppState;
@@ -12,18 +13,27 @@ pub async fn get_timeline(
     let db = &state.pg;
     let object_type = params.get("object_type").cloned().unwrap_or_default();
     let object_id   = params.get("object_id").cloned().unwrap_or_default();
+    // Real keyset pagination - a long-lived object (a tenant that's been
+    // active for years) can have activity well past the old hardcoded
+    // LIMIT 100 with no way to see any of it.
+    let before: Option<DateTime<Utc>> = params.get("before").and_then(|s| s.parse().ok());
+    let limit: i64 = params.get("limit").and_then(|s| s.parse().ok()).unwrap_or(100);
+    let limit = limit.clamp(1, 300);
 
     let rows = sqlx::query!(
-        r#"SELECT event_type, actor_name, description, created_at FROM activity_timeline WHERE object_type = $1 AND object_id = $2
-           ORDER BY created_at DESC LIMIT 100"#,
-        object_type, object_id,
+        r#"SELECT event_type, actor_name, description, created_at FROM activity_timeline
+           WHERE object_type = $1 AND object_id = $2
+             AND created_at < COALESCE($3, 'infinity'::timestamptz)
+           ORDER BY created_at DESC LIMIT $4"#,
+        object_type, object_id, before, limit,
     ).fetch_all(db).await.unwrap_or_default();
 
     (StatusCode::OK, Json(json!({
         "timeline": rows.iter().map(|e| json!({
             "event_type": e.event_type, "actor_name": e.actor_name,
             "description": e.description, "created_at": e.created_at,
-        })).collect::<Vec<_>>()
+        })).collect::<Vec<_>>(),
+        "next_cursor": rows.last().map(|e| e.created_at),
     }))).into_response()
 }
 

@@ -32,8 +32,39 @@ pub fn build(state: AppState) -> Router {
         // OIDC
         .route("/api/v2/auth/oidc/start",    get(auth::oidc_start))
         .route("/api/v2/auth/oidc/callback", get(auth::oidc_callback))
+        // Staff/admin auth (Senti Control Centre) - real gap closed, see
+        // auth/staff.rs's module doc for the full finding. Deliberately
+        // outside /api/v2/admin/* (so require_staff_middleware's path
+        // check doesn't apply here) - staff_login is public by nature
+        // (it's how you get a token in the first place), and
+        // create_staff_account does its own real authorization inline
+        // (unauthenticated only for the very first bootstrap account,
+        // superadmin-only afterward).
+        .route("/api/v2/auth/staff/login",    post(crate::auth::staff::staff_login))
+        .route("/api/v2/auth/staff/register", post(crate::auth::staff::create_staff_account))
+        // Staff passkey login (#222) - public like the personal-tier
+        // passkey/auth/* routes above: this IS how a staff member obtains
+        // a token in the first place, so it can't itself require one.
+        .route("/api/v2/auth/staff/passkey/login/start",    post(crate::auth::staff::staff_passkey_login_start))
+        .route("/api/v2/auth/staff/passkey/login/complete", post(crate::auth::staff::staff_passkey_login_complete))
         // WebSocket Upgrade (handles auth query param internally)
         .route("/api/v2/ws", get(super::ws::handler::ws_handler))
+        // User-scoped push (notifications + audit-log entries) - real
+        // replacement path for NotificationBell.jsx's 60s poll, using
+        // the same hub pattern already proven for chat above.
+        .route("/api/v2/ws/user", get(super::ws::handler::user_ws_handler))
+        // Staff-broadcast push (#214) - real replacement path for
+        // ServiceHealth.tsx/NodeRegistry.tsx's 15s poll. Public here (same
+        // reasoning as /api/v2/ws/user above: WS upgrade auth happens via
+        // ?token= inside the handler, not the outer router auth layer) but
+        // staff_ws_handler itself rejects non-staff-tier tokens.
+        .route("/api/v2/ws/staff", get(super::ws::handler::staff_ws_handler))
+        // Track A5: real-time market tick streaming, same hub-backed
+        // pattern as the sockets above. Connects and stays open
+        // regardless of whether TWELVEDATA_API_KEY is configured - see
+        // markets/mod.rs's run_tick_stream_loop for what actually
+        // publishes ticks to it.
+        .route("/api/v2/ws/markets/:symbol", get(super::ws::handler::market_ws_handler))
         // AI-native Collaboration: real CRDT co-editing WebSocket
         .route("/api/v2/ws/collaboration", get(crate::collaboration_ws::collaboration_ws_handler))
         // Phase G integrations public webhooks
@@ -170,6 +201,9 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/admin/payments/dashboard",      get(admin::payment_dashboard))
         .route("/api/v2/admin/payments",                get(admin::list_payments))
 
+        // Branch-scoped RBAC + rollup reporting (task #211)
+        .route("/api/v2/admin/branches/rollup",         get(admin::branch_rollup))
+
         // Markets
         .route("/api/v2/admin/markets/status",          get(admin::markets_status))
 
@@ -217,7 +251,20 @@ pub fn build(state: AppState) -> Router {
 
         // ── AUDIT CHAIN ───────────────────────────────────────────────
         .route("/api/v2/admin/audit/verify",            get(admin::verify_audit_chain))
-        .route("/api/v2/admin/audit/log",               post(admin::append_audit_entry))
+        .route("/api/v2/admin/audit/log",               get(admin::list_audit_chain_log).post(admin::append_audit_entry))
+
+        // ── STAFF SESSIONS / PASSKEYS (#222) ─────────────────────────
+        // Registered under /api/v2/admin/* so require_staff_middleware
+        // covers them automatically - reuses the exact same state.webauthn
+        // instance the personal-tier passkey flow uses (see
+        // auth/staff.rs's module doc for why a second RP config isn't
+        // warranted).
+        .route("/api/v2/admin/staff/sessions",                  get(crate::auth::staff::list_staff_sessions))
+        .route("/api/v2/admin/staff/sessions/:id",              delete(crate::auth::staff::revoke_staff_session))
+        .route("/api/v2/admin/staff/passkeys",                  get(crate::auth::staff::list_staff_passkeys))
+        .route("/api/v2/admin/staff/passkeys/:created_at",      delete(crate::auth::staff::delete_staff_passkey))
+        .route("/api/v2/admin/staff/passkeys/register/start",   post(crate::auth::staff::staff_passkey_register_start))
+        .route("/api/v2/admin/staff/passkeys/register/complete", post(crate::auth::staff::staff_passkey_register_complete))
         // Model registry
         .route("/api/v2/admin/models",              get(enterprise::model_registry::list_models))
         .route("/api/v2/admin/models",              post(enterprise::model_registry::register_model))
@@ -778,6 +825,17 @@ pub fn build(state: AppState) -> Router {
         .layer(axum_middleware::from_fn_with_state(
             state.clone(),
             crate::middleware::rls_context::rls_context_middleware,
+        ))
+        // Real gap closed: authorization boundary for /api/v2/admin/* -
+        // rls_context_middleware above only verifies *a* valid JWT
+        // exists, any tier. Nothing previously checked that a caller
+        // reaching an admin endpoint actually held a staff-tier token,
+        // meaning any authenticated personal/business/institutional
+        // user could call any admin.rs handler. See
+        // middleware/require_staff.rs's doc comment for the full finding.
+        .layer(axum_middleware::from_fn_with_state(
+            state.clone(),
+            crate::middleware::require_staff::require_staff_middleware,
         ))
         .layer(axum_middleware::from_fn(
             crate::middleware::session_audit::session_audit_middleware,

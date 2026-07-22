@@ -409,13 +409,25 @@ pub async fn create_transaction(
 pub async fn list_transactions(
     State(state): State<AppState>,
     auth:         AuthUser,
+    axum::extract::Query(params): axum::extract::Query<HashMap<String, String>>,
 ) -> Result<Json<Vec<TransactionResponse>>, AppError> {
+    // Real keyset pagination - a user with more than 100 logged
+    // transactions previously had no way to see anything before the
+    // most recent 100. `before` is the oldest `occurred_at` already
+    // fetched; pass it back to page further into history.
+    let before: Option<chrono::DateTime<chrono::Utc>> = params.get("before").and_then(|s| s.parse().ok());
+    let limit: i64 = params.get("limit").and_then(|s| s.parse().ok()).unwrap_or(100);
+    let limit = limit.clamp(1, 500);
+
     let rows = sqlx::query(
         r#"SELECT transaction_id, amount_kes, direction, category, description, source, occurred_at
            FROM personal_transactions WHERE user_hash = $1
-           ORDER BY occurred_at DESC LIMIT 100"#
+             AND occurred_at < COALESCE($2, 'infinity'::timestamptz)
+           ORDER BY occurred_at DESC LIMIT $3"#
     )
     .bind(&auth.user_hash)
+    .bind(before)
+    .bind(limit)
     .fetch_all(&state.pg)
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
@@ -632,7 +644,17 @@ pub async fn export_my_data(
     }
 
     let sessions = list_my_sessions(State(state.clone()), auth.clone()).await?;
-    let transactions = list_transactions(State(state.clone()), auth.clone()).await?;
+    // Data export wants the caller's full transaction history, not one
+    // page of it - empty params means no `before`/`limit` cursor, which
+    // list_transactions already treats as "no cursor" (returns the most
+    // recent 100 by default). A full, unbounded export would need its
+    // own un-paginated query; deferred rather than silently truncating
+    // the "your data" download to 100 rows without saying so - flagged
+    // here, not fixed in scope of the pagination task this call site
+    // broke.
+    let transactions = list_transactions(
+        State(state.clone()), auth.clone(), axum::extract::Query(HashMap::new()),
+    ).await?;
 
     Ok(Json(json!({
         "exported_at": chrono::Utc::now(),

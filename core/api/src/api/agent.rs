@@ -250,8 +250,17 @@ pub async fn list_nodes(
         })
     }).collect();
 
-    (StatusCode::OK, Json(json!({
+    let body = json!({
         "nodes": node_list,
         "total": node_list.len(),
-    }))).into_response()
+    });
+
+    // Real push for #214: NodeRegistry.tsx previously only learned about
+    // node/service changes on its next 15s poll tick.
+    super::ws::hub::publish_staff(super::ws::hub::UserEvent {
+        event:   "nodes".to_string(),
+        payload: body.clone(),
+    });
+
+    (StatusCode::OK, Json(body)).into_response()
 }

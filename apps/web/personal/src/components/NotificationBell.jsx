@@ -1,25 +1,73 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { IconBell, IconCheck } from '@tabler/icons-react';
-import { listNotifications, unreadNotificationCount, markNotificationRead, markAllNotificationsRead } from '../api';
+import { listNotifications, unreadNotificationCount, markNotificationRead, markAllNotificationsRead, API_URL } from '../api';
 import { formatRelativeTime } from '../lib/format';
 
 // Real notifications bell/inbox - wraps notification_center.rs's
 // already-real list_grouped/unread_count/mark_read/mark_all_read
 // endpoints (they were dispatched into by real backend events but had
 // no personal-tier UI reading them until this).
+//
+// Real live push added on top of the original 60s poll: core/api/src/
+// api/ws/hub.rs's user-scoped hub now pushes a "notification" event the
+// moment notification_center::persist_notification writes one, over
+// /api/v2/ws/user. The poll stays as a reconnect/resync safety net (also
+// what runs if the socket never connects, e.g. behind a proxy that
+// blocks WebSocket upgrades) rather than the only delivery path.
 export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [groups, setGroups] = useState([]);
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(false);
   const ref = useRef(null);
+  // Mirrors `open` for the WS effect below, which only mounts once (empty
+  // dep array, so it doesn't reconnect every time the dropdown opens/
+  // closes) - a plain closure over `open` would otherwise always see the
+  // initial `false`.
+  const openRef = useRef(open);
+  openRef.current = open;
+
+  const refreshUnread = () => unreadNotificationCount().then((d) => setUnread(d.unread || 0)).catch(() => {});
 
   useEffect(() => {
-    unreadNotificationCount().then((d) => setUnread(d.unread || 0)).catch(() => {});
-    const interval = setInterval(() => {
-      unreadNotificationCount().then((d) => setUnread(d.unread || 0)).catch(() => {});
-    }, 60_000);
+    refreshUnread();
+    const interval = setInterval(refreshUnread, 60_000);
     return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    const token = localStorage.getItem('senti_token');
+    if (!token) return undefined;
+
+    const wsUrl = `${API_URL.replace(/^http/, 'ws')}/api/v2/ws/user?token=${encodeURIComponent(token)}`;
+    let socket;
+    let reconnectTimer;
+
+    const connect = () => {
+      socket = new WebSocket(wsUrl);
+      socket.onmessage = (e) => {
+        try {
+          const msg = JSON.parse(e.data);
+          if (msg.event === 'notification') {
+            refreshUnread();
+            if (openRef.current) listNotifications().then((data) => setGroups(data || [])).catch(() => {});
+          }
+        } catch { /* ignore malformed frame */ }
+      };
+      socket.onclose = () => {
+        // Real reconnect with a fixed backoff - the 60s poll above still
+        // covers delivery in the meantime, this isn't the only path.
+        reconnectTimer = setTimeout(connect, 10_000);
+      };
+      socket.onerror = () => socket.close();
+    };
+    connect();
+
+    return () => {
+      clearTimeout(reconnectTimer);
+      socket?.close();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

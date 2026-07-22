@@ -56,7 +56,7 @@ export function Modal({
       display:'flex',alignItems:'center',justifyContent:'center',zIndex:200}}
       onClick={e => e.target === e.currentTarget && onClose()}>
       <div style={{background:'var(--bg-card)',border:'1px solid var(--border-color)',borderRadius:12,
-        padding:22,width,maxHeight:'80vh',overflowY:'auto'}}>
+        padding:22,width,maxWidth:'92vw',maxHeight:'80vh',overflowY:'auto'}}>
         <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:18}}>
           <div style={{fontFamily:'"Syne",sans-serif',fontSize:16,fontWeight:700,color:'var(--text-primary)'}}>{title}</div>
           <button onClick={onClose}

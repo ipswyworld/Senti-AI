@@ -15,6 +15,17 @@ export interface ChartBlockData {
   chart_type: ChartType;
   series_keys: string[];
   points: Record<string, any>[];
+  // Optional: 'financial' routes to the TradingView Charting Library
+  // (candlesticks/indicators, markets.chart tool only); absent or
+  // 'simple' renders via the generic Recharts renderer. See
+  // apps/web/personal/src/components/blocks/BlockRenderer.jsx.
+  chart_style?: 'financial' | 'simple';
+  // Optional exchange-qualified ticker (e.g. "FX:USDKES", "NASDAQ:AAPL")
+  // for the TradingView Advanced Real-Time Chart embed used when
+  // chart_style === 'financial'. If absent, the financial renderer falls
+  // back to an honest "not available yet" placeholder instead of
+  // rendering a broken/empty widget.
+  symbol?: string;
 }
 
 export interface MetricBlock {

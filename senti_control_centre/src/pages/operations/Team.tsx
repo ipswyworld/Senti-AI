@@ -7,6 +7,7 @@ import { PageHeader, Btn } from '../../components/common/PageHeader';
 import { DataTable, Badge } from '../../components/common/DataTable';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { ROLES, ONBOARDING_ROLES, getRoleByKey } from '../../lib/roles';
+import { useApprovalGate } from '../../lib/useApprovalGate';
 
 // Roles eligible to be assigned as a NEW hire's primary role at invite time
 // — canOnboard is about who can be brought on as staff, distinct from the
@@ -17,6 +18,7 @@ const INVITABLE_ROLES = ROLES.filter(r => ONBOARDING_ROLES.includes(r.key));
 export default function Team() {
   const qc = useQueryClient();
   const addNotif = useNotificationStore(s => s.add);
+  const { gate } = useApprovalGate();
   const [email, setEmail] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -210,7 +212,21 @@ export default function Team() {
                         if (hasRole) {
                           revokeMut.mutate({ userId: managingMember.user_id, roleKey: roleItem.key });
                         } else {
-                          assignMut.mutate({ userId: managingMember.user_id, role: roleItem.key });
+                          // #223: staged approval gate — assigning a
+                          // role is a real privilege-escalation action;
+                          // if the acting staff member's own role
+                          // requires approval, this queues a pending
+                          // approval_requests row instead of assigning
+                          // immediately.
+                          gate(
+                            {
+                              operationType: 'staff_role_assign',
+                              description: `Assign role "${roleItem.name}" to ${managingMember.display_name}`,
+                              data: { user_id: managingMember.user_id, role_key: roleItem.key },
+                              sourceId: managingMember.user_id,
+                            },
+                            () => assignMut.mutate({ userId: managingMember.user_id, role: roleItem.key }),
+                          );
                         }
                       }}
                       disabled={assignMut.isPending || revokeMut.isPending}

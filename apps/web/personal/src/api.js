@@ -56,6 +56,15 @@ const sentiFetch = async (path, options = {}) => {
   return resp.status === 204 ? null : resp.json();
 };
 
+// ── STRUCTURED CONTENT BLOCKS (Track A) ─────────────────────
+// FormBlock.submit_action_ref (ui/web/types.ts) is a real API path the
+// backend attaches to a generated form block; this is the one generic
+// pass-through so BlockRenderer.jsx doesn't need a bespoke method per
+// possible action. Deliberately thin - no guessed payload shaping,
+// callers pass exactly the field values the form collected.
+export const submitBlockAction = (actionRef, fields) =>
+  sentiFetch(actionRef, { method: 'POST', body: JSON.stringify(fields) });
+
 // ── AUTH ─────────────────────────────────────────────────────
 // core/api/src/api/routes.rs: /api/v2/auth/{register,login,me,logout}
 export const authRegister = (phone, name) =>

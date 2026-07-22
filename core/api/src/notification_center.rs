@@ -44,6 +44,19 @@ pub async fn persist_notification(
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'sent')"#,
         log_id, user_hash, tenant_id, notification_type, title, body, channel, priority,
     ).execute(pg).await?;
+
+    // Real live push, closing the gap where notifications only ever
+    // reached a client via NotificationBell.jsx's 60s poll. No-op if the
+    // user has no open socket right now - the row above is the durable
+    // record regardless of live delivery.
+    crate::api::ws::hub::publish_user(user_hash, crate::api::ws::hub::UserEvent {
+        event: "notification".to_string(),
+        payload: serde_json::json!({
+            "log_id": log_id, "notification_type": notification_type,
+            "title": title, "body": body, "priority": priority,
+        }),
+    });
+
     Ok(log_id)
 }
 

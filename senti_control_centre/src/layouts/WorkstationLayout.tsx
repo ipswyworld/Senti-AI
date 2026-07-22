@@ -6,10 +6,12 @@ import { useAuthStore } from '../stores/authStore';
 import { useNotificationStore } from '../stores/notificationStore';
 import { adminApi, api } from '../lib/api';
 import { getRoleByKey } from '../lib/roles';
+import { ROLE_CATEGORY_NAV_GROUPS } from '../lib/widgetRegistry';
 import { AccessDeniedPage } from '../components/PermissionGuard';
 import { CommandPalette } from '../components/CommandPalette';
 import { WorkInboxBell } from '../components/WorkInboxBell';
 import { ToastStack } from '../components/common/ToastStack';
+import { AttentionStrip } from '../components/AttentionStrip';
 
 const STYLE = `
   *{margin:0;padding:0;box-sizing:border-box}
@@ -42,6 +44,24 @@ const STYLE = `
   .grid-auto{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:14px}
   .card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:10px;padding:16px;margin-bottom:14px}
   .section-line{height:1px;background:var(--border-color);margin:18px 0}
+
+  /* Mobile shell (<=768px) - the 220px fixed sidebar becomes a hidden
+     off-canvas drawer toggled by a hamburger button in the topbar, so
+     the handful of pages someone actually needs at 2am from a phone
+     (incidents, security events, review queue) are reachable at all.
+     Desktop layout above is completely untouched outside this query. */
+  .hamburger-btn{display:none;background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:16px;padding:4px;align-items:center;justify-content:center}
+  .sidebar-backdrop{display:none}
+  @media (max-width:768px){
+    .shell{grid-template-columns:1fr}
+    .sidebar{position:fixed;top:0;left:0;bottom:0;width:220px;z-index:220;
+      transform:translateX(-100%);transition:transform .2s ease;box-shadow:4px 0 24px rgba(0,0,0,.4)}
+    .sidebar.open{transform:translateX(0)}
+    .hamburger-btn{display:flex}
+    .sidebar-backdrop.open{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:210}
+    .topbar{padding:0 14px}
+    .content-scroll{padding:14px}
+  }
 `;
 
 const ALL_NAV_SECTIONS: Record<string, {icon:string; label:string; to:string; category:string}> = {
@@ -91,12 +111,9 @@ const ALL_NAV_SECTIONS: Record<string, {icon:string; label:string; to:string; ca
   'security.watchlist':  { icon:'⊛', label:'Watchlist',        to:'/security/watchlist', category:'SECURITY' },
   'security.review-queue': { icon:'☍', label:'Review Queue',    to:'/security/review-queue', category:'SECURITY' },
 
-  // Company Memory (Track 2 Wave 3.22 — was deferred in Wave 0.2 since
-  // Company Memory didn't exist yet; it does now, first slice built on
-  // the Knowledge Graph). Frontend page for this route is a separate,
-  // not-yet-built follow-up — this fixes the nav-key resolution the
-  // 'executive'/'superadmin' templates already declare, so it stops
-  // silently vanishing.
+  // Company Memory (Track 2 Wave 3.22, first slice built on the
+  // Knowledge Graph) — real page at src/pages/CompanyMemory.tsx,
+  // wired to GET /api/v2/company-memory.
   'company_memory':      { icon:'◈', label:'Company Memory',   to:'/company-memory', category:'COMPANY MEMORY' },
 
   // Compliance
@@ -132,6 +149,8 @@ const ALL_NAV_SECTIONS: Record<string, {icon:string; label:string; to:string; ca
   'finance.erp':         { icon:'⇄', label:'ERP Connections',   to:'/finance/erp', category:'FINANCE' },
   'finance.docgen':      { icon:'◫', label:'Document Gen',     to:'/finance/docgen', category:'FINANCE' },
   'finance.markets':     { icon:'∿', label:'Senti Markets',    to:'/finance/markets', category:'FINANCE' },
+  // Real branch rollup reporting (task #211) — GET /api/v2/admin/branches/rollup
+  'finance.branches':    { icon:'⊞', label:'Branch Rollup',    to:'/finance/branches', category:'FINANCE' },
 
   // Settings
   'settings':            { icon:'◈', label:'System Config',    to:'/settings/config', category:'SETTINGS' },
@@ -158,8 +177,16 @@ export function WorkstationLayout() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [version, setVersion] = useState<string>('');
   const [theme, setTheme] = useState(() => localStorage.getItem('senti-theme') || 'dark');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const location = useLocation();
+
+  // Close the mobile off-canvas sidebar automatically on navigation -
+  // without this, tapping a nav link on a phone would leave the drawer
+  // open over the freshly-loaded page.
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
 
   const userRoleKey = user?.role || 'superadmin';
   const roleInfo = getRoleByKey(userRoleKey);
@@ -186,6 +213,25 @@ export function WorkstationLayout() {
     }
   });
 
+  // #220: nav collapse by role. Uses the SAME roles.ts `category` +
+  // ROLE_CATEGORY_NAV_GROUPS mapping the widget registry/dashboard use
+  // (see senti_control_centre/src/lib/widgetRegistry.tsx) — one shared
+  // role-to-relevance mapping, not a second competing taxonomy. This is
+  // a UX prioritization only: `navSections` above is already the real
+  // access-scoped list from GET /api/v2/workspace/compose, so nothing
+  // here removes a category the staff member can't otherwise reach —
+  // "More" just lets them expand to see it.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const relevantNavGroups = roleInfo ? (ROLE_CATEGORY_NAV_GROUPS[roleInfo.category] || []) : [];
+  const categoryEntries = Object.entries(categories);
+  const primaryCategories = relevantNavGroups.length
+    ? categoryEntries.filter(([label]) => relevantNavGroups.includes(label))
+        .sort(([a], [b]) => relevantNavGroups.indexOf(a) - relevantNavGroups.indexOf(b))
+    : categoryEntries;
+  const overflowCategories = relevantNavGroups.length
+    ? categoryEntries.filter(([label]) => !relevantNavGroups.includes(label))
+    : [];
+
   // Cmd+K Event Handler
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -202,7 +248,7 @@ export function WorkstationLayout() {
   const isPathAllowed = () => {
     if (userRoleKey === 'superadmin') return true;
     const currentPath = location.pathname;
-    if (currentPath === '/' || currentPath === '/login' || currentPath.startsWith('/set-password/')) return true;
+    if (currentPath === '/' || currentPath === '/login' || currentPath.startsWith('/set-password/') || currentPath === '/account/security') return true;
 
     return navSections.some((key: string) => {
       const nav = ALL_NAV_SECTIONS[key];
@@ -242,8 +288,11 @@ export function WorkstationLayout() {
     <>
       <style>{STYLE}</style>
       <div className="shell">
+        {/* Mobile-only backdrop - tapping it closes the off-canvas sidebar */}
+        <div className={`sidebar-backdrop${sidebarOpen ? ' open' : ''}`} onClick={() => setSidebarOpen(false)} />
+
         {/* Sidebar */}
-        <div className="sidebar">
+        <div className={`sidebar${sidebarOpen ? ' open' : ''}`}>
           <div className="sb-brand">
             <div className="sb-logo">Senti</div>
             <div className="sb-tag">Control Center</div>
@@ -254,9 +303,16 @@ export function WorkstationLayout() {
             <NavLink to="/" end className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
               <span className="nav-icon">◉</span> My Day
             </NavLink>
-            
-            {Object.values(categories).map(sec => (
-              <div key={sec.label}>
+            {/* #222: personal account security (sessions/passkeys) —
+                always visible like My Day, not gated by the dynamic
+                nav_sections list since it's per-staff-member, not
+                role-scoped. */}
+            <NavLink to="/account/security" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+              <span className="nav-icon">⚿</span> Security
+            </NavLink>
+
+            {primaryCategories.map(([label, sec]) => (
+              <div key={label}>
                 <div className="nav-section-label">{sec.label}</div>
                 {sec.items.map(item => (
                   <NavLink
@@ -270,6 +326,37 @@ export function WorkstationLayout() {
                 ))}
               </div>
             ))}
+
+            {/* #220: role-irrelevant nav categories collapse behind "More"
+                rather than disappearing — role categories are a UX
+                prioritization, not a hard permission boundary. */}
+            {overflowCategories.length > 0 && (
+              <div>
+                <div
+                  className="nav-section-label"
+                  style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+                  onClick={() => setMoreOpen(o => !o)}
+                >
+                  <span>More</span>
+                  <span style={{ fontSize: 9 }}>{moreOpen ? '▾' : '▸'}</span>
+                </div>
+                {moreOpen && overflowCategories.map(([label, sec]) => (
+                  <div key={label}>
+                    <div className="nav-section-label">{sec.label}</div>
+                    {sec.items.map(item => (
+                      <NavLink
+                        key={item.key}
+                        to={item.to}
+                        className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+                      >
+                        <span className="nav-icon">{item.icon}</span>
+                        {item.label}
+                      </NavLink>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
           </nav>
           <div className="sb-footer">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -322,6 +409,13 @@ export function WorkstationLayout() {
           {/* Topbar */}
           <div className="topbar">
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <button
+                className="hamburger-btn"
+                aria-label={sidebarOpen ? 'Close menu' : 'Open menu'}
+                onClick={() => setSidebarOpen(o => !o)}
+              >
+                {sidebarOpen ? '✕' : '☰'}
+              </button>
               <div className="live-dot" />
               <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>Live</span>
               <span style={{ fontSize: 10, color: 'var(--text-muted)', marginLeft: 8 }}>|</span>
@@ -472,6 +566,8 @@ export function WorkstationLayout() {
               </div>
             </div>
           </div>
+
+          <AttentionStrip />
 
           {/* Page content */}
           <div className="content-scroll">

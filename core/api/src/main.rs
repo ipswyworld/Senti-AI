@@ -76,6 +76,10 @@ mod runtime_ops;
 // apps/web/personal redesign: real self-service Settings surface
 // (Memory/Personalization/Security/Notifications) - see me.rs's own header.
 mod me;
+// Track A5: real-time market tick streaming - connects to Twelve Data's
+// WS price feed when TWELVEDATA_API_KEY is configured, publishing onto
+// api/ws/hub.rs's SYMBOL_HUB - see markets/mod.rs's own header.
+pub mod markets;
 
 
 
@@ -134,9 +138,22 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         "postgres://senti:senti_dev_password@localhost:5432/senti_db".to_string());
     tracing::info!("Using DATABASE_URL: {}", database_url);
 
-    // Connect lazily so compilation check works even if DB is offline
+    // Connect lazily so compilation check works even if DB is offline.
+    // Pool size real fix: this was hardcoded to 5, a dev-laptop number,
+    // not sized for a service fronting personal + business + institutional
+    // + superadmin traffic concurrently on one Postgres instance. Now
+    // configurable (DB_POOL_MAX_CONNECTIONS/DB_POOL_MIN_CONNECTIONS) with
+    // a real production-appropriate default; sized conservatively against
+    // Postgres's own default max_connections=100 budget shared with
+    // grpc_server's separate pool and several other services in
+    // docker-compose.yml that also hold DATABASE_URL connections.
+    let pool_max: u32 = std::env::var("DB_POOL_MAX_CONNECTIONS").ok()
+        .and_then(|v| v.parse().ok()).unwrap_or(20);
+    let pool_min: u32 = std::env::var("DB_POOL_MIN_CONNECTIONS").ok()
+        .and_then(|v| v.parse().ok()).unwrap_or(2);
     let pg = PgPoolOptions::new()
-        .max_connections(5)
+        .max_connections(pool_max)
+        .min_connections(pool_min)
         .acquire_timeout(std::time::Duration::from_millis(5000))
         .connect_lazy(&database_url)?;
 
@@ -203,6 +220,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // pre-existing gap, not addressed by this spawn).
     tokio::spawn(compliance::retention::run_retention_scheduler_loop(pg.clone()));
 
+    // Real fix: core/api/src/kafka/ was producer-only (real events, real
+    // publishing, zero consumers) before this - every published event
+    // went nowhere once it left this process. Spawns the first real
+    // consumer, a durable audit/analytics sink over a handful of the
+    // topics most worth a queryable history of (see kafka/consumer.rs).
+    // Non-fatal if Kafka is unreachable - logs and returns, same as the
+    // producer's own fallback above.
+    tokio::spawn(kafka::run_audit_sink_consumer_loop(pg.clone(), config.kafka_brokers.clone()));
+
     // Task #161: SentiAgentSystem::boot() finally called for real. Same
     // candidate-path search agent_invocation.rs already uses for the
     // 404-agent TOML tree (agent_invocation::resolve_agents_dir is
@@ -268,6 +294,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // real business-hour scheduling (the smallest real Recurrence unit
     // is Daily), coarse enough not to hammer Postgres.
     tokio::spawn(scheduled_goals::run_scheduler_loop(state.clone(), 60));
+
+    // Track A5: real-time market tick streaming - same
+    // clone-AppState-into-a-background-task pattern as the loop above.
+    // Real, working connection logic when TWELVEDATA_API_KEY is set;
+    // logs one warning and returns immediately (no retry loop) when it
+    // isn't - see markets/mod.rs's own header for the full rationale.
+    tokio::spawn(markets::run_tick_stream_loop(state.clone()));
 
     // Build routes using api::routes::build
     let app = api::routes::build(state);

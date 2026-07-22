@@ -7,16 +7,43 @@ use crate::error::AppError;
 const PERSONAL_EXPIRY_SECS:      i64 = 86_400;    // 24h
 const BUSINESS_EXPIRY_SECS:      i64 = 28_800;    // 8h
 const INSTITUTIONAL_EXPIRY_SECS: i64 = 14_400;    // 4h
+const STAFF_EXPIRY_SECS:         i64 = 28_800;    // 8h - one work session
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Claims {
-    pub sub:        String,          // user_hash
-    pub tier:       String,          // personal | business | institutional
+    pub sub:        String,          // user_hash (personal/business/institutional) or staff_id (staff)
+    pub tier:       String,          // personal | business | institutional | staff
     pub mode:       String,          // same as tier unless elevated
     pub tenant_id:  Option<String>,
     pub exp:        i64,
     pub iat:        i64,
     pub jti:        String,          // unique token id (for revocation)
+    /// Real gap closed: staff/admin authentication for Control Centre
+    /// previously didn't exist at all (Login.tsx posted email/password
+    /// to the personal-phone-login endpoint, which structurally can't
+    /// issue a staff token). `role` carries the specific role key from
+    /// roles.ts's catalog (e.g. "cto", "sre", "superadmin") for
+    /// fine-grained authorization checks on /api/v2/admin/* - `tier`
+    /// alone ("staff") only says "this is some staff account", not
+    /// which one. `#[serde(default)]` keeps every pre-existing token
+    /// (personal/business/institutional, none of which ever had this
+    /// field) deserializing correctly as `None`.
+    #[serde(default)]
+    pub role:       Option<String>,
+    /// Real gap closed: branch-scoped RBAC (task #211) - previously no
+    /// branch concept existed anywhere in this codebase (confirmed by
+    /// grep before writing this). Mirrors `role`'s exact same additive
+    /// pattern: `#[serde(default)]` keeps every pre-existing token
+    /// (none of which ever had this field) deserializing correctly as
+    /// `None`. Sourced from staff_accounts.branch_id at staff login
+    /// (see auth/staff.rs::staff_login) - `None` means "unscoped", i.e.
+    /// this staff member sees all branches (same convention as a NULL
+    /// branch_id on staff_accounts itself). Always `None` for
+    /// personal/business/institutional tokens - branches are a
+    /// tenant subdivision and those tiers don't carry a branch
+    /// assignment the way staff do.
+    #[serde(default)]
+    pub branch_id:  Option<String>,
 }
 
 impl Claims {
@@ -30,6 +57,8 @@ impl Claims {
             exp:       now + PERSONAL_EXPIRY_SECS,
             iat:       now,
             jti:       uuid::Uuid::new_v4().to_string(),
+            role:      None,
+            branch_id: None,
         }
     }
 
@@ -43,6 +72,8 @@ impl Claims {
             exp:       now + BUSINESS_EXPIRY_SECS,
             iat:       now,
             jti:       uuid::Uuid::new_v4().to_string(),
+            role:      None,
+            branch_id: None,
         }
     }
 
@@ -56,6 +87,27 @@ impl Claims {
             exp:       now + INSTITUTIONAL_EXPIRY_SECS,
             iat:       now,
             jti:       uuid::Uuid::new_v4().to_string(),
+            role:      None,
+            branch_id: None,
+        }
+    }
+
+    /// Real staff/admin auth path for Control Centre - previously did
+    /// not exist at all (see auth/staff.rs's module doc for the full
+    /// finding: Login.tsx posted email/password to the personal-phone-
+    /// login endpoint, which can't structurally issue this).
+    pub fn new_staff(staff_id: &str, role: &str) -> Self {
+        let now = senti_chronos::Chronos.utc_now().timestamp();
+        Self {
+            sub:       staff_id.to_string(),
+            tier:      "staff".to_string(),
+            mode:      "staff".to_string(),
+            tenant_id: None,
+            exp:       now + STAFF_EXPIRY_SECS,
+            iat:       now,
+            jti:       uuid::Uuid::new_v4().to_string(),
+            role:      Some(role.to_string()),
+            branch_id: None,
         }
     }
 

@@ -4,8 +4,11 @@ import { adminApi, api } from '../lib/api';
 import { MetricCard } from '../components/common/MetricCard';
 import { Badge } from '../components/common/DataTable';
 import { PageHeader } from '../components/common/PageHeader';
+import { QueryState } from '../components/common/QueryState';
 import { useAuthStore } from '../stores/authStore';
 import { getRoleByKey } from '../lib/roles';
+import { ROLE_CATEGORY_WIDGETS } from '../lib/widgetRegistry';
+import { WidgetGrid } from '../components/WidgetGrid';
 import { useState, useEffect } from 'react';
 
 export default function Dashboard() {
@@ -21,10 +24,32 @@ export default function Dashboard() {
   const { data: events } = useQuery({ queryKey: ['security-events-recent'], queryFn: () => adminApi.securityEvents({ limit: 5 }), refetchInterval: 30_000 });
 
   // Dynamic Compose API Layout Query
-  const { data: workspace, isLoading: workspaceLoading } = useQuery<any>({
+  const { data: workspace, isLoading: workspaceLoading, error: workspaceError } = useQuery<any>({
     queryKey: ['workspace', user?.user_id],
     queryFn:  () => api.get(`/api/v2/workspace/compose`, { user_id: user?.user_id }),
     enabled:  !!user?.user_id,
+  });
+
+  // Real "My Day" briefing (core/api/src/api/my_day.rs) — reused by the
+  // role-category widget fallback below (#221: My Day feeds the
+  // role-adaptive landing page, not just its own route). Also carries the
+  // server-computed `role_category`/`priority_widgets` fields this page
+  // uses to order the fallback widget grid.
+  const { data: myDay } = useQuery<any>({
+    queryKey: ['my-day', user?.user_id],
+    queryFn:  () => api.get('/api/v2/my-day', { user_id: user?.user_id }),
+    enabled:  !!user?.user_id,
+  });
+
+  // Backing data for the review-queue-depth / audit-activity widgets
+  // (#220) — same real endpoints ReviewQueue.tsx and AuditChain.tsx use.
+  const { data: reviewQueue } = useQuery<any>({
+    queryKey: ['review-queue-dashboard'],
+    queryFn:  () => adminApi.reviewQueue({ status: 'pending', limit: 20 }),
+  });
+  const { data: auditLog } = useQuery<any>({
+    queryKey: ['audit-log-dashboard'],
+    queryFn:  () => adminApi.auditLog({ limit: 10 }),
   });
 
   const d = dash || {};
@@ -46,8 +71,15 @@ export default function Dashboard() {
     }
   }, []);
 
-  if (workspaceLoading) {
-    return <div style={{ color: 'var(--text-muted)', padding: 24 }}>Loading workspace composition...</div>;
+  if (workspaceLoading || workspaceError) {
+    return (
+      <>
+        <PageHeader title="Operational Workspace" subtitle="Loading your workspace composition..." />
+        <QueryState loading={workspaceLoading} error={workspaceError} loadingMessage="Loading workspace composition...">
+          <div />
+        </QueryState>
+      </>
+    );
   }
 
   const components = workspace?.components || [];
@@ -329,22 +361,44 @@ export default function Dashboard() {
   // If no metric dashboard widgets are enabled, render the fallback ready screen
   const hasOperationalWidgets = components.some((c: string) => c !== 'my_day');
 
+  // #220/#221: role-category widget fallback. This only engages when the
+  // backend's workspace_templates system (see workspace.rs) hasn't
+  // resolved any real components for this staff member — see the design
+  // note at the top of widgetRegistry.tsx for why this is a fallback
+  // layer, not a replacement for the DB-driven `components` mechanism
+  // above. Ordering prefers GET /api/v2/my-day's server-computed
+  // `priority_widgets` (role_category-driven, see my_day.rs's
+  // `priority_widgets_for_category`) and falls back to widgetRegistry's
+  // own static ROLE_CATEGORY_WIDGETS table when the backend didn't
+  // resolve a staff role_category (e.g. token missing/expired).
+  const categoryWidgetIds: string[] =
+    (myDay?.priority_widgets?.length ? myDay.priority_widgets : null) ||
+    (roleInfo ? (ROLE_CATEGORY_WIDGETS[roleInfo.category] || []) : []);
+  const widgetCtx = { health: h, revenue: r, incidents: incs, events, nodes, dash: d, myDay, invites, reviewQueue, auditLog, navigate };
+
   if (!hasOperationalWidgets) {
     return (
       <>
-        <PageHeader 
-          title="Operational Workspace" 
-          subtitle={`${roleInfo?.name || userRoleKey} Template — Welcome back, ${user?.display_name || 'User'}`} 
+        <PageHeader
+          title="Operational Workspace"
+          subtitle={`${roleInfo?.name || userRoleKey} Template — Welcome back, ${user?.display_name || 'User'}`}
         />
-        <div className="card" style={{ padding: 24, textAlign: 'center', marginTop: 20 }}>
-          <div style={{ fontSize: '32px', marginBottom: '12px' }}>💻</div>
-          <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6, fontFamily: '"Syne", sans-serif' }}>
-            Workstation Environment Ready
-          </h3>
-          <p style={{ fontSize: 12, color: 'var(--text-muted)', maxWidth: 460, margin: '0 auto 18px', lineHeight: 1.5 }}>
-            Your workstation console has been configured with security context and role badges. Select any of the items in the sidebar menu to monitor logs, manage configurations, or perform governance actions.
-          </p>
-        </div>
+        {myDay?.summary && (
+          <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 16, lineHeight: 1.6 }}>{myDay.summary}</p>
+        )}
+        {categoryWidgetIds.length > 0 ? (
+          <WidgetGrid widgetIds={categoryWidgetIds} ctx={widgetCtx} columns={2} />
+        ) : (
+          <div className="card" style={{ padding: 24, textAlign: 'center', marginTop: 20 }}>
+            <div style={{ fontSize: '32px', marginBottom: '12px' }}>💻</div>
+            <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6, fontFamily: '"Syne", sans-serif' }}>
+              Workstation Environment Ready
+            </h3>
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', maxWidth: 460, margin: '0 auto 18px', lineHeight: 1.5 }}>
+              Your workstation console has been configured with security context and role badges. Select any of the items in the sidebar menu to monitor logs, manage configurations, or perform governance actions.
+            </p>
+          </div>
+        )}
       </>
     );
   }

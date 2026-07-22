@@ -24,7 +24,22 @@ pub async fn apply(
         }
     };
 
-    let result = rate_limit::check(&user_hash, &tier, &state.redis).await;
+    // Real gap closed (task #211): branch-aware rate limiting. RlsContext
+    // is inserted into request extensions by
+    // middleware::rls_context::rls_context_middleware, which — per
+    // routes.rs's layer ordering — always runs before this middleware
+    // (rate_limit_middleware::apply is layered on the inner `protected`
+    // router, rls_context_middleware wraps the merged router outside
+    // it), so it's already populated by the time we get here.
+    // branch_id is None for every caller without a branch assignment
+    // (the overwhelming majority — see jwt.rs's Claims.branch_id doc),
+    // in which case check_scoped behaves identically to the old
+    // `check`.
+    let branch_id = req.extensions()
+        .get::<crate::middleware::rls_context::RlsContext>()
+        .and_then(|ctx| ctx.branch_id.clone());
+
+    let result = rate_limit::check_scoped(&user_hash, &tier, branch_id.as_deref(), &state.redis).await;
 
     match result {
         rate_limit::RateLimitResult::Allowed { remaining } => {

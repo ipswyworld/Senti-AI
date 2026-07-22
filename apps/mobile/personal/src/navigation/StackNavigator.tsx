@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import OnboardingScreen from '../screens/OnboardingScreen';
@@ -19,6 +19,13 @@ export default function StackNavigator() {
   const isAuthenticated = useStore((state) => state.isAuthenticated);
   const hasCompletedOnboarding = useStore((state) => state.hasCompletedOnboarding);
   const isLoading = useStore((state) => state.isLoading);
+  const bootstrap = useStore((state) => state.bootstrap);
+
+  // Real session check on cold start - resolves the stored token (if
+  // any) against GET /api/v2/auth/me before deciding which stack to
+  // mount, so a returning user with a still-valid session lands
+  // straight on Main instead of flashing the Auth screen.
+  useEffect(() => { bootstrap(); }, [bootstrap]);
 
   if (isLoading) {
     return (

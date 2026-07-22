@@ -1,4 +1,14 @@
-import React, { useState } from 'react';
+// Real transaction ledger screen. The previous version seeded local
+// React state from mockBudgetCategories/mockTransactions and only ever
+// mutated that local state - nothing was ever sent to the backend, and
+// "budget allocated" limits were fabricated numbers with no real
+// counterpart (core/api's personal_transactions table has no per-
+// category budget/allocation concept at all, only actual spend). This
+// version shows real category totals (from GET /api/v2/me/transactions/
+// summary) and a real transaction history (GET /api/v2/me/transactions),
+// and "Add Expense" really persists via POST /api/v2/me/transactions -
+// no local-only mutation, no invented budget ceilings.
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -11,173 +21,174 @@ import {
   TextInput,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import { colors, radii, spacing, typography } from '../theme/colors';
-import {
-  mockBudgetCategories,
-  mockTransactions,
-  formatKES,
-  BudgetCategory,
-  Transaction,
-} from '../data/mockData';
-import CategoryBar from '../components/CategoryBar';
+import { formatKES, Transaction } from '../data/mockData';
+import { transactionsApi } from '../lib/api';
 import TransactionItem from '../components/TransactionItem';
 
-export default function BudgetScreen() {
-  const [categories, setCategories] = useState<BudgetCategory[]>(mockBudgetCategories);
-  const [transactions, setTransactions] = useState<Transaction[]>(mockTransactions);
-  const [modalVisible, setModalVisible] = useState(false);
+const CATEGORIES = ['food', 'transport', 'housing', 'utilities', 'entertainment', 'savings', 'other'];
 
-  // Form states
+interface RawTxn {
+  transaction_id: string;
+  amount_kes: number;
+  direction: 'expense' | 'income';
+  category: string;
+  description: string;
+  occurred_at: string;
+}
+
+interface Summary {
+  month_total_expense_kes: number;
+  by_category: { category: string; total_kes: number }[];
+}
+
+function toDisplayTransaction(t: RawTxn): Transaction {
+  return {
+    id: t.transaction_id,
+    type: t.direction === 'income' ? 'credit' : 'debit',
+    title: t.description || t.category,
+    description: t.category,
+    amount: t.amount_kes,
+    date: t.occurred_at,
+    category: t.category,
+    icon: 'circle',
+  };
+}
+
+export default function BudgetScreen() {
+  const [transactions, setTransactions] = useState<RawTxn[]>([]);
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
   const [title, setTitle] = useState('');
   const [amountStr, setAmountStr] = useState('');
-  const [selectedCategoryId, setSelectedCategoryId] = useState(categories[0]?.id || '');
-  const [description, setDescription] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState(CATEGORIES[0]);
 
-  // Calculations
-  const totalAllocated = categories.reduce((sum, c) => sum + c.allocated, 0);
-  const totalSpent = categories.reduce((sum, c) => sum + c.spent, 0);
-  const overallPercentage = Math.min((totalSpent / totalAllocated) * 100, 100);
-  const totalRemaining = totalAllocated - totalSpent;
+  const load = useCallback(async () => {
+    try {
+      const [txns, sum] = await Promise.all([
+        transactionsApi.list().catch(() => []),
+        transactionsApi.summary().catch(() => null),
+      ]);
+      setTransactions((txns as RawTxn[]) || []);
+      setSummary(sum as Summary);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
 
-  const handleAddExpense = () => {
+  useEffect(() => { load(); }, [load]);
+
+  const totalSpent = summary?.month_total_expense_kes || 0;
+
+  const handleAddExpense = async () => {
     const amount = parseFloat(amountStr);
-    if (!title.trim() || isNaN(amount) || amount <= 0) return;
+    if (isNaN(amount) || amount <= 0) return;
 
-    const selectedCategory = categories.find((c) => c.id === selectedCategoryId);
-    if (!selectedCategory) return;
-
-    // Create new transaction
-    const newTxn: Transaction = {
-      id: `t_${Date.now()}`,
-      type: 'debit',
-      title: title.trim(),
-      description: description.trim() || `Charged to ${selectedCategory.name}`,
-      amount: amount,
-      date: new Date().toISOString(),
-      category: selectedCategory.name,
-      icon: selectedCategory.icon,
-    };
-
-    // Update categories spent amount
-    const updatedCategories = categories.map((c) => {
-      if (c.id === selectedCategoryId) {
-        return { ...c, spent: c.spent + amount };
-      }
-      return c;
-    });
-
-    setTransactions([newTxn, ...transactions]);
-    setCategories(updatedCategories);
-
-    // Reset Form & Close Modal
-    setTitle('');
-    setAmountStr('');
-    setSelectedCategoryId(categories[0]?.id || '');
-    setDescription('');
-    setModalVisible(false);
+    setSubmitting(true);
+    try {
+      await transactionsApi.create({
+        amount_kes: amount,
+        direction: 'expense',
+        category: selectedCategory,
+        description: title.trim() || undefined,
+      });
+      setTitle('');
+      setAmountStr('');
+      setSelectedCategory(CATEGORIES[0]);
+      setModalVisible(false);
+      await load();
+    } catch {
+      // Real failure - leave the modal open with the entered values so
+      // the user can retry rather than silently losing what they typed.
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const debitTransactions = transactions.filter((t) => t.type === 'debit');
+  const debitTransactions = transactions.filter((t) => t.direction === 'expense');
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
-      
+
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />
+        }
       >
-        {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>Budget Planner</Text>
-          <Text style={styles.headerSubtitle}>Manage your monthly allocations</Text>
+          <Text style={styles.headerTitle}>Your Ledger</Text>
+          <Text style={styles.headerSubtitle}>Real spend, logged as you go</Text>
         </View>
 
-        {/* Master Budget Card (Double Bezel Technique) */}
-        <View style={styles.masterCardOuter}>
-          <View style={styles.masterCardInner}>
-            <View style={styles.masterHeader}>
-              <View>
+        {loading ? (
+          <View style={styles.centerState}>
+            <ActivityIndicator color={colors.primary} />
+          </View>
+        ) : (
+          <>
+            <View style={styles.masterCardOuter}>
+              <View style={styles.masterCardInner}>
                 <Text style={styles.masterLabel}>Spent this Month</Text>
                 <Text style={styles.masterAmount}>{formatKES(totalSpent)}</Text>
               </View>
-              <View style={styles.limitBadge}>
-                <Text style={styles.limitBadgeText}>Limit: {formatKES(totalAllocated)}</Text>
+            </View>
+
+            {summary && summary.by_category.length > 0 && (
+              <View style={styles.section}>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>By Category</Text>
+                </View>
+                <View style={styles.categoryCardOuter}>
+                  <View style={styles.categoryCardInner}>
+                    {summary.by_category.map((c) => (
+                      <View key={c.category} style={styles.categoryRow}>
+                        <Text style={styles.categoryName}>{c.category}</Text>
+                        <Text style={styles.categoryAmount}>{formatKES(c.total_kes)}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              </View>
+            )}
+
+            <View style={[styles.section, { marginBottom: spacing['5xl'] }]}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>Expense History</Text>
+              </View>
+              <View style={styles.txnCardOuter}>
+                <View style={styles.txnCardInner}>
+                  {debitTransactions.length === 0 ? (
+                    <View style={styles.emptyState}>
+                      <Text style={styles.emptyStateText}>No recent expenses logged</Text>
+                    </View>
+                  ) : (
+                    debitTransactions.map((txn, index) => (
+                      <TransactionItem
+                        key={txn.transaction_id}
+                        transaction={toDisplayTransaction(txn)}
+                        isLast={index === debitTransactions.length - 1}
+                      />
+                    ))
+                  )}
+                </View>
               </View>
             </View>
-
-            {/* Master Progress Bar */}
-            <View style={styles.progressBarTrack}>
-              <View
-                style={[
-                  styles.progressBarFill,
-                  { width: `${overallPercentage}%` },
-                ]}
-              />
-            </View>
-
-            <View style={styles.masterFooter}>
-              <Text style={styles.footerPct}>
-                {Math.round(overallPercentage)}% of total budget used
-              </Text>
-              <Text
-                style={[
-                  styles.footerRemaining,
-                  totalRemaining < 0 && styles.footerRemainingOver,
-                ]}
-              >
-                {totalRemaining < 0
-                  ? `${formatKES(Math.abs(totalRemaining))} Over`
-                  : `${formatKES(totalRemaining)} Left`}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Categories Section */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Categories</Text>
-          </View>
-          
-          <View style={styles.categoryCardOuter}>
-            <View style={styles.categoryCardInner}>
-              {categories.map((cat) => (
-                <CategoryBar key={cat.id} category={cat} />
-              ))}
-            </View>
-          </View>
-        </View>
-
-        {/* Recent Transactions Section */}
-        <View style={[styles.section, { marginBottom: spacing['5xl'] }]}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Expense History</Text>
-          </View>
-
-          <View style={styles.txnCardOuter}>
-            <View style={styles.txnCardInner}>
-              {debitTransactions.length === 0 ? (
-                <View style={styles.emptyState}>
-                  <Text style={styles.emptyStateText}>No recent expenses logged</Text>
-                </View>
-              ) : (
-                debitTransactions.map((txn, index) => (
-                  <TransactionItem
-                    key={txn.id}
-                    transaction={txn}
-                    isLast={index === debitTransactions.length - 1}
-                  />
-                ))
-              )}
-            </View>
-          </View>
-        </View>
+          </>
+        )}
       </ScrollView>
 
-      {/* Floating Action Button (FAB) */}
       <TouchableOpacity
         style={styles.fab}
         onPress={() => setModalVisible(true)}
@@ -187,10 +198,9 @@ export default function BudgetScreen() {
         <Text style={styles.fabText}>+</Text>
       </TouchableOpacity>
 
-      {/* Add Expense Modal */}
       <Modal
         animationType="slide"
-        transparent={true}
+        transparent
         visible={modalVisible}
         onRequestClose={() => setModalVisible(false)}
       >
@@ -200,7 +210,6 @@ export default function BudgetScreen() {
             style={styles.modalKeyboardAvoid}
           >
             <View style={styles.modalContent}>
-              {/* Modal Header */}
               <View style={styles.modalHeader}>
                 <Text style={styles.modalTitle}>Add Expense</Text>
                 <TouchableOpacity
@@ -212,7 +221,6 @@ export default function BudgetScreen() {
                 </TouchableOpacity>
               </View>
 
-              {/* Modal Body */}
               <ScrollView style={styles.modalForm} keyboardShouldPersistTaps="handled">
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Merchant / Item Name</Text>
@@ -240,16 +248,16 @@ export default function BudgetScreen() {
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Category</Text>
                   <View style={styles.categoryPillsContainer}>
-                    {categories.map((cat) => {
-                      const isSelected = cat.id === selectedCategoryId;
+                    {CATEGORIES.map((cat) => {
+                      const isSelected = cat === selectedCategory;
                       return (
                         <TouchableOpacity
-                          key={cat.id}
+                          key={cat}
                           style={[
                             styles.categoryPill,
                             isSelected && { backgroundColor: colors.primary, borderColor: colors.primary },
                           ]}
-                          onPress={() => setSelectedCategoryId(cat.id)}
+                          onPress={() => setSelectedCategory(cat)}
                         >
                           <Text
                             style={[
@@ -257,7 +265,7 @@ export default function BudgetScreen() {
                               isSelected && { color: colors.textOnPrimary },
                             ]}
                           >
-                            {cat.name}
+                            {cat}
                           </Text>
                         </TouchableOpacity>
                       );
@@ -265,25 +273,17 @@ export default function BudgetScreen() {
                   </View>
                 </View>
 
-                <View style={styles.inputGroup}>
-                  <Text style={styles.inputLabel}>Notes (Optional)</Text>
-                  <TextInput
-                    style={[styles.textInput, styles.textArea]}
-                    placeholder="e.g. Weekly family shopping"
-                    multiline
-                    numberOfLines={3}
-                    value={description}
-                    onChangeText={setDescription}
-                    placeholderTextColor={colors.textSecondary + '60'}
-                  />
-                </View>
-
                 <TouchableOpacity
-                  style={styles.submitButton}
+                  style={[styles.submitButton, submitting && { opacity: 0.6 }]}
                   onPress={handleAddExpense}
                   activeOpacity={0.8}
+                  disabled={submitting}
                 >
-                  <Text style={styles.submitButtonText}>Log Expense</Text>
+                  {submitting ? (
+                    <ActivityIndicator color={colors.textOnPrimary} />
+                  ) : (
+                    <Text style={styles.submitButtonText}>Log Expense</Text>
+                  )}
                 </TouchableOpacity>
               </ScrollView>
             </View>
@@ -295,31 +295,13 @@ export default function BudgetScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingTop: spacing.lg,
-    paddingHorizontal: spacing.lg,
-  },
-  header: {
-    marginBottom: spacing.xl,
-    paddingHorizontal: spacing.sm,
-  },
-  headerTitle: {
-    ...typography.displayMd,
-    color: colors.text,
-  },
-  headerSubtitle: {
-    ...typography.bodyMd,
-    color: colors.textSecondary,
-    opacity: 0.8,
-    marginTop: 2,
-  },
+  container: { flex: 1, backgroundColor: colors.background },
+  scrollView: { flex: 1 },
+  scrollContent: { paddingTop: spacing.lg, paddingHorizontal: spacing.lg },
+  centerState: { paddingVertical: spacing['4xl'], alignItems: 'center' },
+  header: { marginBottom: spacing.xl, paddingHorizontal: spacing.sm },
+  headerTitle: { ...typography.displayMd, color: colors.text },
+  headerSubtitle: { ...typography.bodyMd, color: colors.textSecondary, opacity: 0.8, marginTop: 2 },
   masterCardOuter: {
     backgroundColor: colors.surfaceElevated,
     borderRadius: radii.lg,
@@ -338,78 +320,11 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     margin: 1.5,
   },
-  masterHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: spacing.lg,
-  },
-  masterLabel: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    opacity: 0.7,
-  },
-  masterAmount: {
-    ...typography.displayLg,
-    fontSize: 28,
-    color: colors.text,
-    fontWeight: '700',
-    marginTop: 2,
-  },
-  limitBadge: {
-    backgroundColor: colors.background,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radii.full,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  limitBadgeText: {
-    ...typography.caption,
-    color: colors.primaryDark,
-    fontWeight: '600',
-  },
-  progressBarTrack: {
-    height: 10,
-    backgroundColor: colors.borderLight,
-    borderRadius: radii.full,
-    overflow: 'hidden',
-    marginBottom: spacing.md,
-  },
-  progressBarFill: {
-    height: '100%',
-    backgroundColor: colors.primary,
-    borderRadius: radii.full,
-  },
-  masterFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  footerPct: {
-    ...typography.bodySm,
-    color: colors.textSecondary,
-    opacity: 0.8,
-  },
-  footerRemaining: {
-    ...typography.label,
-    color: colors.primaryDark,
-    fontWeight: '600',
-  },
-  footerRemainingOver: {
-    color: colors.error,
-  },
-  section: {
-    marginBottom: spacing.xl,
-  },
-  sectionHeader: {
-    paddingHorizontal: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  sectionTitle: {
-    ...typography.headingLg,
-    color: colors.text,
-  },
+  masterLabel: { ...typography.caption, color: colors.textSecondary, opacity: 0.7 },
+  masterAmount: { ...typography.displayLg, fontSize: 28, color: colors.text, fontWeight: '700', marginTop: 2 },
+  section: { marginBottom: spacing.xl },
+  sectionHeader: { paddingHorizontal: spacing.sm, marginBottom: spacing.md },
+  sectionTitle: { ...typography.headingLg, color: colors.text },
   categoryCardOuter: {
     backgroundColor: colors.surfaceElevated,
     borderRadius: radii.lg,
@@ -425,9 +340,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radii.lg - 1,
     padding: spacing.lg,
-    paddingBottom: 0,
     margin: 1,
   },
+  categoryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.sm,
+  },
+  categoryName: { ...typography.bodyMd, color: colors.text, textTransform: 'capitalize' },
+  categoryAmount: { ...typography.bodyMd, color: colors.textSecondary, fontWeight: '600' },
   txnCardOuter: {
     backgroundColor: colors.surfaceElevated,
     borderRadius: radii.lg,
@@ -445,15 +366,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     margin: 1,
   },
-  emptyState: {
-    paddingVertical: spacing['2xl'],
-    alignItems: 'center',
-  },
-  emptyStateText: {
-    ...typography.bodyMd,
-    color: colors.textSecondary,
-    opacity: 0.6,
-  },
+  emptyState: { paddingVertical: spacing['2xl'], alignItems: 'center' },
+  emptyStateText: { ...typography.bodyMd, color: colors.textSecondary, opacity: 0.6 },
   fab: {
     position: 'absolute',
     bottom: spacing.xl,
@@ -470,24 +384,13 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 6,
   },
-  fabText: {
-    fontSize: 32,
-    color: colors.textOnPrimary,
-    fontWeight: '300',
-    marginTop: -2,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: colors.overlay,
-    justifyContent: 'flex-end',
-  },
-  modalKeyboardAvoid: {
-    justifyContent: 'flex-end',
-  },
+  fabText: { fontSize: 32, color: colors.textOnPrimary, fontWeight: '300', marginTop: -2 },
+  modalOverlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
+  modalKeyboardAvoid: { justifyContent: 'flex-end' },
   modalContent: {
     backgroundColor: colors.surface,
-    borderTopLeftRadius: radii.2xl,
-    borderTopRightRadius: radii.2xl,
+    borderTopLeftRadius: radii['2xl'],
+    borderTopRightRadius: radii['2xl'],
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
     paddingBottom: spacing['4xl'],
@@ -502,30 +405,12 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.borderLight,
     marginBottom: spacing.lg,
   },
-  modalTitle: {
-    ...typography.headingLg,
-    color: colors.text,
-  },
-  closeButton: {
-    padding: spacing.xs,
-  },
-  closeButtonText: {
-    fontSize: 20,
-    color: colors.textSecondary,
-    opacity: 0.7,
-  },
-  modalForm: {
-    marginBottom: spacing.md,
-  },
-  inputGroup: {
-    marginBottom: spacing.lg,
-  },
-  inputLabel: {
-    ...typography.label,
-    color: colors.text,
-    marginBottom: spacing.xs,
-    fontWeight: '600',
-  },
+  modalTitle: { ...typography.headingLg, color: colors.text },
+  closeButton: { padding: spacing.xs },
+  closeButtonText: { fontSize: 20, color: colors.textSecondary, opacity: 0.7 },
+  modalForm: { marginBottom: spacing.md },
+  inputGroup: { marginBottom: spacing.lg },
+  inputLabel: { ...typography.label, color: colors.text, marginBottom: spacing.xs, fontWeight: '600' },
   textInput: {
     backgroundColor: colors.inputBg,
     borderColor: colors.border,
@@ -535,10 +420,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     ...typography.bodyMd,
     color: colors.text,
-  },
-  textArea: {
-    minHeight: 80,
-    textAlignVertical: 'top',
   },
   categoryPillsContainer: {
     flexDirection: 'row',
@@ -554,11 +435,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs + 2,
     backgroundColor: colors.surfaceElevated,
   },
-  categoryPillText: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontWeight: '600',
-  },
+  categoryPillText: { ...typography.caption, color: colors.textSecondary, fontWeight: '600' },
   submitButton: {
     backgroundColor: colors.primary,
     borderRadius: radii.full,
@@ -571,9 +448,5 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
   },
-  submitButtonText: {
-    ...typography.headingMd,
-    color: colors.textOnPrimary,
-    letterSpacing: 0.3,
-  },
+  submitButtonText: { ...typography.headingMd, color: colors.textOnPrimary, letterSpacing: 0.3 },
 });

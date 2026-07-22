@@ -1,6 +1,6 @@
 // frontend/apps/superadmin/src/pages/infrastructure/NodeRegistry.tsx
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../../lib/api';
 import { MetricCard } from '../../components/common/MetricCard';
@@ -8,6 +8,9 @@ import { Badge } from '../../components/common/DataTable';
 import { PageHeader, Btn, Modal, FormField, Select } from '../../components/common/PageHeader';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { useNotificationStore } from '../../stores/notificationStore';
+import { useAuthStore } from '../../stores/authStore';
+
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 const PROVIDER_COLORS: Record<string,string> = {
   aws:'#FF9900', gcp:'#34A853', hf_spaces:'#FFD700',
@@ -35,8 +38,44 @@ export default function NodeRegistry() {
   const { data, isLoading } = useQuery({
     queryKey: ['nodes'],
     queryFn:  adminApi.nodes,
+    // Real push (#214) below delivers updates as soon as the backend
+    // recomputes the node list; kept as a resync safety net (same
+    // WS+poll hybrid pattern as ServiceHealth.tsx / NotificationBell.jsx).
     refetchInterval: 15_000,
   });
+
+  // Live push: staff broadcast socket updates the ['nodes'] query cache
+  // directly on a "nodes" event instead of waiting for the next poll tick.
+  useEffect(() => {
+    const token = useAuthStore.getState().token;
+    if (!token) return undefined;
+
+    const wsUrl = `${BASE_URL.replace(/^http/, 'ws')}/api/v2/ws/staff?token=${encodeURIComponent(token)}`;
+    let socket: WebSocket | undefined;
+    let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const connect = () => {
+      socket = new WebSocket(wsUrl);
+      socket.onmessage = (e) => {
+        try {
+          const msg = JSON.parse(e.data);
+          if (msg.event === 'nodes') {
+            qc.setQueryData(['nodes'], msg.payload);
+          }
+        } catch { /* ignore malformed frame */ }
+      };
+      socket.onclose = () => {
+        reconnectTimer = setTimeout(connect, 10_000);
+      };
+      socket.onerror = () => socket?.close();
+    };
+    connect();
+
+    return () => {
+      clearTimeout(reconnectTimer);
+      socket?.close();
+    };
+  }, [qc]);
 
   const dispatch = useMutation({
     mutationFn: ({ node_id, action, params }: any) =>

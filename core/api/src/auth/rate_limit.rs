@@ -24,6 +24,24 @@ pub async fn check(
     tier:      &str,
     redis:     &Arc<deadpool_redis::Pool>,
 ) -> RateLimitResult {
+    check_scoped(user_hash, tier, None, redis).await
+}
+
+/// Real gap closed (task #211): branch-aware rate limiting. Same exact
+/// logic as `check` above (kept as a thin wrapper for every pre-existing
+/// caller that has no branch context) but folds `branch_id` into the
+/// bucket key when the caller has one, so one noisy branch can't exhaust
+/// the rate budget of every other branch under the same tenant/staff
+/// pool — without this, all branches of the same tenant would still
+/// share a single `senti:rl:{user_hash}:{window}` bucket keyed only on
+/// the caller's own user_hash, which for a shared/service-style staff
+/// account effectively means one branch's traffic could starve another.
+pub async fn check_scoped(
+    user_hash: &str,
+    tier:      &str,
+    branch_id: Option<&str>,
+    redis:     &Arc<deadpool_redis::Pool>,
+) -> RateLimitResult {
     let limit = match tier {
         "institutional" => INSTITUTIONAL_LIMIT,
         "business"      => BUSINESS_LIMIT,
@@ -31,7 +49,10 @@ pub async fn check(
     };
 
     let window = current_window();
-    let key    = format!("senti:rl:{}:{}", user_hash, window);
+    let key    = match branch_id {
+        Some(b) => format!("senti:rl:{}:branch:{}:{}", user_hash, b, window),
+        None    => format!("senti:rl:{}:{}", user_hash, window),
+    };
 
     // Try Redis first
     if let Ok(mut conn) = redis.get().await {

@@ -2,12 +2,14 @@
 // Senti Markets v3 reverse proxy handlers
 
 use axum::{
-    extract::{Path, Request},
+    extract::{Path, Request, State},
     http::{StatusCode, HeaderMap, Method},
-    response::IntoResponse,
+    response::{IntoResponse, Response},
+    body::Body,
 };
 use reqwest::Client;
 use crate::error::AppError;
+use crate::AppState;
 
 async fn forward_request(
     method: Method,
@@ -80,13 +82,44 @@ pub async fn proxy_instrument_detail(
 
 // ── PRICES ───────────────────────────────────────────────────
 
+// Track A4 real gap closed: this proxy previously hit the Python markets
+// engine on every call, even for the same symbol requested repeatedly a
+// few seconds apart by many concurrent chat/dashboard users. Now wraps
+// the same short-TTL cache-aside pattern already proven in
+// admin.rs's get_dashboard/get_system_health (check cache -> on miss,
+// proxy through -> cache the JSON body on a successful response).
+// Deliberately scoped to plain "latest quote" lookups (no query string) -
+// a query string usually means a historical/range request, which isn't
+// safe to cache under one flat per-symbol key.
 pub async fn proxy_prices(
     Path(symbol): Path<String>,
+    State(state): State<AppState>,
     req: Request,
 ) -> Result<impl IntoResponse, AppError> {
     let query = req.uri().query().map(|q| format!("?{}", q)).unwrap_or_default();
+    let cache_key = crate::cache::redis_cache::market_quote_key(&symbol);
+
+    if query.is_empty() {
+        if let Some(cached) = state.cache.get::<serde_json::Value>(&cache_key).await {
+            return Ok((StatusCode::OK, axum::Json(cached)).into_response());
+        }
+    }
+
     let url = format!("http://localhost:8315/prices/{}{}", symbol, query);
-    proxy_to(&url, req).await
+    let resp: Response = proxy_to(&url, req).await?.into_response();
+
+    if query.is_empty() && resp.status() == StatusCode::OK {
+        let (parts, body) = resp.into_parts();
+        let bytes = axum::body::to_bytes(body, 10 * 1024 * 1024)
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+        if let Ok(value) = serde_json::from_slice::<serde_json::Value>(&bytes) {
+            state.cache.set(&cache_key, &value, crate::cache::redis_cache::MARKET_QUOTE_TTL).await;
+        }
+        return Ok(Response::from_parts(parts, Body::from(bytes)).into_response());
+    }
+
+    Ok(resp)
 }
 
 pub async fn proxy_multi_latest(req: Request) -> Result<impl IntoResponse, AppError> {

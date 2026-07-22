@@ -1,90 +1,123 @@
 // frontend/apps/superadmin/src/App.tsx
 
-import React from 'react';
+import React, { Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { queryClient } from './lib/queryClient';
 import { useAuthStore } from './stores/authStore';
 import { WorkstationLayout } from './layouts/WorkstationLayout';
 import { adminApi } from './lib/api';
-import SetPassword from './pages/SetPassword';
 
 // Common Components
 import { Badge } from './components/common/DataTable';
 import { MetricCard } from './components/common/MetricCard';
 import { DataTable } from './components/common/DataTable';
 
+// Route-based code splitting: every routed page below is a separate
+// chunk, only fetched when its route is actually visited, instead of
+// all ~55 pages loading up-front in the main bundle. Non-page imports
+// (layouts, stores, common components, router setup) stay static.
+const SetPassword = React.lazy(() => import('./pages/SetPassword'));
+
 // Pages
-import Login       from './pages/Login';
-import Dashboard   from './pages/Dashboard';
-import MyDay       from './pages/MyDay';
+const Login       = React.lazy(() => import('./pages/Login'));
+const Dashboard   = React.lazy(() => import('./pages/Dashboard'));
+const MyDay       = React.lazy(() => import('./pages/MyDay'));
+const AccountSecurity = React.lazy(() => import('./pages/Security'));
 
 // Infrastructure
-import NodeRegistry   from './pages/infrastructure/NodeRegistry';
-import ServiceHealth  from './pages/infrastructure/ServiceHealth';
-import KafkaConsole   from './pages/infrastructure/KafkaConsole';
-import DatabaseConsole from './pages/infrastructure/DatabaseConsole';
+const NodeRegistry   = React.lazy(() => import('./pages/infrastructure/NodeRegistry'));
+const ServiceHealth  = React.lazy(() => import('./pages/infrastructure/ServiceHealth'));
+const KafkaConsole   = React.lazy(() => import('./pages/infrastructure/KafkaConsole'));
+const DatabaseConsole = React.lazy(() => import('./pages/infrastructure/DatabaseConsole'));
+const Deployments    = React.lazy(() => import('./pages/infrastructure/Deployments'));
+const Providers      = React.lazy(() => import('./pages/infrastructure/Providers'));
+const InfraAlerts    = React.lazy(() => import('./pages/infrastructure/Alerts'));
 
 // ML
-import ModelRegistry  from './pages/ml/ModelRegistry';
-import ABTesting      from './pages/ml/ABTesting';
-import TrainingJobs   from './pages/ml/TrainingJobs';
-import Evaluation     from './pages/ml/Evaluation';
+const ModelRegistry  = React.lazy(() => import('./pages/ml/ModelRegistry'));
+const ABTesting      = React.lazy(() => import('./pages/ml/ABTesting'));
+const TrainingJobs   = React.lazy(() => import('./pages/ml/TrainingJobs'));
+const Evaluation     = React.lazy(() => import('./pages/ml/Evaluation'));
 
 // Platform
-import Tenants        from './pages/platform/Tenants';
-import AllUsers       from './pages/platform/Users';
-import Subscriptions  from './pages/platform/Subscriptions';
-import Approvals      from './pages/platform/Approvals';
-import Marketplace    from './pages/platform/Marketplace';
-import FeatureFlags   from './pages/platform/FeatureFlags';
+const Tenants        = React.lazy(() => import('./pages/platform/Tenants'));
+const AllUsers       = React.lazy(() => import('./pages/platform/Users'));
+const Subscriptions  = React.lazy(() => import('./pages/platform/Subscriptions'));
+const Approvals      = React.lazy(() => import('./pages/platform/Approvals'));
+const Marketplace    = React.lazy(() => import('./pages/platform/Marketplace'));
+const FeatureFlags   = React.lazy(() => import('./pages/platform/FeatureFlags'));
 
 // Security
-import RBAC           from './pages/security/RBAC';
-import SecurityEvents from './pages/security/SecurityEvents';
-import Sessions       from './pages/security/Sessions';
-import KeyRotation    from './pages/security/KeyRotation';
-import AuditChain     from './pages/security/AuditChain';
-import Watchlist      from './pages/security/Watchlist';
-import ReviewQueue    from './pages/security/ReviewQueue';
+const RBAC           = React.lazy(() => import('./pages/security/RBAC'));
+const SecurityEvents = React.lazy(() => import('./pages/security/SecurityEvents'));
+const Sessions       = React.lazy(() => import('./pages/security/Sessions'));
+const KeyRotation    = React.lazy(() => import('./pages/security/KeyRotation'));
+const AuditChain     = React.lazy(() => import('./pages/security/AuditChain'));
+const Watchlist      = React.lazy(() => import('./pages/security/Watchlist'));
+const ReviewQueue    = React.lazy(() => import('./pages/security/ReviewQueue'));
+
+// Company Memory
+const CompanyMemory  = React.lazy(() => import('./pages/CompanyMemory'));
 
 // Compliance
-import ComplianceDashboard from './pages/compliance/ComplianceDashboard';
-import Consent        from './pages/compliance/Consent';
-import LegalHolds     from './pages/compliance/LegalHolds';
-import DataRetention  from './pages/compliance/DataRetention';
-import EvidenceVault  from './pages/compliance/EvidenceVault';
-import RegulatorExports from './pages/compliance/RegulatorExports';
+const ComplianceDashboard = React.lazy(() => import('./pages/compliance/ComplianceDashboard'));
+const Consent        = React.lazy(() => import('./pages/compliance/Consent'));
+const LegalHolds     = React.lazy(() => import('./pages/compliance/LegalHolds'));
+const DataRetention  = React.lazy(() => import('./pages/compliance/DataRetention'));
+const EvidenceVault  = React.lazy(() => import('./pages/compliance/EvidenceVault'));
+const RegulatorExports = React.lazy(() => import('./pages/compliance/RegulatorExports'));
 
 // Operations
-import Team           from './pages/operations/Team';
-import AccessRequests from './pages/operations/AccessRequests';
-import ScheduledJobs  from './pages/operations/ScheduledJobs';
-import Incidents      from './pages/operations/Incidents';
-import Workflows      from './pages/operations/Workflows';
-import Notifications  from './pages/operations/Notifications';
-import Announcements  from './pages/operations/Announcements';
-import Changelog      from './pages/operations/Changelog';
+const Team           = React.lazy(() => import('./pages/operations/Team'));
+const AccessRequests = React.lazy(() => import('./pages/operations/AccessRequests'));
+const ScheduledJobs  = React.lazy(() => import('./pages/operations/ScheduledJobs'));
+const Incidents      = React.lazy(() => import('./pages/operations/Incidents'));
+const Workflows      = React.lazy(() => import('./pages/operations/Workflows'));
+const Notifications  = React.lazy(() => import('./pages/operations/Notifications'));
+const Announcements  = React.lazy(() => import('./pages/operations/Announcements'));
+const Changelog      = React.lazy(() => import('./pages/operations/Changelog'));
 
 // Analytics
-import Usage          from './pages/analytics/Usage';
-import Revenue        from './pages/analytics/Revenue';
-import CostDashboard  from './pages/analytics/CostDashboard';
-import TenantAnalytics from './pages/analytics/TenantAnalytics';
+const Usage          = React.lazy(() => import('./pages/analytics/Usage'));
+const Revenue        = React.lazy(() => import('./pages/analytics/Revenue'));
+const CostDashboard  = React.lazy(() => import('./pages/analytics/CostDashboard'));
+const TenantAnalytics = React.lazy(() => import('./pages/analytics/TenantAnalytics'));
 
 // Finance
-import Payments       from './pages/finance/Payments';
-import ERPConnections from './pages/finance/ERPConnections';
-import DocGen         from './pages/finance/DocGen';
-import MarketsOverview from './pages/finance/MarketsOverview';
+const Payments       = React.lazy(() => import('./pages/finance/Payments'));
+const ERPConnections = React.lazy(() => import('./pages/finance/ERPConnections'));
+const DocGen         = React.lazy(() => import('./pages/finance/DocGen'));
+const MarketsOverview = React.lazy(() => import('./pages/finance/MarketsOverview'));
+const BranchRollup    = React.lazy(() => import('./pages/finance/BranchRollup'));
 
 // Settings
-import SystemConfig   from './pages/settings/SystemConfig';
-import KillSwitches   from './pages/settings/KillSwitches';
+const SystemConfig   = React.lazy(() => import('./pages/settings/SystemConfig'));
+const KillSwitches   = React.lazy(() => import('./pages/settings/KillSwitches'));
 
 // Tools
-import Compose         from './pages/tools/Compose';
-import NotificationCenter from './pages/tools/NotificationCenter';
+const Compose         = React.lazy(() => import('./pages/tools/Compose'));
+const NotificationCenter = React.lazy(() => import('./pages/tools/NotificationCenter'));
+
+// Minimal, self-contained loading fallback shown while a route chunk is
+// still downloading - doesn't depend on WorkstationLayout's own
+// injected <style> (that layout may not have mounted yet, e.g. while
+// the Login chunk itself is loading), so its keyframe is defined here.
+function PageLoader() {
+  return (
+    <div style={{
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      minHeight: '60vh', color: 'var(--text-muted)', fontSize: 12, fontFamily: 'Inter,sans-serif',
+    }}>
+      <style>{`@keyframes page-loader-spin{to{transform:rotate(360deg)}}`}</style>
+      <div style={{
+        width: 22, height: 22, borderRadius: '50%',
+        border: '2px solid var(--border-color)', borderTopColor: '#3B7FFF',
+        animation: 'page-loader-spin 0.7s linear infinite',
+      }} />
+    </div>
+  );
+}
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
   const token = useAuthStore(s => s.token);
@@ -143,12 +176,14 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/set-password/:token" element={<SetPassword />} />
           <Route path="/" element={<AuthGuard><WorkstationLayout /></AuthGuard>}>
             {/* Senti Control Center Index */}
             <Route index element={<MyDay />} />
+            <Route path="account/security" element={<AccountSecurity />} />
             
             {/* Dashboard / Analytics */}
             <Route path="analytics/dashboard" element={<Dashboard />} />
@@ -156,9 +191,9 @@ export default function App() {
             {/* Infrastructure */}
             <Route path="infrastructure/nodes"      element={<NodeRegistry />} />
             <Route path="infrastructure/health"     element={<ServiceHealth />} />
-            <Route path="infrastructure/deployments"element={<div style={{color:'var(--text-muted)',padding:24}}>Deployments — coming in next phase</div>} />
-            <Route path="infrastructure/providers"  element={<div style={{color:'var(--text-muted)',padding:24}}>Providers — see Node Registry for provider badges</div>} />
-            <Route path="infrastructure/alerts"     element={<div style={{color:'var(--text-muted)',padding:24}}>Alerts — see Incidents for active incident management</div>} />
+            <Route path="infrastructure/deployments"element={<Deployments />} />
+            <Route path="infrastructure/providers"  element={<Providers />} />
+            <Route path="infrastructure/alerts"     element={<InfraAlerts />} />
             <Route path="infrastructure/kafka"      element={<KafkaConsole />} />
             <Route path="infrastructure/database"   element={<DatabaseConsole />} />
             
@@ -185,7 +220,10 @@ export default function App() {
             <Route path="security/audit-chain"   element={<AuditChain />} />
             <Route path="security/watchlist"     element={<Watchlist />} />
             <Route path="security/review-queue"  element={<ReviewQueue />} />
-            
+
+            {/* Company Memory */}
+            <Route path="company-memory"         element={<CompanyMemory />} />
+
             {/* Compliance */}
             <Route path="compliance/dashboard"   element={<ComplianceDashboard />} />
             <Route path="compliance/consent"     element={<Consent />} />
@@ -215,6 +253,7 @@ export default function App() {
             <Route path="finance/erp"            element={<ERPConnections />} />
             <Route path="finance/docgen"         element={<DocGen />} />
             <Route path="finance/markets"        element={<MarketsOverview />} />
+            <Route path="finance/branches"       element={<BranchRollup />} />
             
             {/* Settings */}
             <Route path="settings/config"        element={<SystemConfig />} />
@@ -228,6 +267,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </QueryClientProvider>
   );

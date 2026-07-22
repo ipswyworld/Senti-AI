@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { IconCopy, IconCheck, IconPencil, IconRefresh, IconX } from '@tabler/icons-react';
 import FeeResultCard, { parseFeeLines } from './FeeResultCard';
 import RevealText from './RevealText';
+import BlockRenderer from './blocks/BlockRenderer';
 
 function TypingDots() {
   return (
@@ -171,6 +172,7 @@ export default function MessageBubble({ message, pending, isLatest, onEdit, onRe
           active={Boolean(isLatest)}
           className="text-[14.5px] whitespace-pre-wrap leading-relaxed text-text"
         />
+        <BlockRenderer blocks={message.blocks} />
         <div className="flex items-center gap-1 mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
           <CopyButton text={message.content} />
           {isLatest && onRegenerate && (

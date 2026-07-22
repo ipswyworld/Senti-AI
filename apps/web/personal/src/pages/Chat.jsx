@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { IconSparkles } from '@tabler/icons-react';
 import MessageBubble from '../components/MessageBubble';
 import ChatComposer from '../components/ChatComposer';
@@ -77,7 +78,6 @@ export default function Chat() {
   const renameThreadLocal = useThreadsStore((s) => s.renameThreadLocal);
 
   const [messages, setMessages] = useState([]);
-  const [messagesLoading, setMessagesLoading] = useState(false);
   const [awaiting, setAwaiting] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
   const [wsConnected, setWsConnected] = useState(false);
@@ -86,18 +86,29 @@ export default function Chat() {
   const scrollEndRef = useRef(null);
   const freshThreadsRef = useRef(new Set()); // threads created this session -> eligible for auto-naming
 
-  // Load the active thread's messages when the route param changes.
+  // Load the active thread's messages via react-query (cached per
+  // threadId). `messages` stays local mirror state, since it also needs
+  // to absorb optimistic sends, WS pushes, edits and regenerates that
+  // aren't simple refetches of this query.
+  const {
+    data: threadData,
+    isLoading: messagesLoading,
+    error: threadError,
+  } = useQuery({
+    queryKey: ['chat-thread', threadId],
+    queryFn: () => getThread(threadId),
+    enabled: !!threadId,
+  });
+
   useEffect(() => {
     if (!threadId) { setMessages([]); return; }
-    let cancelled = false;
-    setMessagesLoading(true);
-    getThread(threadId)
-      .then((data) => { if (!cancelled) setMessages(data.messages || []); })
-      .catch((err) => { if (!cancelled) toast.error(err.message || 'Could not load that conversation.'); })
-      .finally(() => { if (!cancelled) setMessagesLoading(false); });
-    return () => { cancelled = true; };
+    if (threadData) setMessages(threadData.messages || []);
+  }, [threadId, threadData]);
+
+  useEffect(() => {
+    if (threadError) toast.error(threadError.message || 'Could not load that conversation.');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [threadId]);
+  }, [threadError]);
 
   // Cross-device sync socket for the active thread (server pushes new
   // messages here; the reply to *this* client's own send still comes

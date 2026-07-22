@@ -81,9 +81,39 @@ pub fn thread_summary_key(thread_id: uuid::Uuid) -> String {
     format!("senti:cache:thread_summary:{}", thread_id)
 }
 
+// Real gap closed: Control Centre's Dashboard/ServiceHealth pages poll
+// every 15-60s straight into Postgres (Dashboard.tsx) and, worse,
+// sequentially HTTP-health-check 13 services with a 3s timeout each
+// (ServiceHealth.tsx's backing get_system_health) - every connected
+// admin re-triggers all of that on every poll tick. Same cache-aside
+// pattern already proven for portal_config/marketplace listings, TTL
+// short enough that the dashboard still feels live.
+pub fn admin_dashboard_key() -> String {
+    "senti:cache:admin:dashboard".to_string()
+}
+
+pub fn admin_system_health_key() -> String {
+    "senti:cache:admin:system_health".to_string()
+}
+
+// Track A4 real gap closed: /api/v2/markets/prices/:symbol
+// (handlers/markets.rs's proxy_prices) previously hit the Python markets
+// engine on every single call, even for the same symbol requested
+// repeatedly seconds apart by many concurrent chat/dashboard users. Same
+// short-TTL cache-aside pattern already proven for the admin
+// dashboard/health endpoints above — a quote is only ever "fresh" for a
+// few seconds anyway, so a short TTL here trades a small staleness
+// window for a large reduction in load on the markets engine.
+pub fn market_quote_key(symbol: &str) -> String {
+    format!("senti:cache:market_quote:{}", symbol)
+}
+
 // ── TTL CONSTANTS ─────────────────────────────────────────────
 pub const CAPABILITY_TTL:     u64 = 3600;   // 1 hour
 pub const POLICY_TTL:         u64 = 1800;   // 30 minutes
 pub const PROFILE_TTL:        u64 = 900;    // 15 minutes
 pub const FX_RATES_TTL:       u64 = 300;    // 5 minutes
 pub const THREAD_SUMMARY_TTL: u64 = 600;    // 10 minutes
+pub const ADMIN_DASHBOARD_TTL:     u64 = 15; // seconds
+pub const ADMIN_SYSTEM_HEALTH_TTL: u64 = 20; // seconds
+pub const MARKET_QUOTE_TTL:        u64 = 10; // seconds — quotes go stale fast
