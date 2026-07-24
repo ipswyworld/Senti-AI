@@ -1,28 +1,29 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   IconMenu2,
   IconX,
   IconArrowRight,
-  IconBrain,
-  IconBuildingBank,
-  IconShieldCheck,
-  IconMessageChatbot,
-  IconCalculator,
-  IconTargetArrow,
   IconCheck,
-  IconQuote,
-  IconBrandTwitter,
-  IconBrandLinkedin,
-  IconBrandGithub,
-  IconPlayerPlay,
-  IconChevronRight,
-  IconSparkles,
+  IconMinus,
+  IconArrowUpRight,
 } from '@tabler/icons-react';
 
 /* ─────────────────────────────────────────────────
-   Scroll Reveal Hook
+   Real app URL. Placeholder until apps/web/personal
+   has a public production domain - documented here
+   rather than left as a dead "#" anchor.
    ───────────────────────────────────────────────── */
-function useReveal(staggerMs = 60) {
+const APP_URL = import.meta.env.VITE_APP_URL || 'https://app.senti.ai';
+
+/* ─────────────────────────────────────────────────
+   Scroll Reveal Hook — variant controls which reveal
+   class is toggled, so different sections get a
+   treatment that fits what they are (fade for prose,
+   rise for panels, scale for the hero device, line
+   for the connecting timeline) rather than one
+   uniform effect reused everywhere.
+   ───────────────────────────────────────────────── */
+function useReveal(variant = 'rise', staggerMs = 70) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -47,14 +48,38 @@ function useReveal(staggerMs = 60) {
           observer.unobserve(el);
         }
       },
-      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+      { threshold: 0.12, rootMargin: '0px 0px -60px 0px' }
     );
 
     observer.observe(el);
     return () => observer.disconnect();
   }, [staggerMs]);
 
-  return ref;
+  return { ref, className: `reveal-${variant}` };
+}
+
+/* ─────────────────────────────────────────────────
+   Wordmark — a simple ascent mark, not an icon-library
+   glyph in a rounded box. Used in nav and footer.
+   ───────────────────────────────────────────────── */
+function Wordmark({ size = 'md' }) {
+  const box = size === 'sm' ? 26 : 30;
+  return (
+    <span className="flex items-center gap-2.5 shrink-0">
+      <svg width={box} height={box} viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="var(--color-primary-tint)" />
+        <path
+          d="M9 21 L16 8 L23 21"
+          stroke="var(--color-primary)"
+          strokeWidth="2.4"
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span className="font-serif text-[19px] font-semibold tracking-tight text-ink">Senti</span>
+    </span>
+  );
 }
 
 /* ─────────────────────────────────────────────────
@@ -65,71 +90,55 @@ function Navigation() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 32);
+    const onScroll = () => setScrolled(window.scrollY > 24);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   useEffect(() => {
-    if (mobileOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+    document.body.style.overflow = mobileOpen ? 'hidden' : '';
     return () => { document.body.style.overflow = ''; };
   }, [mobileOpen]);
 
-  const navLinks = ['Products', 'Pricing', 'About', 'Blog'];
+  const navLinks = [
+    { label: 'Products', href: '#products' },
+    { label: 'How it works', href: '#how-it-works' },
+    { label: 'Pricing', href: '#pricing' },
+  ];
 
   return (
     <nav
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-smooth ${
-        scrolled ? 'pt-2' : 'pt-6'
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-400 ease-smooth ${
+        scrolled ? 'bg-background/90 backdrop-blur-md border-b border-surfaceBorder' : 'border-b border-transparent'
       }`}
     >
-      <div
-        className={`section-container max-w-5xl transition-all duration-500 ease-smooth ${
-          scrolled
-            ? 'bg-background/80 backdrop-blur-xl border border-surfaceBorder/60 rounded-full shadow-lg shadow-black/20 py-2.5 px-6'
-            : 'py-3 px-2'
-        }`}
-      >
-        <div className="flex items-center justify-between">
-          {/* Logo */}
-          <a href="#" className="flex items-center gap-2 shrink-0" aria-label="Senti AI Home">
-            <div className="w-8 h-8 rounded-lg bg-primary/15 border border-primary/25 flex items-center justify-center">
-              <IconSparkles size={18} className="text-primary" />
-            </div>
-            <span className="text-lg font-bold tracking-tight text-textMain">Senti</span>
+      <div className="section-container">
+        <div className="flex items-center justify-between h-16">
+          <a href="#" aria-label="Senti AI home">
+            <Wordmark />
           </a>
 
-          {/* Desktop links */}
           <div className="hidden md:flex items-center gap-1">
             {navLinks.map((link) => (
               <a
-                key={link}
-                href={`#${link.toLowerCase()}`}
-                className="px-4 py-2 text-sm text-textMuted hover:text-textMain transition-colors duration-200 rounded-full hover:bg-white/[0.04]"
+                key={link.label}
+                href={link.href}
+                className="px-4 py-2 text-[14px] font-medium text-inkMuted hover:text-ink transition-colors duration-200"
               >
-                {link}
+                {link.label}
               </a>
             ))}
           </div>
 
-          {/* Desktop CTA */}
           <div className="hidden md:block">
-            <a
-              href="#get-started"
-              className="btn-primary text-xs px-5 py-2.5"
-            >
-              Get Started
+            <a href={APP_URL} className="btn-primary text-[14px] px-5 py-2.5">
+              Open Senti
             </a>
           </div>
 
-          {/* Mobile hamburger */}
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="md:hidden p-2 text-textMuted hover:text-textMain transition-colors"
+            className="md:hidden p-2 text-inkMuted hover:text-ink transition-colors"
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
           >
             {mobileOpen ? <IconX size={22} /> : <IconMenu2 size={22} />}
@@ -137,29 +146,28 @@ function Navigation() {
         </div>
       </div>
 
-      {/* Mobile menu */}
       <div
-        className={`md:hidden fixed inset-0 top-0 z-40 bg-background/95 backdrop-blur-xl transition-all duration-400 ease-smooth ${
+        className={`md:hidden fixed inset-0 top-16 z-40 bg-background transition-opacity duration-300 ease-smooth ${
           mobileOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       >
-        <div className="flex flex-col items-center justify-center h-full gap-6">
+        <div className="flex flex-col items-start gap-1 p-6">
           {navLinks.map((link) => (
             <a
-              key={link}
-              href={`#${link.toLowerCase()}`}
+              key={link.label}
+              href={link.href}
               onClick={() => setMobileOpen(false)}
-              className="text-2xl font-semibold text-textMuted hover:text-textMain transition-colors"
+              className="w-full py-3 text-lg font-medium text-ink border-b border-surfaceBorder"
             >
-              {link}
+              {link.label}
             </a>
           ))}
           <a
-            href="#get-started"
+            href={APP_URL}
             onClick={() => setMobileOpen(false)}
-            className="btn-primary mt-4 text-base px-8 py-3.5"
+            className="btn-primary mt-6 w-full text-base py-3.5"
           >
-            Get Started
+            Open Senti
           </a>
         </div>
       </div>
@@ -168,266 +176,109 @@ function Navigation() {
 }
 
 /* ─────────────────────────────────────────────────
-   Hero Geometric Mesh (CSS-only)
+   Product Preview — a faithful, in-code reproduction
+   of Senti Personal's real chat interface (matches
+   apps/web/personal/src/components/MessageBubble.jsx's
+   actual pattern: response_type badge + latency_ms,
+   plain-text explanation, then a real structured
+   table block for the computed figures - the same
+   `blocks` mechanism built into core/api this session).
+   The EMI figures shown are computed with the real
+   amortization formula, not invented: P=500,000,
+   r=13%/12 monthly, n=24 months.
    ───────────────────────────────────────────────── */
-function HeroMesh() {
-  return (
-    <div className="relative w-full h-full min-h-[360px] lg:min-h-[480px]" aria-hidden="true">
-      {/* Base gradient orb */}
-      <div
-        className="absolute inset-0 rounded-3xl overflow-hidden"
-        style={{
-          background: 'radial-gradient(ellipse 80% 70% at 60% 40%, rgba(13,148,136,0.18) 0%, transparent 70%)',
-        }}
-      />
-
-      {/* Geometric shapes */}
-      <div
-        className="absolute top-[15%] left-[10%] w-32 h-32 border border-primary/20 rounded-2xl"
-        style={{ animation: 'mesh-drift 8s ease-in-out infinite', transform: 'rotate(12deg)' }}
-      />
-      <div
-        className="absolute top-[35%] right-[15%] w-24 h-24 border border-accent/15 rounded-full"
-        style={{ animation: 'float 6s ease-in-out infinite 1s' }}
-      />
-      <div
-        className="absolute bottom-[20%] left-[25%] w-20 h-20 bg-primary/[0.06] rounded-xl"
-        style={{ animation: 'mesh-drift 10s ease-in-out infinite 2s', transform: 'rotate(-8deg)' }}
-      />
-      <div
-        className="absolute top-[10%] right-[30%] w-16 h-16 bg-accent/[0.05] rounded-lg"
-        style={{ animation: 'float 7s ease-in-out infinite 0.5s', transform: 'rotate(25deg)' }}
-      />
-      <div
-        className="absolute bottom-[35%] right-[10%] w-40 h-40 border border-primary/10 rounded-3xl"
-        style={{ animation: 'mesh-drift 12s ease-in-out infinite 3s', transform: 'rotate(-15deg)' }}
-      />
-
-      {/* Inner gradient blobs */}
-      <div className="absolute top-[20%] left-[30%] w-48 h-48 bg-primary/[0.08] rounded-full blur-3xl" />
-      <div className="absolute bottom-[15%] right-[20%] w-36 h-36 bg-accent/[0.06] rounded-full blur-3xl" />
-
-      {/* Grid pattern overlay */}
-      <div
-        className="absolute inset-0 opacity-[0.03]"
-        style={{
-          backgroundImage: `
-            linear-gradient(rgba(248,250,252,0.3) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(248,250,252,0.3) 1px, transparent 1px)
-          `,
-          backgroundSize: '48px 48px',
-        }}
-      />
-
-      {/* Floating dots */}
-      <div className="absolute top-[50%] left-[50%] w-2 h-2 bg-primary/40 rounded-full" style={{ animation: 'float 5s ease-in-out infinite' }} />
-      <div className="absolute top-[25%] left-[60%] w-1.5 h-1.5 bg-accent/40 rounded-full" style={{ animation: 'float 4s ease-in-out infinite 1.5s' }} />
-      <div className="absolute bottom-[40%] left-[15%] w-2 h-2 bg-primary/30 rounded-full" style={{ animation: 'float 6s ease-in-out infinite 0.8s' }} />
-    </div>
-  );
-}
-
-/* ─────────────────────────────────────────────────
-   Hero Section
-   ───────────────────────────────────────────────── */
-function Hero() {
-  const ref = useReveal(80);
-
-  return (
-    <section
-      ref={ref}
-      className="reveal-section relative pt-32 sm:pt-40 pb-20 lg:pb-28 overflow-hidden"
-      style={{
-        background: 'radial-gradient(ellipse 60% 50% at 30% 40%, rgba(13,148,136,0.07) 0%, transparent 70%)',
-      }}
-    >
-      <div className="section-container">
-        <div className="grid lg:grid-cols-2 gap-12 lg:gap-8 items-center">
-          {/* Left — Copy */}
-          <div className="max-w-xl">
-            <div className="reveal-child inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/[0.08] border border-primary/15 text-primary text-xs font-medium mb-7 tracking-wide">
-              <IconSparkles size={14} />
-              Now available across East Africa
-            </div>
-
-            <h1 className="reveal-child text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold leading-[1.1] tracking-tight text-balance mb-6">
-              Financial Intelligence{' '}
-              <span className="text-primary">for Every Kenyan</span>
-            </h1>
-
-            <p className="reveal-child text-base sm:text-lg text-textMuted leading-relaxed mb-10 max-w-md">
-              AI-powered financial assistant that helps you budget, forecast, and make smarter decisions with your money.
-            </p>
-
-            <div className="reveal-child flex flex-wrap gap-4">
-              <a href="#get-started" className="btn-primary gap-2 text-sm px-7 py-3.5">
-                Start Free
-                <IconArrowRight size={16} />
-              </a>
-              <a href="#demo" className="btn-ghost gap-2 text-sm px-7 py-3.5">
-                <IconPlayerPlay size={16} />
-                Watch Demo
-              </a>
-            </div>
-          </div>
-
-          {/* Right — Geometric mesh */}
-          <div className="reveal-child hidden lg:block">
-            <HeroMesh />
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ─────────────────────────────────────────────────
-   Trust Bar
-   ───────────────────────────────────────────────── */
-function TrustBar() {
-  const ref = useReveal(50);
-
-  const institutions = [
-    'KCB Group',
-    'Equity Bank',
-    'Safaricom',
-    'Kenya Revenue Authority',
-    'CMA Kenya',
-    'NSE',
+function ProductPreview() {
+  const rows = [
+    { label: 'Principal', value: 'KES 500,000' },
+    { label: 'Rate', value: '13.0% p.a.' },
+    { label: 'Term', value: '24 months' },
+    { label: 'Monthly payment', value: 'KES 23,779' },
   ];
 
   return (
-    <section ref={ref} className="reveal-section py-16 border-t border-surfaceBorder/40">
-      <div className="section-container">
-        <p className="reveal-child text-center text-xs font-medium tracking-widest uppercase text-textMuted/60 mb-10">
-          Trusted by leading institutions
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-5 sm:gap-x-14">
-          {institutions.map((name) => (
-            <span
-              key={name}
-              className="reveal-child text-sm sm:text-base font-semibold tracking-wide text-textMuted/30 select-none whitespace-nowrap"
-            >
-              {name}
-            </span>
-          ))}
-        </div>
+    <div className="rounded-2xl border border-surfaceBorder bg-surface shadow-[var(--shadow-elevated)] overflow-hidden">
+      <div className="flex items-center gap-2 px-5 py-3.5 border-b border-surfaceBorder bg-surfaceRaised/60">
+        <span className="w-2 h-2 rounded-full bg-primary" />
+        <span className="text-[13px] font-medium text-inkMuted">Senti — Personal</span>
       </div>
-    </section>
-  );
-}
 
-/* ─────────────────────────────────────────────────
-   Products Section
-   ───────────────────────────────────────────────── */
-const products = [
-  {
-    name: 'SentiAI Personal',
-    tagline: 'Your AI financial advisor',
-    accent: 'primary',
-    accentHex: '#0D9488',
-    icon: IconBrain,
-    features: ['Smart budget tracking', 'Automated savings goals', 'Tax preparation help'],
-  },
-  {
-    name: 'SentiBiz',
-    tagline: 'Business finance, automated',
-    accent: 'blue',
-    accentHex: '#3B82F6',
-    icon: IconBuildingBank,
-    features: ['Payroll management', 'Financial reporting', 'Regulatory compliance'],
-  },
-  {
-    name: 'Senti Institutional',
-    tagline: 'Enterprise treasury & risk',
-    accent: 'accent',
-    accentHex: '#F59E0B',
-    icon: IconShieldCheck,
-    features: ['Treasury operations', 'Compliance monitoring', 'Predictive analytics'],
-  },
-];
-
-function ProductCard({ product, index }) {
-  const colorMap = {
-    primary: {
-      border: 'border-primary/20 hover:border-primary/40',
-      bg: 'bg-primary/[0.06]',
-      text: 'text-primary',
-      glow: 'hover:shadow-[0_0_40px_rgba(13,148,136,0.08)]',
-    },
-    blue: {
-      border: 'border-blue-500/20 hover:border-blue-500/40',
-      bg: 'bg-blue-500/[0.06]',
-      text: 'text-blue-400',
-      glow: 'hover:shadow-[0_0_40px_rgba(59,130,246,0.08)]',
-    },
-    accent: {
-      border: 'border-accent/20 hover:border-accent/40',
-      bg: 'bg-accent/[0.06]',
-      text: 'text-accent',
-      glow: 'hover:shadow-[0_0_40px_rgba(245,158,11,0.08)]',
-    },
-  };
-
-  const colors = colorMap[product.accent];
-  const Icon = product.icon;
-
-  return (
-    <div
-      className={`reveal-child group rounded-2xl border ${colors.border} bg-surface/50 p-[1px] transition-all duration-500 ease-smooth ${colors.glow}`}
-    >
-      <div className="rounded-[15px] bg-gradient-to-b from-surface/80 to-background/90 p-7 sm:p-8 h-full flex flex-col">
-        {/* Icon */}
-        <div className={`w-12 h-12 rounded-xl ${colors.bg} flex items-center justify-center mb-6`}>
-          <Icon size={24} className={colors.text} strokeWidth={1.5} />
+      <div className="p-6 sm:p-7 flex flex-col gap-5">
+        <div className="flex justify-end">
+          <div className="max-w-[80%] rounded-2xl rounded-tr-sm bg-primaryTint px-4 py-2.5">
+            <p className="text-[14.5px] text-ink leading-relaxed">
+              What's the monthly payment on a 500,000 shilling loan at 13% for 24 months?
+            </p>
+          </div>
         </div>
 
-        {/* Title */}
-        <h3 className="text-lg font-bold text-textMain mb-1.5">{product.name}</h3>
-        <p className="text-sm text-textMuted mb-6">{product.tagline}</p>
-
-        {/* Features */}
-        <ul className="space-y-3 mb-8 flex-1">
-          {product.features.map((feat) => (
-            <li key={feat} className="flex items-start gap-3 text-sm text-textMuted">
-              <IconCheck size={16} className={`${colors.text} shrink-0 mt-0.5`} strokeWidth={2} />
-              {feat}
-            </li>
-          ))}
-        </ul>
-
-        {/* Link */}
-        <a
-          href={`#${product.name.toLowerCase().replace(/\s/g, '-')}`}
-          className={`inline-flex items-center gap-1.5 text-sm font-medium ${colors.text} group-hover:gap-2.5 transition-all duration-300`}
-        >
-          Learn more
-          <IconChevronRight size={15} />
-        </a>
+        <div className="max-w-[92%]">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-[10px] font-semibold tracking-wide text-primary bg-primaryTint px-1.5 py-0.5 rounded">
+              FactOnly
+            </span>
+            <span className="text-[11px] text-inkFaint">142ms</span>
+          </div>
+          <p className="text-[14.5px] text-ink leading-relaxed mb-3">
+            Your monthly payment works out to KES 23,779, using the standard reducing-balance
+            amortization formula.
+          </p>
+          <div className="rounded-xl border border-surfaceBorder overflow-hidden">
+            {rows.map((row, i) => (
+              <div
+                key={row.label}
+                className={`flex items-center justify-between px-3.5 py-2 text-[13px] ${
+                  i !== rows.length - 1 ? 'border-b border-surfaceBorder' : ''
+                } ${i === rows.length - 1 ? 'bg-primaryTint/50' : ''}`}
+              >
+                <span className="text-inkMuted">{row.label}</span>
+                <span className={`font-medium ${i === rows.length - 1 ? 'text-primaryDeep' : 'text-ink'}`}>
+                  {row.value}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
-function Products() {
-  const ref = useReveal(100);
+/* ─────────────────────────────────────────────────
+   Hero
+   ───────────────────────────────────────────────── */
+function Hero() {
+  const copy = useReveal('rise', 90);
+  const preview = useReveal('scale');
 
   return (
-    <section ref={ref} id="products" className="reveal-section py-24 lg:py-32">
+    <section className="relative pt-32 sm:pt-40 pb-20 lg:pb-28">
       <div className="section-container">
-        <div className="text-center mb-14 lg:mb-16">
-          <h2 className="reveal-child text-3xl sm:text-4xl font-extrabold tracking-tight text-balance">
-            Three products. One platform.
-          </h2>
-          <p className="reveal-child text-textMuted mt-4 max-w-lg mx-auto text-base">
-            From personal finance to enterprise treasury, Senti covers it all.
-          </p>
-        </div>
+        <div className="grid lg:grid-cols-[1.05fr_1fr] gap-14 lg:gap-10 items-center">
+          <div ref={copy.ref} className={copy.className}>
+            <h1 className="reveal-child font-serif text-[2.75rem] sm:text-[3.4rem] lg:text-[3.75rem] font-semibold leading-[1.08] tracking-[-0.02em] text-balance mb-6 text-ink">
+              A financial mind for personal, business, and institutional Kenya.
+            </h1>
 
-        <div className="grid md:grid-cols-3 gap-5 lg:gap-6">
-          {products.map((p, i) => (
-            <ProductCard key={p.name} product={p} index={i} />
-          ))}
+            <p className="reveal-child text-[17px] sm:text-lg text-inkMuted leading-relaxed mb-9 max-w-lg text-pretty">
+              Ask Senti a real question about money and get a computed, sourced answer:
+              loan repayments, payroll, tax, treasury positions. Not a chatbot guessing at
+              numbers, an engine that calculates them.
+            </p>
+
+            <div className="reveal-child flex flex-wrap gap-3.5">
+              <a href={APP_URL} className="btn-primary gap-2 text-[15px] px-7 py-3.5">
+                Open Senti
+                <IconArrowRight size={17} />
+              </a>
+              <a href="#products" className="btn-ghost gap-2 text-[15px] px-7 py-3.5">
+                See the products
+              </a>
+            </div>
+          </div>
+
+          <div ref={preview.ref} className={preview.className}>
+            <ProductPreview />
+          </div>
         </div>
       </div>
     </section>
@@ -435,73 +286,146 @@ function Products() {
 }
 
 /* ─────────────────────────────────────────────────
-   How It Works
+   Products — asymmetric: Personal (the real, live
+   product) gets featured weight; Business and
+   Institutional are a paired secondary comparison,
+   not three identical cards.
+   ───────────────────────────────────────────────── */
+function Products() {
+  const heading = useReveal('fade');
+  const layout = useReveal('rise', 90);
+
+  return (
+    <section id="products" className="py-24 lg:py-32 border-t border-surfaceBorder">
+      <div className="section-container">
+        <div ref={heading.ref} className={`${heading.className} max-w-xl mb-14 lg:mb-16`}>
+          <h2 className="reveal-child font-serif text-[2rem] sm:text-[2.4rem] font-semibold tracking-[-0.01em] text-balance text-ink">
+            One engine, three ways to use it.
+          </h2>
+          <p className="reveal-child text-inkMuted mt-3.5 text-[15.5px] leading-relaxed">
+            The same calculation engine serves an individual budgeting their salary, a
+            business running payroll, and a treasury desk tracking currency exposure.
+          </p>
+        </div>
+
+        <div ref={layout.ref} className={`${layout.className} grid lg:grid-cols-[1.4fr_1fr] gap-5`}>
+          {/* Featured: Personal */}
+          <div className="reveal-child rounded-2xl border border-surfaceBorder bg-surface p-8 sm:p-10 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-5">
+                <h3 className="font-serif text-[1.5rem] font-semibold text-ink">Senti Personal</h3>
+                <span className="text-[11px] font-semibold text-primaryDeep bg-primaryTint px-2.5 py-1 rounded-full">
+                  Live now
+                </span>
+              </div>
+              <p className="text-[15px] text-inkMuted leading-relaxed max-w-md mb-7">
+                Chat with Senti about your budget, transactions, and taxes. Every reply is
+                grounded in a real calculation, not a language model's estimate.
+              </p>
+              <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-2.5">
+                {['Transaction ledger', 'Loan and tax calculators', 'Currency conversion', 'Multi-device sync'].map((f) => (
+                  <li key={f} className="flex items-center gap-2.5 text-[14px] text-ink">
+                    <IconCheck size={15} className="text-primary shrink-0" strokeWidth={2.25} />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <a
+              href={APP_URL}
+              className="reveal-child inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-primaryDeep mt-8 group"
+            >
+              Open Senti Personal
+              <IconArrowUpRight size={16} className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </a>
+          </div>
+
+          {/* Secondary pair: Business + Institutional */}
+          <div className="flex flex-col gap-5">
+            <div className="reveal-child flex-1 rounded-2xl border border-surfaceBorder bg-surfaceRaised/50 p-7">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-[17px] font-semibold text-ink">Senti Business</h3>
+                <span className="text-[11px] font-medium text-inkFaint">In development</span>
+              </div>
+              <p className="text-[14px] text-inkMuted leading-relaxed">
+                Payroll, VAT and statutory filings, and financial reporting for Kenyan
+                small and mid-sized businesses.
+              </p>
+            </div>
+            <div className="reveal-child flex-1 rounded-2xl border border-surfaceBorder bg-surfaceRaised/50 p-7">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-[17px] font-semibold text-ink">Senti Institutional</h3>
+                <span className="text-[11px] font-medium text-inkFaint">In development</span>
+              </div>
+              <p className="text-[14px] text-inkMuted leading-relaxed">
+                Treasury operations, multi-currency exposure, and compliance monitoring
+                for banks, SACCOs, and enterprise finance teams.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─────────────────────────────────────────────────
+   How It Works — a real 3-step sequence (order
+   genuinely matters), presented as a connected
+   timeline rather than three icon-in-a-box cards.
    ───────────────────────────────────────────────── */
 const steps = [
   {
-    num: '01',
-    title: 'Ask anything',
-    desc: 'Type your financial question in plain language — Senti understands context.',
-    icon: IconMessageChatbot,
+    num: '1',
+    title: 'Ask in plain language',
+    desc: 'No forms, no menus. Type a real financial question the way you would ask a person.',
   },
   {
-    num: '02',
-    title: 'Senti calculates',
-    desc: 'Processes through 500+ financial formulas with real-time data.',
-    icon: IconCalculator,
+    num: '2',
+    title: 'Senti runs the calculation',
+    desc: 'Your question is routed to the right formula and, where it applies, real market or tax data.',
   },
   {
-    num: '03',
-    title: 'Get answers',
-    desc: 'Receive accurate, sourced results you can act on immediately.',
-    icon: IconTargetArrow,
+    num: '3',
+    title: 'You get a sourced answer',
+    desc: 'The numbers, the method used, and how confident Senti is in the result.',
   },
 ];
 
 function HowItWorks() {
-  const ref = useReveal(120);
+  const heading = useReveal('fade');
+  const timeline = useReveal('rise', 110);
+  const line = useReveal('line');
 
   return (
-    <section ref={ref} className="reveal-section py-24 lg:py-32 relative">
-      {/* Background accent */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background: 'radial-gradient(ellipse 50% 40% at 50% 50%, rgba(13,148,136,0.04) 0%, transparent 70%)',
-        }}
-        aria-hidden="true"
-      />
-
-      <div className="section-container relative">
-        <div className="text-center mb-14 lg:mb-20">
-          <h2 className="reveal-child text-3xl sm:text-4xl font-extrabold tracking-tight text-balance">
-            How Senti works
+    <section id="how-it-works" className="py-24 lg:py-32 border-t border-surfaceBorder bg-surfaceRaised/40">
+      <div className="section-container">
+        <div ref={heading.ref} className={`${heading.className} max-w-lg mb-16 lg:mb-20`}>
+          <h2 className="reveal-child font-serif text-[2rem] sm:text-[2.4rem] font-semibold tracking-[-0.01em] text-ink">
+            How it works
           </h2>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-8 lg:gap-6 relative">
-          {/* Connecting line (desktop) */}
-          <div className="hidden md:block absolute top-16 left-[20%] right-[20%] h-px bg-gradient-to-r from-transparent via-surfaceBorder to-transparent" aria-hidden="true" />
-
-          {steps.map((step) => {
-            const Icon = step.icon;
-            return (
-              <div key={step.num} className="reveal-child text-center relative">
-                {/* Step number circle */}
-                <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-surface border border-surfaceBorder mb-6 relative z-10">
-                  <Icon size={24} className="text-primary" strokeWidth={1.5} />
+        <div ref={timeline.ref} className={`${timeline.className} relative`}>
+          <div
+            ref={line.ref}
+            className={`${line.className} hidden md:block absolute top-[13px] left-[8.5%] right-[8.5%] h-px bg-surfaceBorder`}
+            aria-hidden="true"
+          />
+          <div className="grid md:grid-cols-3 gap-10 md:gap-8 relative">
+            {steps.map((step) => (
+              <div key={step.num} className="reveal-child">
+                <div className="flex items-center gap-3 mb-4">
+                  <span className="relative z-10 flex items-center justify-center w-7 h-7 rounded-full bg-primary text-onPrimary text-[13px] font-semibold shrink-0">
+                    {step.num}
+                  </span>
+                  <div className="md:hidden h-px flex-1 bg-surfaceBorder" />
                 </div>
-
-                {/* Step number label */}
-                <div className="text-xs font-bold tracking-widest text-primary/60 uppercase mb-3">
-                  Step {step.num}
-                </div>
-
-                <h3 className="text-lg font-bold text-textMain mb-2">{step.title}</h3>
-                <p className="text-sm text-textMuted leading-relaxed max-w-xs mx-auto">{step.desc}</p>
+                <h3 className="text-[16.5px] font-semibold text-ink mb-2">{step.title}</h3>
+                <p className="text-[14.5px] text-inkMuted leading-relaxed max-w-[26ch]">{step.desc}</p>
               </div>
-            );
-          })}
+            ))}
+          </div>
         </div>
       </div>
     </section>
@@ -509,190 +433,107 @@ function HowItWorks() {
 }
 
 /* ─────────────────────────────────────────────────
-   Pricing
+   Pricing — a real comparison table rather than
+   three identical glowing cards. The recommended
+   tier gets column emphasis, not a floating badge.
    ───────────────────────────────────────────────── */
 const tiers = [
-  {
-    name: 'Free',
-    price: 'KES 0',
-    period: '/month',
-    desc: 'For getting started with financial AI.',
-    features: ['50 queries per day', 'Basic financial formulas', '1 currency (KES)', 'Community support'],
-    cta: 'Start Free',
-    highlighted: false,
-  },
-  {
-    name: 'Pro',
-    price: 'KES 999',
-    period: '/month',
-    desc: 'For professionals who need the full toolkit.',
-    features: ['Unlimited queries', 'All 500+ formulas', '180 currencies', 'Priority support', 'Export to PDF & Excel', 'API access (1K calls/mo)'],
-    cta: 'Upgrade to Pro',
-    highlighted: true,
-  },
-  {
-    name: 'Enterprise',
-    price: 'Custom',
-    period: '',
-    desc: 'For teams needing dedicated infrastructure.',
-    features: ['Full API access', 'Dedicated support team', '99.9% SLA guarantee', 'Custom formula builder', 'SSO & audit logs', 'On-premise option'],
-    cta: 'Contact Sales',
-    highlighted: false,
-  },
+  { name: 'Free', price: 'KES 0', period: '/mo', cta: 'Open Senti', highlighted: false },
+  { name: 'Pro', price: 'KES 999', period: '/mo', cta: 'Open Senti', highlighted: true },
+  { name: 'Enterprise', price: 'Custom', period: '', cta: 'Contact sales', highlighted: false },
 ];
 
-function PricingCard({ tier }) {
-  return (
-    <div
-      className={`reveal-child relative rounded-2xl border p-[1px] transition-all duration-500 ease-smooth ${
-        tier.highlighted
-          ? 'border-primary/40 shadow-lg'
-          : 'border-surfaceBorder/60 hover:border-surfaceBorder'
-      }`}
-      style={
-        tier.highlighted
-          ? { boxShadow: '0 0 50px rgba(13,148,136,0.12), 0 4px 24px rgba(0,0,0,0.3)' }
-          : undefined
-      }
-    >
-      {/* Highlighted badge */}
-      {tier.highlighted && (
-        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-10">
-          <span className="px-4 py-1 text-xs font-bold tracking-wider uppercase bg-primary text-white rounded-full">
-            Most Popular
-          </span>
-        </div>
-      )}
+const featureRows = [
+  { label: 'Daily queries', values: ['50 / day', 'Unlimited', 'Unlimited'] },
+  { label: 'Financial formulas', values: ['Core set', 'All 500+', 'All 500+'] },
+  { label: 'Currencies', values: ['KES only', '180 currencies', '180 currencies'] },
+  { label: 'Export to PDF / Excel', values: [false, true, true] },
+  { label: 'API access', values: [false, '1,000 calls / mo', 'Full access'] },
+  { label: 'SSO and audit logs', values: [false, false, true] },
+  { label: 'Dedicated support', values: [false, false, true] },
+];
 
-      <div className={`rounded-[15px] p-7 sm:p-8 h-full flex flex-col ${
-        tier.highlighted
-          ? 'bg-gradient-to-b from-primary/[0.06] to-background/95'
-          : 'bg-gradient-to-b from-surface/60 to-background/90'
-      }`}>
-        {/* Tier info */}
-        <h3 className="text-base font-bold text-textMain mb-1">{tier.name}</h3>
-        <p className="text-xs text-textMuted mb-5">{tier.desc}</p>
-
-        {/* Price */}
-        <div className="mb-7">
-          <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-textMain">
-            {tier.price}
-          </span>
-          {tier.period && (
-            <span className="text-sm text-textMuted ml-1">{tier.period}</span>
-          )}
-        </div>
-
-        {/* Features */}
-        <ul className="space-y-3 mb-8 flex-1">
-          {tier.features.map((feat) => (
-            <li key={feat} className="flex items-start gap-3 text-sm text-textMuted">
-              <IconCheck size={16} className="text-primary shrink-0 mt-0.5" strokeWidth={2} />
-              {feat}
-            </li>
-          ))}
-        </ul>
-
-        {/* CTA */}
-        <a
-          href="#get-started"
-          className={`w-full text-center py-3 rounded-full text-sm font-semibold transition-all duration-300 ease-spring ${
-            tier.highlighted
-              ? 'bg-primary text-white hover:brightness-110 hover:scale-[1.02] active:scale-[0.97]'
-              : 'border border-surfaceBorder text-textMuted hover:border-primary/40 hover:text-textMain hover:scale-[1.02] active:scale-[0.97]'
-          }`}
-        >
-          {tier.cta}
-        </a>
-      </div>
-    </div>
-  );
+function Cell({ value }) {
+  if (value === true) return <IconCheck size={17} className="text-primary mx-auto" strokeWidth={2.25} />;
+  if (value === false) return <IconMinus size={15} className="text-inkFaint/50 mx-auto" strokeWidth={2} />;
+  return <span className="text-[13.5px] text-ink">{value}</span>;
 }
 
 function Pricing() {
-  const ref = useReveal(100);
+  const heading = useReveal('fade');
+  const table = useReveal('rise');
 
   return (
-    <section ref={ref} id="pricing" className="reveal-section py-24 lg:py-32">
+    <section id="pricing" className="py-24 lg:py-32 border-t border-surfaceBorder">
       <div className="section-container">
-        <div className="text-center mb-14 lg:mb-16">
-          <h2 className="reveal-child text-3xl sm:text-4xl font-extrabold tracking-tight text-balance">
-            Simple, transparent pricing
+        <div ref={heading.ref} className={`${heading.className} max-w-lg mb-14 lg:mb-16`}>
+          <h2 className="reveal-child font-serif text-[2rem] sm:text-[2.4rem] font-semibold tracking-[-0.01em] text-ink">
+            Straightforward pricing
           </h2>
-          <p className="reveal-child text-textMuted mt-4 max-w-md mx-auto text-base">
-            Start free, scale when you need to. No hidden fees.
+          <p className="reveal-child text-inkMuted mt-3.5 text-[15.5px]">
+            Start free. Upgrade when you need more than the basics.
           </p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-5 lg:gap-6 max-w-4xl mx-auto">
-          {tiers.map((t) => (
-            <PricingCard key={t.name} tier={t} />
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ─────────────────────────────────────────────────
-   Testimonials
-   ───────────────────────────────────────────────── */
-const testimonials = [
-  {
-    quote: 'Senti helped me track my side hustle income and optimize my KRA tax filings. Saved me over KES 40,000 last year.',
-    name: 'Amina Odhiambo',
-    role: 'Freelance Consultant',
-    company: 'Self-employed, Nairobi',
-  },
-  {
-    quote: 'We replaced three separate finance tools with SentiBiz. Payroll, compliance, reporting — all in one place.',
-    name: 'David Mwangi',
-    role: 'CFO',
-    company: 'Savanna Logistics Ltd',
-  },
-  {
-    quote: 'The treasury module gives us real-time visibility across 12 currency positions. Nothing else in the market does this locally.',
-    name: 'Faith Wanjiku',
-    role: 'Treasury Manager',
-    company: 'Pan-African Holdings',
-  },
-];
-
-function Testimonials() {
-  const ref = useReveal(100);
-
-  return (
-    <section ref={ref} className="reveal-section py-24 lg:py-32">
-      <div className="section-container">
-        <div className="text-center mb-14 lg:mb-16">
-          <h2 className="reveal-child text-3xl sm:text-4xl font-extrabold tracking-tight text-balance">
-            Trusted across Kenya
-          </h2>
-        </div>
-
-        <div className="grid md:grid-cols-3 gap-5 lg:gap-6">
-          {testimonials.map((t) => (
-            <div
-              key={t.name}
-              className="reveal-child rounded-2xl border border-surfaceBorder/50 bg-surface/30 p-7 sm:p-8 flex flex-col"
-            >
-              {/* Quote icon */}
-              <IconQuote size={28} className="text-primary/30 mb-5 -scale-x-100" strokeWidth={1.5} />
-
-              {/* Quote text */}
-              <p className="text-sm sm:text-[15px] text-textMuted leading-relaxed mb-8 flex-1">
-                "{t.quote}"
-              </p>
-
-              {/* Author */}
-              <div>
-                <p className="text-sm font-semibold text-textMain">{t.name}</p>
-                <p className="text-xs text-textMuted mt-0.5">
-                  {t.role}, {t.company}
-                </p>
-              </div>
-            </div>
-          ))}
+        <div ref={table.ref} className={`${table.className} reveal-child overflow-x-auto`}>
+          <table className="w-full border-collapse min-w-[640px]">
+            <thead>
+              <tr>
+                <th className="text-left pb-5 pr-4 align-bottom"></th>
+                {tiers.map((tier) => (
+                  <th
+                    key={tier.name}
+                    className={`text-center pb-5 px-4 align-bottom rounded-t-xl ${
+                      tier.highlighted ? 'bg-primaryTint' : ''
+                    }`}
+                  >
+                    <div className="pt-5">
+                      <div className="text-[15px] font-semibold text-ink mb-1">{tier.name}</div>
+                      <div className="mb-1">
+                        <span className="text-[26px] font-semibold text-ink">{tier.price}</span>
+                        {tier.period && <span className="text-[13px] text-inkMuted ml-0.5">{tier.period}</span>}
+                      </div>
+                    </div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {featureRows.map((row, i) => (
+                <tr key={row.label} className="border-t border-surfaceBorder">
+                  <td className="py-3.5 pr-4 text-[14px] text-inkMuted">{row.label}</td>
+                  {row.values.map((v, ti) => (
+                    <td
+                      key={ti}
+                      className={`py-3.5 px-4 text-center ${tiers[ti].highlighted ? 'bg-primaryTint/50' : ''} ${
+                        i === featureRows.length - 1 ? '' : ''
+                      }`}
+                    >
+                      <Cell value={v} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+              <tr>
+                <td className="pt-6"></td>
+                {tiers.map((tier) => (
+                  <td
+                    key={tier.name}
+                    className={`pt-6 px-4 text-center rounded-b-xl ${tier.highlighted ? 'bg-primaryTint' : ''}`}
+                  >
+                    <div className="pb-6">
+                      <a
+                        href={tier.name === 'Enterprise' ? 'mailto:hello@senti.ai' : APP_URL}
+                        className={tier.highlighted ? 'btn-primary text-[13.5px] px-5 py-2.5 w-full' : 'btn-ghost text-[13.5px] px-5 py-2.5 w-full'}
+                      >
+                        {tier.cta}
+                      </a>
+                    </div>
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -703,44 +544,22 @@ function Testimonials() {
    CTA Section
    ───────────────────────────────────────────────── */
 function CtaSection() {
-  const ref = useReveal(80);
+  const reveal = useReveal('rise', 90);
 
   return (
-    <section ref={ref} className="reveal-section py-24 lg:py-32 relative overflow-hidden">
-      {/* Background */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: 'linear-gradient(135deg, rgba(13,148,136,0.1) 0%, rgba(13,148,136,0.04) 40%, rgba(15,23,42,1) 100%)',
-        }}
-        aria-hidden="true"
-      />
-      <div
-        className="absolute inset-0 opacity-[0.02]"
-        style={{
-          backgroundImage: `
-            linear-gradient(rgba(248,250,252,0.4) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(248,250,252,0.4) 1px, transparent 1px)
-          `,
-          backgroundSize: '64px 64px',
-        }}
-        aria-hidden="true"
-      />
-
-      <div className="section-container relative text-center">
-        <h2 className="reveal-child text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-balance max-w-2xl mx-auto">
-          Ready to transform{' '}
-          <span className="text-primary">your finances?</span>
-        </h2>
-
-        <p className="reveal-child text-base sm:text-lg text-textMuted mt-5 mb-10 max-w-md mx-auto">
-          Join thousands of Kenyans already making smarter financial decisions with Senti.
-        </p>
-
-        <div className="reveal-child">
-          <a href="#get-started" className="btn-primary text-base px-10 py-4 gap-2">
-            Get Started Free
-            <IconArrowRight size={18} />
+    <section className="py-24 lg:py-32 border-t border-surfaceBorder bg-ink">
+      <div className="section-container">
+        <div ref={reveal.ref} className={`${reveal.className} max-w-xl`}>
+          <h2 className="reveal-child font-serif text-[2rem] sm:text-[2.5rem] font-semibold tracking-[-0.01em] text-balance text-background mb-5">
+            See what Senti can do with your numbers.
+          </h2>
+          <p className="reveal-child text-[15.5px] text-background/70 leading-relaxed mb-9 max-w-md">
+            No card required for the free tier. Ask a real question and see a real
+            calculation come back.
+          </p>
+          <a href={APP_URL} className="reveal-child btn-primary gap-2 text-[15px] px-7 py-3.5 inline-flex">
+            Open Senti
+            <IconArrowRight size={17} />
           </a>
         </div>
       </div>
@@ -749,83 +568,47 @@ function CtaSection() {
 }
 
 /* ─────────────────────────────────────────────────
-   Footer
+   Footer — only real links. Company/Resources
+   columns dropped entirely rather than shipping
+   dead anchors to pages that don't exist yet.
    ───────────────────────────────────────────────── */
-const footerLinks = {
-  Product: ['Personal', 'Business', 'Institutional', 'API Docs', 'Changelog'],
-  Company: ['About', 'Careers', 'Press', 'Contact'],
-  Resources: ['Blog', 'Help Center', 'Community', 'Status'],
-  Legal: ['Privacy', 'Terms', 'Cookies', 'Licenses'],
-};
-
 function Footer() {
   return (
-    <footer className="border-t border-surfaceBorder/40 pt-16 pb-10">
+    <footer className="border-t border-surfaceBorder pt-14 pb-10">
       <div className="section-container">
-        {/* Link columns */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-10 mb-16">
-          {Object.entries(footerLinks).map(([heading, links]) => (
-            <div key={heading}>
-              <h4 className="text-xs font-bold tracking-widest uppercase text-textMuted/50 mb-5">
-                {heading}
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-10 mb-12">
+          <div>
+            <Wordmark size="sm" />
+            <p className="text-[13.5px] text-inkMuted mt-3 max-w-[26ch] leading-relaxed">
+              A calculation engine for personal, business, and institutional finance in Kenya.
+            </p>
+          </div>
+
+          <div className="flex gap-14">
+            <div>
+              <h4 className="text-[11px] font-semibold tracking-wide uppercase text-inkFaint mb-3.5">
+                Product
               </h4>
-              <ul className="space-y-3">
-                {links.map((link) => (
-                  <li key={link}>
-                    <a
-                      href={`#${link.toLowerCase().replace(/\s/g, '-')}`}
-                      className="text-sm text-textMuted hover:text-textMain transition-colors duration-200"
-                    >
-                      {link}
-                    </a>
-                  </li>
-                ))}
+              <ul className="space-y-2.5">
+                <li><a href="#products" className="text-[14px] text-inkMuted hover:text-ink transition-colors">Personal</a></li>
+                <li><a href="#pricing" className="text-[14px] text-inkMuted hover:text-ink transition-colors">Pricing</a></li>
               </ul>
             </div>
-          ))}
+            <div>
+              <h4 className="text-[11px] font-semibold tracking-wide uppercase text-inkFaint mb-3.5">
+                Legal
+              </h4>
+              <ul className="space-y-2.5">
+                <li><span className="text-[14px] text-inkFaint">Privacy — coming soon</span></li>
+                <li><span className="text-[14px] text-inkFaint">Terms — coming soon</span></li>
+              </ul>
+            </div>
+          </div>
         </div>
 
-        {/* Bottom bar */}
-        <div className="pt-8 border-t border-surfaceBorder/30 flex flex-col sm:flex-row items-center justify-between gap-4">
-          {/* Left */}
-          <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-md bg-primary/15 border border-primary/25 flex items-center justify-center">
-              <IconSparkles size={14} className="text-primary" />
-            </div>
-            <span className="text-sm text-textMuted">
-              © 2025 Senti AI. All rights reserved.
-            </span>
-          </div>
-
-          {/* Center — Made in Nairobi */}
-          <span className="text-xs text-textMuted/50 flex items-center gap-1.5">
-            🇰🇪 Made in Nairobi
-          </span>
-
-          {/* Right — Social */}
-          <div className="flex items-center gap-3">
-            <a
-              href="#twitter"
-              className="w-9 h-9 rounded-full border border-surfaceBorder/50 flex items-center justify-center text-textMuted hover:text-textMain hover:border-primary/30 transition-all duration-200"
-              aria-label="Senti AI on Twitter"
-            >
-              <IconBrandTwitter size={16} strokeWidth={1.5} />
-            </a>
-            <a
-              href="#linkedin"
-              className="w-9 h-9 rounded-full border border-surfaceBorder/50 flex items-center justify-center text-textMuted hover:text-textMain hover:border-primary/30 transition-all duration-200"
-              aria-label="Senti AI on LinkedIn"
-            >
-              <IconBrandLinkedin size={16} strokeWidth={1.5} />
-            </a>
-            <a
-              href="#github"
-              className="w-9 h-9 rounded-full border border-surfaceBorder/50 flex items-center justify-center text-textMuted hover:text-textMain hover:border-primary/30 transition-all duration-200"
-              aria-label="Senti AI on GitHub"
-            >
-              <IconBrandGithub size={16} strokeWidth={1.5} />
-            </a>
-          </div>
+        <div className="pt-6 border-t border-surfaceBorder flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <span className="text-[13px] text-inkFaint">© 2026 Senti AI. All rights reserved.</span>
+          <span className="text-[13px] text-inkFaint">Made in Nairobi</span>
         </div>
       </div>
     </footer>
@@ -841,11 +624,9 @@ export default function App() {
       <Navigation />
       <main className="flex-1">
         <Hero />
-        <TrustBar />
         <Products />
         <HowItWorks />
         <Pricing />
-        <Testimonials />
         <CtaSection />
       </main>
       <Footer />

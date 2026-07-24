@@ -220,8 +220,14 @@ pub async fn list_approvals(
     };
     let status = params.get("status").map(|s| s.as_str()).unwrap_or("pending");
 
+    // Real gap closed (task #248): operation_data was captured on submit
+    // (submit_approval below) but never returned by list_approvals, so
+    // any client wanting to show what the approval is actually FOR
+    // (amount, description) had nothing real to bind to and would have
+    // had to fabricate it. Added here rather than inventing a second
+    // endpoint.
     let rows = sqlx::query(
-        "SELECT request_id, operation_type, source_id, requested_by, requested_at, status, expires_at FROM approval_requests WHERE tenant_id = $1 AND status = $2 ORDER BY requested_at DESC LIMIT 50",
+        "SELECT request_id, operation_type, operation_data, source_id, requested_by, requested_at, status, expires_at FROM approval_requests WHERE tenant_id = $1 AND status = $2 ORDER BY requested_at DESC LIMIT 50",
     )
     .bind(&tenant_id)
     .bind(status)
@@ -233,6 +239,7 @@ pub async fn list_approvals(
             "approvals": r.iter().map(|row| json!({
                 "request_id":     row.get::<Uuid, _>("request_id"),
                 "operation_type": row.get::<String, _>("operation_type"),
+                "operation_data": row.get::<Value, _>("operation_data"),
                 "source_id":      row.get::<Option<String>, _>("source_id"),
                 "requested_by":   row.get::<String, _>("requested_by"),
                 "requested_at":   row.get::<chrono::DateTime<chrono::Utc>, _>("requested_at"),

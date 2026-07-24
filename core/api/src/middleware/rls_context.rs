@@ -65,6 +65,17 @@ pub async fn rls_context_middleware(
         | "/api/v2/auth/login"
         | "/api/v2/auth/register"
         | "/api/v2/auth/refresh"
+        // Real pre-existing gap closed alongside #237/#251 (Layer 0
+        // multi-workspace identity): business_register/business_login
+        // were already real handlers (see auth.rs) but were never added
+        // here, so every call would 401 with "missing_context" at this
+        // middleware before ever reaching the handler — there's no JWT
+        // yet on a register/login call. institutional/{register,login}
+        // are new in this same change and need the same treatment.
+        | "/api/v2/auth/business/register"
+        | "/api/v2/auth/business/login"
+        | "/api/v2/auth/institutional/register"
+        | "/api/v2/auth/institutional/login"
         | "/erp/webhook/"
         | "/api/v2/mpesa/callback"
         | "/api/v2/admin/nodes"

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { sentiFetch } from './api';
+import { sentiFetch, authMe, listApprovals, approveRequest, rejectRequest, listBusinessEntities } from './api';
 import {
   IconLayoutDashboard,
   IconMessage,
@@ -17,18 +17,57 @@ import {
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
-function BusinessAdvisoryChat({ tenantId }) {
+// Real gap closed (#252, Layer 0 chat wiring for Business): this
+// previously posted {message, session_id, tenant_id, context} to
+// /api/v2/chat/message - core/api/src/api/handlers/chat.rs's
+// SendMessageRequest actually requires {content, thread_id}, so every
+// business-tier chat send was silently failing deserialization on the
+// real backend. Rewritten to the real contract, plus real thread
+// persistence (localStorage-remembered thread_id, same idea as
+// Personal's Chat.jsx) and the same cross-device WS live-sync Personal
+// already has, so a second device/tab sees replies land in real time.
+function BusinessAdvisoryChat() {
   const [messages,    setMessages]    = useState([
     { role: 'assistant', content: 'Hello. How can I help with your business intelligence today?' }
   ]);
   const [input,       setInput]       = useState('');
   const [loading,     setLoading]     = useState(false);
-  const [sessionId,   setSessionId]   = useState(null);
+  const [threadId,    setThreadId]    = useState(() => localStorage.getItem('senti_business_thread_id') || null);
   const bottomRef = useRef(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  // Load existing thread history on mount if we remembered one.
+  useEffect(() => {
+    if (!threadId) return;
+    sentiFetch(`/api/v2/chat/thread/${threadId}`)
+      .then((resp) => {
+        if (resp?.messages?.length) {
+          setMessages(resp.messages.map((m) => ({ role: m.role, content: m.content })));
+        }
+      })
+      .catch(() => { /* thread may have been deleted - stay on the greeting */ });
+  }, [threadId]);
+
+  // Cross-device sync socket, mirrors apps/web/personal/src/pages/Chat.jsx.
+  useEffect(() => {
+    if (!threadId) return undefined;
+    const token = document.cookie.split('; ').find((c) => c.startsWith('senti_business_token='))?.split('=')[1]
+      || localStorage.getItem('senti_token') || '';
+    const wsUrl = `${API_URL.replace(/^http/, 'ws')}/api/v2/ws?thread_id=${threadId}&token=${encodeURIComponent(token)}`;
+    const ws = new WebSocket(wsUrl);
+    ws.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.event === 'message' && data.payload?.content) {
+          setMessages((prev) => [...prev, { role: data.payload.role || 'assistant', content: data.payload.content }]);
+        }
+      } catch { /* ignore malformed frames */ }
+    };
+    return () => ws.close();
+  }, [threadId]);
 
   const send = async () => {
     const text = input.trim();
@@ -42,18 +81,19 @@ function BusinessAdvisoryChat({ tenantId }) {
       const resp = await sentiFetch('/api/v2/chat/message', {
         method: 'POST',
         body: JSON.stringify({
-          message:    text,
-          session_id: sessionId,
-          tenant_id:  tenantId,
-          context:    'business_advisory',
+          content:   text,
+          thread_id: threadId || null,
         }),
       });
 
       if (resp) {
-        if (!sessionId && resp.session_id) setSessionId(resp.session_id);
+        if (!threadId && resp.thread_id) {
+          setThreadId(resp.thread_id);
+          localStorage.setItem('senti_business_thread_id', resp.thread_id);
+        }
         setMessages(prev => [
           ...prev,
-          { role: 'assistant', content: resp.response || resp.message || 'No response' },
+          { role: 'assistant', content: resp.response || 'No response' },
         ]);
       }
     } catch (e) {
@@ -159,43 +199,91 @@ export default function App() {
   const [authError, setAuthError] = useState('');
   const [authSuccess, setAuthSuccess] = useState('');
 
-  // Input states for SACCO-specific panel widgets
-  // 1. PAR 30 Monitor
-  const [overdueBal, setOverdueBal] = useState(120000);
-  const [totalPortfolio, setTotalPortfolio] = useState(2500000);
+  // Real gap closed (task #249): every one of these panels previously
+  // seeded itself with fabricated example data (KES 120K/2.5M "PAR30"
+  // portfolio, Jane/Mark/Lucy debts, two hardcoded "pending" approval
+  // tasks) and the loan qualifier's EMI used an admittedly-fake flat
+  // formula (commented "mock calculation" in the code itself). Fixed:
+  // real Madeni total from business_entities (#238's real schema),
+  // real approvals from approvals.rs (tenant-scoped, not invented),
+  // and the standard reducing-balance EMI formula (same one used by
+  // this project's Personal calculators and the Loan Origination
+  // system) instead of a flat approximation. The debt-minimizer stays
+  // a genuine what-if calculator (real netting algorithm) but no
+  // longer starts pre-seeded with fake names.
 
-  // 2. Loan Qualifier
-  const [memberSavings, setMemberSavings] = useState(100000);
-  const [requestedLoan, setRequestedLoan] = useState(280000);
+  // 1. Outstanding Madeni (real, from business_entities CUSTOMER_DEBTOR)
+  const [totalOutstandingMadeni, setTotalOutstandingMadeni] = useState(0);
+  const [madeniLoading, setMadeniLoading] = useState(true);
+
+  // 2. Loan Qualifier (real EMI math; savings/requested amount are
+  // genuine user-entered what-if inputs, not seeded portfolio data)
+  const [memberSavings, setMemberSavings] = useState(0);
+  const [requestedLoan, setRequestedLoan] = useState(0);
   const [loanTenure, setLoanTenure] = useState(24);
+  const [loanRatePct, setLoanRatePct] = useState(13);
 
-  // 3. Chama Debt Minimizer
-  const [debts, setDebts] = useState([
-    { from: 'Jane', to: 'Mark', amount: 5000 },
-    { from: 'Mark', to: 'Lucy', amount: 3000 }
-  ]);
+  // 3. Chama Debt Minimizer (real netting algorithm; starts empty)
+  const [debts, setDebts] = useState([]);
   const [newDebtFrom, setNewDebtFrom] = useState('');
   const [newDebtTo, setNewDebtTo] = useState('');
   const [newDebtAmt, setNewDebtAmt] = useState('');
 
-  // 4. Tasks list state
-  const [tasks, setTasks] = useState([
-    { task_id: 'tsk-101', title: 'Approve KES 150K disbursement to Member 2390', status: 'pending', priority: 'P1' },
-    { task_id: 'tsk-102', title: 'Approve budget reallocation of KES 50K for Q3 audit', status: 'pending', priority: 'P3' }
-  ]);
+  // 4. Tasks list (real, from /api/v2/approvals)
+  const [tasks, setTasks] = useState([]);
+  const [tasksLoading, setTasksLoading] = useState(true);
+  const [meTenantId, setMeTenantId] = useState(null);
 
-  // PAR 30 Computation
-  const par30 = totalPortfolio > 0 ? (overdueBal / totalPortfolio) * 100 : 0;
-  const getParColorClass = (val) => {
-    if (val < 3) return 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20';
-    if (val <= 5) return 'text-amber-500 bg-amber-500/10 border-amber-500/20';
-    return 'text-red-500 bg-red-500/10 border-red-500/20';
+  useEffect(() => {
+    if (!token) return;
+    authMe().then((me) => {
+      setMeTenantId(me.tenant_id || null);
+      if (me.tenant_id) {
+        listApprovals(me.tenant_id, 'pending')
+          .then((r) => setTasks(r?.approvals || []))
+          .catch(() => setTasks([]))
+          .finally(() => setTasksLoading(false));
+      } else {
+        setTasksLoading(false);
+      }
+    }).catch(() => setTasksLoading(false));
+
+    listBusinessEntities('CUSTOMER_DEBTOR')
+      .then((entities) => {
+        const total = (entities || []).reduce((sum, e) => {
+          const owed = parseFloat(e.custom_attributes?.balance_owed) || 0;
+          return sum + owed;
+        }, 0);
+        setTotalOutstandingMadeni(total);
+      })
+      .catch(() => setTotalOutstandingMadeni(0))
+      .finally(() => setMadeniLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  const decideTask = async (requestId, approve) => {
+    try {
+      if (approve) await approveRequest(requestId, meTenantId || 'business_admin');
+      else await rejectRequest(requestId, meTenantId || 'business_admin');
+      setTasks((prev) => prev.filter((t) => t.request_id !== requestId));
+    } catch (err) {
+      alert(err.message || 'Failed to record decision');
+    }
   };
 
   // Loan Qualifier Calculation
   const maxAllowedLoan = memberSavings * 3;
-  const loanQualifies = requestedLoan <= maxAllowedLoan;
-  const estimatedEmi = (requestedLoan * 1.12) / loanTenure; // simple flat 12% mock calculation
+  const loanQualifies = requestedLoan > 0 && requestedLoan <= maxAllowedLoan;
+  // Real standard reducing-balance EMI formula: M = P * r(1+r)^n / ((1+r)^n - 1)
+  // - same math as this session's Loan Origination system and the
+  // Personal-tier calculators, not a flat approximation.
+  const estimatedEmi = (() => {
+    if (requestedLoan <= 0 || loanTenure <= 0) return 0;
+    const r = (loanRatePct / 100) / 12;
+    if (r === 0) return requestedLoan / loanTenure;
+    const factor = Math.pow(1 + r, loanTenure);
+    return (requestedLoan * r * factor) / (factor - 1);
+  })();
 
   // Chama Debt Minimization
   const handleAddDebt = (e) => {
@@ -481,23 +569,17 @@ export default function App() {
                   {/* Dashboard Cards Grid */}
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                     <div className="bg-white p-5 rounded-2xl shadow-sm border border-indigo-100/50 flex flex-col">
-                      <span className="text-xs text-textMuted font-semibold">Active PAR 30</span>
-                      <span className="text-3xl font-bold font-mono text-primary mt-1">{par30.toFixed(2)}%</span>
-                      <span className={`text-[10px] inline-block px-2 py-0.5 mt-2 rounded font-bold border ${getParColorClass(par30)}`}>
-                        {par30 > 5 ? 'SASRA Limit Breach' : 'Within Limit'}
+                      <span className="text-xs text-textMuted font-semibold">Outstanding Madeni</span>
+                      <span className="text-3xl font-bold font-mono text-primary mt-1">
+                        {madeniLoading ? '…' : `KES ${totalOutstandingMadeni.toLocaleString()}`}
                       </span>
+                      <span className="text-[10px] text-textMuted mt-2">Real total across all customer credit balances</span>
                     </div>
 
                     <div className="bg-white p-5 rounded-2xl shadow-sm border border-indigo-100/50 flex flex-col">
                       <span className="text-xs text-textMuted font-semibold">Pending Approvals</span>
-                      <span className="text-3xl font-bold font-mono text-primary mt-1">{tasks.filter((t) => t.status === 'pending').length}</span>
+                      <span className="text-3xl font-bold font-mono text-primary mt-1">{tasksLoading ? '…' : tasks.length}</span>
                       <span className="text-[10px] text-textMuted mt-2">Requires immediate action</span>
-                    </div>
-
-                    <div className="bg-white p-5 rounded-2xl shadow-sm border border-indigo-100/50 flex flex-col">
-                      <span className="text-xs text-textMuted font-semibold">Total Portfolio</span>
-                      <span className="text-3xl font-bold font-mono text-primary mt-1">KES {(totalPortfolio / 1000).toFixed(0)}k</span>
-                      <span className="text-[10px] text-textMuted mt-2">Active loan disbursements</span>
                     </div>
 
                     <div className="bg-white p-5 rounded-2xl shadow-sm border border-indigo-100/50 flex flex-col">
@@ -509,36 +591,20 @@ export default function App() {
 
                   {/* SACCO-SPECIFIC PANEL */}
                   <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* Widget 1: PAR 30 Monitor */}
+                    {/* Widget 1: Kitabu cha Madeni (real - business_entities CUSTOMER_DEBTOR) */}
                     <div className="bg-white p-6 rounded-2xl shadow-sm border border-indigo-100/50 flex flex-col">
-                      <h3 className="font-bold text-sm text-primary mb-4">PAR 30 Monitor</h3>
+                      <h3 className="font-bold text-sm text-primary mb-4">Kitabu cha Madeni</h3>
                       <div className="space-y-3 flex-grow">
                         <div>
-                          <label className="block text-xs font-semibold text-primary mb-1">Overdue Balance (KES)</label>
-                          <input
-                            type="number"
-                            value={overdueBal}
-                            onChange={(e) => setOverdueBal(parseFloat(e.target.value) || 0)}
-                            className="w-full bg-indigo-50/20 border border-indigo-100 rounded-lg px-3 py-2 text-xs font-mono"
-                          />
+                          <span className="block text-xs font-semibold text-textMuted mb-1">Total outstanding across all customers</span>
+                          <span className="text-2xl font-bold font-mono text-primary">
+                            {madeniLoading ? '…' : `KES ${totalOutstandingMadeni.toLocaleString()}`}
+                          </span>
                         </div>
-                        <div>
-                          <label className="block text-xs font-semibold text-primary mb-1">Total Loan Portfolio (KES)</label>
-                          <input
-                            type="number"
-                            value={totalPortfolio}
-                            onChange={(e) => setTotalPortfolio(parseFloat(e.target.value) || 0)}
-                            className="w-full bg-indigo-50/20 border border-indigo-100 rounded-lg px-3 py-2 text-xs font-mono"
-                          />
-                        </div>
-                        <div className="h-px bg-indigo-50 my-2"></div>
-                        <div className="flex justify-between items-center text-xs">
-                          <span className="text-textMuted">SASRA Breach Limit:</span>
-                          <span className="font-bold font-mono text-red-500">5.0%</span>
-                        </div>
-                        <button className="w-full bg-primary hover:bg-accent text-white py-2 rounded-lg text-xs font-semibold transition-all">
-                          Generate SASRA Report
-                        </button>
+                        <p className="text-[11px] text-textMuted">
+                          Real total pulled from every CUSTOMER_DEBTOR record's balance_owed.
+                          Record sales, credit, and payments via the Debt Ledger widget to keep this current.
+                        </p>
                       </div>
                     </div>
 
@@ -654,7 +720,7 @@ export default function App() {
               {/* ROUTE: AI Advisory Chat */}
               {route === '/chat' && (
                 <div className="bg-white rounded-2xl border border-indigo-100 shadow-sm flex flex-col h-[500px]">
-                  <BusinessAdvisoryChat tenantId={orgName} />
+                  <BusinessAdvisoryChat />
                 </div>
               )}
 
@@ -673,24 +739,31 @@ export default function App() {
                 <div className="bg-white rounded-2xl border border-indigo-100 shadow-sm p-6 space-y-4 animate-fade-in">
                   <h3 className="font-bold text-sm text-primary">Pending Approval Queue</h3>
                   <div className="space-y-3">
+                    {tasksLoading && <p className="text-xs text-textMuted">Loading…</p>}
+                    {!tasksLoading && tasks.length === 0 && (
+                      <p className="text-xs text-textMuted">No pending approvals.</p>
+                    )}
                     {tasks.map((t) => (
-                      <div key={t.task_id} className="flex justify-between items-center bg-indigo-50/10 border border-indigo-100/30 p-4 rounded-xl">
+                      <div key={t.request_id} className="flex justify-between items-center bg-indigo-50/10 border border-indigo-100/30 p-4 rounded-xl">
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
-                            <span className="text-[10px] bg-red-500 text-white px-2 py-0.5 rounded font-bold font-mono">{t.priority}</span>
-                            <span className="font-bold text-xs text-primary">{t.task_id}</span>
+                            <span className="text-[10px] bg-primary text-white px-2 py-0.5 rounded font-bold font-mono uppercase">{t.operation_type}</span>
+                            <span className="font-bold text-xs text-primary">{t.request_id?.slice(0, 8)}</span>
                           </div>
-                          <p className="text-xs text-textMain">{t.title}</p>
+                          <p className="text-xs text-textMain">
+                            Requested by {t.requested_by} on {new Date(t.requested_at).toLocaleDateString()}
+                            {t.source_id ? ` · ref ${t.source_id}` : ''}
+                          </p>
                         </div>
                         <div className="flex gap-2">
                           <button
-                            onClick={() => setTasks(tasks.filter((x) => x.task_id !== t.task_id))}
+                            onClick={() => decideTask(t.request_id, true)}
                             className="bg-success hover:bg-success/90 text-white text-xs font-semibold px-4 py-2 rounded-lg"
                           >
                             Approve
                           </button>
                           <button
-                            onClick={() => setTasks(tasks.filter((x) => x.task_id !== t.task_id))}
+                            onClick={() => decideTask(t.request_id, false)}
                             className="border border-red-200 text-red-500 hover:bg-red-50 text-xs font-semibold px-4 py-2 rounded-lg"
                           >
                             Reject

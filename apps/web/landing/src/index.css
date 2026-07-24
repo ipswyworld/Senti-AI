@@ -4,33 +4,35 @@
 
 /* ───────────────────────────────────────────────
    Design System — Custom Properties
+   Light theme, Committed color strategy: one deep,
+   considered teal (not the brighter #0D9488 "AI SaaS"
+   default) carries real weight. The base isn't neutral
+   white either - bg/surface/border all carry a fraction
+   of the same teal hue, so the page reads as colored
+   throughout rather than "white with a teal button".
    ─────────────────────────────────────────────── */
 :root {
-  --color-bg: #0F172A;
-  --color-bg-raised: #1E293B;
-  --color-border: #334155;
-  --color-border-subtle: #1E293B;
-  --color-primary: #0D9488;
-  --color-primary-dim: rgba(13, 148, 136, 0.15);
-  --color-primary-glow: rgba(13, 148, 136, 0.25);
-  --color-accent: #F59E0B;
-  --color-accent-dim: rgba(245, 158, 11, 0.15);
-  --color-text: #F8FAFC;
-  --color-text-muted: #94A3B8;
-  --color-text-faint: #64748B;
-  --color-blue: #3B82F6;
-  --color-blue-dim: rgba(59, 130, 246, 0.15);
+  --color-bg: #F2F7F5;
+  --color-surface: #FFFFFF;
+  --color-surface-raised: #E6F0ED;
+  --color-border: #D3E2DE;
+  --color-primary: #0E6B5C;
+  --color-primary-deep: #0A4F44;
+  --color-primary-tint: #DBEFEA;
+  --color-ink: #15211E;
+  --color-ink-muted: #4A5D58;
+  --color-ink-faint: #7C8F8A;
+  --color-on-primary: #F2F7F5;
 
   --ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
 
-  --radius-card: 16px;
+  --radius-card: 14px;
   --radius-pill: 9999px;
 
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
-  --shadow-elevated: 0 4px 24px rgba(0, 0, 0, 0.35), 0 1px 4px rgba(0, 0, 0, 0.2);
-  --shadow-teal-glow: 0 0 40px rgba(13, 148, 136, 0.2), 0 0 80px rgba(13, 148, 136, 0.08);
+  --shadow-card: 0 1px 2px rgba(21, 33, 30, 0.05), 0 1px 1px rgba(21, 33, 30, 0.04);
+  --shadow-elevated: 0 12px 32px rgba(21, 33, 30, 0.09), 0 2px 8px rgba(21, 33, 30, 0.05);
 }
 
 /* ───────────────────────────────────────────────
@@ -44,7 +46,7 @@ html {
 
 body {
   background-color: var(--color-bg);
-  color: var(--color-text);
+  color: var(--color-ink);
   min-height: 100dvh;
   overflow-x: hidden;
 }
@@ -53,13 +55,13 @@ body {
    Selection
    ─────────────────────────────────────────────── */
 ::selection {
-  background-color: rgba(13, 148, 136, 0.35);
-  color: #F8FAFC;
+  background-color: rgba(14, 107, 92, 0.18);
+  color: #15211E;
 }
 
 ::-moz-selection {
-  background-color: rgba(13, 148, 136, 0.35);
-  color: #F8FAFC;
+  background-color: rgba(14, 107, 92, 0.18);
+  color: #15211E;
 }
 
 /* ───────────────────────────────────────────────
@@ -79,7 +81,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-text-faint);
+  background: var(--color-ink-faint);
 }
 
 /* Firefox */
@@ -95,13 +97,17 @@ body {
   text-wrap: balance;
 }
 
+.text-pretty {
+  text-wrap: pretty;
+}
+
 /* ───────────────────────────────────────────────
    Keyframes
    ─────────────────────────────────────────────── */
 @keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translateY(24px);
+    transform: translateY(20px);
   }
   to {
     opacity: 1;
@@ -109,77 +115,76 @@ body {
   }
 }
 
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-12px);
-  }
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-@keyframes pulse-glow {
-  0%, 100% {
-    box-shadow: 0 0 20px rgba(13, 148, 136, 0.15), 0 0 60px rgba(13, 148, 136, 0.05);
-  }
-  50% {
-    box-shadow: 0 0 30px rgba(13, 148, 136, 0.3), 0 0 80px rgba(13, 148, 136, 0.1);
-  }
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-@keyframes spin-slow {
+@keyframes riseIn {
   from {
-    transform: rotate(0deg);
+    opacity: 0;
+    transform: translateY(28px) scale(0.99);
   }
   to {
-    transform: rotate(360deg);
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
-@keyframes mesh-drift {
-  0%, 100% {
-    transform: translate(0, 0) scale(1);
-  }
-  33% {
-    transform: translate(30px, -20px) scale(1.05);
-  }
-  66% {
-    transform: translate(-20px, 15px) scale(0.95);
-  }
+@keyframes drawLine {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
 /* ───────────────────────────────────────────────
-   Scroll Reveal system
+   Scroll Reveal system — per-section variants so
+   the page doesn't apply one identical fade+stagger
+   effect to every section (the reveal fits what it
+   reveals, not a uniform reflex).
    ─────────────────────────────────────────────── */
-.reveal-section {
+.reveal-fade {
+  opacity: 0;
+  transition: opacity 0.8s var(--ease-smooth);
+}
+.reveal-fade.revealed { opacity: 1; }
+
+.reveal-rise {
   opacity: 0;
   transform: translateY(24px);
   transition: opacity 0.7s var(--ease-smooth), transform 0.7s var(--ease-smooth);
 }
-
-.reveal-section.revealed {
+.reveal-rise.revealed {
   opacity: 1;
   transform: translateY(0);
+}
+
+.reveal-scale {
+  opacity: 0;
+  transform: scale(0.97);
+  transition: opacity 0.8s var(--ease-smooth), transform 0.9s var(--ease-smooth);
+}
+.reveal-scale.revealed {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .reveal-child {
   opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 0.6s var(--ease-smooth), transform 0.6s var(--ease-smooth);
+  transform: translateY(16px);
+  transition: opacity 0.55s var(--ease-smooth), transform 0.55s var(--ease-smooth);
 }
-
 .reveal-child.revealed {
   opacity: 1;
   transform: translateY(0);
+}
+
+.reveal-line {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.9s var(--ease-smooth);
+}
+.reveal-line.revealed {
+  transform: scaleX(1);
 }
 
 /* ───────────────────────────────────────────────
@@ -192,8 +197,11 @@ body {
     transition-duration: 0.01ms !important;
   }
 
-  .reveal-section,
-  .reveal-child {
+  .reveal-fade,
+  .reveal-rise,
+  .reveal-scale,
+  .reveal-child,
+  .reveal-line {
     opacity: 1;
     transform: none;
   }
@@ -208,53 +216,36 @@ body {
    ─────────────────────────────────────────────── */
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center px-6 py-3 
-           text-sm font-semibold tracking-wide
+    @apply inline-flex items-center justify-center px-6 py-3
+           text-[15px] font-semibold
            rounded-full
-           bg-primary text-white
+           bg-primary text-onPrimary
            transition-all duration-300;
     transition-timing-function: var(--ease-spring);
   }
 
   .btn-primary:hover {
-    @apply brightness-110;
-    transform: scale(1.02);
-    box-shadow: 0 0 24px rgba(13, 148, 136, 0.3);
+    background-color: var(--color-primary-deep);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(14, 107, 92, 0.24);
   }
 
   .btn-primary:active {
-    transform: scale(0.97);
+    transform: translateY(0);
   }
 
   .btn-ghost {
     @apply inline-flex items-center justify-center px-6 py-3
-           text-sm font-semibold tracking-wide
+           text-[15px] font-semibold
            rounded-full
-           border border-surfaceBorder text-textMuted
+           border border-surfaceBorder text-ink
            transition-all duration-300;
     transition-timing-function: var(--ease-spring);
   }
 
   .btn-ghost:hover {
-    @apply border-primary/50 text-textMain;
-    transform: scale(1.02);
-  }
-
-  .btn-ghost:active {
-    transform: scale(0.97);
-  }
-
-  .card-bezel {
-    background: var(--color-bg-raised);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
-    padding: 1px;
-  }
-
-  .card-bezel-inner {
-    background: linear-gradient(180deg, rgba(30, 41, 59, 0.8) 0%, rgba(15, 23, 42, 0.9) 100%);
-    border-radius: calc(var(--radius-card) - 1px);
-    height: 100%;
+    @apply border-primary/40;
+    background-color: var(--color-primary-tint);
   }
 
   .section-container {

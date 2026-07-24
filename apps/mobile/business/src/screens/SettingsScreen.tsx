@@ -32,8 +32,14 @@ const iconMap: Record<string, keyof typeof Ionicons.glyphMap> = {
 
 export default function SettingsScreen() {
   const signOut = useStore((state) => state.signOut);
-  const userName = useStore((state) => state.userName);
-  const userRole = useStore((state) => state.userRole);
+  // Real gap closed (task #248): userName/userRole no longer exist on
+  // the store (they were hardcoded to "John Barasa"/"Finance Director"
+  // regardless of who actually signed in). userNameDisplay comes from
+  // the real /api/v2/auth/me response; there is no real "role" concept
+  // tracked for business-tier users yet, so that line is dropped
+  // rather than shown as an invented value.
+  const userNameDisplay = useStore((state) => state.userNameDisplay);
+  const initials = (userNameDisplay || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
   const handlePressItem = (label: string, detail: string) => {
     Alert.alert(
@@ -102,15 +108,12 @@ export default function SettingsScreen() {
               style={{ backgroundColor: Colors.primaryLight + '25' }}
             >
               <Text className="text-base font-bold" style={{ color: Colors.primary }}>
-                JB
+                {initials}
               </Text>
             </View>
             <View className="flex-1">
               <Text className="text-sm font-bold" style={{ color: Colors.textPrimary }}>
-                {userName}
-              </Text>
-              <Text className="text-xs" style={{ color: Colors.textMuted }}>
-                {userRole}
+                {userNameDisplay || 'Team member'}
               </Text>
             </View>
             <View className="px-2.5 py-1 rounded-md" style={{ backgroundColor: Colors.borderLight }}>

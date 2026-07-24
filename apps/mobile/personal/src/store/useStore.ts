@@ -41,6 +41,12 @@ interface AppState extends AuthState {
   loadThreads: () => Promise<void>;
   openThread: (threadId: string) => Promise<void>;
   sendMessage: (content: string) => Promise<void>;
+  receiveLiveMessage: (payload: {
+    message_id: string;
+    role: string;
+    content: string;
+    blocks?: unknown[] | null;
+  }) => void;
 }
 
 export const useStore = create<AppState>((set, get) => ({
@@ -180,5 +186,31 @@ export const useStore = create<AppState>((set, get) => ({
         ],
       }));
     }
+  },
+
+  // Cross-device sync: a message pushed via src/lib/threadSocket.ts's
+  // thread-scoped WebSocket (mirrors apps/web/personal/src/pages/
+  // Chat.jsx's real cross-device sync socket). Dedupes by message_id
+  // the same way web does, since the reply to *this* device's own send
+  // already arrives via sendMessage()'s direct HTTP response above -
+  // without the dedupe check, sending a message from this device would
+  // show it twice once the server echoes it back over the socket too.
+  receiveLiveMessage: (payload) => {
+    set((state) => (
+      state.chatMessages.some((m) => m.message_id === payload.message_id)
+        ? state
+        : {
+            chatMessages: [
+              ...state.chatMessages,
+              {
+                message_id: payload.message_id,
+                role: (payload.role as 'user' | 'assistant') || 'assistant',
+                content: payload.content,
+                created_at: new Date().toISOString(),
+                blocks: payload.blocks,
+              },
+            ],
+          }
+    ));
   },
 }));

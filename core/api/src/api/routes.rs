@@ -1,7 +1,7 @@
 use axum::{Router, routing::{get, post, put, delete, patch}};
 use axum::middleware as axum_middleware;
 use crate::AppState;
-use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments, momo};
+use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments, momo, workspace_config, ledger_widgets, template_synthesis, branches as branches_handler, loan_origination};
 use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, scheduled_goals, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, agent_ops, channels_api, channels_portal, runtime_ops};
 use super::{team, admin, proxy, workspace, my_day, command_palette, work_inbox, decision_log, knowledge_hub, activity_timeline};
 
@@ -24,6 +24,11 @@ pub fn build(state: AppState) -> Router {
         // Business auth
         .route("/api/v2/auth/business/register", post(auth::business_register))
         .route("/api/v2/auth/business/login",    post(auth::business_login))
+        // Institutional auth (Layer 0 gap closed: previously institutional
+        // had no self-serve register/login at all — see auth.rs's module
+        // doc above institutional_register)
+        .route("/api/v2/auth/institutional/register", post(auth::institutional_register))
+        .route("/api/v2/auth/institutional/login",    post(auth::institutional_login))
         // Passkeys
         .route("/api/v2/auth/passkey/register/start",    post(auth::passkey_register_start))
         .route("/api/v2/auth/passkey/register/complete", post(auth::passkey_register_complete))
@@ -88,6 +93,57 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/auth/me",      get(auth::me))
         .route("/api/v2/auth/refresh", post(auth::refresh_token))
         .route("/api/v2/auth/logout",  post(auth::logout))
+        // Layer 0 multi-workspace identity (#237/#251): list every
+        // workspace (personal + business/institutional tenant
+        // memberships) this login has, and mint a fresh tenant-scoped
+        // token to switch the active one without re-authenticating.
+        .route("/api/v2/auth/workspaces",        get(auth::list_workspaces))
+        .route("/api/v2/auth/workspaces/switch", post(auth::switch_workspace))
+        // Task #238: tenant workspace template/widget engine — see
+        // migrations/20250101000067_tenant_workspace_widget_engine.sql
+        // and handlers/workspace_config.rs. Business/institutional-tier
+        // only (each handler rejects a personal-tier caller itself).
+        .route("/api/v2/workspace/config",              get(workspace_config::get_workspace_config))
+        .route("/api/v2/workspace/config",              patch(workspace_config::update_workspace_config))
+        .route("/api/v2/workspace/widgets",              get(workspace_config::list_installed_widgets))
+        .route("/api/v2/workspace/widgets",              post(workspace_config::install_widget))
+        .route("/api/v2/workspace/widgets/:widget_key",  patch(workspace_config::update_widget))
+        .route("/api/v2/workspace/widgets/:widget_key",  delete(workspace_config::uninstall_widget))
+        .route("/api/v2/workspace/entities",             get(workspace_config::list_business_entities))
+        .route("/api/v2/workspace/entities",             post(workspace_config::create_business_entity))
+        // Task #239: template catalog + one-shot "apply a template"
+        // (seeds gl_accounts + installs default widgets atomically).
+        .route("/api/v2/business-templates",             get(workspace_config::list_business_templates))
+        .route("/api/v2/workspace/apply-template",       post(workspace_config::apply_template))
+        // Task #240: core widget set wired to the real GL engine.
+        // POS_GRID / QUOTATION_INVOICE / MPESA_RECONCILE(receipt):
+        .route("/api/v2/workspace/ledger/sale",          post(ledger_widgets::record_sale))
+        // DEBT_LEDGER (Kitabu cha Madeni payment):
+        .route("/api/v2/workspace/ledger/debt-payment",  post(ledger_widgets::record_debt_payment))
+        // PAYROLL_VIBARUA / general expense:
+        .route("/api/v2/workspace/ledger/expense",       post(ledger_widgets::record_expense))
+        // STOCK_COUNTER:
+        .route("/api/v2/workspace/stock/adjust",         post(ledger_widgets::adjust_stock))
+        // SHIFT_CASHDROP:
+        .route("/api/v2/workspace/shift/cashdrop",       post(ledger_widgets::record_shift_cashdrop))
+        // Task #241: "Other" business onboarding — questionnaire first,
+        // real AI free-text synthesis as fallback, both alert Team
+        // Centre via customer_success_signals.
+        .route("/api/v2/workspace/synthesize/questionnaire", post(template_synthesis::questionnaire_synthesize))
+        .route("/api/v2/workspace/synthesize/freetext",       post(template_synthesis::freetext_synthesize))
+        // Task #242: capacity gating + Business -> Institutional handoff.
+        .route("/api/v2/workspace/ledger/summary",     get(workspace_config::get_ledger_summary))
+        .route("/api/v2/workspace/capacity",           get(workspace_config::get_capacity_status))
+        .route("/api/v2/workspace/migration/export",   post(workspace_config::export_for_migration))
+        // Task #243/#247: branches CRUD + teller/branch till reconciliation.
+        .route("/api/v2/institutional/branches",             get(branches_handler::list_branches))
+        .route("/api/v2/institutional/branches",             post(branches_handler::create_branch))
+        .route("/api/v2/institutional/branches/:branch_id",  patch(branches_handler::update_branch))
+        .route("/api/v2/institutional/branches/:branch_id/teller-summary", get(branches_handler::teller_branch_summary))
+        // Task #246: Loan Origination System.
+        .route("/api/v2/institutional/loans/applications",             post(loan_origination::submit_application))
+        .route("/api/v2/institutional/loans/applications",             get(loan_origination::list_applications))
+        .route("/api/v2/institutional/loans/applications/:application_id/decision", patch(loan_origination::record_decision))
         // Step-up Auth
         .route("/api/v2/auth/step-up/challenge", post(auth::step_up_challenge))
         .route("/api/v2/auth/step-up/verify",    post(auth::step_up_verify))

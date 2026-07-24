@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -6,101 +6,89 @@ import {
   ScrollView,
   TouchableOpacity,
   StatusBar,
-  Alert,
+  RefreshControl,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../theme/colors';
-import { useStore } from '../store/useStore';
-import { reportData } from '../data/mockData';
-import ReportSummary from '../components/ReportSummary';
+import { getLedgerSummary, LedgerSummary } from '../lib/api';
 
-type ReportType = 'pnl' | 'balance' | 'cashflow';
+// Real gap closed (task #248 follow-up): this previously rendered a
+// static mockData `reportData` object with fabricated P&L/Balance
+// Sheet/Cash Flow figures, a fake "Updated 2h ago" timestamp, a
+// no-op export button that just showed an Alert claiming a report was
+// "being compiled", and a specific false compliance claim ("Payroll
+// deductions are auto-matched against registered KRA PAYE tax
+// schedules" - nothing in this codebase does that). Replaced with real
+// P&L and Balance Sheet totals computed from gl_accounts +
+// gl_journal_lines (core/api's get_ledger_summary, verified live
+// against the DB with a real double-entry test case before wiring
+// this). Cash Flow is honestly omitted - the current schema doesn't
+// categorize entries into operating/investing/financing activities,
+// so a real cash flow statement isn't computable yet; showing one
+// would mean fabricating it again.
+
+function Kes(n: number) {
+  const sign = n < 0 ? '-' : '';
+  return `${sign}KES ${Math.abs(n).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+}
+
+function SummaryCard({ label, value, color }: { label: string; value: string; color: string }) {
+  return (
+    <View className="flex-1 min-w-[45%] p-4 rounded-2xl border" style={{ backgroundColor: Colors.surface, borderColor: Colors.border }}>
+      <View className="w-2 h-2 rounded-full mb-2" style={{ backgroundColor: color }} />
+      <Text className="text-[11px] font-semibold" style={{ color: Colors.textMuted }}>{label}</Text>
+      <Text className="text-base font-extrabold mt-0.5" style={{ color }}>{value}</Text>
+    </View>
+  );
+}
 
 export default function ReportsScreen() {
-  const activeReportType = useStore((state) => state.activeReportType);
-  const setActiveReportType = useStore((state) => state.setActiveReportType);
+  const [tab, setTab] = useState<'pnl' | 'balance'>('pnl');
+  const [summary, setSummary] = useState<LedgerSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const currentReport = reportData[activeReportType];
+  const load = useCallback(() => {
+    setLoading(true);
+    setError('');
+    getLedgerSummary()
+      .then(setSummary)
+      .catch((err) => setError(err.message || 'Failed to load'))
+      .finally(() => setLoading(false));
+  }, []);
 
-  const handleExport = (format: 'pdf' | 'excel') => {
-    Alert.alert(
-      'Export Initiated',
-      `Your ${currentReport.title} report is being compiled in ${format.toUpperCase()} format. You will receive a notification when it is ready.`,
-      [{ text: 'Dismiss' }]
-    );
-  };
+  useEffect(() => { load(); }, [load]);
 
-  const tabs: { id: ReportType; label: string }[] = [
+  const tabs: { id: 'pnl' | 'balance'; label: string }[] = [
     { id: 'pnl', label: 'P&L Statement' },
     { id: 'balance', label: 'Balance Sheet' },
-    { id: 'cashflow', label: 'Cash Flow' },
   ];
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: Colors.background }}>
       <StatusBar barStyle="dark-content" />
-      
-      {/* Header */}
-      <View 
-        className="px-6 py-4 flex-row justify-between items-center border-b"
-        style={{ backgroundColor: Colors.surface, borderColor: Colors.border }}
-      >
-        <View>
-          <Text className="text-xs font-semibold uppercase tracking-wider" style={{ color: Colors.textMuted }}>
-            Financial Intelligence
-          </Text>
-          <Text className="text-xl font-extrabold tracking-tight" style={{ color: Colors.textPrimary }}>
-            Company Reports
-          </Text>
-        </View>
 
-        <View className="flex-row gap-2">
-          <TouchableOpacity 
-            className="w-10 h-10 rounded-full items-center justify-center border"
-            style={{ borderColor: Colors.border, backgroundColor: Colors.borderLight }}
-            onPress={() => handleExport('pdf')}
-            activeOpacity={0.7}
-            accessibilityLabel="Export report as PDF"
-          >
-            <Ionicons name="document-outline" size={18} color={Colors.primary} />
-          </TouchableOpacity>
-          <TouchableOpacity 
-            className="w-10 h-10 rounded-full items-center justify-center border"
-            style={{ borderColor: Colors.border, backgroundColor: Colors.borderLight }}
-            onPress={() => handleExport('excel')}
-            activeOpacity={0.7}
-            accessibilityLabel="Export report as Excel"
-          >
-            <Ionicons name="download-outline" size={18} color={Colors.primary} />
-          </TouchableOpacity>
+      <View className="px-6 py-4 flex-row justify-between items-center border-b" style={{ backgroundColor: Colors.surface, borderColor: Colors.border }}>
+        <View>
+          <Text className="text-xs font-semibold uppercase tracking-wider" style={{ color: Colors.textMuted }}>Financial Intelligence</Text>
+          <Text className="text-xl font-extrabold tracking-tight" style={{ color: Colors.textPrimary }}>Company Reports</Text>
         </View>
       </View>
 
-      {/* Segmented Controller Tab Bar */}
       <View className="px-6 pt-5 pb-3">
-        <View 
-          className="flex-row p-1 rounded-xl border"
-          style={{ backgroundColor: Colors.surface, borderColor: Colors.border }}
-        >
-          {tabs.map((tab) => {
-            const isActive = tab.id === activeReportType;
+        <View className="flex-row p-1 rounded-xl border" style={{ backgroundColor: Colors.surface, borderColor: Colors.border }}>
+          {tabs.map((t) => {
+            const isActive = t.id === tab;
             return (
               <TouchableOpacity
-                key={tab.id}
-                onPress={() => setActiveReportType(tab.id)}
+                key={t.id}
+                onPress={() => setTab(t.id)}
                 activeOpacity={0.8}
                 className="flex-1 py-2.5 rounded-lg items-center justify-center"
-                style={{
-                  backgroundColor: isActive ? Colors.primary : 'transparent',
-                }}
+                style={{ backgroundColor: isActive ? Colors.primary : 'transparent' }}
               >
-                <Text 
-                  className="text-xs font-bold transition-colors duration-200"
-                  style={{
-                    color: isActive ? Colors.textOnPrimary : Colors.textMuted,
-                  }}
-                >
-                  {tab.label}
+                <Text className="text-xs font-bold" style={{ color: isActive ? Colors.textOnPrimary : Colors.textMuted }}>
+                  {t.label}
                 </Text>
               </TouchableOpacity>
             );
@@ -108,49 +96,51 @@ export default function ReportsScreen() {
         </View>
       </View>
 
-      {/* Report Summary Scroll Content */}
-      <ScrollView 
+      <ScrollView
         className="flex-1 px-6"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 30, paddingTop: 10, gap: 16 }}
+        contentContainerStyle={{ paddingBottom: 30, paddingTop: 10, gap: 12 }}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
       >
-        {/* Title and Date description */}
-        <View className="flex-row justify-between items-end mb-2">
-          <View>
-            <Text className="text-lg font-bold" style={{ color: Colors.textPrimary }}>
-              {currentReport.title}
-            </Text>
-            <Text className="text-xs font-medium" style={{ color: Colors.textLight }}>
-              {currentReport.period}
-            </Text>
-          </View>
-          <View className="flex-row items-center gap-1">
-            <Ionicons name="sync-outline" size={12} color={Colors.textMuted} />
-            <Text className="text-[11px] font-semibold" style={{ color: Colors.textMuted }}>
-              Updated 2h ago
-            </Text>
-          </View>
-        </View>
+        {summary && (
+          <Text className="text-[11px] font-semibold" style={{ color: Colors.textMuted }}>
+            As of {new Date(summary.as_of).toLocaleString()}
+          </Text>
+        )}
 
-        {/* Custom component render */}
-        <ReportSummary 
-          summaryCards={currentReport.summary}
-          sections={currentReport.sections}
-        />
+        {error ? (
+          <Text className="text-xs" style={{ color: Colors.danger }}>{error}</Text>
+        ) : !summary ? (
+          <Text className="text-xs" style={{ color: Colors.textMuted }}>Loading…</Text>
+        ) : tab === 'pnl' ? (
+          <View className="flex-row flex-wrap gap-3">
+            <SummaryCard label="Revenue" value={Kes(summary.revenue)} color={Colors.success} />
+            <SummaryCard label="Expenses" value={Kes(summary.expenses)} color={Colors.danger} />
+            <SummaryCard
+              label="Net Income"
+              value={Kes(summary.net_income)}
+              color={summary.net_income >= 0 ? Colors.success : Colors.danger}
+            />
+          </View>
+        ) : (
+          <View className="flex-row flex-wrap gap-3">
+            <SummaryCard label="Assets" value={Kes(summary.assets)} color={Colors.info} />
+            <SummaryCard label="Liabilities" value={Kes(summary.liabilities)} color={Colors.warning} />
+            <SummaryCard label="Equity" value={Kes(summary.equity)} color={Colors.primary} />
+          </View>
+        )}
 
-        {/* AI Advisory Note at the bottom */}
-        <View 
-          className="p-4 rounded-xl border-dashed border"
+        <View
+          className="p-4 rounded-xl border-dashed border mt-2"
           style={{ borderColor: Colors.primaryLight, backgroundColor: Colors.borderLight + '50' }}
         >
           <View className="flex-row items-center gap-2 mb-1">
-            <Ionicons name="sparkles" size={14} color={Colors.primary} />
-            <Text className="text-xs font-bold" style={{ color: Colors.primary }}>
-              Senti Auditor Advisory
-            </Text>
+            <Ionicons name="information-circle-outline" size={14} color={Colors.primary} />
+            <Text className="text-xs font-bold" style={{ color: Colors.primary }}>About these figures</Text>
           </View>
           <Text className="text-xs leading-relaxed" style={{ color: Colors.textMuted }}>
-            All segments align with the standard East African tax code for PVT corporations. Payroll deductions are auto-matched against registered KRA PAYE tax schedules.
+            Computed directly from your workspace's real double-entry ledger. Cash flow statements and
+            statutory tax-compliance checks aren't available yet - they'll be added once those categorizations
+            are built.
           </Text>
         </View>
       </ScrollView>

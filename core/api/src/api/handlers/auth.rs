@@ -301,9 +301,18 @@ pub async fn business_login(
         .map_err(|e| AppError::Internal(e.to_string()))?
         .ok_or_else(|| AppError::Auth("Email not registered".to_string()))?;
 
-    // Find the tenant they belong to
+    // Find the tenant they belong to. A user can now belong to more than
+    // one business tenant (Layer 0 multi-workspace identity — see
+    // /api/v2/auth/workspaces below) so this can no longer pick an
+    // arbitrary row via unordered LIMIT 1: default login lands on the
+    // most-recently-joined business tenant (most-likely-intended
+    // "home" workspace), and the user reaches any other membership via
+    // POST /api/v2/auth/workspaces/switch instead.
     let member_row = sqlx::query(
-        "SELECT tenant_id FROM tenant_members WHERE user_hash = $1 LIMIT 1"
+        "SELECT tm.tenant_id FROM tenant_members tm \
+         JOIN tenants t ON t.tenant_id = tm.tenant_id \
+         WHERE tm.user_hash = $1 AND t.tier = 'business' \
+         ORDER BY tm.joined_at DESC LIMIT 1"
     )
     .bind(&user_hash)
     .fetch_optional(&state.pg)
@@ -331,6 +340,258 @@ pub async fn business_login(
     }))
 }
 
+
+// ── INSTITUTIONAL REGISTRATION / LOGIN ──────────────────────
+//
+// Real gap closed: institutional previously had NO self-serve auth at
+// all — confirmed before this change, the only way to reach
+// tier='institutional' was staff manually bootstrapping a tenant. That
+// left apps/web/institutional structurally unable to log anyone in.
+// Mirrors business_register/business_login exactly (same tenants +
+// tenant_members shape, same data-residency resolution), differing
+// only in tenants.tier and product_name.
+
+#[derive(Debug, Deserialize)]
+pub struct InstitutionalRegisterRequest {
+    pub org_name: String,
+    pub name:     String,
+    pub email:    String,
+    pub country_code: Option<String>,
+}
+
+pub async fn institutional_register(
+    State(state): State<AppState>,
+    Json(req):    Json<InstitutionalRegisterRequest>,
+) -> Result<Json<AuthResponse>, AppError> {
+    let user_hash = hashing::hash_pii(&req.email, &state.config.jwt_secret);
+
+    let country_code = req.country_code.as_deref().unwrap_or("KE");
+    let data_residency_region = senti_geography_truth::lookup(country_code)
+        .map(|p| p.data_residency_region.to_string())
+        .unwrap_or_else(|| senti_geography_truth::lookup("KE")
+            .map(|p| p.data_residency_region.to_string())
+            .unwrap_or_else(|| "africa_east".to_string()));
+
+    let tenant_row = sqlx::query(
+        "INSERT INTO tenants (name, tier, product_name, data_residency_region) \
+         VALUES ($1, 'institutional', 'Senti Institutional', $2) \
+         RETURNING tenant_id"
+    )
+    .bind(&req.org_name)
+    .bind(&data_residency_region)
+    .fetch_one(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let tenant_id: String = tenant_row.try_get("tenant_id")
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    sqlx::query(
+        "INSERT INTO users (user_hash, tier, name_display) \
+         VALUES ($1, 'institutional', $2) \
+         ON CONFLICT (user_hash) DO NOTHING"
+    )
+    .bind(&user_hash)
+    .bind(&req.name)
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    sqlx::query(
+        "INSERT INTO tenant_members (user_hash, tenant_id, role) \
+         VALUES ($1, $2, 'org_admin') \
+         ON CONFLICT DO NOTHING"
+    )
+    .bind(&user_hash)
+    .bind(&tenant_id)
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let claims  = jwt::Claims::new_institutional(&user_hash, &tenant_id);
+    let expires = claims.expires_in_secs();
+    let token   = jwt::sign(&claims, &state.config.jwt_secret)?;
+
+    tracing::info!(
+        "Institutional tenant registered: tenant={} user={}...",
+        &tenant_id[..8], &user_hash[..8]
+    );
+
+    Ok(Json(AuthResponse {
+        token,
+        user_hash: format!("{}...", &user_hash[..8]),
+        tier:      "institutional".to_string(),
+        expires_in:expires,
+    }))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct InstitutionalLoginRequest {
+    pub email: String,
+}
+
+pub async fn institutional_login(
+    State(state): State<AppState>,
+    Json(req):    Json<InstitutionalLoginRequest>,
+) -> Result<Json<AuthResponse>, AppError> {
+    let user_hash = hashing::hash_pii(&req.email, &state.config.jwt_secret);
+
+    let _user_row = sqlx::query("SELECT user_hash FROM users WHERE user_hash = $1")
+        .bind(&user_hash)
+        .fetch_optional(&state.pg)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?
+        .ok_or_else(|| AppError::Auth("Email not registered".to_string()))?;
+
+    let member_row = sqlx::query(
+        "SELECT tm.tenant_id FROM tenant_members tm \
+         JOIN tenants t ON t.tenant_id = tm.tenant_id \
+         WHERE tm.user_hash = $1 AND t.tier = 'institutional' \
+         ORDER BY tm.joined_at DESC LIMIT 1"
+    )
+    .bind(&user_hash)
+    .fetch_optional(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?
+    .ok_or_else(|| AppError::Auth("No institution associated with this email".to_string()))?;
+
+    let tenant_id: String = member_row.try_get("tenant_id")
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let claims  = jwt::Claims::new_institutional(&user_hash, &tenant_id);
+    let expires = claims.expires_in_secs();
+    let token   = jwt::sign(&claims, &state.config.jwt_secret)?;
+
+    tracing::info!(
+        "Institutional login: tenant={} user={}...",
+        &tenant_id[..8], &user_hash[..8]
+    );
+
+    Ok(Json(AuthResponse {
+        token,
+        user_hash: format!("{}...", &user_hash[..8]),
+        tier:      "institutional".to_string(),
+        expires_in:expires,
+    }))
+}
+
+// ── WORKSPACES (Layer 0 multi-workspace identity) ────────────
+//
+// One Senti login can now hold more than one workspace: the implicit
+// personal workspace (every user always has this) plus zero or more
+// business/institutional tenants via tenant_members. Previously there
+// was no way to enumerate or switch between them short of logging out
+// and back in with different credentials — this closes that gap
+// without any schema change (tenant_members/tenants already modeled
+// multi-membership correctly; only the JWT-issuing endpoints didn't
+// expose it).
+
+#[derive(Debug, Serialize)]
+pub struct WorkspaceSummary {
+    /// None for the personal workspace, Some(tenant_id) otherwise.
+    pub tenant_id:   Option<String>,
+    pub tier:        String,
+    pub name:        String,
+    pub role:        Option<String>,
+    pub is_active:   bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct WorkspacesResponse {
+    pub workspaces: Vec<WorkspaceSummary>,
+}
+
+pub async fn list_workspaces(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+) -> Result<Json<WorkspacesResponse>, AppError> {
+    let mut workspaces = vec![WorkspaceSummary {
+        tenant_id: None,
+        tier:      "personal".to_string(),
+        name:      "Personal".to_string(),
+        role:      None,
+        is_active: auth.tenant_id.is_none(),
+    }];
+
+    let rows = sqlx::query(
+        "SELECT t.tenant_id, t.tier, t.name, tm.role \
+         FROM tenant_members tm \
+         JOIN tenants t ON t.tenant_id = tm.tenant_id \
+         WHERE tm.user_hash = $1 AND t.is_active = TRUE \
+         ORDER BY tm.joined_at ASC"
+    )
+    .bind(auth.user_hash())
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    for row in rows {
+        let tenant_id: String = row.try_get("tenant_id").map_err(|e| AppError::Internal(e.to_string()))?;
+        let tier:      String = row.try_get("tier").map_err(|e| AppError::Internal(e.to_string()))?;
+        let name:      String = row.try_get("name").map_err(|e| AppError::Internal(e.to_string()))?;
+        let role:      String = row.try_get("role").map_err(|e| AppError::Internal(e.to_string()))?;
+        let is_active = auth.tenant_id.as_deref() == Some(tenant_id.as_str());
+        workspaces.push(WorkspaceSummary {
+            tenant_id: Some(tenant_id),
+            tier,
+            name,
+            role: Some(role),
+            is_active,
+        });
+    }
+
+    Ok(Json(WorkspacesResponse { workspaces }))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SwitchWorkspaceRequest {
+    /// None (or omitted) switches to the personal workspace.
+    pub tenant_id: Option<String>,
+}
+
+pub async fn switch_workspace(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+    Json(req):    Json<SwitchWorkspaceRequest>,
+) -> Result<Json<AuthResponse>, AppError> {
+    let claims = match req.tenant_id {
+        None => jwt::Claims::new_personal(auth.user_hash()),
+        Some(tenant_id) => {
+            // Verify real membership before minting a token for this
+            // tenant — never trust the tenant_id in the request body on
+            // its own, it's client-supplied.
+            let row = sqlx::query(
+                "SELECT t.tier FROM tenant_members tm \
+                 JOIN tenants t ON t.tenant_id = tm.tenant_id \
+                 WHERE tm.user_hash = $1 AND tm.tenant_id = $2 AND t.is_active = TRUE"
+            )
+            .bind(auth.user_hash())
+            .bind(&tenant_id)
+            .fetch_optional(&state.pg)
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?
+            .ok_or_else(|| AppError::Auth("Not a member of this workspace".to_string()))?;
+
+            let tier: String = row.try_get("tier").map_err(|e| AppError::Internal(e.to_string()))?;
+            match tier.as_str() {
+                "business"      => jwt::Claims::new_business(auth.user_hash(), &tenant_id),
+                "institutional" => jwt::Claims::new_institutional(auth.user_hash(), &tenant_id),
+                other => return Err(AppError::Internal(format!("Unknown workspace tier: {other}"))),
+            }
+        }
+    };
+
+    let expires = claims.expires_in_secs();
+    let tier    = claims.tier.clone();
+    let token   = jwt::sign(&claims, &state.config.jwt_secret)?;
+
+    Ok(Json(AuthResponse {
+        token,
+        user_hash: format!("{}...", &auth.user_hash()[..8.min(auth.user_hash().len())]),
+        tier,
+        expires_in: expires,
+    }))
+}
 
 // ── PASSKEY REGISTRATION ─────────────────────────────────────
 

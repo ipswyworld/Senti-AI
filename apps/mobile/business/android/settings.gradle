@@ -1,0 +1,8 @@
+rootProject.name = 'SentiBusiness'
+// This repo is an npm workspaces monorepo - node_modules is hoisted to
+// the repo root, not local to this app (same fix apps/mobile/personal
+// needed - mirrored exactly here, not reinvented).
+apply from: file("../../../../node_modules/@react-native-community/cli-platform-android/native_modules.gradle"); applyNativeModulesSettingsGradle(settings)
+
+include ':app'
+includeBuild('../../../../node_modules/@react-native/gradle-plugin')

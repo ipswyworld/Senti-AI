@@ -19,6 +19,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useStore } from '../store/useStore';
+import { subscribeToThread } from '../lib/threadSocket';
 import { colors, spacing, typography, radii } from '../theme/colors';
 
 export default function ChatScreen() {
@@ -27,6 +28,8 @@ export default function ChatScreen() {
   const chatMessages = useStore((s) => s.chatMessages);
   const chatLoading = useStore((s) => s.chatLoading);
   const sendMessage = useStore((s) => s.sendMessage);
+  const activeThreadId = useStore((s) => s.activeThreadId);
+  const receiveLiveMessage = useStore((s) => s.receiveLiveMessage);
   const scrollViewRef = useRef<ScrollView>(null);
 
   useEffect(() => {
@@ -34,6 +37,19 @@ export default function ChatScreen() {
       scrollViewRef.current?.scrollToEnd({ animated: true });
     }, 100);
   }, [chatMessages, sending]);
+
+  // Real cross-device sync: reopens the thread-scoped socket whenever
+  // the active thread changes (same reconnect-per-thread behavior as
+  // apps/web/personal/src/pages/Chat.jsx), so a message that lands in
+  // this thread from another signed-in device appears live instead of
+  // only on the next manual reload.
+  useEffect(() => {
+    if (!activeThreadId) return undefined;
+    const unsubscribe = subscribeToThread(activeThreadId, (payload) => {
+      receiveLiveMessage(payload);
+    });
+    return unsubscribe;
+  }, [activeThreadId, receiveLiveMessage]);
 
   const handleSendMessage = async () => {
     if (!inputText.trim() || sending) return;

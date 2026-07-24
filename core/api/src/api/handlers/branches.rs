@@ -1,0 +1,207 @@
+// core/api/src/api/handlers/branches.rs
+//
+// Task #243/#247: real HTTP CRUD over the `branches` table
+// (migrations/20250101000065_branches.sql). That migration built the
+// real schema (branches, staff_accounts.branch_id, canonical_payments.
+// branch_id) for task #211's branch-scoped RBAC, but - confirmed by
+// direct grep before writing this file - never added an admin surface
+// to actually create/list/manage branches. This closes that gap and
+// adds a real Teller/Branch-portal till reconciliation endpoint
+// (#247) over canonical_payments, the same real-money table
+// admin::payment_dashboard already aggregates over.
+//
+// Business/Institutional-tier only (branches are a tenant subdivision;
+// personal-tier has no tenant at all - same reasoning the branches
+// migration itself documents).
+
+use axum::{Json, extract::{State, Path, Query}};
+use serde::{Deserialize, Serialize};
+use sqlx::Row;
+use crate::{AppState, error::AppError};
+use crate::auth::extractor::AuthUser;
+use super::workspace_config::require_tenant;
+
+#[derive(Debug, Serialize)]
+pub struct BranchSummary {
+    pub branch_id:   String,
+    pub branch_name: String,
+    pub branch_code: String,
+    pub region:      Option<String>,
+    pub is_active:   bool,
+}
+
+pub async fn list_branches(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+) -> Result<Json<Vec<BranchSummary>>, AppError> {
+    let tenant_id = require_tenant(&auth)?;
+
+    let rows = sqlx::query(
+        "SELECT branch_id, branch_name, branch_code, region, is_active \
+         FROM branches WHERE tenant_id = $1 ORDER BY branch_name"
+    )
+    .bind(tenant_id)
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let branches = rows.into_iter().map(|r| BranchSummary {
+        branch_id:   r.try_get::<uuid::Uuid, _>("branch_id").map(|u| u.to_string()).unwrap_or_default(),
+        branch_name: r.try_get("branch_name").unwrap_or_default(),
+        branch_code: r.try_get("branch_code").unwrap_or_default(),
+        region:      r.try_get::<Option<String>, _>("region").unwrap_or(None),
+        is_active:   r.try_get("is_active").unwrap_or(true),
+    }).collect();
+
+    Ok(Json(branches))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateBranchRequest {
+    pub branch_name: String,
+    pub branch_code: String,
+    pub region:      Option<String>,
+}
+
+pub async fn create_branch(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+    Json(req):    Json<CreateBranchRequest>,
+) -> Result<Json<BranchSummary>, AppError> {
+    let tenant_id = require_tenant(&auth)?;
+
+    if req.branch_name.trim().is_empty() || req.branch_code.trim().is_empty() {
+        return Err(AppError::Validation("branch_name and branch_code are required".to_string()));
+    }
+
+    let row = sqlx::query(
+        "INSERT INTO branches (tenant_id, branch_name, branch_code, region) \
+         VALUES ($1, $2, $3, $4) \
+         RETURNING branch_id, branch_name, branch_code, region, is_active"
+    )
+    .bind(tenant_id)
+    .bind(&req.branch_name)
+    .bind(&req.branch_code)
+    .bind(&req.region)
+    .fetch_one(&state.pg)
+    .await
+    .map_err(|e| {
+        if e.to_string().contains("branches_tenant_id_branch_code_key") {
+            AppError::Validation(format!("Branch code '{}' already exists for this workspace", req.branch_code))
+        } else {
+            AppError::Internal(e.to_string())
+        }
+    })?;
+
+    Ok(Json(BranchSummary {
+        branch_id:   row.try_get::<uuid::Uuid, _>("branch_id").map(|u| u.to_string()).unwrap_or_default(),
+        branch_name: row.try_get("branch_name").unwrap_or_default(),
+        branch_code: row.try_get("branch_code").unwrap_or_default(),
+        region:      row.try_get::<Option<String>, _>("region").unwrap_or(None),
+        is_active:   row.try_get("is_active").unwrap_or(true),
+    }))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateBranchRequest {
+    pub branch_name: Option<String>,
+    pub region:      Option<String>,
+    pub is_active:   Option<bool>,
+}
+
+pub async fn update_branch(
+    State(state):  State<AppState>,
+    auth:          AuthUser,
+    Path(branch_id): Path<String>,
+    Json(req):     Json<UpdateBranchRequest>,
+) -> Result<Json<BranchSummary>, AppError> {
+    let tenant_id = require_tenant(&auth)?;
+
+    let row = sqlx::query(
+        "UPDATE branches SET \
+            branch_name = COALESCE($3, branch_name), \
+            region      = COALESCE($4, region), \
+            is_active   = COALESCE($5, is_active) \
+         WHERE branch_id = $1::uuid AND tenant_id = $2 \
+         RETURNING branch_id, branch_name, branch_code, region, is_active"
+    )
+    .bind(&branch_id)
+    .bind(tenant_id)
+    .bind(&req.branch_name)
+    .bind(&req.region)
+    .bind(req.is_active)
+    .fetch_optional(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?
+    .ok_or_else(|| AppError::NotFound("Branch not found in this workspace".to_string()))?;
+
+    Ok(Json(BranchSummary {
+        branch_id:   row.try_get::<uuid::Uuid, _>("branch_id").map(|u| u.to_string()).unwrap_or_default(),
+        branch_name: row.try_get("branch_name").unwrap_or_default(),
+        branch_code: row.try_get("branch_code").unwrap_or_default(),
+        region:      row.try_get::<Option<String>, _>("region").unwrap_or(None),
+        is_active:   row.try_get("is_active").unwrap_or(true),
+    }))
+}
+
+// ── TELLER/BRANCH TILL RECONCILIATION (task #247) ────────────
+// Real reconciliation over canonical_payments (the actual real-money
+// table this codebase already aggregates for admin::payment_dashboard),
+// branch-scoped via canonical_payments.branch_id (added by the same
+// branches migration). Mirrors ledger_widgets.rs's record_shift_cashdrop
+// pattern (expected computed from real posted data, not estimated) but
+// at institutional/branch scale instead of a single-till business.
+
+#[derive(Debug, Deserialize)]
+pub struct TellerReconcileQuery {
+    pub since: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct TellerReconcileResponse {
+    pub branch_id:        String,
+    pub expected_total:   f64,
+    pub transaction_count: i64,
+    pub since:             chrono::DateTime<chrono::Utc>,
+}
+
+pub async fn teller_branch_summary(
+    State(state):  State<AppState>,
+    auth:          AuthUser,
+    Path(branch_id): Path<String>,
+    Query(q):      Query<TellerReconcileQuery>,
+) -> Result<Json<TellerReconcileResponse>, AppError> {
+    let tenant_id = require_tenant(&auth)?;
+    let since = q.since.unwrap_or_else(|| {
+        chrono::Utc::now().date_naive().and_hms_opt(0, 0, 0).unwrap().and_utc()
+    });
+
+    let branch_exists = sqlx::query("SELECT 1 FROM branches WHERE branch_id = $1::uuid AND tenant_id = $2")
+        .bind(&branch_id)
+        .bind(tenant_id)
+        .fetch_optional(&state.pg)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+    if branch_exists.is_none() {
+        return Err(AppError::NotFound("Branch not found in this workspace".to_string()));
+    }
+
+    let row = sqlx::query(
+        "SELECT COALESCE(SUM(amount), 0)::float8 AS total, COUNT(*) AS n \
+         FROM canonical_payments \
+         WHERE tenant_id = $1 AND branch_id = $2::uuid AND created_at >= $3"
+    )
+    .bind(tenant_id)
+    .bind(&branch_id)
+    .bind(since)
+    .fetch_one(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(TellerReconcileResponse {
+        branch_id,
+        expected_total:    row.try_get("total").unwrap_or(0.0),
+        transaction_count: row.try_get("n").unwrap_or(0),
+        since,
+    }))
+}

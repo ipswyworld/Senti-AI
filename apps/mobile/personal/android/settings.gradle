@@ -1,0 +1,20 @@
+rootProject.name = 'SentiPersonal'
+// This repo is an npm workspaces monorepo - node_modules is hoisted to
+// the repo root (verified: apps/mobile/personal/node_modules has only
+// 1 stray package, everything real lives 4 directories up), not local
+// to this app the way RN's default single-project scaffolding assumes.
+// Paths below were regenerated to point at the real hoisted location.
+apply from: file("../../../../node_modules/@react-native-community/cli-platform-android/native_modules.gradle"); applyNativeModulesSettingsGradle(settings)
+
+// react-native-config isn't picked up by the CLI's autolinking
+// detection (confirmed via `npx react-native config`, which reports
+// "android": null for it despite node_modules/react-native-config/
+// android/build.gradle genuinely existing - a known compatibility gap
+// for this specific package, not a hoisting issue). Included manually
+// so app/build.gradle's `project(':react-native-config')` reference
+// (needed for the dotenv.gradle apply) resolves.
+include ':react-native-config'
+project(':react-native-config').projectDir = new File(rootProject.projectDir, '../../../../node_modules/react-native-config/android')
+
+include ':app'
+includeBuild('../../../../node_modules/@react-native/gradle-plugin')

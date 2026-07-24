@@ -47,6 +47,29 @@ CREATE TABLE messages (
 
 CREATE INDEX idx_messages_thread ON messages(thread_id, created_at);
 
+-- RLS on messages is real and live today (verified directly against
+-- the running database before applying this migration: relrowsecurity
+-- = true, with a real `messages_via_thread` RESTRICTIVE policy joining
+-- through threads.user_hash, plus the standard `bypass_rls` policy for
+-- the senti_rls_bypass role). This table's original CREATE TABLE
+-- (20250100000001_init.sql) predates that policy and never had a
+-- user_hash column of its own - scoping is via thread_id, not a direct
+-- column - so this recreates the exact real policy already enforced
+-- live, not a guessed/simplified one. Without this block, partitioning
+-- would silently strip active row-level security from messages.
+ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY messages_via_thread ON messages
+    AS RESTRICTIVE FOR ALL TO app_user
+    USING (EXISTS (
+        SELECT 1 FROM threads t
+        WHERE t.thread_id = messages.thread_id AND t.user_hash = current_user_id()
+    ));
+
+CREATE POLICY bypass_rls ON messages
+    AS PERMISSIVE FOR ALL TO senti_rls_bypass
+    USING (true) WITH CHECK (true);
+
 -- ═══════════════════════════════════════════════════════════════════
 -- 2. audit_log (BIGSERIAL PK - reuse the existing sequence so new rows
 --    continue the same id space instead of restarting at 1)

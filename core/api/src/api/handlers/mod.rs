@@ -18,3 +18,8 @@ pub mod markets;
 pub mod ledger;
 pub mod payments;
 pub mod momo;
+pub mod workspace_config;
+pub mod ledger_widgets;
+pub mod template_synthesis;
+pub mod branches;
+pub mod loan_origination;

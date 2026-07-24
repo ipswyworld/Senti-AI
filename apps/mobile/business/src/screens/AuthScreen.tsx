@@ -15,128 +15,106 @@ import LinearGradient from 'react-native-linear-gradient';
 import { Colors } from '../theme/colors';
 import { useStore } from '../store/useStore';
 
+// Real gap closed (task #248): this previously had a password field, a
+// separate "company code" field, and two SSO buttons - none of which
+// are real. The actual backend (core/api/src/api/handlers/auth.rs) is
+// email-only for business tier: business_login takes just {email},
+// business_register takes {org_name, name, email}. No password, no
+// company code, no OIDC wiring exists for this app. Rebuilt to match
+// the real contract instead of a fabricated one.
 export default function AuthScreen() {
+  const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
-  const [companyCode, setCompanyCode] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [orgName, setOrgName] = useState('');
+  const [name, setName] = useState('');
 
   const signIn = useStore((state) => state.signIn);
+  const signUp = useStore((state) => state.signUp);
+  const authLoading = useStore((state) => state.authLoading);
 
-  const handleLogin = () => {
-    if (!email || !companyCode || !password) {
-      Alert.alert('Error', 'Please fill in all fields.');
-      return;
-    }
-
+  const handleSubmit = async () => {
     if (!email.includes('@')) {
-      Alert.alert('Error', 'Please enter a valid company email.');
+      Alert.alert('Error', 'Please enter a valid work email.');
       return;
     }
-
-    setIsLoading(true);
-    // Simulate API request
-    setTimeout(() => {
-      setIsLoading(false);
-      signIn(email, companyCode);
-    }, 1200);
-  };
-
-  const handleSSO = (provider: string) => {
-    setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-      signIn(`sso_user@${provider.toLowerCase()}.com`, 'Acacia Technologies');
-    }, 800);
+    try {
+      if (mode === 'login') {
+        await signIn(email);
+      } else {
+        if (!orgName || !name) {
+          Alert.alert('Error', 'Please fill in your business name and your name.');
+          return;
+        }
+        await signUp(orgName, name, email);
+      }
+    } catch (err: any) {
+      Alert.alert('Sign-in failed', err?.message || 'Something went wrong');
+    }
   };
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: Colors.background }}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        className="flex-1"
-      >
-        <ScrollView 
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className="flex-1">
+        <ScrollView
           contentContainerStyle={{ flexGrow: 1 }}
           showsVerticalScrollIndicator={false}
           className="px-6 py-6 justify-center"
         >
-          {/* Logo Brand Header */}
           <View className="items-center mb-8">
-            <View 
-              className="p-1 rounded-2xl mb-4"
-              style={{ backgroundColor: Colors.border }}
-            >
-              <View 
+            <View className="p-1 rounded-2xl mb-4" style={{ backgroundColor: Colors.border }}>
+              <View
                 className="w-16 h-16 rounded-[14px] items-center justify-center"
                 style={{ backgroundColor: Colors.surface }}
               >
                 <Ionicons name="wallet" size={32} color={Colors.primary} />
               </View>
             </View>
-            <Text 
-              className="text-2xl font-extrabold tracking-tight mb-1"
-              style={{ color: Colors.textPrimary }}
-            >
+            <Text className="text-2xl font-extrabold tracking-tight mb-1" style={{ color: Colors.textPrimary }}>
               Senti AI Business
             </Text>
-            <Text 
-              className="text-sm text-center"
-              style={{ color: Colors.textMuted }}
-            >
-              Authorized access to corporate finance controls
+            <Text className="text-sm text-center" style={{ color: Colors.textMuted }}>
+              {mode === 'login' ? 'Sign in to your business workspace' : 'Set up your business workspace'}
             </Text>
           </View>
 
-          {/* Double-Bezel Form Card */}
-          <View 
-            className="p-0.5 rounded-2xl mb-6"
-            style={{ backgroundColor: Colors.border }}
-          >
-            <View 
-              className="px-5 py-6 rounded-[15px] gap-4"
-              style={{ backgroundColor: Colors.surface }}
-            >
-              <Text 
-                className="text-base font-bold mb-1"
-                style={{ color: Colors.textPrimary }}
-              >
-                Corporate Credentials
-              </Text>
+          <View className="p-0.5 rounded-2xl mb-6" style={{ backgroundColor: Colors.border }}>
+            <View className="px-5 py-6 rounded-[15px] gap-4" style={{ backgroundColor: Colors.surface }}>
+              {mode === 'register' && (
+                <>
+                  <View className="gap-1.5">
+                    <Text className="text-xs font-semibold" style={{ color: Colors.textMuted }}>Business name</Text>
+                    <View className="flex-row items-center border rounded-xl px-3 h-12" style={{ borderColor: Colors.border, backgroundColor: Colors.borderLight }}>
+                      <Ionicons name="business" size={16} color={Colors.textMuted} className="mr-2" />
+                      <TextInput
+                        placeholder="e.g. Acacia Hardware Ltd"
+                        placeholderTextColor={Colors.textLight}
+                        className="flex-1 text-sm font-medium"
+                        style={{ color: Colors.textPrimary }}
+                        value={orgName}
+                        onChangeText={setOrgName}
+                      />
+                    </View>
+                  </View>
+                  <View className="gap-1.5">
+                    <Text className="text-xs font-semibold" style={{ color: Colors.textMuted }}>Your name</Text>
+                    <View className="flex-row items-center border rounded-xl px-3 h-12" style={{ borderColor: Colors.border, backgroundColor: Colors.borderLight }}>
+                      <Ionicons name="person" size={16} color={Colors.textMuted} className="mr-2" />
+                      <TextInput
+                        placeholder="Your name"
+                        placeholderTextColor={Colors.textLight}
+                        className="flex-1 text-sm font-medium"
+                        style={{ color: Colors.textPrimary }}
+                        value={name}
+                        onChangeText={setName}
+                      />
+                    </View>
+                  </View>
+                </>
+              )}
 
-              {/* Company Code Input */}
               <View className="gap-1.5">
-                <Text className="text-xs font-semibold" style={{ color: Colors.textMuted }}>
-                  Company Code
-                </Text>
-                <View 
-                  className="flex-row items-center border rounded-xl px-3 h-12"
-                  style={{ borderColor: Colors.border, backgroundColor: Colors.borderLight }}
-                >
-                  <Ionicons name="business" size={16} color={Colors.textMuted} className="mr-2" />
-                  <TextInput
-                    placeholder="e.g. ACACIA-KE"
-                    placeholderTextColor={Colors.textLight}
-                    className="flex-1 text-sm font-medium"
-                    style={{ color: Colors.textPrimary }}
-                    value={companyCode}
-                    onChangeText={setCompanyCode}
-                    autoCapitalize="characters"
-                    autoCorrect={false}
-                  />
-                </View>
-              </View>
-
-              {/* Company Email Input */}
-              <View className="gap-1.5">
-                <Text className="text-xs font-semibold" style={{ color: Colors.textMuted }}>
-                  Corporate Email
-                </Text>
-                <View 
-                  className="flex-row items-center border rounded-xl px-3 h-12"
-                  style={{ borderColor: Colors.border, backgroundColor: Colors.borderLight }}
-                >
+                <Text className="text-xs font-semibold" style={{ color: Colors.textMuted }}>Work email</Text>
+                <View className="flex-row items-center border rounded-xl px-3 h-12" style={{ borderColor: Colors.border, backgroundColor: Colors.borderLight }}>
                   <Ionicons name="mail" size={16} color={Colors.textMuted} className="mr-2" />
                   <TextInput
                     placeholder="email@company.com"
@@ -152,53 +130,12 @@ export default function AuthScreen() {
                 </View>
               </View>
 
-              {/* Password Input */}
-              <View className="gap-1.5">
-                <Text className="text-xs font-semibold" style={{ color: Colors.textMuted }}>
-                  Password
-                </Text>
-                <View 
-                  className="flex-row items-center border rounded-xl px-3 h-12"
-                  style={{ borderColor: Colors.border, backgroundColor: Colors.borderLight }}
-                >
-                  <Ionicons name="lock-closed" size={16} color={Colors.textMuted} className="mr-2" />
-                  <TextInput
-                    placeholder="Enter your security credentials"
-                    placeholderTextColor={Colors.textLight}
-                    secureTextEntry={!showPassword}
-                    className="flex-1 text-sm font-medium"
-                    style={{ color: Colors.textPrimary }}
-                    value={password}
-                    onChangeText={setPassword}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                  />
-                  <TouchableOpacity 
-                    onPress={() => setShowPassword(!showPassword)}
-                    activeOpacity={0.7}
-                    className="p-1"
-                  >
-                    <Ionicons 
-                      name={showPassword ? 'eye-off' : 'eye'} 
-                      size={18} 
-                      color={Colors.textMuted} 
-                    />
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {/* Sign In Button */}
               <TouchableOpacity
-                onPress={handleLogin}
+                onPress={handleSubmit}
                 activeOpacity={0.8}
-                disabled={isLoading}
+                disabled={authLoading}
                 className="w-full rounded-xl overflow-hidden mt-2 shadow"
-                style={{
-                  shadowColor: Colors.primary,
-                  shadowOpacity: 0.2,
-                  shadowOffset: { width: 0, height: 4 },
-                  shadowRadius: 8,
-                }}
+                style={{ shadowColor: Colors.primary, shadowOpacity: 0.2, shadowOffset: { width: 0, height: 4 }, shadowRadius: 8 }}
               >
                 <LinearGradient
                   colors={[Colors.gradientStart, Colors.gradientEnd]}
@@ -207,49 +144,19 @@ export default function AuthScreen() {
                   className="py-3.5 items-center justify-center flex-row gap-2 h-12"
                 >
                   <Text className="text-white text-sm font-bold">
-                    {isLoading ? 'Authenticating...' : 'Sign In'}
+                    {authLoading ? 'Please wait…' : mode === 'login' ? 'Sign In' : 'Create workspace'}
                   </Text>
-                  {!isLoading && <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />}
+                  {!authLoading && <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />}
                 </LinearGradient>
               </TouchableOpacity>
             </View>
           </View>
 
-          {/* Divider */}
-          <View className="flex-row items-center my-4">
-            <View className="flex-1 h-[1px]" style={{ backgroundColor: Colors.border }} />
-            <Text className="text-xs px-3 font-semibold" style={{ color: Colors.textLight }}>
-              OR SIGN IN WITH
+          <TouchableOpacity onPress={() => setMode(mode === 'login' ? 'register' : 'login')} activeOpacity={0.7}>
+            <Text className="text-center text-xs font-semibold" style={{ color: Colors.textMuted }}>
+              {mode === 'login' ? "New business? Set up a workspace" : 'Already registered? Sign in'}
             </Text>
-            <View className="flex-1 h-[1px]" style={{ backgroundColor: Colors.border }} />
-          </View>
-
-          {/* SSO Options */}
-          <View className="gap-3">
-            <TouchableOpacity
-              onPress={() => handleSSO('Google')}
-              activeOpacity={0.7}
-              className="flex-row items-center justify-center border rounded-xl h-12 gap-3"
-              style={{ borderColor: Colors.border, backgroundColor: Colors.surface }}
-            >
-              <Ionicons name="logo-google" size={16} color={Colors.textPrimary} />
-              <Text className="text-sm font-bold" style={{ color: Colors.textPrimary }}>
-                Google Workspace
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => handleSSO('Microsoft')}
-              activeOpacity={0.7}
-              className="flex-row items-center justify-center border rounded-xl h-12 gap-3"
-              style={{ borderColor: Colors.border, backgroundColor: Colors.surface }}
-            >
-              <Ionicons name="logo-windows" size={16} color={Colors.textPrimary} />
-              <Text className="text-sm font-bold" style={{ color: Colors.textPrimary }}>
-                Microsoft Entra ID
-              </Text>
-            </TouchableOpacity>
-          </View>
+          </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
