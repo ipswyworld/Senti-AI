@@ -17,8 +17,13 @@ async fn forward_request(
     headers: HeaderMap,
     body_bytes: axum::body::Bytes,
 ) -> Result<impl IntoResponse, AppError> {
-    let client = Client::new();
-    
+    // Proxies to the internal Python markets engine (port 8315) — needs a bound timeout so a
+    // stuck downstream worker can't hang the caller's request thread indefinitely.
+    let client = Client::builder()
+        .timeout(std::time::Duration::from_secs(15))
+        .build()
+        .map_err(|e| AppError::Internal(format!("failed to build markets proxy HTTP client: {}", e)))?;
+
     // Build request
     let mut req_builder = client.request(method, url);
     

@@ -29,7 +29,12 @@ pub async fn convert(amount: f64, from_ccy: &str, to_ccy: &str) -> Result<f64, A
         return Ok(amount);
     }
 
-    let client = reqwest::Client::new();
+    // Same-host call to currency_worker.py — still needs a bound timeout, not just a bare
+    // `Client::new()`; an unresponsive worker process would otherwise hang the caller forever.
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(15))
+        .build()
+        .map_err(|e| AppError::Internal(format!("failed to build currency_worker HTTP client: {}", e)))?;
     let url = format!("http://127.0.0.1:{}/currency/convert", CURRENCY_WORKER_PORT);
 
     let resp = client.post(&url)

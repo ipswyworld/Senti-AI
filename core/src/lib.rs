@@ -17,6 +17,9 @@ pub mod types;
 pub mod tools;
 pub mod mcp_client;
 pub mod ledger;
+// Shared outbound-call resilience helpers (timeouts + circuit breaker) used by payments/momo/
+// airtel_money - see resilience.rs's own doc comment for the gap this closes.
+pub mod resilience;
 pub mod payments;
 pub mod momo;
 // Track 3 #114 — Airtel Money, the second pan-African mobile-money rail

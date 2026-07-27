@@ -5,6 +5,13 @@ use serde::{Deserialize, Serialize};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use std::time::Duration;
 use senti_chronos::Chronos;
+use crate::resilience::{resilient_client, CircuitBreaker};
+
+// One breaker shared across stk_push/b2c/status - all three hit the same upstream (Safaricom
+// Daraja), so a sustained outage affects all three similarly. 5 consecutive failures opens it
+// for 60s, short-circuiting further calls instead of hitting a known-down provider on every
+// incoming request.
+static MPESA_BREAKER: CircuitBreaker = CircuitBreaker::new(5, Duration::from_secs(60));
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct STKPushRequest {
@@ -89,17 +96,21 @@ impl MpesaClient {
         let raw_creds = format!("{}:{}", self.consumer_key, self.consumer_secret);
         let credentials = STANDARD.encode(raw_creds.as_bytes());
 
-        let client = reqwest::Client::builder()
-            .timeout(Duration::from_secs(15))
-            .build()
-            .map_err(|e| e.to_string())?;
+        if MPESA_BREAKER.is_open() {
+            return Err("M-Pesa Daraja is currently marked unavailable (circuit open after repeated failures) - not attempting this request.".to_string());
+        }
+
+        let client = resilient_client()?;
 
         let url = format!("{}/oauth/v1/generate?grant_type=client_credentials", self.base_url);
-        let resp = client.get(&url)
+        let resp = match client.get(&url)
             .header("Authorization", format!("Basic {}", credentials))
             .send()
             .await
-            .map_err(|e| format!("Token request failed: {}", e))?;
+        {
+            Ok(r) => { MPESA_BREAKER.record_success(); r }
+            Err(e) => { MPESA_BREAKER.record_failure(); return Err(format!("Token request failed: {}", e)); }
+        };
 
         if !resp.status().is_success() {
             return Err(format!("Token request rejected: {}", resp.status()));
@@ -150,15 +161,22 @@ pub async fn execute_stk_push(req: STKPushRequest) -> Result<STKPushResponse, St
         "TransactionDesc":   req.description.chars().take(20).collect::<String>(),
     });
 
-    let client = reqwest::Client::new();
+    if MPESA_BREAKER.is_open() {
+        return Err("M-Pesa Daraja is currently marked unavailable (circuit open after repeated failures) - not attempting this request.".to_string());
+    }
+
+    let client = resilient_client()?;
     let url = format!("{}/mpesa/stkpush/v1/processrequest", client_info.base_url);
-    let resp = client.post(&url)
+    let resp = match client.post(&url)
         .header("Authorization", format!("Bearer {}", token))
         .header("Content-Type", "application/json")
         .json(&payload)
         .send()
         .await
-        .map_err(|e| format!("STK push request failed: {}", e))?;
+    {
+        Ok(r) => { MPESA_BREAKER.record_success(); r }
+        Err(e) => { MPESA_BREAKER.record_failure(); return Err(format!("STK push request failed: {}", e)); }
+    };
 
     let data: serde_json::Value = resp.json()
         .await
@@ -202,15 +220,22 @@ pub async fn execute_b2c(req: B2CRequest) -> Result<B2CResponse, String> {
         "Occasion":           req.occasion.chars().take(100).collect::<String>(),
     });
 
-    let client = reqwest::Client::new();
+    if MPESA_BREAKER.is_open() {
+        return Err("M-Pesa Daraja is currently marked unavailable (circuit open after repeated failures) - not attempting this request.".to_string());
+    }
+
+    let client = resilient_client()?;
     let url = format!("{}/mpesa/b2c/v1/paymentrequest", client_info.base_url);
-    let resp = client.post(&url)
+    let resp = match client.post(&url)
         .header("Authorization", format!("Bearer {}", token))
         .header("Content-Type", "application/json")
         .json(&payload)
         .send()
         .await
-        .map_err(|e| format!("B2C payout request failed: {}", e))?;
+    {
+        Ok(r) => { MPESA_BREAKER.record_success(); r }
+        Err(e) => { MPESA_BREAKER.record_failure(); return Err(format!("B2C payout request failed: {}", e)); }
+    };
 
     let data: serde_json::Value = resp.json()
         .await
@@ -245,15 +270,22 @@ pub async fn execute_status(req: StatusRequest) -> Result<serde_json::Value, Str
         "Occasion":               "",
     });
 
-    let client = reqwest::Client::new();
+    if MPESA_BREAKER.is_open() {
+        return Err("M-Pesa Daraja is currently marked unavailable (circuit open after repeated failures) - not attempting this request.".to_string());
+    }
+
+    let client = resilient_client()?;
     let url = format!("{}/mpesa/transactionstatus/v1/query", client_info.base_url);
-    let resp = client.post(&url)
+    let resp = match client.post(&url)
         .header("Authorization", format!("Bearer {}", token))
         .header("Content-Type", "application/json")
         .json(&payload)
         .send()
         .await
-        .map_err(|e| format!("Status check request failed: {}", e))?;
+    {
+        Ok(r) => { MPESA_BREAKER.record_success(); r }
+        Err(e) => { MPESA_BREAKER.record_failure(); return Err(format!("Status check request failed: {}", e)); }
+    };
 
     let data: serde_json::Value = resp.json()
         .await

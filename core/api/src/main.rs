@@ -80,6 +80,9 @@ mod me;
 // WS price feed when TWELVEDATA_API_KEY is configured, publishing onto
 // api/ws/hub.rs's SYMBOL_HUB - see markets/mod.rs's own header.
 pub mod markets;
+// Infra roadmap #2: generic idempotency-key protection for mutating endpoints with real
+// external side effects - see idempotency.rs's own header for the gap this closes.
+pub mod idempotency;
 
 
 

@@ -61,7 +61,36 @@ pub async fn compose_workspace(
     let mut all_caps:       Vec<String> = vec![];
     let mut resolved_templates = HashSet::new();
 
-    // 2. Traversal and resolution of template inheritance hierarchies
+    // 2. Traversal and resolution of template inheritance hierarchies.
+    // Previously issued one query per inheritance level per role (up to depth 6, N+1 against
+    // the request's role count) - workspace_templates is a small, active-only catalog table
+    // (roles/templates, not user data), so this now loads it once and walks the chain in memory.
+    struct TemplateRow {
+        parent_template_key: Option<String>,
+        components:          Vec<String>,
+        nav_sections:        Vec<String>,
+        capabilities:        Vec<String>,
+    }
+    let template_catalog: HashMap<String, TemplateRow> = sqlx::query(
+        r#"SELECT template_key, parent_template_key, components, nav_sections, capabilities
+           FROM workspace_templates
+           WHERE is_active = TRUE"#,
+    )
+    .fetch_all(db)
+    .await
+    .unwrap_or_default()
+    .into_iter()
+    .map(|row| {
+        let key: String = row.try_get("template_key").unwrap_or_default();
+        (key, TemplateRow {
+            parent_template_key: row.try_get::<Option<String>, _>("parent_template_key").unwrap_or_default(),
+            components:          row.try_get("components").unwrap_or_default(),
+            nav_sections:        row.try_get("nav_sections").unwrap_or_default(),
+            capabilities:        row.try_get("capabilities").unwrap_or_default(),
+        })
+    })
+    .collect();
+
     for r in &roles {
         let mut current_template_key = r.2.clone();
         let mut depth = 0;
@@ -72,28 +101,14 @@ pub async fn compose_workspace(
             }
             resolved_templates.insert(current_template_key.clone());
 
-            let template_row = sqlx::query(
-                r#"SELECT parent_template_key, components, nav_sections, capabilities
-                   FROM workspace_templates
-                   WHERE template_key = $1 AND is_active = TRUE"#,
-            )
-            .bind(&current_template_key)
-            .fetch_optional(db)
-            .await
-            .unwrap_or(None);
-
-            if let Some(row) = template_row {
-                let comps: Vec<String> = row.try_get("components").unwrap_or_default();
-                let navs: Vec<String> = row.try_get("nav_sections").unwrap_or_default();
-                let caps: Vec<String> = row.try_get("capabilities").unwrap_or_default();
-
-                all_components.extend(comps);
-                all_nav.extend(navs);
-                all_caps.extend(caps);
-
-                current_template_key = row.try_get::<Option<String>, _>("parent_template_key").unwrap_or_default().unwrap_or_default();
-            } else {
-                break;
+            match template_catalog.get(&current_template_key) {
+                Some(tmpl) => {
+                    all_components.extend(tmpl.components.clone());
+                    all_nav.extend(tmpl.nav_sections.clone());
+                    all_caps.extend(tmpl.capabilities.clone());
+                    current_template_key = tmpl.parent_template_key.clone().unwrap_or_default();
+                }
+                None => break,
             }
             depth += 1;
         }
@@ -101,23 +116,10 @@ pub async fn compose_workspace(
 
     // 3. Fallback to default template if no roles resolved any templates
     if resolved_templates.is_empty() {
-        let default_row = sqlx::query(
-            r#"SELECT components, nav_sections, capabilities
-               FROM workspace_templates
-               WHERE template_key = 'default' AND is_active = TRUE"#,
-        )
-        .fetch_optional(db)
-        .await
-        .unwrap_or(None);
-
-        if let Some(row) = default_row {
-            let comps: Vec<String> = row.try_get("components").unwrap_or_default();
-            let navs: Vec<String> = row.try_get("nav_sections").unwrap_or_default();
-            let caps: Vec<String> = row.try_get("capabilities").unwrap_or_default();
-
-            all_components.extend(comps);
-            all_nav.extend(navs);
-            all_caps.extend(caps);
+        if let Some(tmpl) = template_catalog.get("default") {
+            all_components.extend(tmpl.components.clone());
+            all_nav.extend(tmpl.nav_sections.clone());
+            all_caps.extend(tmpl.capabilities.clone());
         }
     }
 

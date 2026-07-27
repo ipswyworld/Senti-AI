@@ -20,6 +20,9 @@ pub enum AppError {
     #[error("Not found: {0}")]
     NotFound(String),
 
+    #[error("Conflict: {0}")]
+    Conflict(String),
+
     #[error("Internal error: {0}")]
     Internal(String),
 }
@@ -34,6 +37,7 @@ impl IntoResponse for AppError {
             AppError::Auth(s) => (StatusCode::UNAUTHORIZED, "UNAUTHORIZED", s),
             AppError::Validation(s) => (StatusCode::BAD_REQUEST, "VALIDATION_ERROR", s),
             AppError::NotFound(s) => (StatusCode::NOT_FOUND, "NOT_FOUND", s),
+            AppError::Conflict(s) => (StatusCode::CONFLICT, "CONFLICT", s),
             AppError::Internal(s) => (StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", s),
         };
 

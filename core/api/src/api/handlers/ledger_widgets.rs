@@ -80,6 +80,11 @@ fn payment_method_code(method: &str) -> Result<&'static str, AppError> {
 /// every ledger_widgets.rs call site except record_sale, which is the
 /// one action a flaky-connectivity mobile client actually queues and
 /// retries.
+/// Returns `(journal_id, entry_number, was_replay)`. `was_replay = true` means this call matched
+/// an existing idempotency_key and returned the *original* posting without inserting anything -
+/// callers that apply a side effect alongside the journal entry (e.g. adjusting a customer's
+/// balance_owed) must skip that side effect when `was_replay` is true, or a retried request
+/// would double-apply the side effect even though the ledger entry itself didn't double-post.
 async fn post_journal(
     tx:              &mut Transaction<'_, Postgres>,
     tenant_id:       &str,
@@ -89,7 +94,7 @@ async fn post_journal(
     credit_acct:     Uuid,
     amount:          f64,
     idempotency_key: Option<&str>,
-) -> Result<(Uuid, String), AppError> {
+) -> Result<(Uuid, String, bool), AppError> {
     if !(amount.is_finite()) || amount <= 0.0 {
         return Err(AppError::Validation("amount must be a positive number".to_string()));
     }
@@ -107,7 +112,7 @@ async fn post_journal(
         if let Some(row) = existing {
             let journal_id: Uuid = row.try_get("journal_id").map_err(|e| AppError::Internal(e.to_string()))?;
             let entry_number: String = row.try_get("entry_number").map_err(|e| AppError::Internal(e.to_string()))?;
-            return Ok((journal_id, entry_number));
+            return Ok((journal_id, entry_number, true));
         }
     }
 
@@ -151,7 +156,7 @@ async fn post_journal(
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
 
-    Ok((journal_id, entry_number))
+    Ok((journal_id, entry_number, false))
 }
 
 #[derive(Debug, Serialize)]
@@ -215,12 +220,12 @@ pub async fn record_sale(
 
     let credit_acct = account_id(&mut tx, tenant_id, "4010").await?; // Sales Revenue
 
-    let (journal_id, entry_number) = post_journal(
+    let (journal_id, entry_number, was_replay) = post_journal(
         &mut tx, tenant_id, &narration, "pos", debit_acct, credit_acct, req.amount,
         req.idempotency_key.as_deref(),
     ).await?;
 
-    if req.payment_method == "credit" {
+    if req.payment_method == "credit" && !was_replay {
         let customer_id = req.customer_entity_id.as_deref().unwrap();
         sqlx::query(
             "UPDATE business_entities SET \
@@ -251,6 +256,10 @@ pub struct RecordDebtPaymentRequest {
     pub amount:             f64,
     pub payment_method:     String, // 'cash' | 'mpesa' | 'bank'
     pub customer_entity_id: String,
+    /// Optional client-generated key (same pattern as record_sale, task #248) - a retried POST
+    /// with the same key returns the original posting instead of double-recording the payment
+    /// and double-decrementing the customer's balance_owed.
+    pub idempotency_key:    Option<String>,
 }
 
 pub async fn record_debt_payment(
@@ -268,28 +277,31 @@ pub async fn record_debt_payment(
     let credit_acct = account_id(&mut tx, tenant_id, "1040").await?; // Accounts Receivable
 
     let narration = format!("Madeni payment received ({})", req.payment_method);
-    let (journal_id, entry_number) = post_journal(
-        &mut tx, tenant_id, &narration, "debt_payment", debit_acct, credit_acct, req.amount, None,
+    let (journal_id, entry_number, was_replay) = post_journal(
+        &mut tx, tenant_id, &narration, "debt_payment", debit_acct, credit_acct, req.amount,
+        req.idempotency_key.as_deref(),
     ).await?;
 
-    let updated = sqlx::query(
-        "UPDATE business_entities SET \
-            custom_attributes = jsonb_set( \
-                custom_attributes, '{balance_owed}', \
-                to_jsonb(GREATEST(COALESCE((custom_attributes->>'balance_owed')::numeric, 0) - $3::numeric, 0)) \
-            ), \
-            updated_at = NOW() \
-         WHERE id = $1::uuid AND tenant_id = $2"
-    )
-    .bind(&req.customer_entity_id)
-    .bind(tenant_id)
-    .bind(req.amount)
-    .execute(&mut *tx)
-    .await
-    .map_err(|e| AppError::Internal(e.to_string()))?;
+    if !was_replay {
+        let updated = sqlx::query(
+            "UPDATE business_entities SET \
+                custom_attributes = jsonb_set( \
+                    custom_attributes, '{balance_owed}', \
+                    to_jsonb(GREATEST(COALESCE((custom_attributes->>'balance_owed')::numeric, 0) - $3::numeric, 0)) \
+                ), \
+                updated_at = NOW() \
+             WHERE id = $1::uuid AND tenant_id = $2"
+        )
+        .bind(&req.customer_entity_id)
+        .bind(tenant_id)
+        .bind(req.amount)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
 
-    if updated.rows_affected() == 0 {
-        return Err(AppError::Validation("customer_entity_id does not belong to this workspace".to_string()));
+        if updated.rows_affected() == 0 {
+            return Err(AppError::Validation("customer_entity_id does not belong to this workspace".to_string()));
+        }
     }
 
     tx.commit().await.map_err(|e| AppError::Internal(e.to_string()))?;
@@ -309,6 +321,9 @@ pub struct RecordExpenseRequest {
     /// (the universal catch-all) if omitted.
     pub expense_account_code: Option<String>,
     pub description:          Option<String>,
+    /// Optional client-generated key (same pattern as record_sale, task #248) - a retried POST
+    /// with the same key returns the original posting instead of double-recording the expense.
+    pub idempotency_key:      Option<String>,
 }
 
 pub async fn record_expense(
@@ -327,8 +342,9 @@ pub async fn record_expense(
     let credit_code = payment_method_code(&req.payment_method)?;
     let credit_acct = account_id(&mut tx, tenant_id, credit_code).await?;
 
-    let (journal_id, entry_number) = post_journal(
-        &mut tx, tenant_id, &narration, "expense", debit_acct, credit_acct, req.amount, None,
+    let (journal_id, entry_number, _was_replay) = post_journal(
+        &mut tx, tenant_id, &narration, "expense", debit_acct, credit_acct, req.amount,
+        req.idempotency_key.as_deref(),
     ).await?;
 
     tx.commit().await.map_err(|e| AppError::Internal(e.to_string()))?;
@@ -352,6 +368,11 @@ pub struct AdjustStockRequest {
     /// account); if omitted, the stock count still updates but nothing
     /// posts to the ledger (e.g. a manual correction).
     pub payment_method:  Option<String>,
+    /// Optional client-generated key. Unlike record_sale/record_debt_payment/record_expense
+    /// (which only need to guard the journal entry), a retried adjust_stock would also
+    /// double-apply the quantity_delta itself - so this uses the generic idempotency_keys
+    /// mechanism (idempotency.rs) to guard the whole request, not just post_journal's call.
+    pub idempotency_key: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -366,10 +387,47 @@ pub async fn adjust_stock(
     State(state): State<AppState>,
     auth:         AuthUser,
     Json(req):    Json<AdjustStockRequest>,
-) -> Result<Json<AdjustStockResponse>, AppError> {
+) -> Result<(axum::http::StatusCode, Json<serde_json::Value>), AppError> {
     let tenant_id = require_tenant(&auth)?;
     super::workspace_config::require_not_frozen(&state.pg, tenant_id).await?;
 
+    // Real gap: unlike the journal-only endpoints above, a retry here would double-apply
+    // quantity_delta itself, not just double-post a journal entry - so this guards the whole
+    // request via the generic idempotency_keys mechanism rather than post_journal's local check.
+    let idem_key = req.idempotency_key.clone();
+    if let Some(key) = &idem_key {
+        match crate::idempotency::begin(&state.pg, "ledger.adjust_stock", key).await.map_err(AppError::Internal)? {
+            crate::idempotency::Outcome::Replay(status, body) => return Ok((status, Json(body))),
+            crate::idempotency::Outcome::Conflict => return Err(AppError::Conflict(
+                "A request with this idempotency key is already being processed".to_string()
+            )),
+            crate::idempotency::Outcome::Proceed => {}
+        }
+    }
+
+    let result = adjust_stock_inner(&state, tenant_id, &req).await;
+
+    if let Some(key) = &idem_key {
+        match &result {
+            Ok(resp) => {
+                let body = serde_json::to_value(resp).unwrap_or(serde_json::Value::Null);
+                crate::idempotency::complete(&state.pg, "ledger.adjust_stock", key, axum::http::StatusCode::OK, &body).await;
+            }
+            Err(_) => {
+                crate::idempotency::abandon(&state.pg, "ledger.adjust_stock", key).await;
+            }
+        }
+    }
+
+    let resp = result?;
+    Ok((axum::http::StatusCode::OK, Json(serde_json::to_value(resp).unwrap_or(serde_json::Value::Null))))
+}
+
+async fn adjust_stock_inner(
+    state:     &AppState,
+    tenant_id: &str,
+    req:       &AdjustStockRequest,
+) -> Result<AdjustStockResponse, AppError> {
     let mut tx = state.pg.begin().await.map_err(|e| AppError::Internal(e.to_string()))?;
 
     let row = sqlx::query(
@@ -406,7 +464,10 @@ pub async fn adjust_stock(
     let _: Uuid = updated_row.try_get("id").map_err(|e| AppError::Internal(e.to_string()))?;
 
     let unit_cost = req.unit_cost.or(entity_unit_price);
-    let mut posting: Option<(Uuid, String)> = None;
+    // The whole request (including this posting) is already guarded by adjust_stock's outer
+    // idempotency wrapper, so post_journal doesn't need its own key here - `None` is correct,
+    // not a gap.
+    let mut posting: Option<(Uuid, String, bool)> = None;
 
     if req.reason == "wastage" && req.quantity_delta < 0.0 {
         let cost = unit_cost.ok_or_else(|| AppError::Validation(
@@ -453,12 +514,12 @@ pub async fn adjust_stock(
 
     tx.commit().await.map_err(|e| AppError::Internal(e.to_string()))?;
 
-    Ok(Json(AdjustStockResponse {
-        entity_id:    req.entity_id,
+    Ok(AdjustStockResponse {
+        entity_id:    req.entity_id.clone(),
         new_quantity: new_qty,
-        journal_id:   posting.as_ref().map(|(id, _)| id.to_string()),
-        entry_number: posting.map(|(_, n)| n),
-    }))
+        journal_id:   posting.as_ref().map(|(id, _, _)| id.to_string()),
+        entry_number: posting.map(|(_, n, _)| n),
+    })
 }
 
 // ── SHIFT_CASHDROP: blind cash reconciliation ────────────────

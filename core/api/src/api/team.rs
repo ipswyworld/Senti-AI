@@ -93,25 +93,29 @@ pub async fn invite_member(
 
     match result {
         Ok(row) => {
-            // Assign initial roles
-            for role_key in &req.role_keys {
-                let role = sqlx::query!(
-                    "SELECT role_id FROM platform_roles WHERE role_key = $1 AND is_active = TRUE",
-                    role_key,
-                )
-                .fetch_optional(db)
-                .await
-                .unwrap_or(None);
+            // Assign initial roles — one batched lookup + one batched insert instead of two
+            // queries per role_key in the invite payload.
+            let granted_by = Uuid::parse_str(&req.invited_by).ok();
+            let role_ids: Vec<Uuid> = sqlx::query!(
+                "SELECT role_id FROM platform_roles WHERE role_key = ANY($1) AND is_active = TRUE",
+                &req.role_keys as &[String],
+            )
+            .fetch_all(db)
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .map(|r| r.role_id)
+            .collect();
 
-                if let Some(r) = role {
-                    let _ = sqlx::query!(
-                        "INSERT INTO team_role_assignments (user_id, role_id, granted_by) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
-                        user_id, r.role_id,
-                        Uuid::parse_str(&req.invited_by).ok(),
-                    )
-                    .execute(db)
-                    .await;
-                }
+            if !role_ids.is_empty() {
+                let _ = sqlx::query!(
+                    "INSERT INTO team_role_assignments (user_id, role_id, granted_by) \
+                     SELECT $1, r, $3 FROM UNNEST($2::uuid[]) AS r \
+                     ON CONFLICT DO NOTHING",
+                    user_id, &role_ids as &[Uuid], granted_by,
+                )
+                .execute(db)
+                .await;
             }
 
             (StatusCode::CREATED, Json(json!({

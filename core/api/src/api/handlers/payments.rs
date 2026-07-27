@@ -3,12 +3,13 @@
 
 use axum::{
     extract::{Path, Query, State},
-    http::StatusCode,
+    http::{HeaderMap, StatusCode},
     response::IntoResponse,
     Json,
 };
 use crate::AppState;
 use crate::error::AppError;
+use crate::idempotency;
 use senti_core::payments::{
     self, STKPushRequest, B2CRequest, StatusRequest
 };
@@ -54,15 +55,33 @@ fn verify_callback_secret(provided: &Option<String>, env_var: &str) -> Result<()
     }
 }
 
+/// Idempotency-protected: a client retry (timeout, dropped connection, double-tap) without this
+/// would trigger a second STK push to the customer's phone - a real double-charge risk, not
+/// just a duplicate record. See idempotency.rs's own header for the general pattern.
 pub async fn stk_push(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(payload): Json<STKPushRequest>,
-) -> Result<impl IntoResponse, AppError> {
+) -> Result<(StatusCode, Json<serde_json::Value>), AppError> {
+    let idem_key = idempotency::extract_key(&headers).map_err(AppError::Validation)?;
+    match idempotency::begin(&state.pg, "mpesa.stk_push", &idem_key).await.map_err(AppError::Internal)? {
+        idempotency::Outcome::Replay(status, body) => return Ok((status, Json(body))),
+        idempotency::Outcome::Conflict => return Err(AppError::Conflict(
+            "A request with this idempotency key is already being processed".to_string()
+        )),
+        idempotency::Outcome::Proceed => {}
+    }
+
     let amount = payload.amount as f64;
     let account_ref = payload.account_ref.clone();
 
-    let resp = payments::execute_stk_push(payload).await
-        .map_err(AppError::Validation)?;
+    let resp = match payments::execute_stk_push(payload).await {
+        Ok(r) => r,
+        Err(e) => {
+            idempotency::abandon(&state.pg, "mpesa.stk_push", &idem_key).await;
+            return Err(AppError::Validation(e));
+        }
+    };
 
     // Real gap closed alongside the callback signature-verification work:
     // without a 'pending' row created here, payments::callback's
@@ -85,17 +104,37 @@ pub async fn stk_push(
         }
     }
 
-    Ok((StatusCode::OK, Json(resp)))
+    let resp_value = serde_json::to_value(&resp).unwrap_or(serde_json::Value::Null);
+    idempotency::complete(&state.pg, "mpesa.stk_push", &idem_key, StatusCode::OK, &resp_value).await;
+    Ok((StatusCode::OK, Json(resp_value)))
 }
 
+/// Idempotency-protected: a retried B2C payout would otherwise double-pay the recipient.
 pub async fn b2c(
-    State(_state): State<AppState>,
+    State(state): State<AppState>,
+    headers: HeaderMap,
     Json(payload): Json<B2CRequest>,
-) -> Result<impl IntoResponse, AppError> {
-    let resp = payments::execute_b2c(payload).await
-        .map_err(AppError::Validation)?;
-        
-    Ok((StatusCode::OK, Json(resp)))
+) -> Result<(StatusCode, Json<serde_json::Value>), AppError> {
+    let idem_key = idempotency::extract_key(&headers).map_err(AppError::Validation)?;
+    match idempotency::begin(&state.pg, "mpesa.b2c", &idem_key).await.map_err(AppError::Internal)? {
+        idempotency::Outcome::Replay(status, body) => return Ok((status, Json(body))),
+        idempotency::Outcome::Conflict => return Err(AppError::Conflict(
+            "A request with this idempotency key is already being processed".to_string()
+        )),
+        idempotency::Outcome::Proceed => {}
+    }
+
+    let resp = match payments::execute_b2c(payload).await {
+        Ok(r) => r,
+        Err(e) => {
+            idempotency::abandon(&state.pg, "mpesa.b2c", &idem_key).await;
+            return Err(AppError::Validation(e));
+        }
+    };
+
+    let resp_value = serde_json::to_value(&resp).unwrap_or(serde_json::Value::Null);
+    idempotency::complete(&state.pg, "mpesa.b2c", &idem_key, StatusCode::OK, &resp_value).await;
+    Ok((StatusCode::OK, Json(resp_value)))
 }
 
 pub async fn status(

@@ -147,15 +147,53 @@ pub struct SubmitApplicationRequest {
     pub term_months:                    i32,
     pub interest_rate_pct:                Option<f64>,
     pub declared_monthly_income:           Option<f64>,
+    /// Optional client-generated key (same convention as ledger_widgets.rs's record_sale) - a
+    /// retried POST with the same key returns the original application instead of creating a
+    /// duplicate. Real gap this closes: this endpoint previously had no dedup at all - a plain
+    /// INSERT with no idempotency check.
+    pub idempotency_key:                  Option<String>,
 }
 
 pub async fn submit_application(
     State(state): State<AppState>,
     auth:         AuthUser,
     Json(req):    Json<SubmitApplicationRequest>,
-) -> Result<Json<LoanApplicationSummary>, AppError> {
+) -> Result<(axum::http::StatusCode, Json<serde_json::Value>), AppError> {
     let tenant_id = require_tenant(&auth)?;
 
+    if let Some(key) = &req.idempotency_key {
+        match crate::idempotency::begin(&state.pg, "loan.submit_application", key).await.map_err(AppError::Internal)? {
+            crate::idempotency::Outcome::Replay(status, body) => return Ok((status, Json(body))),
+            crate::idempotency::Outcome::Conflict => return Err(AppError::Conflict(
+                "A request with this idempotency key is already being processed".to_string()
+            )),
+            crate::idempotency::Outcome::Proceed => {}
+        }
+    }
+
+    let result = submit_application_inner(&state, tenant_id, &req).await;
+
+    if let Some(key) = &req.idempotency_key {
+        match &result {
+            Ok(summary) => {
+                let body = serde_json::to_value(summary).unwrap_or(serde_json::Value::Null);
+                crate::idempotency::complete(&state.pg, "loan.submit_application", key, axum::http::StatusCode::OK, &body).await;
+            }
+            Err(_) => {
+                crate::idempotency::abandon(&state.pg, "loan.submit_application", key).await;
+            }
+        }
+    }
+
+    let summary = result?;
+    Ok((axum::http::StatusCode::OK, Json(serde_json::to_value(summary).unwrap_or(serde_json::Value::Null))))
+}
+
+async fn submit_application_inner(
+    state:     &AppState,
+    tenant_id: &str,
+    req:       &SubmitApplicationRequest,
+) -> Result<LoanApplicationSummary, AppError> {
     if req.borrower_name.trim().is_empty() {
         return Err(AppError::Validation("borrower_name is required".to_string()));
     }
@@ -197,7 +235,7 @@ pub async fn submit_application(
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
 
-    Ok(Json(row_to_summary(&row)))
+    Ok(row_to_summary(&row))
 }
 
 #[derive(Debug, Deserialize)]

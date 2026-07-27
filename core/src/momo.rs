@@ -23,6 +23,13 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use std::time::Duration;
+use crate::resilience::{resilient_client, CircuitBreaker};
+
+// One breaker across all MoMo call sites (both Collection and Disbursement products hit the
+// same MTN upstream) - see resilience.rs's doc comment and payments.rs's identical pattern for
+// the gap this closes: no outbound call here had any timeout beyond the OAuth token fetch, and
+// no circuit breaker existed anywhere in the workspace.
+static MOMO_BREAKER: CircuitBreaker = CircuitBreaker::new(5, Duration::from_secs(60));
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RequestToPayRequest {
@@ -108,18 +115,22 @@ impl MomoClient {
         let raw_creds = format!("{}:{}", self.api_user, self.api_key);
         let credentials = STANDARD.encode(raw_creds.as_bytes());
 
-        let client = reqwest::Client::builder()
-            .timeout(Duration::from_secs(15))
-            .build()
-            .map_err(|e| e.to_string())?;
+        if MOMO_BREAKER.is_open() {
+            return Err("MTN MoMo is currently marked unavailable (circuit open after repeated failures) - not attempting this request.".to_string());
+        }
+
+        let client = resilient_client()?;
 
         let url = format!("{}/{}/token/", self.base_url, product);
-        let resp = client.post(&url)
+        let resp = match client.post(&url)
             .header("Authorization", format!("Basic {}", credentials))
             .header("Ocp-Apim-Subscription-Key", subscription_key)
             .send()
             .await
-            .map_err(|e| format!("MoMo token request failed: {}", e))?;
+        {
+            Ok(r) => { MOMO_BREAKER.record_success(); r }
+            Err(e) => { MOMO_BREAKER.record_failure(); return Err(format!("MoMo token request failed: {}", e)); }
+        };
 
         if !resp.status().is_success() {
             return Err(format!("MoMo token request rejected: {}", resp.status()));
@@ -164,9 +175,13 @@ pub async fn execute_request_to_pay(req: RequestToPayRequest) -> Result<RequestT
         "payeeNote":    req.payee_note,
     });
 
-    let client = reqwest::Client::new();
+    if MOMO_BREAKER.is_open() {
+        return Err("MTN MoMo is currently marked unavailable (circuit open after repeated failures) - not attempting this request.".to_string());
+    }
+
+    let client = resilient_client()?;
     let url = format!("{}/collection/v1_0/requesttopay", client_info.base_url);
-    let resp = client.post(&url)
+    let resp = match client.post(&url)
         .header("Authorization", format!("Bearer {}", token))
         .header("X-Reference-Id", &reference_id)
         .header("X-Target-Environment", &client_info.target_environment)
@@ -175,7 +190,10 @@ pub async fn execute_request_to_pay(req: RequestToPayRequest) -> Result<RequestT
         .json(&payload)
         .send()
         .await
-        .map_err(|e| format!("MoMo request-to-pay failed: {}", e))?;
+    {
+        Ok(r) => { MOMO_BREAKER.record_success(); r }
+        Err(e) => { MOMO_BREAKER.record_failure(); return Err(format!("MoMo request-to-pay failed: {}", e)); }
+    };
 
     // A successful request-to-pay call returns 202 Accepted with an empty
     // body — the actual outcome is only known via the status-check
@@ -191,15 +209,22 @@ pub async fn check_request_to_pay_status(reference_id: &str) -> Result<MomoStatu
     let client_info = MomoClient::from_env();
     let token = client_info.get_access_token("collection").await?;
 
-    let client = reqwest::Client::new();
+    if MOMO_BREAKER.is_open() {
+        return Err("MTN MoMo is currently marked unavailable (circuit open after repeated failures) - not attempting this request.".to_string());
+    }
+
+    let client = resilient_client()?;
     let url = format!("{}/collection/v1_0/requesttopay/{}", client_info.base_url, reference_id);
-    let resp = client.get(&url)
+    let resp = match client.get(&url)
         .header("Authorization", format!("Bearer {}", token))
         .header("X-Target-Environment", &client_info.target_environment)
         .header("Ocp-Apim-Subscription-Key", &client_info.subscription_key_collection)
         .send()
         .await
-        .map_err(|e| format!("MoMo status check failed: {}", e))?;
+    {
+        Ok(r) => { MOMO_BREAKER.record_success(); r }
+        Err(e) => { MOMO_BREAKER.record_failure(); return Err(format!("MoMo status check failed: {}", e)); }
+    };
 
     let data: serde_json::Value = resp.json().await
         .map_err(|e| format!("MoMo status response parsing failed: {}", e))?;
@@ -229,9 +254,13 @@ pub async fn execute_transfer(req: TransferRequest) -> Result<TransferResponse, 
         "payeeNote":  req.payee_note,
     });
 
-    let client = reqwest::Client::new();
+    if MOMO_BREAKER.is_open() {
+        return Err("MTN MoMo is currently marked unavailable (circuit open after repeated failures) - not attempting this request.".to_string());
+    }
+
+    let client = resilient_client()?;
     let url = format!("{}/disbursement/v1_0/transfer", client_info.base_url);
-    let resp = client.post(&url)
+    let resp = match client.post(&url)
         .header("Authorization", format!("Bearer {}", token))
         .header("X-Reference-Id", &reference_id)
         .header("X-Target-Environment", &client_info.target_environment)
@@ -240,7 +269,10 @@ pub async fn execute_transfer(req: TransferRequest) -> Result<TransferResponse, 
         .json(&payload)
         .send()
         .await
-        .map_err(|e| format!("MoMo transfer failed: {}", e))?;
+    {
+        Ok(r) => { MOMO_BREAKER.record_success(); r }
+        Err(e) => { MOMO_BREAKER.record_failure(); return Err(format!("MoMo transfer failed: {}", e)); }
+    };
 
     let success = resp.status().is_success();
     let raw = serde_json::json!({ "http_status": resp.status().as_u16() });

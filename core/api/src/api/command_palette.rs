@@ -43,6 +43,26 @@ pub async fn palette_search(
             .map(|row| row.try_get::<String, _>("default_template").unwrap_or_default())
             .collect();
 
+        // Previously one query per inheritance level per role (this is a search-as-you-type
+        // endpoint, so call frequency is high even though each call is bounded to depth 6) -
+        // load the small active-only template catalog once and walk it in memory instead.
+        let template_catalog: std::collections::HashMap<String, (Option<String>, Vec<String>)> = sqlx::query(
+            r#"SELECT template_key, parent_template_key, capabilities
+               FROM workspace_templates
+               WHERE is_active = TRUE"#,
+        )
+        .fetch_all(db)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|row| {
+            let key: String = row.try_get("template_key").unwrap_or_default();
+            let parent: Option<String> = row.try_get::<Option<String>, _>("parent_template_key").unwrap_or_default();
+            let caps: Vec<String> = row.try_get("capabilities").unwrap_or_default();
+            (key, (parent, caps))
+        })
+        .collect();
+
         let mut resolved_templates = HashSet::new();
         for r in &roles {
             let mut current_template_key = r.clone();
@@ -54,22 +74,12 @@ pub async fn palette_search(
                 }
                 resolved_templates.insert(current_template_key.clone());
 
-                let template_row = sqlx::query(
-                    r#"SELECT parent_template_key, capabilities
-                       FROM workspace_templates
-                       WHERE template_key = $1 AND is_active = TRUE"#,
-                )
-                .bind(&current_template_key)
-                .fetch_optional(db)
-                .await
-                .unwrap_or(None);
-
-                if let Some(row) = template_row {
-                    let caps: Vec<String> = row.try_get("capabilities").unwrap_or_default();
-                    capabilities.extend(caps);
-                    current_template_key = row.try_get::<Option<String>, _>("parent_template_key").unwrap_or_default().unwrap_or_default();
-                } else {
-                    break;
+                match template_catalog.get(&current_template_key) {
+                    Some((parent, caps)) => {
+                        capabilities.extend(caps.clone());
+                        current_template_key = parent.clone().unwrap_or_default();
+                    }
+                    None => break,
                 }
                 depth += 1;
             }

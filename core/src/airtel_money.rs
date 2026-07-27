@@ -23,6 +23,11 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use std::time::Duration;
+use crate::resilience::{resilient_client, CircuitBreaker};
+
+// Same pattern as payments.rs (M-Pesa) and momo.rs (MTN) - see resilience.rs's doc comment for
+// the gap this closes: no timeout beyond the OAuth token fetch, no circuit breaker at all.
+static AIRTEL_BREAKER: CircuitBreaker = CircuitBreaker::new(5, Duration::from_secs(60));
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CollectionRequest {
@@ -84,10 +89,11 @@ impl AirtelMoneyClient {
     /// scoping — Airtel's XAPI issues one bearer token good for both
     /// collection and disbursement endpoints.
     async fn get_access_token(&self) -> Result<String, String> {
-        let client = reqwest::Client::builder()
-            .timeout(Duration::from_secs(15))
-            .build()
-            .map_err(|e| e.to_string())?;
+        if AIRTEL_BREAKER.is_open() {
+            return Err("Airtel Money is currently marked unavailable (circuit open after repeated failures) - not attempting this request.".to_string());
+        }
+
+        let client = resilient_client()?;
 
         let payload = serde_json::json!({
             "client_id":     self.client_id,
@@ -96,12 +102,15 @@ impl AirtelMoneyClient {
         });
 
         let url = format!("{}/auth/oauth2/token", self.base_url);
-        let resp = client.post(&url)
+        let resp = match client.post(&url)
             .header("Content-Type", "application/json")
             .json(&payload)
             .send()
             .await
-            .map_err(|e| format!("Airtel Money token request failed: {}", e))?;
+        {
+            Ok(r) => { AIRTEL_BREAKER.record_success(); r }
+            Err(e) => { AIRTEL_BREAKER.record_failure(); return Err(format!("Airtel Money token request failed: {}", e)); }
+        };
 
         if !resp.status().is_success() {
             return Err(format!("Airtel Money token request rejected: {}", resp.status()));
@@ -156,9 +165,13 @@ pub async fn collect(req: CollectionRequest) -> Result<CollectionResponse, Strin
         },
     });
 
-    let client = reqwest::Client::new();
+    if AIRTEL_BREAKER.is_open() {
+        return Err("Airtel Money is currently marked unavailable (circuit open after repeated failures) - not attempting this request.".to_string());
+    }
+
+    let client = resilient_client()?;
     let url = format!("{}/merchant/v1/payments/", client_info.base_url);
-    let resp = client.post(&url)
+    let resp = match client.post(&url)
         .header("Authorization", format!("Bearer {}", token))
         .header("X-Country", &req.country_code)
         .header("X-Currency", &req.currency)
@@ -166,7 +179,10 @@ pub async fn collect(req: CollectionRequest) -> Result<CollectionResponse, Strin
         .json(&payload)
         .send()
         .await
-        .map_err(|e| format!("Airtel Money collection request failed: {}", e))?;
+    {
+        Ok(r) => { AIRTEL_BREAKER.record_success(); r }
+        Err(e) => { AIRTEL_BREAKER.record_failure(); return Err(format!("Airtel Money collection request failed: {}", e)); }
+    };
 
     let success = resp.status().is_success();
     let raw: serde_json::Value = resp.json().await.unwrap_or_else(|_| serde_json::json!({}));
@@ -192,14 +208,21 @@ pub async fn check_transaction_status(transaction_id: &str, country_code: &str) 
     let client_info = AirtelMoneyClient::from_env();
     let token = client_info.get_access_token().await?;
 
-    let client = reqwest::Client::new();
+    if AIRTEL_BREAKER.is_open() {
+        return Err("Airtel Money is currently marked unavailable (circuit open after repeated failures) - not attempting this request.".to_string());
+    }
+
+    let client = resilient_client()?;
     let url = format!("{}/standard/v1/payments/{}", client_info.base_url, transaction_id);
-    let resp = client.get(&url)
+    let resp = match client.get(&url)
         .header("Authorization", format!("Bearer {}", token))
         .header("X-Country", country_code)
         .send()
         .await
-        .map_err(|e| format!("Airtel Money status check failed: {}", e))?;
+    {
+        Ok(r) => { AIRTEL_BREAKER.record_success(); r }
+        Err(e) => { AIRTEL_BREAKER.record_failure(); return Err(format!("Airtel Money status check failed: {}", e)); }
+    };
 
     let data: serde_json::Value = resp.json().await
         .map_err(|e| format!("Airtel Money status response parsing failed: {}", e))?;
