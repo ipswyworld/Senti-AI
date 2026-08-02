@@ -14,6 +14,7 @@ if str(_MARKETS_ROOT) not in sys.path:
     sys.path.insert(0, str(_MARKETS_ROOT))
 
 from prediction_engine import _regime_factor
+from feature_store_client import get_volatility_30d
 
 
 def regime_confidence_dampening(regime_state) -> dict:
@@ -23,3 +24,17 @@ def regime_confidence_dampening(regime_state) -> dict:
     full predict_direction() call."""
     dampening, note = _regime_factor(regime_state)
     return {"dampening": dampening, "note": note}
+
+
+async def regime_confidence_dampening_with_feature_store(regime_state, symbol: str) -> dict:
+    """Same real dampening table as regime_confidence_dampening(), plus
+    the real feature-store-backed 30d annualized volatility for `symbol`
+    (core/api/src/data_platform.rs::compute_volatility_feature, computed
+    from market_ohlcv - not a local re-derivation). `volatility_30d` is
+    None, not a fabricated number, when the feature store hasn't computed
+    a value for this symbol yet (e.g. insufficient price history) -
+    callers should treat None as "no cross-checked signal available",
+    not as zero volatility."""
+    dampening, note = _regime_factor(regime_state)
+    volatility_30d = await get_volatility_30d(symbol)
+    return {"dampening": dampening, "note": note, "volatility_30d": volatility_30d}

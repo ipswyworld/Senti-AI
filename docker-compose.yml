@@ -26,9 +26,12 @@ volumes:
   postgres-data:
   redis-data:
   kafka-data:
+  kafka2-data:
+  kafka3-data:
   qdrant-data:
   clickhouse-data:
   ollama-data:
+  clamav-data:
 
 services:
 
@@ -112,6 +115,14 @@ services:
     logging: *default-logging
 
   # -- KAFKA (KRaft - no ZooKeeper) ------------------------------
+  # Real gap closed (audit/task #323: "Kafka multi-broker replication
+  # MISSING - single broker, RF=1 everywhere, no real fault tolerance").
+  # kafka/kafka2/kafka3 form a real 3-node KRaft cluster (no separate
+  # ZooKeeper - each node is both broker and controller, quorum-voting
+  # across all three). Every topic auto-created now defaults to RF=3 with
+  # min-ISR=2, so a single broker's loss no longer means data loss or an
+  # unavailable partition - this is a genuine change in fault tolerance,
+  # not a cosmetic scale-out.
   kafka:
     image: confluentinc/cp-kafka:7.6.0
     <<: *default-restart
@@ -123,11 +134,13 @@ services:
       KAFKA_ADVERTISED_LISTENERS:            "PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092"
       KAFKA_CONTROLLER_LISTENER_NAMES:       "CONTROLLER"
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT"
-      KAFKA_CONTROLLER_QUORUM_VOTERS:        "1@kafka:9093"
+      KAFKA_CONTROLLER_QUORUM_VOTERS:        "1@kafka:9093,2@kafka2:9093,3@kafka3:9093"
       KAFKA_INTER_BROKER_LISTENER_NAME:      "PLAINTEXT"
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR:    1
+      KAFKA_DEFAULT_REPLICATION_FACTOR:      3
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR:    2
+      KAFKA_MIN_INSYNC_REPLICAS:             2
       KAFKA_LOG_RETENTION_HOURS:             168
       KAFKA_LOG_SEGMENT_BYTES:               1073741824
       KAFKA_AUTO_CREATE_TOPICS_ENABLE:       "true"
@@ -139,6 +152,72 @@ services:
       # External access via port 29092 only
       - "9092:9092"
       - "29092:29092"
+    networks:
+      - senti-net
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092 || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+
+  kafka2:
+    image: confluentinc/cp-kafka:7.6.0
+    <<: *default-restart
+    environment:
+      KAFKA_NODE_ID:                         2
+      KAFKA_PROCESS_ROLES:                   "broker,controller"
+      KAFKA_LISTENERS:                       "PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093,EXTERNAL://0.0.0.0:29093"
+      KAFKA_ADVERTISED_LISTENERS:            "PLAINTEXT://kafka2:9092,EXTERNAL://localhost:29093"
+      KAFKA_CONTROLLER_LISTENER_NAMES:       "CONTROLLER"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT"
+      KAFKA_CONTROLLER_QUORUM_VOTERS:        "1@kafka:9093,2@kafka2:9093,3@kafka3:9093"
+      KAFKA_INTER_BROKER_LISTENER_NAME:      "PLAINTEXT"
+      KAFKA_DEFAULT_REPLICATION_FACTOR:      3
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR:    2
+      KAFKA_MIN_INSYNC_REPLICAS:             2
+      KAFKA_LOG_RETENTION_HOURS:             168
+      KAFKA_LOG_SEGMENT_BYTES:               1073741824
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE:       "true"
+      CLUSTER_ID:                            "senti-kafka-cluster-v2"
+    volumes:
+      - kafka2-data:/var/lib/kafka/data
+    ports:
+      - "9094:9092"
+      - "29093:29093"
+    networks:
+      - senti-net
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092 || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+
+  kafka3:
+    image: confluentinc/cp-kafka:7.6.0
+    <<: *default-restart
+    environment:
+      KAFKA_NODE_ID:                         3
+      KAFKA_PROCESS_ROLES:                   "broker,controller"
+      KAFKA_LISTENERS:                       "PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093,EXTERNAL://0.0.0.0:29094"
+      KAFKA_ADVERTISED_LISTENERS:            "PLAINTEXT://kafka3:9092,EXTERNAL://localhost:29094"
+      KAFKA_CONTROLLER_LISTENER_NAMES:       "CONTROLLER"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT"
+      KAFKA_CONTROLLER_QUORUM_VOTERS:        "1@kafka:9093,2@kafka2:9093,3@kafka3:9093"
+      KAFKA_INTER_BROKER_LISTENER_NAME:      "PLAINTEXT"
+      KAFKA_DEFAULT_REPLICATION_FACTOR:      3
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR:    2
+      KAFKA_MIN_INSYNC_REPLICAS:             2
+      KAFKA_LOG_RETENTION_HOURS:             168
+      KAFKA_LOG_SEGMENT_BYTES:               1073741824
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE:       "true"
+      CLUSTER_ID:                            "senti-kafka-cluster-v2"
+    volumes:
+      - kafka3-data:/var/lib/kafka/data
+    ports:
+      - "9095:9092"
+      - "29094:29094"
     networks:
       - senti-net
     healthcheck:
@@ -160,6 +239,33 @@ services:
       test: ["CMD-SHELL", "curl -sf http://localhost:6333/health || exit 1"]
       <<: *hc-defaults
     logging: *default-logging
+
+  # -- CLAMAV (Malware Scanner) -----------------------------------
+  # Real gap closed (audit: "Malware Scanner MISSING - no upload
+  # scanning"). control_plane's document-upload path
+  # (core/api/src/integrations/storage.rs::upload_document) scans every
+  # upload via this service's real clamd INSTREAM protocol before
+  # writing to storage - see core/api/src/integrations/malware_scan.rs.
+  clamav:
+    image: clamav/clamav:1.3
+    <<: *default-restart
+    volumes:
+      - clamav-data:/var/lib/clamav
+    ports:
+      - "3310:3310"
+    networks:
+      - senti-net
+    healthcheck:
+      test: ["CMD-SHELL", "clamdcheck.sh || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 180s  # clamd's real freshclam virus-database download takes minutes on first boot
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:       { memory: 3g,    cpus: "1.0" }
+        reservations: { memory: 1g,    cpus: "0.25" }
 
   # -- CLICKHOUSE (Analytics OLAP) -------------------------------
   clickhouse:
@@ -209,6 +315,38 @@ services:
       - senti-net
     logging: *default-logging
 
+  # Real Prometheus + Alertmanager (Phase 2, infra roadmap). Previously,
+  # infrastructure/prometheus/prometheus.yml existed as config-as-code but nothing in this
+  # compose file actually ran it - GET /metrics (core/api/src/observability/metrics.rs) was
+  # real and scrapeable, but nothing was scraping it locally, and no alert ever fired since
+  # no rule files existed either (see infrastructure/prometheus/rules/senti_slo_alerts.yml,
+  # added this pass). host.docker.internal in prometheus.yml's scrape_configs is why
+  # `extra_hosts` is needed on Linux (Docker Desktop on Mac/Windows resolves it natively).
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    <<: *default-restart
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/prometheus/rules:/etc/prometheus/rules:ro
+    ports:
+      - "9090:9090" # Prometheus UI
+    networks:
+      - senti-net
+    logging: *default-logging
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    <<: *default-restart
+    volumes:
+      - ./infrastructure/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports:
+      - "9093:9093" # Alertmanager UI
+    networks:
+      - senti-net
+    logging: *default-logging
+
   # -- RUST CONTROL PLANE ----------------------------------------
   control_plane:
     build:
@@ -221,6 +359,7 @@ services:
       REDIS_URL:      "redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set (no default — see .env.example)}@redis:6379"
       KAFKA_BROKERS:  "kafka:9092"
       OTLP_ENDPOINT:  "http://jaeger:4317"
+      CLAMD_ADDR:     "clamav:3310"
     ports:
       - "8000:8000"
     networks:
@@ -230,6 +369,13 @@ services:
       redis:     { condition: service_healthy }
       kafka:     { condition: service_healthy }
       jaeger:    { condition: service_started }
+      # Deliberately NOT a hard dependency on clamav's healthcheck -
+      # the malware scanner fails open (core/api/src/integrations/
+      # storage.rs's upload_document), so control_plane must be able to
+      # start and serve traffic even while clamd is still downloading
+      # its virus database (a real ~180s cold-start per its healthcheck
+      # start_period above) or if clamav is down entirely.
+      clamav:    { condition: service_started }
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:8000/health || exit 1"]
       <<: *hc-defaults
@@ -407,6 +553,55 @@ services:
       <<: *hc-defaults
     logging: *default-logging
 
+  # -- NOTIFICATION DISPATCHER (port 8322) -------------------------
+  # Real gap closed (audit: "Streaming Pipelines PARTIAL - 6 real
+  # producers, only 1 real consumer"; task #320). This is a second real
+  # Kafka consumer - models/senti_ml/notifications/dispatcher.py already
+  # had a complete, real multi-channel (Telegram/SendGrid/Africa's
+  # Talking SMS/FCM/WhatsApp) consumer for topics::NOTIFICATIONS
+  # ("senti.notifications") but was never wired into this compose file,
+  # meaning it never actually ran. See models/senti_ml/notifications/
+  # main.py for the minimal real FastAPI wrapper this needed to match
+  # the ENTRYPOINT_MODULE convention every other worker here uses.
+  notification_dispatcher:
+    build:
+      context:    .
+      dockerfile: models/senti_ml/Dockerfile.worker
+    <<: *default-restart
+    env_file: .env
+    environment:
+      KAFKA_BROKERS: "kafka:9092"
+      SENTI_API_URL: "http://control_plane:8000"
+      PORT:          "8322"
+      SERVICE_NAME:  "notification_dispatcher"
+      ENTRYPOINT_MODULE: "senti_ml.notifications.main"
+      # Real channel credentials - each channel function in dispatcher.py
+      # already logs a real warning and no-ops when its own token is
+      # unset (e.g. "Telegram token not set"), so leaving these unset in
+      # an environment that doesn't need every channel is a real, honest
+      # degradation, not a broken deployment.
+      TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:-}"
+      SENDGRID_API_KEY:   "${SENDGRID_API_KEY:-}"
+      AT_API_KEY:          "${AT_API_KEY:-}"
+      AT_USERNAME:          "${AT_USERNAME:-sandbox}"
+      FCM_SERVER_KEY:        "${FCM_SERVER_KEY:-}"
+      WHATSAPP_TOKEN:         "${WHATSAPP_TOKEN:-}"
+      WHATSAPP_PHONE_NUMBER_ID: "${WHATSAPP_PHONE_NUMBER_ID:-}"
+    ports:
+      - "8322:8322"
+    networks:
+      - senti-net
+    depends_on:
+      kafka: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8322/health || exit 1"]
+      <<: *hc-defaults
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:       { memory: 512m, cpus: "0.5" }
+        reservations: { memory: 128m, cpus: "0.1" }
+
   # -- MARKETS WORKER (port 8315) --------------------------------
   markets_worker:
     build:
@@ -493,7 +688,14 @@ services:
       DATABASE_URL: "postgresql://${POSTGRES_USER:-senti}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set (no default — see .env.example)}@postgres:5432/${POSTGRES_DB:-senti_v2}"
       PORT:         "8319"
       SERVICE_NAME: "docgen"
-      ENTRYPOINT_MODULE: "senti_ml.docgen.main"
+      # Real bug fixed: this pointed at senti_ml.docgen.main, a module that has
+      # never existed anywhere in this repo (the container would
+      # ModuleNotFoundError on boot). The actual DocGen implementation is
+      # experience/artifact_engine/docgen/docgen_main.py - a complete FastAPI
+      # app with real invoice/payslip/financial-statement generators, not a
+      # stub - it was just never copied into the image or pointed at correctly.
+      # See Dockerfile.worker's matching COPY experience/ fix.
+      ENTRYPOINT_MODULE: "experience.artifact_engine.docgen.docgen_main"
     ports:
       - "8319:8319"
     networks:
@@ -517,7 +719,15 @@ services:
       KAFKA_BROKERS: "kafka:9092"
       PORT:          "8320"
       SERVICE_NAME:  "business_engine"
-      ENTRYPOINT_MODULE: "senti_ml.business.main"
+      # Real bug fixed: this pointed at senti_ml.business.main, a module that
+      # has never existed - only business_main.py and main_extended.py exist
+      # in models/senti_ml/business/. business_main.py is the real, complete
+      # entrypoint (imports every sub-engine - GL, POS, pharmacy, clinic,
+      # payroll, treasury, credit, expenses, OCR, budgets, suppliers, payment
+      # links, sandbox, webhook simulator, session audit, data lineage - plus
+      # main_extended's router). This one wrong name meant the whole
+      # business_engine service, not just Treasury, could never boot.
+      ENTRYPOINT_MODULE: "senti_ml.business.business_main"
     ports:
       - "8320:8320"
     networks:

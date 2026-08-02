@@ -24,10 +24,17 @@ export default function Approvals() {
   const [pending, setPending] = useState<PendingDecision | null>(null);
   const [reason, setReason] = useState('');
 
-  const { data: approvals, isLoading } = useQuery({
+  const { data: approvalsResp, isLoading } = useQuery({
     queryKey: ['approvals'],
     queryFn: () => adminApi.approvals(),
   });
+  // Real fix: GET /api/v2/approvals returns {approvals: [...]}, not a
+  // bare array - DataTable's virtualizer calls sorted.length on
+  // whatever `data` it's given, and a plain object's .length is
+  // undefined, which crashed react-virtual with no error boundary
+  // anywhere in the tree to catch it (took the whole app down, not
+  // just this page).
+  const approvals = approvalsResp?.approvals;
 
   const decisionMut = useMutation({
     mutationFn: ({ id, action, reason }: { id: string; action: 'approve' | 'reject'; reason: string }) =>

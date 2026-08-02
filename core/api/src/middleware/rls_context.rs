@@ -87,6 +87,18 @@ pub async fn rls_context_middleware(
         // superadmin-only) rather than depending on this middleware.
         | "/api/v2/auth/staff/login"
         | "/api/v2/auth/staff/register"
+        // Real bug fix: analytics::track takes Option<AuthUser> and is
+        // deliberately meant to work for anonymous callers too (its own
+        // header comment: "analytics must never block or fail the
+        // caller's real action") - PageViewTracker in every frontend's
+        // App.tsx fires this unconditionally on mount, including on the
+        // public /login page before any token exists. This middleware's
+        // allowlist didn't include it, so every pre-login page_view call
+        // 401'd, which every frontend's api.ts interceptor treats as
+        // "session expired" -> logout() -> window.location.href='/login'
+        // -> full reload -> PageViewTracker fires again -> 401 again,
+        // an infinite reload loop that made login itself unreachable.
+        | "/api/v2/analytics/track"
     ) || path.starts_with("/erp/webhook/")
       || path.starts_with("/api/v2/mpesa/")
       || path.starts_with("/internal/agent/");

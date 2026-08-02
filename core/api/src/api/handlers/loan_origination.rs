@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::Row;
 use crate::{AppState, error::AppError};
 use crate::auth::extractor::AuthUser;
-use super::workspace_config::require_tenant;
+use super::workspace_config::{require_tenant, require_institutional_tier};
 
 /// Standard reducing-balance EMI formula: M = P * r(1+r)^n / ((1+r)^n - 1)
 /// where r is the monthly rate. Same math this session's Personal
@@ -160,6 +160,8 @@ pub async fn submit_application(
     Json(req):    Json<SubmitApplicationRequest>,
 ) -> Result<(axum::http::StatusCode, Json<serde_json::Value>), AppError> {
     let tenant_id = require_tenant(&auth)?;
+    require_institutional_tier(&auth)?;
+    super::billing::require_active_subscription(&state.pg, &auth).await?;
 
     if let Some(key) = &req.idempotency_key {
         match crate::idempotency::begin(&state.pg, "loan.submit_application", key).await.map_err(AppError::Internal)? {
@@ -249,6 +251,7 @@ pub async fn list_applications(
     Query(q):     Query<ListApplicationsQuery>,
 ) -> Result<Json<Vec<LoanApplicationSummary>>, AppError> {
     let tenant_id = require_tenant(&auth)?;
+    require_institutional_tier(&auth)?;
 
     let rows = match &q.status {
         Some(s) => sqlx::query(
@@ -284,6 +287,7 @@ pub async fn record_decision(
     Json(req):           Json<DecisionRequest>,
 ) -> Result<Json<LoanApplicationSummary>, AppError> {
     let tenant_id = require_tenant(&auth)?;
+    require_institutional_tier(&auth)?;
 
     let valid_statuses = ["approved", "declined", "under_review"];
     if !valid_statuses.contains(&req.decision.as_str()) {
@@ -310,6 +314,17 @@ pub async fn record_decision(
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?
     .ok_or_else(|| AppError::NotFound("Loan application not found in this workspace".to_string()))?;
+
+    // Model risk gap closed (task #354): a decline previously left only a
+    // free-text decision_reason - nothing generated the structured,
+    // factor-based statement fair-lending law expects for an adverse
+    // action. Best-effort: a notice-generation failure must never fail
+    // the underwriter's real decision that already committed above.
+    if req.decision == "declined" {
+        if let Err(e) = super::loan_fairness::generate_adverse_action_notice(&state.pg, &application_id, tenant_id).await {
+            tracing::warn!("Failed to generate adverse-action notice for application {}: {}", application_id, e);
+        }
+    }
 
     Ok(Json(row_to_summary(&row)))
 }

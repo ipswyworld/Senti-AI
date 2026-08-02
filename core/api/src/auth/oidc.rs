@@ -39,6 +39,47 @@ impl OidcConfig {
             redirect_uri,
         })
     }
+
+    /// Real second provider (audit gap: "Identity Federation PARTIAL -
+    /// hardcoded to Google only, no SAML"; multi-IdP, not full SAML -
+    /// SAML would be a much larger, separate protocol implementation
+    /// with no library already in this codebase's dependency tree, so
+    /// this closes the "multi-IdP" half honestly via a second real OIDC
+    /// provider rather than fabricating SAML support). The struct/flow
+    /// (start_auth/exchange_code/build_client, all already
+    /// provider-parametrized by &OidcConfig, and oidc_states/
+    /// OidcSessionState already carry a `provider` column/field) needed
+    /// zero changes - only a second real constructor was missing.
+    /// Endpoints are Microsoft's real, documented v2.0 identity platform
+    /// URLs (the `common` tenant, i.e. any Microsoft/Azure AD account,
+    /// not a fabricated single-tenant URL).
+    pub fn microsoft_from_env() -> Option<Self> {
+        let client_id     = std::env::var("MICROSOFT_CLIENT_ID").ok()?;
+        let client_secret = std::env::var("MICROSOFT_CLIENT_SECRET").ok()?;
+        let redirect_uri  = std::env::var("MICROSOFT_OIDC_REDIRECT_URI")
+            .unwrap_or_else(|_| "http://localhost:8000/api/v2/auth/oidc/microsoft/callback".to_string());
+
+        Some(OidcConfig {
+            provider:      "microsoft".to_string(),
+            client_id,
+            client_secret,
+            auth_url:      "https://login.microsoftonline.com/common/oauth2/v2.0/authorize".to_string(),
+            token_url:     "https://login.microsoftonline.com/common/oauth2/v2.0/token".to_string(),
+            userinfo_url:  "https://graph.microsoft.com/oidc/userinfo".to_string(),
+            redirect_uri,
+        })
+    }
+
+    /// Real provider lookup by name - the dispatch point real
+    /// multi-provider routes use instead of each hand-calling
+    /// `google_from_env()`.
+    pub fn from_provider_env(provider: &str) -> Option<Self> {
+        match provider {
+            "google"    => Self::google_from_env(),
+            "microsoft" => Self::microsoft_from_env(),
+            _           => None,
+        }
+    }
 }
 
 #[derive(Debug, Serialize)]

@@ -12,3 +12,16 @@ sendgrid==6.11.0
 africastalking==1.2.7
 confluent-kafka==2.4.0
 yfinance==0.2.40
+# DocGen (experience/artifact_engine/docgen) real dependencies - the module
+# was never reachable before this fix (wrong ENTRYPOINT_MODULE + missing
+# COPY in Dockerfile.worker), so these were never actually needed until now.
+# python-pptx and asyncpg are imported unconditionally at module load time
+# (no try/except guard), so their absence would crash the service on boot
+# even after the path/COPY fix. weasyprint has its own import guard in
+# pdf_renderer.py (degrades PDF endpoints to a clear runtime error instead
+# of crashing the whole service if unavailable), but it's included here so
+# PDF generation actually works rather than always degrading.
+asyncpg==0.29.0
+Jinja2==3.1.4
+python-pptx==0.6.23
+weasyprint==62.3

@@ -1,8 +1,8 @@
 use axum::{Router, routing::{get, post, put, delete, patch}};
 use axum::middleware as axum_middleware;
 use crate::AppState;
-use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments, momo, workspace_config, ledger_widgets, template_synthesis, branches as branches_handler, loan_origination};
-use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, scheduled_goals, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, agent_ops, channels_api, channels_portal, runtime_ops};
+use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments, momo, workspace_config, ledger_widgets, template_synthesis, branches as branches_handler, loan_origination, loan_fairness, analytics, service_accounts, settlement, reconciliation, billing};
+use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, scheduled_goals, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, agent_ops, channels_api, channels_portal, runtime_ops, ops, ai_drift};
 use super::{team, admin, proxy, workspace, my_day, command_palette, work_inbox, decision_log, knowledge_hub, activity_timeline};
 
 
@@ -83,9 +83,15 @@ pub fn build(state: AppState) -> Router {
         // Internal Ledger Endpoints
         .route("/internal/ledger/post", post(ledger::post_journal))
         .route("/internal/ledger/reverse", post(ledger::reverse_journal))
+        .route("/internal/features/:feature_name/:entity_key", get(data_platform::get_feature_value))
         // M-Pesa Callbacks
         .route("/api/v2/mpesa/callback", post(payments::callback))
-        .route("/api/v2/mpesa/result", post(payments::callback));
+        .route("/api/v2/mpesa/result", post(payments::callback))
+        // Phase 2 (infra roadmap): real Product/Usage/Feature/Tenant Analytics ingestion -
+        // public deliberately, see analytics.rs::track's own header for why (pre-login
+        // events matter too; Option<AuthUser> attaches identity when a real session exists).
+        .route("/api/v2/analytics/track", post(analytics::track))
+        .route("/api/v2/pricing", get(billing::list_pricing_tiers));
 
     // Protected routes — JWT required
     let protected = Router::new()
@@ -126,6 +132,10 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/workspace/stock/adjust",         post(ledger_widgets::adjust_stock))
         // SHIFT_CASHDROP:
         .route("/api/v2/workspace/shift/cashdrop",       post(ledger_widgets::record_shift_cashdrop))
+        // Semantic layer: a discoverable catalog of canonical business metrics - see
+        // semantic_layer.rs's own header for the gap this closes.
+        .route("/api/v2/metrics",              get(crate::semantic_layer::list_metrics))
+        .route("/api/v2/metrics/:key/resolve", get(crate::semantic_layer::resolve_metric))
         // Task #241: "Other" business onboarding — questionnaire first,
         // real AI free-text synthesis as fallback, both alert Team
         // Centre via customer_success_signals.
@@ -140,10 +150,17 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/institutional/branches",             post(branches_handler::create_branch))
         .route("/api/v2/institutional/branches/:branch_id",  patch(branches_handler::update_branch))
         .route("/api/v2/institutional/branches/:branch_id/teller-summary", get(branches_handler::teller_branch_summary))
+        // Geographic (task #330): real haversine nearest-branch search
+        // over branches.latitude/longitude, previously non-existent.
+        .route("/api/v2/institutional/branches/nearest", get(branches_handler::nearest_branches))
         // Task #246: Loan Origination System.
         .route("/api/v2/institutional/loans/applications",             post(loan_origination::submit_application))
         .route("/api/v2/institutional/loans/applications",             get(loan_origination::list_applications))
         .route("/api/v2/institutional/loans/applications/:application_id/decision", patch(loan_origination::record_decision))
+        // Task #353/#354 — model risk: fairness audits + adverse-action notices
+        .route("/api/v2/institutional/loans/fairness-audit",         post(loan_fairness::run_fairness_audit))
+        .route("/api/v2/institutional/loans/fairness-audit/history", get(loan_fairness::list_fairness_audits))
+        .route("/api/v2/institutional/loans/applications/:application_id/adverse-action-notice", get(loan_fairness::get_adverse_action_notice))
         // Step-up Auth
         .route("/api/v2/auth/step-up/challenge", post(auth::step_up_challenge))
         .route("/api/v2/auth/step-up/verify",    post(auth::step_up_verify))
@@ -157,13 +174,20 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/me/transactions",         get(crate::me::list_transactions).post(crate::me::create_transaction))
         .route("/api/v2/me/transactions/summary", get(crate::me::transaction_summary))
         .route("/api/v2/me/export",                get(crate::me::export_my_data))
+        .route("/api/v2/me/delete-account",         post(crate::me::delete_my_account))
         .route("/api/v2/me/passkeys",              get(crate::me::list_my_passkeys))
         .route("/api/v2/me/passkeys/:created_at",  delete(crate::me::delete_my_passkey))
         // Developer keys & webhooks
         .route("/api/v2/developer/keys", get(developer::list_api_keys).post(developer::create_api_key))
         .route("/api/v2/developer/keys/:key_id", get(developer::revoke_api_key).delete(developer::revoke_api_key))
         .route("/api/v2/developer/webhooks", get(developer::list_webhooks).post(developer::create_webhook))
+        .route("/api/v2/developer/webhooks/:endpoint_id", delete(developer::delete_webhook))
+        .route("/api/v2/developer/webhooks/:endpoint_id/rotate-secret", post(developer::rotate_webhook_secret))
         .route("/api/v2/developer/usage", get(developer::get_usage_stats))
+        // Customer Analytics (task #326): real tenant usage rollup over
+        // the PRODUCT_EVENTS kafka_event_log write path (analytics.rs's
+        // track()), which previously had no read side at all.
+        .route("/api/v2/analytics/usage",  get(analytics::usage_summary))
         // Query endpoints
         .route("/api/v2/personal/process",
                post(query::process_personal))
@@ -206,6 +230,8 @@ pub fn build(state: AppState) -> Router {
 
         // ── ADMIN CONTROL PANEL ENDPOINTS ─────────────────────────────
         // Dashboard & System
+        .route("/api/v2/admin/service-accounts",        post(service_accounts::create_service_account).get(service_accounts::list_service_accounts))
+        .route("/api/v2/admin/service-accounts/:id/revoke", post(service_accounts::revoke_service_account))
         .route("/api/v2/admin/dashboard",               get(admin::get_dashboard))
         .route("/api/v2/admin/system/health",           get(admin::get_system_health))
         .route("/api/v2/admin/services/health",         get(admin::get_system_health))
@@ -213,6 +239,7 @@ pub fn build(state: AppState) -> Router {
         // Tenants
         .route("/api/v2/admin/tenants",                 get(admin::list_tenants).post(admin::create_tenant))
         .route("/api/v2/admin/tenants/:id",             get(admin::get_tenant).patch(admin::update_tenant))
+        .route("/api/v2/admin/tenants/:id/control-plane", get(admin::get_tenant_control_plane))
         .route("/api/v2/admin/tenants/:id/suspend",     post(admin::suspend_tenant))
         .route("/api/v2/admin/tenants/:id/reactivate",   post(admin::reactivate_tenant))
 
@@ -291,6 +318,8 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/admin/providers",               get(admin::list_providers))
         .route("/api/v2/admin/providers/:id/nodes",     get(admin::provider_nodes))
         .route("/api/v2/admin/providers/:id/cost",      get(admin::provider_cost))
+        // Phase 2 (infra roadmap): real AI Cost Tracker - see admin.rs::ai_cost's own header.
+        .route("/api/v2/admin/ai-cost",                 get(admin::ai_cost))
 
         // ── FEATURE FLAGS ─────────────────────────────────────────────
         .route("/api/v2/admin/flags",                   get(admin::list_flags))
@@ -339,12 +368,14 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/admin/watchlist",           get(compliance::watchlist::list_watchlist_hits))
         .route("/api/v2/admin/watchlist/:id",       post(compliance::watchlist::resolve_watchlist_hit))
         .route("/api/v2/admin/export/regulator",    post(compliance::watchlist::export_regulator_package))
+        .route("/api/v2/admin/sanctions-watchlist", post(compliance::watchlist::add_sanctions_entry).get(compliance::watchlist::list_sanctions_entries))
         .route("/api/v2/consent",                   post(compliance::record_consent))
         .route("/api/v2/consent/:user_id",          get(compliance::get_user_consent))
         .route("/api/v2/legal-hold",                post(compliance::create_legal_hold))
         .route("/api/v2/data-retention",            post(compliance::set_retention_policy))
         .route("/api/v2/data-retention/:type",      get(compliance::get_retention_policy))
         .route("/api/v2/data-retention/sweep",      post(compliance::trigger_retention_sweep))
+        .route("/api/v2/data-governance/defaults",  get(compliance::list_governance_defaults))
         // CDD/EDD onboarding
         .route("/api/v2/onboarding",                 post(compliance::start_onboarding))
         .route("/api/v2/onboarding/:id",              get(compliance::get_onboarding))
@@ -378,8 +409,10 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/kg/path/:from_id/:to_id",  get(knowledge_graph::find_path))
         // Feature Flags evaluation (Track 2 Wave 2.14)
         .route("/api/v2/feature-flags/:key/evaluate", get(feature_flags::evaluate_flag))
+        .route("/api/v2/admin/feature-flags/usage",   get(feature_flags::flag_usage_stats))
         // Universal Search first slice (Track 2 Wave 2.16)
         .route("/api/v2/search",                     get(universal_search::search))
+        .route("/api/v2/search/zero-results",        get(universal_search::list_zero_result_queries))
         // Response Composer + Artifact Engine (Track 2 Wave 2.11)
         .route("/api/v2/compose/bundles",            get(response_composer::list_bundles))
         .route("/api/v2/compose/:bundle_name",       post(response_composer::compose))
@@ -409,10 +442,22 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/runtime/pool/:agent_role/return/:slot_id", post(runtime_ops::return_slot))
         .route("/api/v2/runtime/quota/:tenant_id",            get(runtime_ops::get_quota).post(runtime_ops::set_quota))
         .route("/api/v2/runtime/monitoring/alerts",           get(runtime_ops::monitoring_alerts))
+        // Reliability (task #322): real Cloud SQL replica-promotion trigger,
+        // closing disaster_recovery.md's manual runbook step 2. Gated to
+        // superadmin/sre/cto staff roles inside the handler itself.
+        .route("/api/v2/ops/failover/promote-replica",       post(ops::failover::trigger_replica_promotion))
+        // MLOps (task #349): real drift detection over ai_inference_log.
+        .route("/api/v2/admin/ai-drift/:worker/baseline", post(ai_drift::capture_baseline))
+        .route("/api/v2/admin/ai-drift/:worker/check",    get(ai_drift::check_drift))
+        .route("/api/v2/admin/ai-drift/:worker/alerts",   get(ai_drift::list_drift_alerts))
         // Automation & Workflow Engine (Track 2 Wave 2.12)
         .route("/api/v2/workflows",                  post(workflows::start_workflow))
         .route("/api/v2/workflows/:id",               get(workflows::get_workflow))
         .route("/api/v2/workflows/:id/advance",       post(workflows::advance_workflow))
+        // Automation (task #328): real cron trigger for generic workflow
+        // definitions, mirroring scheduled_goals' Recurrence-based loop.
+        .route("/api/v2/workflows/schedules",                    get(workflows::list_workflow_schedules).post(workflows::create_workflow_schedule))
+        .route("/api/v2/workflows/schedules/:schedule_id/disable", post(workflows::disable_workflow_schedule))
         // Planning & Execution Engine (Track 2 Wave 2.13)
         .route("/api/v2/goals",                      post(planning::create_goal))
         .route("/api/v2/goals/:id",                   get(planning::get_goal))
@@ -431,6 +476,11 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/finance-lakehouse/by-source/:period",     get(finance_lakehouse::monthly_by_source))
         .route("/api/v2/finance-lakehouse/by-account-type/:period", get(finance_lakehouse::monthly_by_account_type))
         .route("/api/v2/finance-lakehouse/sync",                  post(finance_lakehouse::trigger_sync))
+        // BI (task #329): real CSV export, previously only PDF/PPTX/ZIP
+        // existed anywhere in this codebase (docgen.rs's fixed templates).
+        .route("/api/v2/finance-lakehouse/revenue/daily/csv",         get(finance_lakehouse::daily_net_position_csv))
+        .route("/api/v2/finance-lakehouse/by-source/:period/csv",     get(finance_lakehouse::monthly_by_source_csv))
+        .route("/api/v2/finance-lakehouse/by-account-type/:period/csv", get(finance_lakehouse::monthly_by_account_type_csv))
         // Chronos Time-Travel / Replay (Track 2 [DevOps/Security] #4)
         .route("/api/v2/chronos/accounts/:account_id/balance-as-of", get(chronos_time_travel::account_balance_as_of))
         .route("/api/v2/chronos/snapshot",                            get(chronos_time_travel::business_snapshot_as_of))
@@ -524,12 +574,32 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/data-platform/pipeline-jobs",          post(data_platform::start_pipeline_job).get(data_platform::list_pipeline_jobs))
         .route("/api/v2/data-platform/pipeline-jobs/:id/complete", post(data_platform::complete_pipeline_job))
         .route("/api/v2/data-platform/features",               post(data_platform::register_feature).get(data_platform::list_features))
+        .route("/api/v2/data-platform/features/volatility/compute", post(data_platform::compute_volatility_feature))
+        .route("/api/v2/data-platform/datasets",               post(data_platform::register_dataset_version).get(data_platform::list_dataset_versions))
+        .route("/api/v2/data-platform/embedding-models",       get(data_platform::list_embedding_models))
+        .route("/api/v2/data-platform/benchmark-runs",         get(data_platform::list_benchmark_runs))
+        .route("/api/v2/data-platform/benchmark-runs/compare", get(data_platform::compare_benchmark_runs))
+        .route("/api/v2/settlement/run",     post(settlement::run_settlement_batch))
+        .route("/api/v2/settlement/batches", get(settlement::list_settlement_batches))
+        .route("/api/v2/settlement/batches/:id/reconcile", post(settlement::reconcile_settlement_batch))
+        .route("/api/v2/reconciliation/bank-statement/import", post(reconciliation::import_bank_statement))
+        .route("/api/v2/reconciliation/bank-statement/run",    post(reconciliation::run_bank_reconciliation))
+        .route("/api/v2/reconciliation/bank-statement/unmatched", get(reconciliation::list_unmatched_lines))
+        .route("/api/v2/reconciliation/bank-statement/:id/match", post(reconciliation::manual_match_line))
+        .route("/api/v2/billing/invoice", post(billing::generate_invoice_for_subscription))
+        .route("/api/v2/billing/history", get(billing::list_billing_history))
+        .route("/api/v2/billing/subscription/cancel", post(billing::cancel_subscription))
         .route("/api/v2/data-platform/sharing-requests",       post(data_platform::request_data_sharing).get(data_platform::list_sharing_requests))
         .route("/api/v2/data-platform/sharing-requests/:id/consent", post(data_platform::consent_to_sharing))
         .route("/api/v2/data-platform/sharing-requests/:id/deny",    post(data_platform::deny_sharing))
         // Wave 6 — Governance Center + jurisdictions
         .route("/api/v2/governance/jurisdiction-rules", post(governance::add_jurisdiction_rule).get(governance::list_jurisdiction_rules))
         .route("/api/v2/governance/check-policy",       post(governance::check_policy))
+        // Task #352 — risk register + change management
+        .route("/api/v2/admin/governance/risks",           post(governance::create_risk).get(governance::list_risks))
+        .route("/api/v2/admin/governance/risks/:id",        patch(governance::update_risk))
+        .route("/api/v2/admin/governance/changes",          post(governance::create_change_request).get(governance::list_change_requests))
+        .route("/api/v2/admin/governance/changes/:id",      patch(governance::update_change_request))
         // Wave 6 — Customer Success Platform
         .route("/api/v2/customer-success/detect-login-drops", post(customer_success::detect_login_frequency_drops))
         .route("/api/v2/customer-success/signals",       post(customer_success::record_signal).get(customer_success::list_signals))
@@ -560,6 +630,10 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/marketplace/deactivate/:slug", post(crate::marketplace::handlers::deactivate_item))
         .route("/api/v2/marketplace/activated",     get(crate::marketplace::handlers::get_activated_items))
         .route("/api/v2/marketplace/connect-mcp",   post(crate::marketplace::handlers::connect_mcp))
+        // Real staff-only catalog management (task: "marketplace connected to Control Centre")
+        .route("/api/v2/admin/marketplace/items",   get(crate::marketplace::admin::admin_list_items).post(crate::marketplace::admin::admin_create_item))
+        .route("/api/v2/admin/marketplace/items/:item_id", patch(crate::marketplace::admin::admin_update_item).delete(crate::marketplace::admin::admin_delete_item))
+        .route("/api/v2/admin/marketplace/items/:item_id/visibility", patch(crate::marketplace::admin::admin_set_visibility))
         // Institutional Portal Config
         .route("/api/v2/institutional/portal-config", get(crate::institutional::portal_config::get_my_portal_config))
 
@@ -790,6 +864,7 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/approvals",                 get(approvals::list_approvals))
         .route("/api/v2/approvals/:id/approve",     post(approvals::approve_request))
         .route("/api/v2/approvals/:id/reject",      post(approvals::reject_request))
+        .route("/api/v2/approval-rules", post(approvals::create_approval_rule).get(approvals::list_approval_rules))
 
         // ── JAVA VALIDATION SERVICE (proxied to port 8321) ────────────
         .route("/api/v2/sanitize/text",   post(security::proxy_sanitize_text))
@@ -851,11 +926,19 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/decisions/:source/:id",   get(decision_log::get_decision_detail))
         .route("/api/v2/knowledge",               get(knowledge_hub::search_knowledge_hub))
         .route("/api/v2/knowledge/:id",           get(knowledge_hub::get_knowledge_article))
+        // Knowledge (task #332): real authoring CRUD, staff-only.
+        .route("/api/v2/knowledge",               post(knowledge_hub::create_knowledge_article))
+        .route("/api/v2/knowledge/:id",            patch(knowledge_hub::update_knowledge_article))
+        .route("/api/v2/knowledge/:id/archive",    post(knowledge_hub::archive_knowledge_article))
         .route("/api/v2/timeline",                get(activity_timeline::get_timeline))
         // Final Remediation Part 4 (task #101): real request-replay retrieval
         .route("/api/v2/observability/replay",                    get(crate::observability::replay::list_replay_entries))
         .route("/api/v2/observability/replay/:request_id",        get(crate::observability::replay::get_replay_entry))
         .route("/api/v2/observability/replay/:request_id/preview", get(crate::observability::replay::preview_replay))
+        // Operations (task #334): real capacity-planning snapshot,
+        // closing the DR runbook's own flagged "unmeasured" gap.
+        .route("/api/v2/ops/capacity", get(crate::observability::capacity::capacity_report))
+        .route("/api/v2/ops/cells", get(crate::observability::capacity::list_cells))
 
 
         // Rate limiting on all protected routes
@@ -878,6 +961,14 @@ pub fn build(state: AppState) -> Router {
         .merge(public)
         .merge(protected)
         .layer(axum::Extension(graphql_schema))
+        // Real IPS enforcement (task #319) - checked before any
+        // auth/rate-limit work happens, so a blocked IP is rejected as
+        // cheaply as possible rather than paying for JWT verification
+        // first.
+        .layer(axum_middleware::from_fn_with_state(
+            state.clone(),
+            crate::api::middleware::ip_block::apply,
+        ))
         .layer(axum_middleware::from_fn_with_state(
             state.clone(),
             crate::middleware::rls_context::rls_context_middleware,

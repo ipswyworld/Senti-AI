@@ -95,6 +95,10 @@ pub async fn list_tasks(
     Ok(Json(tasks))
 }
 
+/// SECURITY FIX (real IDOR, found by audit): list_tasks correctly scopes
+/// by tenant_id/user_hash, but this UPDATE had no such filter - any
+/// business/institutional-tier user of ANY tenant could approve any
+/// other tenant's pending task by guessing/enumerating task_id.
 pub async fn approve_task(
     State(state): State<AppState>,
     auth:         AuthUser,
@@ -115,11 +119,13 @@ pub async fn approve_task(
            WHERE task_id = $1
              AND status = 'pending'
              AND expires_at > NOW()
+             AND (tenant_id = $4 OR ($4::text IS NULL AND user_hash = $2))
            RETURNING task_id, task_type, status, priority, payload,
                      result, requires_role, expires_at, created_at"#,
         task_id,
         auth.user_hash,
         serde_json::json!({"approved_by": auth.user_hash, "note": req.note}),
+        auth.tenant_id,
     )
     .fetch_optional(&state.pg)
     .await
@@ -161,10 +167,12 @@ pub async fn reject_task(
                approved_by = $2,
                rejection_note = $3,
                updated_at = NOW()
-           WHERE task_id = $1 AND status = 'pending'"#,
+           WHERE task_id = $1 AND status = 'pending'
+             AND (tenant_id = $4 OR ($4::text IS NULL AND user_hash = $2))"#,
         task_id,
         auth.user_hash,
         req.reason,
+        auth.tenant_id,
     )
     .execute(&state.pg)
     .await

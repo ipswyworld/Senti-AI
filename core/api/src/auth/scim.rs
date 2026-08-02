@@ -1,5 +1,12 @@
 // SCIM 2.0 user provisioning stub
-// Full implementation: Phase 6
+//
+// Real state (confirmed by this session's capability audit): these are DTOs
+// only - no handler functions exist, and this module is never mounted to
+// any route in routes.rs. No enterprise customer trigger exists yet for
+// real SCIM auto-provisioning/deprovisioning. Left deliberately unmounted
+// rather than half-wired - build the real endpoints (Users/Groups CRUD per
+// the SCIM 2.0 spec, bearer-token auth scoped to the provisioning IdP) when
+// an actual enterprise customer needs it, not speculatively ahead of that.
 
 use serde::{Deserialize, Serialize};
 

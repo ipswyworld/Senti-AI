@@ -1,25 +1,31 @@
 import { useState, useEffect, useRef } from "react";
 
 const STYLE = `
-  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+  /* Restrained light palette (matches apps/web/personal's design system -
+     Senti's real customer/developer-facing register, not the internal
+     Control Centre navy terminal look this page was wearing by inertia).
+     Teal is the same identity accent as Personal, just kept slightly
+     brighter here since developer tooling reads well with a more
+     saturated signal color for status/method badges. */
   :root {
-    --bg:         #06090F;
-    --surface:    #0D1420;
-    --surface-2:  #142030;
-    --border:     #1C2D45;
-    --teal:       #00C896;
-    --teal-dim:   rgba(0,200,150,0.12);
-    --teal-glow:  rgba(0,200,150,0.25);
-    --blue:       #4E9FFF;
-    --amber:      #FFB547;
-    --red:        #FF4B6E;
-    --text:       #E4EAF6;
-    --muted:      #5D7089;
-    --subtle:     #2A3D55;
-    --code-bg:    #040810;
+    --bg:         #FAFCFC;
+    --surface:    #FFFFFF;
+    --surface-2:  #F5F7F7;
+    --border:     #E5E9E8;
+    --teal:       #0D9488;
+    --teal-dim:   rgba(13,148,136,0.10);
+    --teal-glow:  rgba(13,148,136,0.18);
+    --blue:       #2563EB;
+    --amber:      #9A6700;
+    --red:        #BE123C;
+    --text:       #191E1D;
+    --muted:      #5A6462;
+    --subtle:     #D2D9D7;
+    --code-bg:    #EEF2F1;
     --radius:     10px;
   }
 
@@ -35,8 +41,8 @@ const STYLE = `
   }
   .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
   .nav-logo-mark { width: 28px; height: 28px; background: var(--teal); border-radius: 6px; display: flex; align-items: center; justify-content: center; }
-  .nav-logo-mark span { font-family: "Syne", sans-serif; font-size: 14px; font-weight: 800; color: var(--bg); }
-  .nav-logo-text { font-family: "Syne", sans-serif; font-size: 16px; font-weight: 700; color: var(--text); }
+  .nav-logo-mark span { font-family: "Plus Jakarta Sans", sans-serif; font-size: 14px; font-weight: 800; color: var(--bg); }
+  .nav-logo-text { font-family: "Plus Jakarta Sans", sans-serif; font-size: 16px; font-weight: 700; color: var(--text); }
   .nav-logo-badge { font-size: 10px; font-weight: 600; padding: 2px 6px; background: var(--teal-dim); border: 1px solid var(--teal); color: var(--teal); border-radius: 4px; letter-spacing: 0.05em; }
   .nav-links { display: flex; align-items: center; gap: 6px; }
   .nav-link { padding: 6px 14px; font-size: 13px; font-weight: 500; color: var(--muted); text-decoration: none; border-radius: 6px; transition: all 0.15s; }
@@ -56,7 +62,7 @@ const STYLE = `
     padding: 80px 80px 60px; max-width: 1280px; margin: 0 auto; align-items: center;
   }
   .hero-tag { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--teal); margin-bottom: 18px; }
-  .hero-title { font-family: "Syne", sans-serif; font-size: 48px; font-weight: 800; line-height: 1.1; color: var(--text); margin-bottom: 20px; }
+  .hero-title { font-family: "Plus Jakarta Sans", sans-serif; font-size: 48px; font-weight: 800; line-height: 1.1; color: var(--text); margin-bottom: 20px; }
   .hero-title span { color: var(--teal); }
   .hero-sub { font-size: 16px; color: var(--muted); line-height: 1.7; margin-bottom: 32px; max-width: 440px; }
   .hero-cta { display: flex; gap: 12px; align-items: center; }
@@ -95,7 +101,7 @@ const STYLE = `
   .stats-bar { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
   .stats-bar-inner { max-width: 1280px; margin: 0 auto; padding: 28px 80px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px; }
   .stat { text-align: center; }
-  .stat-value { font-family: "Syne", sans-serif; font-size: 28px; font-weight: 800; color: var(--teal); }
+  .stat-value { font-family: "Plus Jakarta Sans", sans-serif; font-size: 28px; font-weight: 800; color: var(--teal); }
   .stat-label { font-size: 12px; color: var(--muted); font-weight: 500; margin-top: 2px; }
 
   /* ── MAIN LAYOUT ── */
@@ -110,7 +116,7 @@ const STYLE = `
   /* ── CONTENT ── */
   .content section { margin-bottom: 56px; }
   .section-tag { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--teal); margin-bottom: 8px; }
-  .section-title { font-family: "Syne", sans-serif; font-size: 26px; font-weight: 700; margin-bottom: 10px; }
+  .section-title { font-family: "Plus Jakarta Sans", sans-serif; font-size: 26px; font-weight: 700; margin-bottom: 10px; }
   .section-sub { font-size: 14px; color: var(--muted); line-height: 1.7; margin-bottom: 24px; }
 
   /* ── SDK TABS ── */
@@ -188,7 +194,7 @@ const STYLE = `
   /* ── CREATE KEY MODAL ── */
   .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200; display: flex; align-items: center; justify-content: center; }
   .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 32px; width: 480px; max-width: 90vw; }
-  .modal-title { font-family: "Syne", sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+  .modal-title { font-family: "Plus Jakarta Sans", sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 6px; }
   .modal-sub { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
   .form-field { margin-bottom: 18px; }
   .form-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; display: block; margin-bottom: 6px; }
@@ -459,54 +465,16 @@ export default function DeveloperPortal() {
     }
   }, [token]);
 
-  // Fetch lists helper
+  // Real gap closed: this used to intercept every request when
+  // token === "mock-dev-token" and return an entirely fabricated catalog
+  // (fake API keys, a fake webhook pointed at a made-up domain, fake
+  // usage stats like "14,208 requests, 99.4% success rate") - the mock
+  // token itself was set by handleLogin/handleRegister's catch blocks
+  // below on ANY network failure, so a real user hitting a real outage
+  // would see fake data with no indication it wasn't real. Removed
+  // entirely; every request now goes to the real backend and surfaces a
+  // real error if it fails.
   const authenticatedRequest = async (method, path, body = null) => {
-    if (token === "mock-dev-token") {
-      // Mock responses for offline mode
-      if (path === "/api/v2/developer/keys") {
-        if (method === "GET") {
-          return [
-            { key_id: "k-1", name: "Production API Key", key_prefix: "sk_live_58c2a79", environment: "production", is_active: true, created_at: new Date().toISOString() },
-            { key_id: "k-2", name: "Sandbox App Testing", key_prefix: "sk_test_1f9b3e4", environment: "sandbox", is_active: true, created_at: new Date().toISOString() }
-          ];
-        }
-        if (method === "POST") {
-          return { key_id: "k-" + Math.random(), name: body.name, key: "sk_" + (body.environment === "sandbox" ? "test" : "live") + "_" + Math.random().toString(36).substring(2, 30), key_prefix: "sk_xxxxxxx", environment: body.environment, is_active: true, created_at: new Date().toISOString() };
-        }
-        if (method === "DELETE") {
-          return { success: true };
-        }
-      }
-      if (path === "/api/v2/developer/webhooks") {
-        if (method === "GET") {
-          return [
-            { endpoint_id: "w-1", url: "https://api.sacco.co.ke/v1/senti-webhook", events: ["payment.success", "par.breach"], is_active: true, failure_count: 0, created_at: new Date().toISOString() }
-          ];
-        }
-        if (method === "POST") {
-          return { endpoint_id: "w-" + Math.random(), url: body.url, events: body.events, is_active: true, failure_count: 0, secret: "whsec_" + Math.random().toString(36).substring(2, 20), created_at: new Date().toISOString() };
-        }
-      }
-      if (path === "/api/v2/developer/usage") {
-        return {
-          total_requests: 14208,
-          success_rate: 99.4,
-          avg_latency_ms: 18,
-          requests_today: 432,
-          top_endpoints: [
-            { path: "/api/v2/personal/process", count: 8430 },
-            { path: "/api/v2/fee/calculate", count: 4210 },
-            { path: "/api/v2/mpesa/stk", count: 1568 }
-          ]
-        };
-      }
-      if (path === "/api/v2/personal/process" || path.startsWith("/api/v2")) {
-        return {
-          response: "Processed query successfully (Offline Mock Response)"
-        };
-      }
-    }
-
     const headers = {
       "Content-Type": "application/json",
       "Authorization": `Bearer ${token}`
@@ -547,10 +515,11 @@ export default function DeveloperPortal() {
       setToken(data.token);
       setAuthSuccess("Successfully logged in!");
     } catch (err) {
-      console.warn("API down. Logging in with mock credentials.");
-      document.cookie = `senti_dev_token=mock-dev-token; path=/; max-age=86400; Secure; SameSite=Strict`;
-      setToken("mock-dev-token");
-      setAuthSuccess("Successfully logged in (Offline/Mock Mode)!");
+      // Real error - this used to silently log the user in with a fake
+      // "mock-dev-token" and claim success on ANY failure (wrong number,
+      // network blip, backend down), which then unlocked an entirely
+      // fabricated dashboard. A failed login is now shown as failed.
+      setAuthError(err.message || "Couldn't reach Senti - check your connection and try again.");
     } finally {
       setAuthLoading(false);
     }
@@ -576,10 +545,9 @@ export default function DeveloperPortal() {
       setToken(data.token);
       setAuthSuccess("Registration successful!");
     } catch (err) {
-      console.warn("API down. Registering with mock credentials.");
-      document.cookie = `senti_dev_token=mock-dev-token; path=/; max-age=86400; Secure; SameSite=Strict`;
-      setToken("mock-dev-token");
-      setAuthSuccess("Registration successful (Offline/Mock Mode)!");
+      // Real error - see handleLogin's comment above for why this no
+      // longer claims a fake success.
+      setAuthError(err.message || "Couldn't reach Senti - check your connection and try again.");
     } finally {
       setAuthLoading(false);
     }
@@ -716,9 +684,9 @@ export default function DeveloperPortal() {
           <div className="login-card">
             <div style={{ textAlign: "center", marginBottom: "28px" }}>
               <div style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "40px", height: "40px", background: "var(--teal)", borderRadius: "8px", marginBottom: "12px" }}>
-                <span style={{ fontFamily: "Syne", fontSize: "20px", fontWeight: "800", color: "var(--bg)" }}>S</span>
+                <span style={{ fontFamily: '"Plus Jakarta Sans", sans-serif', fontSize: "20px", fontWeight: "800", color: "var(--bg)" }}>S</span>
               </div>
-              <h2 style={{ fontFamily: "Syne", fontSize: "24px", fontWeight: "800", color: "var(--text)" }}>Senti AI</h2>
+              <h2 style={{ fontFamily: '"Plus Jakarta Sans", sans-serif', fontSize: "24px", fontWeight: "800", color: "var(--text)" }}>Senti AI</h2>
               <p style={{ fontSize: "13px", color: "var(--muted)", marginTop: "4px" }}>Developer Portal authentication</p>
             </div>
 

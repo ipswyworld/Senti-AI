@@ -102,6 +102,92 @@ resource "kubernetes_network_policy" "default_deny" {
   }
 }
 
+# Real gap this closes: audited outbound network access across the whole
+# workspace and found nothing restricting it - the policy above only sets
+# policy_types = ["Ingress"], so every pod (core-api, ml_worker,
+# embedding_worker, fee_engine, etc.) had unrestricted outbound access to
+# anywhere, including the cloud metadata endpoint (a classic SSRF/secret-
+# exfiltration target) and arbitrary internet hosts. A compromised
+# dependency or a bug that lets a request forge an outbound URL currently
+# has no network-layer backstop.
+#
+# This is deliberately NOT a full per-domain allowlist - Kubernetes
+# NetworkPolicy matches on IP/CIDR and pod/namespace selectors, not DNS
+# names, so it can't express "only allow calls to api.safaricom.co.ke"
+# directly. What it DOES give, honestly: (1) blocks the single highest-
+# value SSRF target outright (GCP's metadata server at 169.254.169.254,
+# which serves node service-account credentials to anything that can
+# reach it), (2) confines egress to DNS + intra-namespace + standard web
+# ports, closing off arbitrary-protocol/arbitrary-port exfiltration
+# channels (e.g. a reverse shell on a non-standard port). A real per-
+# domain allowlist for payment gateways/HF Hub/market-data providers
+# would need an egress proxy or Istio Sidecar+ServiceEntry egress control
+# (this repo already has Istio via infrastructure/istio/) - not built
+# here, flagged as the natural next step.
+resource "kubernetes_network_policy" "default_deny_egress" {
+  count = var.enable_network_policy ? 1 : 0
+  metadata {
+    name      = "default-deny-egress"
+    namespace = kubernetes_namespace.senti.metadata[0].name
+  }
+  spec {
+    pod_selector {}
+    policy_types = ["Egress"]
+
+    # DNS - every outbound call starts with a resolve; without this, egress
+    # would be silently entirely broken, not just narrowed.
+    egress {
+      to {
+        namespace_selector {}
+      }
+      ports {
+        port     = 53
+        protocol = "UDP"
+      }
+      ports {
+        port     = 53
+        protocol = "TCP"
+      }
+    }
+
+    # Intra-namespace - Senti's own services calling each other (core-api ->
+    # fee_engine, ml_worker -> embedding_worker, etc.) over any port, since
+    # internal service ports vary per service and aren't a single fixed set.
+    egress {
+      to {
+        namespace_selector {
+          match_labels = {
+            "kubernetes.io/metadata.name" = var.namespace
+          }
+        }
+      }
+    }
+
+    # Standard outbound web (HTTPS/HTTP) to anywhere EXCEPT the cloud
+    # metadata range - covers M-Pesa/MoMo/Airtel APIs, Hugging Face Hub,
+    # market-data providers, and any other real external dependency, while
+    # still closing the metadata-server SSRF path and all non-web ports.
+    egress {
+      to {
+        ip_block {
+          cidr = "0.0.0.0/0"
+          except = [
+            "169.254.169.254/32", # cloud metadata server - real SSRF target, never a legitimate app dependency
+          ]
+        }
+      }
+      ports {
+        port     = 443
+        protocol = "TCP"
+      }
+      ports {
+        port     = 80
+        protocol = "TCP"
+      }
+    }
+  }
+}
+
 # Real horizontal pod autoscaler for the cluster-autoscaler-relevant
 # node pool sizing this module owns as Terraform state - complements
 # (doesn't replace) infrastructure/kubernetes/hpa.yaml's raw

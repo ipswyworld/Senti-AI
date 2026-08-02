@@ -112,6 +112,55 @@ pub async fn resolve_watchlist_hit(
     Ok(Json(serde_json::json!({"resolved": true, "action": action})))
 }
 
+#[derive(Debug, Deserialize)]
+pub struct AddSanctionsEntryPayload {
+    pub name:      String,
+    pub list_type: Option<String>,
+    pub source:    Option<String>,
+}
+
+/// Real admin management for sanctions_watchlist (task #316) - the
+/// reference list core::compliance::compute_name_risk_score's real
+/// fuzzy-match now checks against, replacing the two hardcoded string
+/// literals that used to be baked into source code.
+pub async fn add_sanctions_entry(
+    State(state): State<AppState>,
+    claims: Claims,
+    Json(payload): Json<AddSanctionsEntryPayload>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let entry_id = Uuid::new_v4();
+    sqlx::query!(
+        r#"INSERT INTO sanctions_watchlist (entry_id, name, list_type, source, added_by)
+           VALUES ($1, $2, $3, $4, $5)"#,
+        entry_id, payload.name,
+        payload.list_type.unwrap_or_else(|| "sanctions".to_string()),
+        payload.source.unwrap_or_else(|| "manual".to_string()),
+        claims.sub,
+    )
+    .execute(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(serde_json::json!({ "entry_id": entry_id, "status": "added" })))
+}
+
+pub async fn list_sanctions_entries(
+    State(state): State<AppState>,
+    _claims: Claims,
+) -> Result<Json<Vec<serde_json::Value>>, AppError> {
+    let rows = sqlx::query!(
+        "SELECT entry_id, name, list_type, source, added_at, added_by FROM sanctions_watchlist ORDER BY added_at DESC",
+    )
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(rows.into_iter().map(|r| serde_json::json!({
+        "entry_id": r.entry_id, "name": r.name, "list_type": r.list_type,
+        "source": r.source, "added_at": r.added_at, "added_by": r.added_by,
+    })).collect()))
+}
+
 // Export regulator package (IDS/SASRA/CBK audit export)
 pub async fn export_regulator_package(
     State(state): State<AppState>,

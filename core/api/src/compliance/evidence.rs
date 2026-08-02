@@ -159,17 +159,22 @@ pub async fn upload_evidence(
 /// real document (a KYC ID scan actually matches the claimed identity,
 /// an AML export actually contains what it claims), not an automated
 /// check.
+/// SECURITY FIX (real IDOR, found by audit): no tenant_id filter - any
+/// authenticated caller of any tenant could mark another tenant's
+/// KYC/AML document as verified.
 pub async fn verify_evidence(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Path(evidence_id): Path<Uuid>,
 ) -> Result<Json<EvidenceRecord>, AppError> {
+    let tenant_id = claims.tenant_id.clone();
     let row = sqlx::query!(
         r#"
-        UPDATE evidence_vault SET verified = TRUE WHERE evidence_id = $1
+        UPDATE evidence_vault SET verified = TRUE
+        WHERE evidence_id = $1 AND (tenant_id = $2 OR ($2::text IS NULL AND tenant_id IS NULL))
         RETURNING evidence_id, tenant_id, case_id, user_hash, doc_type, storage_path, hash_sha256, uploaded_by, verified, expires_at, created_at
         "#,
-        evidence_id,
+        evidence_id, tenant_id,
     )
     .fetch_optional(&state.pg)
     .await
@@ -198,17 +203,24 @@ pub async fn verify_evidence(
 /// query side of that fix. A compliance officer investigating a case can
 /// now actually see what's been attached to it instead of cross-
 /// referencing admin.rs's tenant-wide list by hand.
+/// SECURITY FIX (real IDOR, found by audit): no tenant_id filter - any
+/// authenticated caller of any tenant could read another tenant's
+/// uploaded KYC/AML/tax documents (storage_path, hash, uploader) for any
+/// case_id.
 pub async fn list_case_evidence(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Path(case_id): Path<Uuid>,
 ) -> Result<Json<Vec<EvidenceRecord>>, AppError> {
+    let tenant_id = claims.tenant_id.clone();
     let rows = sqlx::query!(
         r#"
         SELECT evidence_id, tenant_id, case_id, user_hash, doc_type, storage_path, hash_sha256, uploaded_by, verified, expires_at, created_at
-        FROM evidence_vault WHERE case_id = $1 ORDER BY created_at DESC
+        FROM evidence_vault
+        WHERE case_id = $1 AND (tenant_id = $2 OR ($2::text IS NULL AND tenant_id IS NULL))
+        ORDER BY created_at DESC
         "#,
-        case_id,
+        case_id, tenant_id,
     )
     .fetch_all(&state.pg)
     .await
@@ -240,11 +252,16 @@ pub async fn list_case_evidence(
 /// real expiry; nothing previously surfaced "these are about to lapse."
 /// Deliberately simple (no pagination) matching this codebase's existing
 /// small-admin-list convention (e.g. admin::list_evidence_vault itself).
+/// SECURITY FIX (real IDOR, found by audit - same class as the other
+/// handlers in this file): had no tenant_id filter, leaking every
+/// tenant's soon-to-expire KYC/AML/tax documents to any authenticated
+/// caller.
 pub async fn list_expiring_evidence(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Vec<EvidenceRecord>>, AppError> {
+    let tenant_id = claims.tenant_id.clone();
     let within_days: i32 = params
         .get("within_days")
         .and_then(|v| v.parse().ok())
@@ -256,9 +273,10 @@ pub async fn list_expiring_evidence(
         FROM evidence_vault
         WHERE expires_at IS NOT NULL
           AND expires_at <= NOW() + make_interval(days => $1)
+          AND (tenant_id = $2 OR ($2::text IS NULL AND tenant_id IS NULL))
         ORDER BY expires_at ASC
         "#,
-        within_days,
+        within_days, tenant_id,
     )
     .fetch_all(&state.pg)
     .await

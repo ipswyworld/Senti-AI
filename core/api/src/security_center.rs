@@ -170,6 +170,30 @@ async fn raise_alert_if_new(
         serde_json::json!({ "alert_id": alert_id, "rule_name": rule_name, "subject_ref": subject_ref, "severity": severity }),
     ).await;
 
+    // Real IPS action (task #319, audit gap: "IPS MISSING beyond WAF
+    // blocking") - previously this whole function only ever recorded an
+    // alert, never actually stopped anything. For the one rule where
+    // subject_ref IS genuinely an IP address (auth_failure_burst -
+    // rls_violation_burst's subject_ref is a user_id, not an IP, so it
+    // stays alert-only), this blocks it for real: subsequent requests
+    // from this IP are rejected by
+    // core/api/src/api/middleware/ip_block.rs until the block expires.
+    // 30 minutes - long enough to stop a live credential-stuffing burst,
+    // short enough that a shared-NAT false positive (an office/ISP IP)
+    // self-heals without manual intervention.
+    if rule_name == "auth_failure_burst" {
+        let _ = sqlx::query(
+            r#"INSERT INTO blocked_ips (ip, blocked_until, reason, alert_id)
+               VALUES ($1, NOW() + INTERVAL '30 minutes', $2, $3)
+               ON CONFLICT (ip) DO UPDATE SET blocked_until = EXCLUDED.blocked_until, reason = EXCLUDED.reason, alert_id = EXCLUDED.alert_id"#,
+        )
+        .bind(subject_ref)
+        .bind(format!("auth_failure_burst: {event_count} failures in {window_minutes}m"))
+        .bind(alert_id)
+        .execute(pg)
+        .await;
+    }
+
     Ok(Some(serde_json::json!({
         "alert_id": alert_id, "rule_name": rule_name, "severity": severity,
         "subject_ref": subject_ref, "event_count": event_count,

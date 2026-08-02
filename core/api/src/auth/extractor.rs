@@ -57,12 +57,18 @@ impl FromRequestParts<AppState> for AuthUser {
 
         if let Some(key) = api_key {
             // Validate API Key
-            let (user_hash, tenant_id, tier_str) = crate::api::handlers::developer::validate_api_key(
+            let (user_hash, tenant_id, tier_str, key_id, rpm, rpd) = crate::api::handlers::developer::validate_api_key(
                 &key,
                 &state.pg,
                 &state.redis,
             ).await
             .ok_or_else(|| AppError::Auth("Invalid or expired API key".to_string()))?;
+
+            // Real gap closed (task #324): rate_limit_rpm/rpd were stored
+            // per-key at creation but never enforced anywhere until now.
+            crate::api::handlers::developer::enforce_api_key_rate_limit(
+                key_id, rpm, rpd, &state.redis,
+            ).await?;
 
             let tier = match tier_str.as_str() {
                 "personal"      => UserTier::Personal,
@@ -171,6 +177,25 @@ impl FromRequestParts<AppState> for OptionalAuthUser {
     }
 }
 
+/// Real bug fix: this used to delegate to `AuthUser::from_request_parts`,
+/// which builds a `UserTier` and rejects any token whose `tier` claim
+/// isn't personal/business/institutional - including "staff". Dozens of
+/// handlers across the codebase (work_inbox.rs, review_queue.rs,
+/// service_accounts.rs, watchlist.rs, and more) take a plain
+/// `claims: Claims` / `_claims: Claims` parameter purely as an
+/// "is this caller authenticated at all" gate, relying on
+/// `require_staff_middleware` (layered separately on `/api/v2/admin/*`)
+/// for the actual staff-only enforcement - they were never meant to
+/// reject staff tokens themselves. Because every one of them still
+/// re-runs this extractor regardless of what middleware already
+/// verified, every staff-tier request to any of them 401'd, which the
+/// Control Centre's own fetch interceptor treats as "session expired"
+/// and bounces straight back to /login - undoing a login that had just
+/// succeeded. Fixed by verifying the JWT directly here, with no tier
+/// allowlist: any well-formed, unexpired, correctly-signed token
+/// produces valid `Claims` regardless of tier. Handlers that actually
+/// need tier-specific behavior already branch on `claims.tier`
+/// themselves (see work_inbox.rs's own `verify_staff_claims`).
 #[async_trait]
 impl FromRequestParts<AppState> for jwt::Claims {
     type Rejection = AppError;
@@ -179,8 +204,32 @@ impl FromRequestParts<AppState> for jwt::Claims {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        let auth = AuthUser::from_request_parts(parts, state).await?;
-        Ok(auth.claims)
+        use crate::auth::session_auth;
+
+        let auth_header = parts.headers
+            .get("Authorization")
+            .and_then(|v| v.to_str().ok())
+            .ok_or_else(|| AppError::Auth(
+                "Missing authentication credentials. Use Authorization Bearer token.".to_string()
+            ))?;
+
+        let token = jwt::extract_from_header(auth_header)
+            .ok_or_else(|| AppError::Auth(
+                "Invalid Authorization format. Use: Bearer <token>".to_string()
+            ))?;
+
+        let claims = jwt::verify(token, &state.config.jwt_secret)?;
+
+        if session_auth::is_revoked(&claims.jti, &state.redis).await {
+            return Err(AppError::Auth("Token has been revoked. Please login again.".to_string()));
+        }
+        if session_auth::is_user_globally_revoked(
+            &claims.sub, claims.iat, &state.redis
+        ).await {
+            return Err(AppError::Auth("Account access has been revoked.".to_string()));
+        }
+
+        Ok(claims)
     }
 }
 

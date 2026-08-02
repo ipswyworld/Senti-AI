@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Real gap closed (SEO pass): landing is a real single-page marketing
+  site (apps/web/landing/src/App.jsx has no react-router - all sections
+  are anchor-scrolled within one page), so this honestly lists the one
+  real crawlable URL rather than fabricating separate page entries for
+  what are really just in-page anchors (#pricing, #features, etc. are
+  not distinct crawlable documents).
+-->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://senti.ai/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>

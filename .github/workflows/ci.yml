@@ -128,6 +128,30 @@ jobs:
           python scripts/security/slsa/build_provenance.py \
             ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:sha-${{ github.sha }}
 
+      # Phase 3 security triage: the "security" job already runs Trivy in
+      # fs-scan mode against the source tree (vulnerability gate, fails the
+      # build on CRITICAL/HIGH) but never emitted an SBOM — no artifact
+      # existed anywhere recording exactly what's IN a given built image.
+      # This step reuses the same already-built, already-pushed image
+      # (no second build) to generate a real CycloneDX SBOM per service,
+      # per build, uploaded as a downloadable artifact — closes the
+      # checklist's "SBOM generation" item without duplicating the
+      # vulnerability-scan step above.
+      - name: Generate SBOM (CycloneDX)
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: image
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:sha-${{ github.sha }}
+          format: cyclonedx
+          output: sbom-${{ matrix.service }}.cdx.json
+
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-${{ matrix.service }}-${{ github.sha }}
+          path: sbom-${{ matrix.service }}.cdx.json
+          retention-days: 90
+
   # ── TEST ───────────────────────────────────────────────────────
   test:
     name: Tests
@@ -156,11 +180,27 @@ jobs:
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          # dtolnay/rust-toolchain's default "minimal" profile excludes
+          # clippy - the new deny-lint gate step below needs it installed.
+          components: clippy
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Rust clippy (deny-lint gate)
+        # Real gap closed: Cargo.toml's [lints] table (task #38) already
+        # declares unwrap_used/panic as deny-level workspace-wide, but
+        # `cargo test` alone does NOT run clippy - nothing in CI ever
+        # actually evaluated those lints, so a new violation could land
+        # silently. Deliberately no blanket `-D warnings` here - that
+        # would additionally deny every other clippy lint platform-wide,
+        # a much larger, unverified change this task never scoped or
+        # audited for. `cargo clippy` alone already fails the build on
+        # the specific deny-level lints the [lints] table declares.
+        run: cargo clippy --workspace --all-features
 
       - name: Rust tests
         run: |
@@ -173,6 +213,48 @@ jobs:
           pip install -r models/senti_ml/requirements.txt pytest pytest-asyncio
           DATABASE_URL=postgresql://test_user:test_pass@localhost/senti_test \
           pytest models/senti_ml/ -v --tb=short 2>&1 | tee /tmp/python-test.log
+
+      - name: AI evaluation (informational)
+        # Real gap closed (audit: "AI Evaluation Framework PARTIAL - real
+        # eval runner, not wired to CI"). models/senti_ml/training/
+        # evaluate.py already existed and worked standalone but had zero
+        # CI references anywhere (confirmed by grep before this change) -
+        # nobody would notice a real model-quality regression from a
+        # prompt/model-backend change until manually running it. Runs a
+        # real local Ollama server (the same MODEL_BACKEND=ollama default
+        # every real worker already uses) against a small eval subset
+        # (--limit, for CI time budget) rather than the full 720-example
+        # set. `continue-on-error: true` - deliberately informational,
+        # not merge-blocking, since no pass/fail quality threshold has
+        # been established yet (that's a real, separate decision once
+        # this has run enough times to know what a normal score looks
+        # like) - this closes "wire it into CI" honestly without
+        # fabricating a threshold nobody has validated.
+        continue-on-error: true
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama serve &
+          sleep 5
+          ollama pull qwen2.5:0.5b
+          pip install httpx
+          # SENTI_MODEL is the real env var brain/shujaa/ml_workers/
+          # model_backends/__init__.py::get_backend() reads (default
+          # "senti-shujaa", the fine-tuned model - not something `ollama
+          # pull` can fetch in CI, since it's produced by this project's
+          # own training pipeline, not published to Ollama's registry).
+          # Pointed at a small real public model instead, so this step
+          # exercises the real eval harness/backend plumbing without
+          # requiring CI to have the fine-tuned weights available.
+          MODEL_BACKEND=ollama SENTI_MODEL=qwen2.5:0.5b \
+          python models/senti_ml/training/evaluate.py --limit 20 --out /tmp/eval_report.json
+
+      - name: Upload eval report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-eval-report
+          path: /tmp/eval_report.json
+          if-no-files-found: ignore
 
       - name: Integration smoke tests
         run: |

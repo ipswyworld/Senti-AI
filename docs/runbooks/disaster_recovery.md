@@ -45,9 +45,98 @@ drill script, not a running backup cron). **This is a real gap**: a monthly dril
 proves restore *works*, it does not by itself give a tight RPO. Flag this to
 whoever owns production backup scheduling.
 
-**RTO**: dominated by restore time on the real data volume size at incident time
-— not measured here since it scales with data volume; re-time this section after
-the next drill run and record the actual number.
+`pitr_drill.sh` now **measures** the real RPO on every run rather than just
+stating a target: `backup_audit_log.rpo_seconds` records the actual gap
+between this backup and the previous completed one (STEP 1e). Query it
+directly instead of guessing:
+```sql
+SELECT completed_at, rpo_seconds, rto_seconds, immutable
+FROM backup_audit_log WHERE status IN ('completed','restored')
+ORDER BY completed_at DESC LIMIT 10;
+```
+If `rpo_seconds` is regularly larger than the drill cadence implies, backups
+are silently failing or running less often than assumed — that's the real
+signal this column exists to surface.
+
+**Capacity planning**: `docker-compose.yml`'s `postgres` service has no
+`deploy.resources` limits at all today — unlike most other services here
+(`control_plane` gets `limits: {memory: 1g, cpus: "1.0"}`), Postgres is
+unconstrained, relying on host/Docker Desktop defaults. No measured sizing
+data exists yet on whether that's generous or dangerously unbounded under
+real load. See `docs/architecture/database_performance.md` for the fuller
+DB/performance picture (indexing, read-replica routing plumbing added this
+session via `AppState::pg_read`, query optimization via `pg_stat_statements`).
+
+**RTO**: dominated by restore time on the real data volume size at incident time.
+`pitr_drill.sh` now measures this directly (STEP 4b: wall-clock time from
+isolated-DB creation through table-count verification) and records it as
+`backup_audit_log.rto_seconds` on every drill run — read the last few rows
+(query above) for the actual current number instead of an estimate; it will
+grow over time as production data volume grows, so re-check it periodically
+rather than treating one measurement as permanent.
+
+**Immutability**: backups are protected against overwrite/delete (WORM) only
+when the drill is run with `BACKUP_IMMUTABLE=true` — this applies a real GCS
+Object Retention Lock or S3 Object Lock (COMPLIANCE mode, `BACKUP_IMMUTABLE_DAYS`
+retention window, default 90) to the primary upload at write time, not just a
+naming convention. Check `backup_audit_log.immutable`/`immutable_until` for
+whether a given backup is actually locked — a compromised storage credential
+cannot delete a backup where `immutable = TRUE` and `immutable_until` is still
+in the future, which is the real ransomware/insider-threat defense this is
+for. `BACKUP_IMMUTABLE` is not on by default because S3 Object Lock can only
+be enabled on a bucket at creation time — confirm the target bucket supports
+it before flipping this on in production.
+
+**True cross-cloud redundancy**: `SECONDARY_STORAGE_BACKEND` (set to the
+provider `STORAGE_BACKEND` isn't already using — e.g. primary `gcs`, secondary
+`s3`) writes an independent second copy to a different cloud provider, not
+just a different bucket on the same provider. Both `storage_path` and
+`secondary_storage_path` are recorded per backup in `backup_audit_log`; a
+restore should fail over to the secondary if the primary destination is
+unreachable, rather than treating a primary-storage outage as a full DR event.
+
+**Failover procedure (Phase 2, infra roadmap)**: with `AppState::pg_read` +
+`DATABASE_URL_REPLICA` routing now real (`core/api/src/main.rs`,
+`docs/architecture/database_performance.md`), once a real replica is
+provisioned, primary failure recovery becomes:
+1. Confirm the replica is caught up (check replication lag - a real replica
+   provisioning step, not something this repo's code can verify on its own).
+2. **Automated (task #322)**: `POST /api/v2/ops/failover/promote-replica`,
+   restricted to staff with `superadmin`/`sre`/`cto` roles
+   (`core/api/src/ops/failover.rs`), calls GCP Cloud SQL Admin API's real
+   `instances.promoteReplica` REST method for `CLOUDSQL_REPLICA_INSTANCE`
+   using the same GCE/GKE metadata-server ADC token pattern already used
+   for GCS/KMS elsewhere in this repo - no separate credential to manage.
+   The call is asynchronous on GCP's side; the response is the GCP
+   Operation resource (`operation_id`/`operation_status`), not a completion
+   guarantee - poll `sqladmin.googleapis.com/v1/projects/{p}/operations/{id}`
+   or watch the Cloud SQL console until it reports `DONE` before proceeding
+   to step 3. (For AWS RDS deployments, the equivalent
+   `promote-read-replica` API call is not yet wired - only the GCP path is
+   real today.)
+3. Re-point `DATABASE_URL` (not `DATABASE_URL_REPLICA`) at the newly-promoted
+   instance, and unset `DATABASE_URL_REPLICA` until a new replica exists
+   downstream of it - `pg_read` safely falls back to cloning the primary pool
+   when the env var is absent (see `main.rs`'s pool-construction comment), so
+   this doesn't require a code change, just a config/redeploy step.
+4. Run the five-table row-count check from `pitr_drill.sh` against the
+   promoted instance before declaring it fully trusted.
+5. Provision a new replica downstream of the promoted primary once traffic is
+   stable, to restore read-scaling/failover capacity for next time.
+
+**Capacity planning (task #334)**: `GET /api/v2/ops/capacity` (staff-only,
+`core/api/src/observability/capacity.rs`) returns a real, live snapshot —
+`pg_database_size`, active/max connection counts, and the 10 largest tables
+via `pg_total_relation_size` — and persists it to `capacity_snapshots`.
+Every call also computes real growth (`db_growth_bytes_30d`) against the
+oldest snapshot within the trailing 30 days, so "are we running out of
+room" has an actual measured answer instead of the previously-unmeasured
+placeholder.
+Step 2 is now a real, authenticated API call instead of a console click.
+Steps 1, 3, 4, 5 remain manual/config actions by design - re-pointing
+traffic and re-provisioning are exactly the kind of consequential,
+hard-to-reverse decisions this project's own operating rules reserve for a
+human, not full automation.
 
 ## 2. PgBouncer
 
@@ -120,9 +209,16 @@ drill.
 
 ## Known gaps (honest, not hidden)
 
-- No Postgres read replica / standby — a lost primary is a restore-from-backup
-  event, not a failover event. RTO is therefore backup-restore time, which is
-  unmeasured here (see §1).
+- No Postgres read replica / standby is actually PROVISIONED — a lost primary
+  is still a restore-from-backup event, not a failover event, and RTO is still
+  backup-restore time (unmeasured, see §1). What changed this session:
+  `AppState::pg_read` (`core/api/src/main.rs`) and `DATABASE_URL_REPLICA` real
+  connection-routing plumbing now exist and are already wired into the
+  read-heavy admin dashboard endpoints - the moment a real replica instance is
+  provisioned (an infra/ops action, not something buildable without cloud
+  credentials), setting one env var starts actually using it for both read
+  scaling and, with a real promotion runbook, failover - no handler code
+  needs to change again. See `docs/architecture/database_performance.md`.
 - Production backup *cadence* (as opposed to the drill script's monthly
   cadence) was not found in this repo — confirm separately with whoever owns
   the production backup cron/scheduler.

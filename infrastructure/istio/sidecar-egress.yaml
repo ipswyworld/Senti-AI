@@ -1,0 +1,29 @@
+# infrastructure/istio/sidecar-egress.yaml
+#
+# Phase 4: this is the resource that actually enforces per-domain egress —
+# service-entries.yaml only *registers* allowed external hosts; without
+# this Sidecar resource, Istio's default `outboundTrafficPolicy` is
+# ALLOW_ANY, meaning every declared ServiceEntry is additive on top of
+# still-unrestricted general internet egress, not a real allowlist. This
+# is the fail-closed switch: once applied, a sidecar-injected pod in
+# `senti` can only reach (a) other in-mesh services, (b) hosts with a real
+# ServiceEntry, or (c) plain cluster-internal traffic. Anything else is
+# rejected at the sidecar, not silently allowed through, in front of and
+# on top of Terraform's own default-deny-egress NetworkPolicy.
+#
+# Interaction with the NetworkPolicy: NetworkPolicy (L3/L4, IP/CIDR-based,
+# already real via
+# infrastructure/terraform/modules/kubernetes/main.tf's
+# kubernetes_network_policy.default_deny_egress) and this Sidecar policy
+# (L7, DNS-name-based) are complementary layers, not duplicates - a
+# packet has to pass BOTH to leave a pod, closing the "any HTTPS port 443
+# destination" gap the NetworkPolicy's own comment already documents it
+# can't close on its own.
+apiVersion: networking.istio.io/v1
+kind: Sidecar
+metadata:
+  name: senti-egress-registry-only
+  namespace: senti
+spec:
+  outboundTrafficPolicy:
+    mode: REGISTRY_ONLY

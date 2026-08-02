@@ -25,6 +25,9 @@ pub enum AppError {
 
     #[error("Internal error: {0}")]
     Internal(String),
+
+    #[error("Rate limited: {0}")]
+    RateLimited(String),
 }
 
 impl IntoResponse for AppError {
@@ -39,6 +42,7 @@ impl IntoResponse for AppError {
             AppError::NotFound(s) => (StatusCode::NOT_FOUND, "NOT_FOUND", s),
             AppError::Conflict(s) => (StatusCode::CONFLICT, "CONFLICT", s),
             AppError::Internal(s) => (StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", s),
+            AppError::RateLimited(s) => (StatusCode::TOO_MANY_REQUESTS, "RATE_LIMITED", s),
         };
 
         let body = Json(json!({

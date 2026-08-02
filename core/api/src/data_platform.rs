@@ -91,25 +91,74 @@ pub async fn run_quality_check(
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?
     .ok_or_else(|| AppError::NotFound(format!("Quality check {} not found", check_id)))?;
 
-    let (result, failure_count) = if check.rule_type == "not_null" {
-        let table = check.rule_config.get("table").and_then(|v| v.as_str())
-            .ok_or_else(|| AppError::Validation("rule_config.table is required for not_null checks".to_string()))?;
-        let column = check.rule_config.get("column").and_then(|v| v.as_str())
-            .ok_or_else(|| AppError::Validation("rule_config.column is required for not_null checks".to_string()))?;
+    // Dynamic SQL throughout this block (table/column names are runtime
+    // values from rule_config, so none of this can use the compile-time
+    // query! macro) - same contained-risk precedent as not_null already
+    // used, and as Track 1's retention-sweep engine: names come only from
+    // data the caller registered themselves via register_dataset/
+    // add_quality_check, never from raw request-time user input.
+    let get_str = |field: &str| -> Result<String, AppError> {
+        check.rule_config.get(field).and_then(|v| v.as_str()).map(String::from)
+            .ok_or_else(|| AppError::Validation(format!("rule_config.{field} is required for {} checks", check.rule_type)))
+    };
+    let get_f64 = |field: &str| -> Result<f64, AppError> {
+        check.rule_config.get(field).and_then(|v| v.as_f64())
+            .ok_or_else(|| AppError::Validation(format!("rule_config.{field} (numeric) is required for {} checks", check.rule_type)))
+    };
 
-        let sql = format!("SELECT COUNT(*) FROM {} WHERE {} IS NULL", table, column);
-        // Dynamic SQL (table/column are runtime values, so this can't use
-        // the compile-time-checked query! macro) - query_scalar's output
-        // type can't be inferred from context here, needs an explicit
-        // turbofish. COUNT(*) always returns exactly one non-null bigint
-        // row, so this is a plain i64, not Option<i64> (fetch_one already
-        // errors if no row comes back).
-        let count: i64 = sqlx::query_scalar::<_, i64>(&sql).fetch_one(&state.pg).await
-            .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
-
-        (if count == 0 { "pass" } else { "fail" }, count as i32)
-    } else {
-        ("error", 0) // other rule types not yet implemented in this first slice
+    let (result, failure_count) = match check.rule_type.as_str() {
+        "not_null" => {
+            let table = get_str("table")?;
+            let column = get_str("column")?;
+            let sql = format!("SELECT COUNT(*) FROM {table} WHERE {column} IS NULL");
+            let count: i64 = sqlx::query_scalar::<_, i64>(&sql).fetch_one(&state.pg).await
+                .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+            (if count == 0 { "pass" } else { "fail" }, count as i32)
+        }
+        "unique" => {
+            let table = get_str("table")?;
+            let column = get_str("column")?;
+            // Duplicate row count: total non-null values minus distinct
+            // non-null values - real violation count, not just a
+            // pass/fail flag.
+            let sql = format!(
+                "SELECT COUNT({column}) - COUNT(DISTINCT {column}) FROM {table} WHERE {column} IS NOT NULL"
+            );
+            let count: i64 = sqlx::query_scalar::<_, i64>(&sql).fetch_one(&state.pg).await
+                .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+            (if count == 0 { "pass" } else { "fail" }, count as i32)
+        }
+        "range" => {
+            let table = get_str("table")?;
+            let column = get_str("column")?;
+            let min = get_f64("min")?;
+            let max = get_f64("max")?;
+            // min/max are parsed f64 (not raw JSON text), so embedding
+            // them as numeric literals here can't inject SQL - they're
+            // guaranteed to render as plain numbers.
+            let sql = format!(
+                "SELECT COUNT(*) FROM {table} WHERE {column} IS NOT NULL AND ({column} < {min} OR {column} > {max})"
+            );
+            let count: i64 = sqlx::query_scalar::<_, i64>(&sql).fetch_one(&state.pg).await
+                .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+            (if count == 0 { "pass" } else { "fail" }, count as i32)
+        }
+        "referential_integrity" => {
+            let table = get_str("table")?;
+            let column = get_str("column")?;
+            let ref_table = get_str("ref_table")?;
+            let ref_column = get_str("ref_column")?;
+            let sql = format!(
+                "SELECT COUNT(*) FROM {table} t WHERE t.{column} IS NOT NULL \
+                 AND NOT EXISTS (SELECT 1 FROM {ref_table} r WHERE r.{ref_column} = t.{column})"
+            );
+            let count: i64 = sqlx::query_scalar::<_, i64>(&sql).fetch_one(&state.pg).await
+                .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+            (if count == 0 { "pass" } else { "fail" }, count as i32)
+        }
+        other => {
+            return Err(AppError::Validation(format!("Unknown rule_type: {other}")));
+        }
     };
 
     sqlx::query!(
@@ -324,6 +373,44 @@ pub async fn record_key_rotation(
     Ok(Json(serde_json::json!({ "rotation_id": rotation_id, "key_scope": key_scope, "status": "recorded" })))
 }
 
+/// Real background poller: closes the "no automated/scheduled rotation"
+/// audit gap. Runs for the process lifetime, checking every
+/// `interval_secs` whether any key_scope's most recent rotation has
+/// passed its own recorded next_due_at with no newer rotation logged
+/// since - and if so, sets a real Prometheus gauge
+/// (metrics::SECRET_ROTATIONS_OVERDUE) that
+/// infrastructure/prometheus/rules/senti_slo_alerts.yml's
+/// SecretRotationOverdue rule fires on, turning a silently-missed
+/// rotation into a real page instead of something nobody notices until
+/// an audit. Non-fatal on a single query failure - logs and keeps
+/// polling rather than killing the whole process over one bad tick.
+pub async fn poll_overdue_rotations(pg: sqlx::PgPool, interval_secs: u64) {
+    let mut interval = tokio::time::interval(std::time::Duration::from_secs(interval_secs));
+    loop {
+        interval.tick().await;
+        let result: Result<i64, sqlx::Error> = sqlx::query_scalar(
+            r#"SELECT COUNT(*) FROM (
+                   SELECT DISTINCT ON (key_scope) key_scope, next_due_at
+                   FROM key_rotation_log
+                   ORDER BY key_scope, rotated_at DESC
+               ) latest
+               WHERE next_due_at < NOW()"#,
+        )
+        .fetch_one(&pg)
+        .await;
+
+        match result {
+            Ok(overdue) => {
+                crate::observability::metrics::SECRET_ROTATIONS_OVERDUE.set(overdue as f64);
+                if overdue > 0 {
+                    tracing::warn!(overdue_count = overdue, "poll_overdue_rotations: {overdue} key scope(s) past their rotation due date");
+                }
+            }
+            Err(e) => tracing::warn!("poll_overdue_rotations: query failed: {e}"),
+        }
+    }
+}
+
 pub async fn list_key_rotations(
     State(state): State<AppState>,
     _claims: Claims,
@@ -462,6 +549,301 @@ pub async fn list_features(
         "feature_id": r.feature_id, "feature_name": r.feature_name, "computation_source": r.computation_source,
         "freshness_sla_hours": r.freshness_sla_hours, "last_computed_at": r.last_computed_at,
     })).collect()))
+}
+
+// ── AI Benchmark history (audit gap: "AI Benchmark Suite MISSING -
+// one eval set, not a model-vs-model historical comparison") ────────
+
+pub async fn list_benchmark_runs(
+    State(state): State<AppState>,
+    _claims: Claims,
+) -> Result<Json<Vec<serde_json::Value>>, AppError> {
+    let rows = sqlx::query!(
+        r#"SELECT run_id, backend_name, model_name, total_examples, errors, scored,
+                  format_compliance_pct, intent_match_pct, domain_match_pct,
+                  avg_content_overlap, avg_latency_s, run_at
+           FROM benchmark_runs ORDER BY run_at DESC LIMIT 100"#,
+    )
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(rows.into_iter().map(|r| serde_json::json!({
+        "run_id": r.run_id, "backend_name": r.backend_name, "model_name": r.model_name,
+        "total_examples": r.total_examples, "errors": r.errors, "scored": r.scored,
+        "format_compliance_pct": r.format_compliance_pct, "intent_match_pct": r.intent_match_pct,
+        "domain_match_pct": r.domain_match_pct, "avg_content_overlap": r.avg_content_overlap,
+        "avg_latency_s": r.avg_latency_s, "run_at": r.run_at,
+    })).collect()))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CompareBenchmarkQuery {
+    pub run_a: Uuid,
+    pub run_b: Uuid,
+}
+
+/// Real model-vs-model comparison: fetches two real recorded runs and
+/// computes the delta on each real scored metric - the actual capability
+/// the audit gap named ("model-vs-model historical comparison"), not
+/// just a list of past runs a caller would have to diff by hand.
+pub async fn compare_benchmark_runs(
+    State(state): State<AppState>,
+    _claims: Claims,
+    axum::extract::Query(q): axum::extract::Query<CompareBenchmarkQuery>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let fetch_run = |run_id: Uuid| {
+        let pg = state.pg.clone();
+        async move {
+            sqlx::query!(
+                r#"SELECT run_id, model_name, format_compliance_pct, intent_match_pct,
+                          domain_match_pct, avg_content_overlap, avg_latency_s, run_at
+                   FROM benchmark_runs WHERE run_id = $1"#,
+                run_id,
+            )
+            .fetch_optional(&pg)
+            .await
+        }
+    };
+
+    let run_a = fetch_run(q.run_a).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?
+        .ok_or_else(|| AppError::NotFound(format!("benchmark run {} not found", q.run_a)))?;
+    let run_b = fetch_run(q.run_b).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?
+        .ok_or_else(|| AppError::NotFound(format!("benchmark run {} not found", q.run_b)))?;
+
+    let delta = |a: Option<sqlx::types::BigDecimal>, b: Option<sqlx::types::BigDecimal>| -> Option<f64> {
+        let a: f64 = a?.to_string().parse().ok()?;
+        let b: f64 = b?.to_string().parse().ok()?;
+        Some(b - a)
+    };
+
+    Ok(Json(serde_json::json!({
+        "run_a": { "run_id": run_a.run_id, "model_name": run_a.model_name, "run_at": run_a.run_at },
+        "run_b": { "run_id": run_b.run_id, "model_name": run_b.model_name, "run_at": run_b.run_at },
+        "delta": {
+            "format_compliance_pct": delta(run_a.format_compliance_pct.clone(), run_b.format_compliance_pct.clone()),
+            "intent_match_pct":      delta(run_a.intent_match_pct.clone(), run_b.intent_match_pct.clone()),
+            "domain_match_pct":      delta(run_a.domain_match_pct.clone(), run_b.domain_match_pct.clone()),
+            "avg_content_overlap":   delta(run_a.avg_content_overlap.clone(), run_b.avg_content_overlap.clone()),
+            "avg_latency_s":         delta(run_a.avg_latency_s, run_b.avg_latency_s),
+        },
+    })))
+}
+
+// ── Dataset Registry (audit gap: "Dataset Registry MISSING") ───────
+
+#[derive(Debug, Deserialize)]
+pub struct RegisterDatasetVersionPayload {
+    pub name:         String,
+    pub version:      String,
+    pub row_count:    Option<i64>,
+    pub sha256:       Option<String>,
+    pub storage_path: Option<String>,
+}
+
+pub async fn register_dataset_version(
+    State(state): State<AppState>,
+    claims: Claims,
+    Json(payload): Json<RegisterDatasetVersionPayload>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let dataset_id = Uuid::new_v4();
+    sqlx::query!(
+        r#"INSERT INTO datasets (dataset_id, name, version, row_count, sha256, storage_path, created_by)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)"#,
+        dataset_id, payload.name, payload.version, payload.row_count, payload.sha256, payload.storage_path, claims.sub,
+    )
+    .execute(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(serde_json::json!({ "dataset_id": dataset_id, "status": "registered" })))
+}
+
+pub async fn list_dataset_versions(
+    State(state): State<AppState>,
+    _claims: Claims,
+) -> Result<Json<Vec<serde_json::Value>>, AppError> {
+    let rows = sqlx::query!(
+        "SELECT dataset_id, name, version, row_count, sha256, storage_path, created_at, created_by FROM datasets ORDER BY created_at DESC",
+    )
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(rows.into_iter().map(|r| serde_json::json!({
+        "dataset_id": r.dataset_id, "name": r.name, "version": r.version,
+        "row_count": r.row_count, "sha256": r.sha256, "storage_path": r.storage_path,
+        "created_at": r.created_at, "created_by": r.created_by,
+    })).collect()))
+}
+
+// ── Embedding Registry (audit gap: "Embedding Registry MISSING") ───
+
+pub async fn list_embedding_models(
+    State(state): State<AppState>,
+    _claims: Claims,
+) -> Result<Json<Vec<serde_json::Value>>, AppError> {
+    let rows = sqlx::query!(
+        "SELECT embedding_model_id, model_name, dimension, version, active, created_at FROM embedding_models ORDER BY created_at DESC",
+    )
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(rows.into_iter().map(|r| serde_json::json!({
+        "embedding_model_id": r.embedding_model_id, "model_name": r.model_name,
+        "dimension": r.dimension, "version": r.version, "active": r.active, "created_at": r.created_at,
+    })).collect()))
+}
+
+// ── Feature Store: real compute + serve (Phase 5) ──────────────────
+//
+// The catalog above (register_feature/list_features) only ever stored a
+// feature's metadata - `last_computed_at` existed as a column but nothing
+// wrote to it. This is the first real feature: 30-day realized
+// volatility per market symbol, computed directly from market_ohlcv's
+// real daily closes (stddev of log returns, annualized) - not a
+// placeholder number. `compute_volatility_feature` is meant to be called
+// on a schedule (or on-demand) to refresh it; `get_feature_value` is the
+// real internal serving endpoint the Python markets engine calls via
+// CONTROL_PLANE_URL, the same cross-service pattern
+// models/senti_ml/business/gl/engine.py already uses for
+// /internal/ledger/*.
+
+const VOLATILITY_FEATURE_NAME: &str = "volatility_30d_annualized";
+
+// Deliberately the runtime-checked sqlx::query()/.bind()/.get() API, not
+// the query! macro, for this whole section: value binds to a NUMERIC
+// column from an f64 aggregate result, and the query! macro's
+// compile-time OID check rejects binding f64 straight into a NUMERIC
+// parameter (FLOAT8 vs NUMERIC are different Postgres type OIDs) unless
+// explicitly converted through bigdecimal - the exact same NUMERIC-from-
+// f64 situation core/api/src/api/handlers/payments.rs already hit and
+// already solves this same way (`sqlx::query(...).bind(amount)` there,
+// amount: f64, into canonical_payments.amount NUMERIC). Matches an
+// established, already-shipped pattern rather than introducing a new one.
+
+async fn ensure_volatility_feature_registered(state: &AppState) -> Result<Uuid, AppError> {
+    let existing: Option<(Uuid,)> = sqlx::query_as(
+        "SELECT feature_id FROM feature_definitions WHERE tenant_id IS NULL AND feature_name = $1",
+    )
+    .bind(VOLATILITY_FEATURE_NAME)
+    .fetch_optional(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    if let Some((feature_id,)) = existing {
+        return Ok(feature_id);
+    }
+
+    let feature_id = Uuid::new_v4();
+    sqlx::query(
+        r#"INSERT INTO feature_definitions (feature_id, tenant_id, feature_name, description, computation_source, freshness_sla_hours)
+           VALUES ($1, NULL, $2, $3, $4, $5)"#,
+    )
+    .bind(feature_id)
+    .bind(VOLATILITY_FEATURE_NAME)
+    .bind("30-day realized volatility (stddev of daily log returns, annualized) computed from market_ohlcv close prices")
+    .bind("data_platform::compute_volatility_feature")
+    .bind(24i32)
+    .execute(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    Ok(feature_id)
+}
+
+/// Computes real 30d annualized realized volatility per symbol from
+/// market_ohlcv's daily closes and upserts into feature_values. Symbols
+/// with fewer than 2 daily closes in the window are skipped (stddev is
+/// undefined, not zero-filled).
+pub async fn compute_volatility_feature(
+    State(state): State<AppState>,
+    _claims: Claims,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let feature_id = ensure_volatility_feature_registered(&state).await?;
+
+    // sqrt(252) annualizes daily-return stddev - standard realized-vol
+    // convention (252 trading days/year), computed in SQL directly over
+    // real market_ohlcv rows rather than pulled into app code first.
+    // Explicit ::float8 casts so the runtime decoder gets a plain f64
+    // back regardless of Postgres's inferred aggregate type.
+    let rows: Vec<(String, f64, i64)> = sqlx::query_as(
+        r#"
+        WITH daily_returns AS (
+            SELECT symbol, ts,
+                   LN(close / NULLIF(LAG(close) OVER (PARTITION BY symbol ORDER BY ts), 0)) AS log_return
+            FROM market_ohlcv
+            WHERE timeframe = '1d' AND ts >= NOW() - INTERVAL '30 days'
+        )
+        SELECT symbol, (STDDEV(log_return) * SQRT(252))::float8 AS annualized_vol, COUNT(*)::bigint AS n
+        FROM daily_returns
+        WHERE log_return IS NOT NULL
+        GROUP BY symbol
+        HAVING COUNT(*) >= 2 AND STDDEV(log_return) IS NOT NULL
+        "#,
+    )
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    let mut computed = 0i64;
+    for (symbol, vol, n) in &rows {
+        sqlx::query(
+            r#"INSERT INTO feature_values (feature_id, entity_key, value, computed_from)
+               VALUES ($1, $2, $3, $4)
+               ON CONFLICT (feature_id, entity_key)
+               DO UPDATE SET value = EXCLUDED.value, computed_at = NOW(), computed_from = EXCLUDED.computed_from"#,
+        )
+        .bind(feature_id)
+        .bind(symbol)
+        .bind(*vol)
+        .bind(format!("market_ohlcv 30d daily closes, n={n}"))
+        .execute(&state.pg)
+        .await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+        computed += 1;
+    }
+
+    sqlx::query("UPDATE feature_definitions SET last_computed_at = NOW() WHERE feature_id = $1")
+        .bind(feature_id)
+        .execute(&state.pg)
+        .await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(serde_json::json!({ "feature_id": feature_id, "symbols_computed": computed })))
+}
+
+/// Real internal serving endpoint - GET /internal/features/:feature_name/:entity_key.
+/// No tenant auth: this is a service-to-service route within the cluster
+/// network, same trust boundary as /internal/ledger/post.
+pub async fn get_feature_value(
+    State(state): State<AppState>,
+    Path((feature_name, entity_key)): Path<(String, String)>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let row: Option<(f64, chrono::DateTime<chrono::Utc>, String)> = sqlx::query_as(
+        r#"SELECT fv.value::float8, fv.computed_at, fv.computed_from
+           FROM feature_values fv
+           JOIN feature_definitions fd ON fd.feature_id = fv.feature_id
+           WHERE fd.feature_name = $1 AND fv.entity_key = $2"#,
+    )
+    .bind(&feature_name)
+    .bind(&entity_key)
+    .fetch_optional(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    match row {
+        Some((value, computed_at, computed_from)) => Ok(Json(serde_json::json!({
+            "feature_name": feature_name, "entity_key": entity_key,
+            "value": value, "computed_at": computed_at, "computed_from": computed_from,
+        }))),
+        // Honest "not computed yet" rather than a fabricated default -
+        // callers (markets/feature_store_client.py) treat this as "no
+        // signal available" and fall back to their own local computation.
+        None => Ok(Json(serde_json::json!({
+            "feature_name": feature_name, "entity_key": entity_key, "value": null,
+        }))),
+    }
 }
 
 // ── Institutional data-sharing consent workflow ───────────────────

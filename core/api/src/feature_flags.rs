@@ -85,10 +85,70 @@ pub async fn is_enabled(
     .await
     .unwrap_or(None);
 
-    match flag {
-        Some(f) => resolve_flag(&f, tenant_id, tier),
+    let enabled = match &flag {
+        Some(f) => resolve_flag(f, tenant_id, tier),
         None => false,
+    };
+
+    // Real gap closed (task #331): logged after resolution so `enabled`
+    // reflects the real outcome, not a guess. Fire-and-forget — an
+    // evaluation must never block or fail the caller's real request over
+    // a logging write. Logs even for an unrecognized flag key (enabled =
+    // false) — that's itself a real signal (someone checking a flag that
+    // doesn't exist, e.g. after a typo or a flag that was deleted).
+    let (fk, tid, t) = (key.to_string(), tenant_id.map(String::from), tier.map(String::from));
+    let pg2 = pg.clone();
+    tokio::spawn(async move {
+        let _ = sqlx::query!(
+            r#"INSERT INTO flag_evaluations (flag_key, tenant_id, tier, enabled) VALUES ($1, $2, $3, $4)"#,
+            fk, tid, t, enabled,
+        )
+        .execute(&pg2)
+        .await;
+    });
+
+    enabled
+}
+
+#[derive(Debug, serde::Serialize)]
+pub struct FlagUsageStat {
+    pub flag_key:        String,
+    pub total_evaluations: i64,
+    pub enabled_count:     i64,
+    pub distinct_tenants:  i64,
+    pub last_evaluated_at: chrono::DateTime<chrono::Utc>,
+}
+
+/// GET /api/v2/admin/feature-flags/usage — real per-flag evaluation
+/// rollup over the last 30 days, closing the "which flags are actually
+/// being checked, by whom, how often" gap. Staff-only (this spans every
+/// tenant, not just the caller's own).
+pub async fn flag_usage_stats(
+    State(state): State<AppState>,
+    claims: Claims,
+) -> Result<Json<Vec<FlagUsageStat>>, AppError> {
+    if claims.tier != "staff" {
+        return Err(AppError::Auth("Feature-flag usage stats require staff authentication".to_string()));
     }
+
+    let rows = sqlx::query!(
+        r#"SELECT flag_key,
+                  COUNT(*) as "total!",
+                  COUNT(*) FILTER (WHERE enabled) as "enabled_count!",
+                  COUNT(DISTINCT tenant_id) as "distinct_tenants!",
+                  MAX(evaluated_at) as "last_evaluated_at!"
+           FROM flag_evaluations
+           WHERE evaluated_at > NOW() - INTERVAL '30 days'
+           GROUP BY flag_key ORDER BY "total!" DESC"#
+    )
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(rows.into_iter().map(|r| FlagUsageStat {
+        flag_key: r.flag_key, total_evaluations: r.total, enabled_count: r.enabled_count,
+        distinct_tenants: r.distinct_tenants, last_evaluated_at: r.last_evaluated_at,
+    }).collect()))
 }
 
 #[derive(Debug, Deserialize)]

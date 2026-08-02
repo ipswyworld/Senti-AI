@@ -35,32 +35,39 @@ const sentiFetch = async (path, options = {}) => {
 export { sentiFetch, API_URL };
 
 const STYLE = `
-  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+  /* Restrained light palette (matches apps/web/personal's design system -
+     Senti's real customer-facing register, deliberately not Control
+     Centre's staff-only navy terminal look, which this page was
+     previously wearing by inertia). Teal stays the shared identity
+     accent across Senti's customer apps; section/tier hues are darkened
+     just enough to clear 4.5:1 as text on white while staying
+     recognizable as the same families. */
   :root {
-    --bg:        #04060E;
-    --surface:   #08101E;
-    --surface-2: #0D1828;
-    --border:    #142234;
-    --border-2:  #1C3048;
-    --text:      #B8D0E8;
-    --text-b:    #DCF2FF;
-    --muted:     #3A566E;
+    --bg:        #FAFCFC;
+    --surface:   #FFFFFF;
+    --surface-2: #F5F7F7;
+    --border:    #E5E9E8;
+    --border-2:  #D2D9D7;
+    --text:      #3B4442;
+    --text-b:    #191E1D;
+    --muted:     #5A6462;
     --radius:    10px;
     /* Tier colors */
-    --personal:  #00C896;
-    --business:  #3B7FFF;
-    --inst:      #C8A000;
+    --personal:  #059669;
+    --business:  #2563EB;
+    --inst:      #9A6700;
     /* Section accents */
-    --tools:     #00C896;
-    --skills:    #7C5FFF;
-    --mcp:       #FF6B35;
-    --integrations: #3B7FFF;
-    --templates: #00B8D4;
-    --packs:     #C8A000;
-    --data:      #FF3B6B;
+    --tools:     #059669;
+    --skills:    #6D4FD6;
+    --mcp:       #C2410C;
+    --integrations: #2563EB;
+    --templates: #0E7C93;
+    --packs:     #9A6700;
+    --data:      #BE185D;
   }
 
   html, body { background: var(--bg); color: var(--text); font-family: "Plus Jakarta Sans", sans-serif; font-size: 14px; line-height: 1.5; min-height: 100vh; }
@@ -70,7 +77,7 @@ const STYLE = `
     position: sticky; top: 0; z-index: 100;
     display: flex; align-items: center; gap: 20px; justify-content: space-between;
     padding: 0 32px; height: 56px;
-    background: rgba(4,6,14,0.96); backdrop-filter: blur(16px);
+    background: rgba(255,255,255,0.92); backdrop-filter: blur(16px);
     border-bottom: 1px solid var(--border);
   }
   .topbar-left  { display: flex; align-items: center; gap: 16px; }
@@ -78,8 +85,8 @@ const STYLE = `
   .back-btn:hover { color: var(--text-b); border-color: var(--border-2); }
   .mp-brand     { display: flex; align-items: center; gap: 8px; }
   .mp-brand-icon{ width: 26px; height: 26px; background: linear-gradient(135deg, #3B7FFF, #7C5FFF); border-radius: 6px; display: flex; align-items: center; justify-content: center; }
-  .mp-brand-icon span { font-family: "Syne", sans-serif; font-size: 12px; font-weight: 800; color: white; }
-  .mp-brand-name{ font-family: "Syne", sans-serif; font-size: 15px; font-weight: 700; color: var(--text-b); }
+  .mp-brand-icon span { font-family: "Plus Jakarta Sans", sans-serif; font-size: 12px; font-weight: 800; color: white; }
+  .mp-brand-name{ font-family: "Plus Jakarta Sans", sans-serif; font-size: 15px; font-weight: 700; color: var(--text-b); }
   .mp-brand-sub { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: rgba(124,95,255,0.15); border: 1px solid rgba(124,95,255,0.3); color: #7C5FFF; letter-spacing: 0.08em; }
   .topbar-right { display: flex; align-items: center; gap: 10px; }
 
@@ -121,17 +128,17 @@ const STYLE = `
   /* ── HERO BANNER ── */
   .hero-banner { background: linear-gradient(135deg, rgba(124,95,255,0.12), rgba(59,127,255,0.08), rgba(0,200,150,0.06)); border: 1px solid rgba(124,95,255,0.2); border-radius: 14px; padding: 28px 32px; margin-bottom: 28px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 24px; }
   .hero-tag    { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #7C5FFF; margin-bottom: 8px; }
-  .hero-title  { font-family: "Syne", sans-serif; font-size: 26px; font-weight: 800; color: var(--text-b); margin-bottom: 6px; }
+  .hero-title  { font-family: "Plus Jakarta Sans", sans-serif; font-size: 26px; font-weight: 800; color: var(--text-b); margin-bottom: 6px; }
   .hero-sub    { font-size: 13px; color: var(--muted); line-height: 1.6; max-width: 500px; }
   .hero-stats  { display: flex; flex-direction: column; gap: 8px; text-align: right; }
-  .hero-stat-val { font-family: "Syne", sans-serif; font-size: 22px; font-weight: 800; color: var(--text-b); }
+  .hero-stat-val { font-family: "Plus Jakarta Sans", sans-serif; font-size: 22px; font-weight: 800; color: var(--text-b); }
   .hero-stat-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
 
   /* ── SECTION HEADER ── */
   .section-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
   .section-title-wrap { display: flex; align-items: center; gap: 10px; }
   .section-dot { width: 10px; height: 10px; border-radius: 50%; }
-  .section-title { font-family: "Syne", sans-serif; font-size: 18px; font-weight: 700; color: var(--text-b); }
+  .section-title { font-family: "Plus Jakarta Sans", sans-serif; font-size: 18px; font-weight: 700; color: var(--text-b); }
   .section-sub   { font-size: 12px; color: var(--muted); }
   .view-all-btn  { font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border); background: transparent; font-family: inherit; transition: all 0.12s; }
   .view-all-btn:hover { color: var(--text-b); border-color: var(--border-2); }
@@ -147,7 +154,7 @@ const STYLE = `
     overflow: hidden; cursor: pointer; transition: all 0.18s; position: relative;
     display: flex; flex-direction: column;
   }
-  .item-card:hover { border-color: var(--border-2); transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+  .item-card:hover { border-color: var(--border-2); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(25,30,29,0.08); }
   .item-card.activated { border-color: rgba(0,200,150,0.3); }
   .item-card.locked    { opacity: 0.65; }
   .card-accent-line { height: 2px; background: var(--card-accent, var(--border)); }
@@ -188,7 +195,7 @@ const STYLE = `
   .pack-card { border: 1px solid rgba(200,160,0,0.15); }
   .pack-card:hover { border-color: rgba(200,160,0,0.35); }
   .pack-header { background: linear-gradient(135deg, rgba(200,160,0,0.12), transparent); padding: 18px; border-bottom: 1px solid var(--border); }
-  .pack-title { font-family: "Syne", sans-serif; font-size: 15px; font-weight: 700; color: var(--text-b); margin-bottom: 3px; }
+  .pack-title { font-family: "Plus Jakarta Sans", sans-serif; font-size: 15px; font-weight: 700; color: var(--text-b); margin-bottom: 3px; }
   .pack-sub { font-size: 11px; color: var(--muted); }
   .pack-includes { padding: 12px 16px; }
   .pack-include-item { font-size: 11px; color: var(--muted); padding: 3px 0; display: flex; align-items: center; gap: 6px; }
@@ -266,56 +273,6 @@ const CATEGORIES = {
   packs:  ["SACCO","Banking","MFI","Insurance","Investment","Retail","Healthcare","Agribusiness"],
 };
 
-// ── DEMO ITEMS ─────────────────────────────────────────────────
-const DEMO_ITEMS = [
-  // Featured
-  { slug:"board-pack",     section:"tools",  type:"tool",  name:"Board Pack Generator",      tagline:"One-click complete board meeting packages",       icon:"B",  tier:"institutional", price:"Addon", color:"#00C896", rating:4.8, installs:1240, activated:false },
-  { slug:"bi-builder",     section:"tools",  type:"tool",  name:"BI Dashboard Builder",      tagline:"Natural language to live interactive dashboards", icon:"D",  tier:"institutional", price:"Addon", color:"#3B7FFF", rating:4.9, installs:2180, activated:false },
-  { slug:"pptx-builder",   section:"tools",  type:"tool",  name:"Presentation Builder",      tagline:"AI-generated slide decks from your data",         icon:"P",  tier:"business",      price:"Addon", color:"#FF6B35", rating:4.7, installs:3420, activated:true  },
-  { slug:"markets-cockpit",section:"tools",  type:"tool",  name:"Global Markets Cockpit",    tagline:"Live data from 60+ global exchanges",             icon:"M",  tier:"business",      price:"Addon", color:"#00C896", rating:4.9, installs:4800, activated:true  },
-  // Tools
-  { slug:"par-monitor",    section:"tools",  type:"tool",  name:"PAR Monitoring Dashboard",  tagline:"Real-time PAR 30/60/90 with SASRA thresholds",   icon:"P",  tier:"institutional", price:"Addon", color:"#00C896", rating:4.8, installs:890,  activated:false, category:"Credit"      },
-  { slug:"credit-appraisal",section:"tools", type:"tool",  name:"Credit Appraisal Engine",   tagline:"Full loan appraisal reports with scoring",        icon:"C",  tier:"institutional", price:"Addon", color:"#00C896", rating:4.7, installs:720,  activated:false, category:"Credit"      },
-  { slug:"cbk-return",     section:"tools",  type:"tool",  name:"CBK Return Generator",      tagline:"Auto-fill supervisory returns from data",         icon:"K",  tier:"institutional", price:"Addon", color:"#C8A000", rating:4.6, installs:540,  activated:false, category:"Compliance"  },
-  { slug:"sasra-suite",    section:"tools",  type:"tool",  name:"SASRA Compliance Suite",    tagline:"Full SASRA returns, PAR, capital adequacy",       icon:"S",  tier:"institutional", price:"Addon", color:"#C8A000", rating:4.9, installs:1100, activated:false, category:"Compliance"  },
-  { slug:"kra-package",    section:"tools",  type:"tool",  name:"KRA Filing Package",        tagline:"PAYE, VAT, TOT auto-generated filings",           icon:"K",  tier:"business",      price:"Addon", color:"#C8A000", rating:4.5, installs:2800, activated:true,  category:"Compliance"  },
-  { slug:"payroll-engine", section:"tools",  type:"tool",  name:"Payroll Engine",            tagline:"Full payroll with PAYE, NSSF, SHA, Housing",     icon:"H",  tier:"business",      price:"Addon", color:"#3B7FFF", rating:4.8, installs:3100, activated:true,  category:"HR"          },
-  { slug:"pos-retail",     section:"tools",  type:"tool",  name:"Retail POS",                tagline:"Point of sale for general retail businesses",     icon:"P",  tier:"business",      price:"Addon", color:"#FF6B35", rating:4.6, installs:1800, activated:false, category:"POS"         },
-  { slug:"risk-cockpit",   section:"tools",  type:"tool",  name:"Risk Cockpit",              tagline:"NPL, heatmaps, sector concentration",             icon:"R",  tier:"institutional", price:"Addon", color:"#FF3B6B", rating:4.7, installs:670,  activated:false, category:"Risk"        },
-  { slug:"claims-workflow",section:"tools",  type:"tool",  name:"Claims Processing Workflow",tagline:"End-to-end insurance claims management",          icon:"C",  tier:"institutional", price:"Addon", color:"#7C5FFF", rating:4.5, installs:320,  activated:false, category:"Insurance"   },
-  { slug:"treasury-suite", section:"tools",  type:"tool",  name:"Treasury Management Suite", tagline:"Cash positioning, liquidity, FX exposure",        icon:"T",  tier:"institutional", price:"Addon", color:"#3B7FFF", rating:4.8, installs:580,  activated:false, category:"Finance"     },
-  // Skills
-  { slug:"skill-sacco",    section:"skills", type:"skill", name:"SACCO Intelligence Pack",   tagline:"Deep SACCO domain knowledge and SASRA rules",    icon:"S",  tier:"business",      price:"Addon", color:"#7C5FFF", rating:4.9, installs:1400, activated:false },
-  { slug:"skill-banking",  section:"skills", type:"skill", name:"Banking Knowledge Pack",    tagline:"Commercial banking, CBK regulations, Basel",     icon:"B",  tier:"business",      price:"Addon", color:"#7C5FFF", rating:4.7, installs:980,  activated:false },
-  { slug:"skill-swahili",  section:"skills", type:"skill", name:"Swahili Language Pack",     tagline:"Enhanced Swahili and Sheng financial vocabulary", icon:"Sw", tier:"personal",      price:"Free",  color:"#7C5FFF", rating:4.9, installs:8400, activated:true  },
-  { slug:"skill-legal",    section:"skills", type:"skill", name:"Kenya Legal Pack",          tagline:"Kenya law references for document drafting",      icon:"L",  tier:"business",      price:"Addon", color:"#7C5FFF", rating:4.4, installs:560,  activated:false },
-  { slug:"skill-insurance",section:"skills", type:"skill", name:"Insurance Knowledge Pack",  tagline:"Underwriting, actuarial, IRA regulations",        icon:"I",  tier:"business",      price:"Addon", color:"#7C5FFF", rating:4.6, installs:340,  activated:false },
-  { slug:"skill-agri",     section:"skills", type:"skill", name:"Agribusiness Intelligence", tagline:"Agricultural finance, seasons, commodities",      icon:"A",  tier:"business",      price:"Addon", color:"#7C5FFF", rating:4.5, installs:290,  activated:false },
-  // MCP Connectors
-  { slug:"mcp-google-drive",section:"mcp",  type:"mcp",   name:"Google Drive",              tagline:"Access and search your Google Drive files",       icon:"G",  tier:"personal",      price:"Free",  color:"#FF6B35", rating:4.8, installs:12400, activated:true, mcp_url:"https://drive.google.com/mcp" },
-  { slug:"mcp-gmail",       section:"mcp",  type:"mcp",   name:"Gmail",                     tagline:"Read, send, and search emails in Gmail",          icon:"G",  tier:"personal",      price:"Free",  color:"#FF6B35", rating:4.7, installs:11200, activated:true  },
-  { slug:"mcp-slack",       section:"mcp",  type:"mcp",   name:"Slack",                     tagline:"Read and send messages in Slack workspaces",      icon:"S",  tier:"business",      price:"Addon", color:"#FF6B35", rating:4.6, installs:5400, activated:false },
-  { slug:"mcp-teams",       section:"mcp",  type:"mcp",   name:"Microsoft Teams",           tagline:"Connect to Teams channels and meetings",          icon:"T",  tier:"business",      price:"Addon", color:"#FF6B35", rating:4.5, installs:3200, activated:false },
-  { slug:"mcp-notion",      section:"mcp",  type:"mcp",   name:"Notion",                    tagline:"Access Notion databases and pages",               icon:"N",  tier:"business",      price:"Addon", color:"#FF6B35", rating:4.4, installs:2800, activated:false },
-  { slug:"mcp-github",      section:"mcp",  type:"mcp",   name:"GitHub",                    tagline:"Access repositories, issues, and PRs",            icon:"G",  tier:"business",      price:"Addon", color:"#FF6B35", rating:4.8, installs:4100, activated:false },
-  { slug:"mcp-xero",        section:"mcp",  type:"mcp",   name:"Xero Accounting",           tagline:"Connect to Xero chart of accounts and data",      icon:"X",  tier:"business",      price:"Addon", color:"#FF6B35", rating:4.6, installs:1900, activated:false },
-  { slug:"mcp-hubspot",     section:"mcp",  type:"mcp",   name:"HubSpot CRM",               tagline:"Access contacts, deals, and pipeline data",       icon:"H",  tier:"business",      price:"Addon", color:"#FF6B35", rating:4.5, installs:2400, activated:false },
-  // Templates
-  { slug:"tpl-board-agenda",section:"templates",type:"template",name:"Board Meeting Agenda","tagline":"Standard board meeting agenda template",        icon:"T",  tier:"business",      price:"Free",  color:"#00B8D4", rating:4.5, installs:3200, activated:false },
-  { slug:"tpl-loan-report", section:"templates",type:"template",name:"Loan Committee Report","tagline":"Full credit committee reporting template",      icon:"T",  tier:"institutional", price:"Free",  color:"#00B8D4", rating:4.7, installs:1100, activated:false },
-  { slug:"tpl-kpi-dash",    section:"templates",type:"template",name:"Executive KPI Dashboard","tagline":"C-suite KPI dashboard with 12 key metrics",  icon:"T",  tier:"business",      price:"Free",  color:"#00B8D4", rating:4.8, installs:4200, activated:true  },
-  // Industry Packs
-  { slug:"pack-sacco",      section:"packs", type:"pack",  name:"SACCO Complete Pack",       tagline:"Everything a SACCO needs — compliance, credit, members", icon:"S", tier:"institutional", price:"KES 15,000/mo", color:"#C8A000", rating:4.9, installs:680, activated:false, savings:35, includes:["PAR Monitor","Member 360","Arrears Board","SASRA Suite","Credit Appraisal","Credit Scoring"] },
-  { slug:"pack-bank",       section:"packs", type:"pack",  name:"Commercial Bank Pack",      tagline:"CBK compliance, treasury, credit risk, multi-entity", icon:"B", tier:"institutional", price:"KES 45,000/mo", color:"#C8A000", rating:4.8, installs:320, activated:false, savings:40, includes:["CBK Return","Treasury Suite","Consolidation","Risk Cockpit","Stress Testing","Credit Appraisal"] },
-  { slug:"pack-insurance",  section:"packs", type:"pack",  name:"Insurance Pack",            tagline:"Claims, underwriting, actuarial, IRA compliance",  icon:"I", tier:"institutional", price:"KES 35,000/mo", color:"#C8A000", rating:4.7, installs:180, activated:false, savings:38, includes:["Claims Workflow","Policy Admin","Actuarial Tools","Underwriting","IRA Package","ESG Suite"] },
-  { slug:"pack-retail",     section:"packs", type:"pack",  name:"Retail and Commerce Pack",  tagline:"POS, inventory, payroll, invoicing, analytics",     icon:"R", tier:"business",      price:"KES 8,000/mo",  color:"#C8A000", rating:4.8, installs:940, activated:false, savings:30, includes:["Retail POS","Payroll Engine","Expense Mgmt","Budget Tracker","KRA Package","BI Builder"] },
-  // Data Feeds
-  { slug:"feed-global",     section:"data_feeds",type:"data_feed",name:"Global Markets Feed","tagline":"60+ exchanges via live aggregation",            icon:"G",  tier:"business",      price:"Included",color:"#FF3B6B", rating:4.9, installs:8800, activated:true  },
-  { slug:"feed-crypto",     section:"data_feeds",type:"data_feed",name:"Crypto Feed",         tagline:"Live crypto prices from CoinGecko",              icon:"C",  tier:"personal",      price:"Included",color:"#FF3B6B", rating:4.7, installs:9200, activated:true  },
-  { slug:"feed-cbk",        section:"data_feeds",type:"data_feed",name:"CBK Data Feed",       tagline:"Central Bank of Kenya rates and bulletins",      icon:"K",  tier:"personal",      price:"Included",color:"#FF3B6B", rating:4.8, installs:7400, activated:true  },
-  { slug:"feed-news",       section:"data_feeds",type:"data_feed",name:"Global Financial News","tagline":"NewsAPI financial news from 80+ sources",      icon:"N",  tier:"business",      price:"Addon", color:"#FF3B6B", rating:4.6, installs:3400, activated:false },
-  { slug:"feed-macro",      section:"data_feeds",type:"data_feed",name:"Africa Economic Data","tagline":"GDP, inflation, trade data for 54 countries",  icon:"A",  tier:"business",      price:"Addon", color:"#FF3B6B", rating:4.5, installs:1800, activated:false },
-];
 
 const SECTION_COLORS = { tools:"#00C896", skills:"#7C5FFF", mcp:"#FF6B35", integrations:"#3B7FFF", templates:"#00B8D4", packs:"#C8A000", data_feeds:"#FF3B6B", featured:"#7C5FFF" };
 
@@ -388,7 +345,7 @@ const ItemCard = ({ item, onActivate, userTier }) => {
           <div className="card-desc">{item.tagline}</div>
           <div className="install-meta">
             <span>{item.installs?.toLocaleString()} connected</span>
-            <span className="rating-stars">{"★".repeat(Math.floor(item.rating || 4))}</span>
+            {item.rating ? <span className="rating-stars">{"★".repeat(Math.floor(item.rating))}</span> : <span style={{fontSize:"10px",color:"var(--muted)"}}>New</span>}
           </div>
         </div>
         <div className="card-footer">
@@ -422,7 +379,7 @@ const ItemCard = ({ item, onActivate, userTier }) => {
           <div className="card-desc">{item.tagline}</div>
           <div className="install-meta">
             <span>{item.installs?.toLocaleString()} installs</span>
-            <span className="rating-stars">{"★".repeat(Math.floor(item.rating || 4))}</span>
+            {item.rating ? <span className="rating-stars">{"★".repeat(Math.floor(item.rating))}</span> : <span style={{fontSize:"10px",color:"var(--muted)"}}>New</span>}
           </div>
         </div>
         <div className="card-footer">
@@ -452,7 +409,7 @@ const ItemCard = ({ item, onActivate, userTier }) => {
           <div className="card-desc">{item.tagline}</div>
           <div className="install-meta">
             <span>{item.installs?.toLocaleString()} active</span>
-            <span className="rating-stars">{"★".repeat(Math.floor(item.rating || 4))}</span>
+            {item.rating ? <span className="rating-stars">{"★".repeat(Math.floor(item.rating))}</span> : <span style={{fontSize:"10px",color:"var(--muted)"}}>New</span>}
           </div>
         </div>
         <div className="card-footer">
@@ -490,7 +447,7 @@ const ItemCard = ({ item, onActivate, userTier }) => {
         )}
         <div className="install-meta">
           <span>{item.installs?.toLocaleString()} installs</span>
-          <span className="rating-stars">{"★".repeat(Math.floor(item.rating || 4))}</span>
+          {item.rating ? <span className="rating-stars">{"★".repeat(Math.floor(item.rating))}</span> : <span style={{fontSize:"10px",color:"var(--muted)"}}>New</span>}
         </div>
       </div>
       <div className="card-footer">
@@ -514,6 +471,7 @@ export default function App() {
   const [items, setItems] = useState([]);
   const [userTier] = useState("business"); // default mock user tier
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const [mcpConfigItem, setMcpConfigItem] = useState(null); // item being configured for MCP
   const [mcpUrl, setMcpUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
@@ -530,6 +488,7 @@ export default function App() {
 
   const fetchMarketplace = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const token = localStorage.getItem("token") || "";
       const params = new URLSearchParams();
@@ -543,53 +502,39 @@ export default function App() {
           "Authorization": `Bearer ${token}`
         }
       });
-      if (res.ok) {
-        const data = await res.json();
-        const mapped = data.items.map(item => {
-          const matchingDemo = DEMO_ITEMS.find(d => d.slug === item.slug);
-          return {
-            slug: item.slug,
-            section: item.section_id,
-            type: item.item_type,
-            name: item.name,
-            tagline: item.tagline || "",
-            icon: item.icon_url || (matchingDemo ? matchingDemo.icon : "📦"),
-            tier: item.min_tier,
-            price: item.is_free ? "Free" : "Addon",
-            installs: item.install_count,
-            rating: item.rating_avg || 4.5,
-            activated: item.is_activated,
-            savings: matchingDemo ? matchingDemo.savings : null,
-            includes: matchingDemo ? matchingDemo.includes : null,
-            tags: item.tags,
-            developer: item.developer,
-            category: item.category_id || undefined
-          };
-        });
-        setItems(mapped);
-      } else {
-        throw new Error("Failed to fetch");
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error?.message || body.error || `Marketplace request failed (${res.status})`);
       }
+      const data = await res.json();
+      const mapped = data.items.map(item => ({
+        slug: item.slug,
+        section: item.section_id,
+        type: item.item_type,
+        name: item.name,
+        tagline: item.tagline || "",
+        icon: item.icon_url || "📦",
+        color: SECTION_COLORS[item.section_id] || "#7C5FFF",
+        tier: item.min_tier,
+        price: item.is_free ? "Free" : item.pricing_model === "included" ? "Included" : "Addon",
+        installs: item.install_count,
+        rating: item.rating_avg || null,
+        activated: item.is_activated,
+        featured: item.is_featured,
+        tags: item.tags,
+        developer: item.developer,
+        category: item.category_id || undefined,
+        // Real bundle contents for pack-type items (marketplace_items.requires_slugs) -
+        // no fabricated "savings %" since the backend doesn't track that figure.
+        includes: item.requires_slugs?.length ? item.requires_slugs : null,
+      }));
+      setItems(mapped);
     } catch (err) {
-      console.warn("Using offline demo fallback due to connection error:", err);
-      let filtered = [...DEMO_ITEMS];
-      if (activeSection !== "all") {
-        filtered = filtered.filter(item => item.section === activeSection);
-      }
-      if (activeCategory !== "all") {
-        filtered = filtered.filter(item => item.category === activeCategory);
-      }
-      if (selectedTier !== "all") {
-        filtered = filtered.filter(item => item.tier === selectedTier);
-      }
-      if (searchQuery) {
-        const q = searchQuery.toLowerCase();
-        filtered = filtered.filter(item => 
-          item.name.toLowerCase().includes(q) || 
-          item.tagline.toLowerCase().includes(q)
-        );
-      }
-      setItems(filtered);
+      // Real error state - a failed fetch used to silently swap in a
+      // hardcoded fake catalog (DEMO_ITEMS) with no visible sign anything
+      // was wrong. This is the honest fix: show what actually happened.
+      setLoadError(err.message || "Couldn't reach the marketplace service");
+      setItems([]);
     } finally {
       setLoading(false);
     }
@@ -621,12 +566,14 @@ export default function App() {
         alert(`${item.name} activated successfully!`);
         setItems(prev => prev.map(i => i.slug === item.slug ? { ...i, activated: true } : i));
       } else {
-        const err = await res.json();
-        alert(`Activation failed: ${err.error?.message || "Unknown error"}`);
+        const err = await res.json().catch(() => ({}));
+        alert(`Activation failed: ${err.error?.message || err.error || "Unknown error"}`);
       }
     } catch (err) {
-      alert(`[Offline Mode] Activated ${item.name} successfully!`);
-      setItems(prev => prev.map(i => i.slug === item.slug ? { ...i, activated: true } : i));
+      // Real error - a network failure used to silently claim success
+      // ("[Offline Mode] Activated successfully!") and mark the item
+      // active in the UI even though nothing happened server-side.
+      alert(`Couldn't reach Senti to activate ${item.name}: ${err.message || "network error"}. Nothing was activated - try again once you're back online.`);
     }
   };
 
@@ -658,13 +605,13 @@ export default function App() {
         setItems(prev => prev.map(i => i.slug === mcpConfigItem.slug ? { ...i, activated: true } : i));
         setMcpConfigItem(null);
       } else {
-        const err = await res.json();
-        alert(`MCP connection failed: ${err.error?.message || "Unknown error"}`);
+        const err = await res.json().catch(() => ({}));
+        alert(`MCP connection failed: ${err.error?.message || err.error || "Unknown error"}`);
       }
     } catch (err) {
-      alert(`[Offline Mode] Connected to ${mcpConfigItem.name} MCP successfully!`);
-      setItems(prev => prev.map(i => i.slug === mcpConfigItem.slug ? { ...i, activated: true } : i));
-      setMcpConfigItem(null);
+      // Real error - see handleActivate's comment above for why this no
+      // longer claims a fake success.
+      alert(`Couldn't reach Senti to connect ${mcpConfigItem.name}: ${err.message || "network error"}. Nothing was connected - try again once you're back online.`);
     }
   };
 
@@ -711,10 +658,10 @@ export default function App() {
             <div className={`sb-item ${activeSection === "all" ? "active" : ""}`} onClick={() => { setActiveSection("all"); setActiveCategory("all"); }} style={{ "--section-color": "#7C5FFF" }}>
               <div className="sb-dot" />
               <span>All Addons</span>
-              <span className="sb-count">{DEMO_ITEMS.length}</span>
+              <span className="sb-count">{items.length}</span>
             </div>
             {SECTIONS.map(sec => {
-              const count = DEMO_ITEMS.filter(item => item.section === sec.id).length;
+              const count = items.filter(item => item.section === sec.id).length;
               return (
                 <div 
                   key={sec.id} 
@@ -765,14 +712,16 @@ export default function App() {
             </div>
             <div className="hero-stats">
               <div>
-                <div className="hero-stat-val">38</div>
+                <div className="hero-stat-val">{items.length}</div>
                 <div className="hero-stat-lbl">Addons Available</div>
               </div>
             </div>
           </section>
 
-          {/* FEATURED STRIP */}
-          {activeSection === "all" && !searchQuery && (
+          {/* FEATURED STRIP - real is_featured flag from the catalog, not
+              a hardcoded set. Hidden entirely when nothing is featured
+              rather than always showing four cards regardless of data. */}
+          {activeSection === "all" && !searchQuery && items.some(item => item.featured) && (
             <section style={{ marginBottom: "28px" }}>
               <div className="section-hdr">
                 <div className="section-title-wrap">
@@ -781,7 +730,7 @@ export default function App() {
                 </div>
               </div>
               <div className="featured-strip">
-                {DEMO_ITEMS.filter(item => item.activated).slice(0, 4).map(item => (
+                {items.filter(item => item.featured).slice(0, 4).map(item => (
                   <div key={item.slug} className="featured-card">
                     <div className="featured-banner" style={{ "--fc-from": `${item.color}33`, "--fc-to": `${item.color}11` }}>
                       {item.icon}
@@ -813,6 +762,13 @@ export default function App() {
 
             {loading ? (
               <div style={{ textAlign: "center", padding: "40px" }}>Loading Marketplace...</div>
+            ) : loadError ? (
+              <div className="empty-state">
+                <div className="empty-icon">!</div>
+                <div className="empty-title">Couldn't load the marketplace</div>
+                <div className="empty-sub">{loadError}</div>
+                <button className="btn btn-ghost" style={{ marginTop: 16 }} onClick={fetchMarketplace}>Try again</button>
+              </div>
             ) : items.length === 0 ? (
               <div className="empty-state">
                 <div className="empty-icon">#</div>
@@ -839,14 +795,14 @@ export default function App() {
       {mcpConfigItem && (
         <div style={{
           position: "fixed", top: 0, left: 0, right: 0, bottom: 0,
-          background: "rgba(4,6,14,0.8)", backdropFilter: "blur(8px)",
+          background: "rgba(25,30,29,0.45)", backdropFilter: "blur(8px)",
           display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000
         }}>
           <div style={{
             background: "var(--surface)", border: "1px solid var(--border)",
             borderRadius: "14px", padding: "28px", width: "450px", maxWidth: "90%"
           }}>
-            <h3 style={{ fontFamily: "Syne", fontSize: "18px", color: "var(--text-b)", marginBottom: "14px" }}>
+            <h3 style={{ fontFamily: '"Plus Jakarta Sans", sans-serif', fontSize: "18px", color: "var(--text-b)", marginBottom: "14px" }}>
               Connect {mcpConfigItem.name} MCP
             </h3>
             <p style={{ fontSize: "12px", color: "var(--muted)", marginBottom: "20px" }}>

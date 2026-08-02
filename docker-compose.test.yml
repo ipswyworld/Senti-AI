@@ -1,0 +1,16 @@
+# docker-compose.test.yml
+#
+# Real fix for a bug found while closing the configs/ env-split gap
+# (task #106): .github/workflows/ci.yml's `test` job already runs
+# `docker compose -f docker-compose.yml -f docker-compose.test.yml up -d`
+# (see ci.yml's Integration smoke tests step) but this file never
+# existed on disk - that step would fail immediately with a
+# file-not-found error on every CI run, before ever reaching
+# smoke_tests.py. This is the missing override, wired to
+# configs/testing/app.env the same way docker-compose.prod.yml wires
+# configs/production/app.env.
+
+services:
+  control_plane:
+    env_file:
+      - configs/testing/app.env

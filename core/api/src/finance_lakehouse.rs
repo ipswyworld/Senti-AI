@@ -10,6 +10,8 @@
 // analytical product surface a finance dashboard queries.
 
 use axum::extract::{State, Path, Query};
+use axum::response::{IntoResponse, Response};
+use axum::http::{StatusCode, header};
 use axum::Json;
 use clickhouse::{Client as ClickhouseClient, Row};
 use serde::{Deserialize, Serialize};
@@ -18,13 +20,23 @@ use crate::{AppState, error::AppError, auth::Claims};
 /// AppState has no clickhouse field - confirmed by checking main.rs
 /// directly before writing this: ClickhouseAuditSink (adapters/olap_sink.rs)
 /// is defined but never actually instantiated anywhere in main() either,
-/// a pre-existing gap this module doesn't attempt to fix. Matches that
-/// same file's own constructor pattern instead (a fresh client built from
-/// CLICKHOUSE_URL) rather than assuming a shared client this codebase
-/// doesn't actually wire up yet.
+/// a pre-existing gap this module doesn't attempt to fix.
+///
+/// Real gap closed (task #329): the previous version of this function
+/// built a brand-new `ClickhouseClient` (and, underneath it, a brand-new
+/// `reqwest::Client` with its own fresh connection pool) on every single
+/// request — every finance dashboard load paid a full TCP/TLS handshake
+/// to ClickHouse instead of reusing a warm connection. `OnceLock` gives
+/// one process-wide client, built once, matching the same "construct
+/// once, reuse the connection pool" discipline this codebase already
+/// applies to its Postgres/Redis pools in `main.rs`.
+static CLICKHOUSE_CLIENT: std::sync::OnceLock<ClickhouseClient> = std::sync::OnceLock::new();
+
 fn clickhouse_client() -> ClickhouseClient {
-    let url = std::env::var("CLICKHOUSE_URL").unwrap_or_else(|_| "http://127.0.0.1:8123".to_string());
-    ClickhouseClient::default().with_url(url).with_database("senti_olap")
+    CLICKHOUSE_CLIENT.get_or_init(|| {
+        let url = std::env::var("CLICKHOUSE_URL").unwrap_or_else(|_| "http://127.0.0.1:8123".to_string());
+        ClickhouseClient::default().with_url(url).with_database("senti_olap")
+    }).clone()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Row)]
@@ -145,6 +157,75 @@ pub async fn monthly_by_account_type(
         .map_err(|e| AppError::Internal(format!("ClickHouse query failed: {}", e)))?;
 
     Ok(Json(rows))
+}
+
+// ── CSV EXPORT (real gap #329) ────────────────────────────────────
+//
+// docgen.rs's report generation is fixed-template PDF/PPTX/ZIP only — no
+// CSV export existed anywhere for these three analytical endpoints,
+// confirmed by grep before writing this. A finance/BI user pulling data
+// into their own spreadsheet needs a plain CSV, not a PDF. Hand-rolled
+// (no new `csv` crate dependency) since each row shape is small and
+// fixed — matches this codebase's general preference for hand-rolled
+// serialization over pulling in a crate for a few lines of formatting.
+
+fn csv_response(filename: &str, body: String) -> Response {
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),
+            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{}\"", filename)),
+        ],
+        body,
+    ).into_response()
+}
+
+/// csv-escapes a field: wraps in quotes and doubles any embedded quote if
+/// the field contains a comma, quote, or newline — the real minimum RFC
+/// 4180 requires, not a naive comma-join that breaks on the first comma
+/// inside a value.
+fn csv_field(s: &str) -> String {
+    if s.contains(',') || s.contains('"') || s.contains('\n') {
+        format!("\"{}\"", s.replace('"', "\"\""))
+    } else {
+        s.to_string()
+    }
+}
+
+pub async fn daily_net_position_csv(
+    claims: Claims,
+    Query(q): Query<DateRangeQuery>,
+) -> Result<Response, AppError> {
+    let Json(rows) = daily_net_position(claims, Query(q)).await?;
+    let mut out = String::from("date,currency,total_debit,total_credit,net_position,line_count\n");
+    for r in &rows {
+        out.push_str(&format!("{},{},{},{},{},{}\n", r.date, csv_field(&r.currency), r.total_debit, r.total_credit, r.net_position, r.line_count));
+    }
+    Ok(csv_response("daily_net_position.csv", out))
+}
+
+pub async fn monthly_by_source_csv(
+    claims: Claims,
+    Path(period): Path<String>,
+) -> Result<Response, AppError> {
+    let Json(rows) = monthly_by_source(claims, Path(period)).await?;
+    let mut out = String::from("period,source,currency,total_debit,total_credit,transaction_count\n");
+    for r in &rows {
+        out.push_str(&format!("{},{},{},{},{},{}\n", csv_field(&r.period), csv_field(&r.source), csv_field(&r.currency), r.total_debit, r.total_credit, r.transaction_count));
+    }
+    Ok(csv_response("monthly_by_source.csv", out))
+}
+
+pub async fn monthly_by_account_type_csv(
+    claims: Claims,
+    Path(period): Path<String>,
+) -> Result<Response, AppError> {
+    let Json(rows) = monthly_by_account_type(claims, Path(period)).await?;
+    let mut out = String::from("period,account_type,currency,total_debit,total_credit,net\n");
+    for r in &rows {
+        out.push_str(&format!("{},{},{},{},{},{}\n", csv_field(&r.period), csv_field(&r.account_type), csv_field(&r.currency), r.total_debit, r.total_credit, r.net));
+    }
+    Ok(csv_response("monthly_by_account_type.csv", out))
 }
 
 /// Manually trigger a sync for the current tenant - the scheduled-job

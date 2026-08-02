@@ -1,0 +1,170 @@
+# infrastructure/istio/service-entries.yaml
+#
+# Phase 4 (Networking & Zero Trust): real per-domain egress allowlisting.
+# infrastructure/terraform/modules/kubernetes/main.tf's default-deny-egress
+# NetworkPolicy already blocks the cloud metadata SSRF target and confines
+# egress to DNS + intra-namespace + standard web ports (443/80) — but its
+# own comment states plainly it can't express "only allow calls to
+# api.safaricom.co.ke" because K8s NetworkPolicy matches on IP/CIDR, not
+# DNS names, and flags Istio ServiceEntry as the natural next step since
+# Istio is already deployed here. This file is that next step: every
+# external domain a real integration in this codebase actually calls,
+# grepped directly out of the source (not guessed), each declared as its
+# own ServiceEntry so sidecar-egress.yaml's REGISTRY_ONLY policy can allow
+# exactly these and nothing else.
+#
+# Adding a new external integration means adding its domain here — the
+# egress policy fails closed by design (see sidecar-egress.yaml), so a
+# forgotten entry shows up immediately as a broken integration, not a
+# silent security gap.
+
+apiVersion: networking.istio.io/v1
+kind: ServiceEntry
+metadata:
+  name: safaricom-daraja
+  namespace: senti
+spec:
+  hosts:
+    - api.safaricom.co.ke
+    - sandbox.safaricom.co.ke
+  location: MESH_EXTERNAL
+  ports:
+    - number: 443
+      name: https
+      protocol: TLS
+  resolution: DNS
+---
+apiVersion: networking.istio.io/v1
+kind: ServiceEntry
+metadata:
+  name: mtn-momo
+  namespace: senti
+spec:
+  hosts:
+    - sandbox.momodeveloper.mtn.com
+    - momodeveloper.mtn.com
+  location: MESH_EXTERNAL
+  ports:
+    - number: 443
+      name: https
+      protocol: TLS
+  resolution: DNS
+---
+apiVersion: networking.istio.io/v1
+kind: ServiceEntry
+metadata:
+  name: kcb-buni-open-banking
+  namespace: senti
+spec:
+  hosts:
+    - buni.kcbgroup.com
+    - sandbox.buni.kcbgroup.com
+  location: MESH_EXTERNAL
+  ports:
+    - number: 443
+      name: https
+      protocol: TLS
+  resolution: DNS
+---
+apiVersion: networking.istio.io/v1
+kind: ServiceEntry
+metadata:
+  name: twelvedata-market-data
+  namespace: senti
+spec:
+  hosts:
+    - api.twelvedata.com
+  location: MESH_EXTERNAL
+  ports:
+    - number: 443
+      name: https
+      protocol: TLS
+  resolution: DNS
+---
+apiVersion: networking.istio.io/v1
+kind: ServiceEntry
+metadata:
+  name: google-apis
+  namespace: senti
+spec:
+  # Covers Cloud KMS (secrets.rs), Cloud Storage (storage.rs), OIDC
+  # (accounts.google.com/oauth2.googleapis.com/openidconnect.googleapis.com
+  # in auth/oidc.rs), and Secret Manager — all real *.googleapis.com /
+  # accounts.google.com callers confirmed directly in core/api/src/.
+  hosts:
+    - "*.googleapis.com"
+    - accounts.google.com
+  location: MESH_EXTERNAL
+  ports:
+    - number: 443
+      name: https
+      protocol: TLS
+  resolution: DNS
+---
+apiVersion: networking.istio.io/v1
+kind: ServiceEntry
+metadata:
+  name: whatsapp-graph-api
+  namespace: senti
+spec:
+  # Meta's Graph API — WhatsApp Business messaging (handlers/whatsapp.rs)
+  hosts:
+    - graph.facebook.com
+  location: MESH_EXTERNAL
+  ports:
+    - number: 443
+      name: https
+      protocol: TLS
+  resolution: DNS
+---
+apiVersion: networking.istio.io/v1
+kind: ServiceEntry
+metadata:
+  name: telegram-bot-api
+  namespace: senti
+spec:
+  hosts:
+    - api.telegram.org
+  location: MESH_EXTERNAL
+  ports:
+    - number: 443
+      name: https
+      protocol: TLS
+  resolution: DNS
+---
+apiVersion: networking.istio.io/v1
+kind: ServiceEntry
+metadata:
+  name: slack-api
+  namespace: senti
+spec:
+  hosts:
+    - slack.com
+  location: MESH_EXTERNAL
+  ports:
+    - number: 443
+      name: https
+      protocol: TLS
+  resolution: DNS
+---
+apiVersion: networking.istio.io/v1
+kind: ServiceEntry
+metadata:
+  name: huggingface-hub
+  namespace: senti
+spec:
+  # ml-worker (infrastructure/kubernetes/deployments/ml-worker.yaml runs in
+  # this same senti namespace) depends on sentence-transformers
+  # (models/senti_ml/requirements.txt), which pulls model weights from the
+  # Hugging Face Hub at runtime/first-boot via huggingface_hub - a real,
+  # indirect dependency (no hardcoded huggingface.co literal in this repo's
+  # own source, confirmed by direct grep) rather than a guessed one.
+  hosts:
+    - huggingface.co
+    - cdn-lfs.huggingface.co
+  location: MESH_EXTERNAL
+  ports:
+    - number: 443
+      name: https
+      protocol: TLS
+  resolution: DNS

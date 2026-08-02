@@ -23,4 +23,6 @@ pub enum SwarmControlError {
     TerminationFailed,
     #[error("Internal orchestrator error")]
     Internal,
+    #[error("Swarm not found in registry")]
+    NotFound,
 }

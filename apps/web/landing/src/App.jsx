@@ -104,6 +104,7 @@ function Navigation() {
     { label: 'Products', href: '#products' },
     { label: 'How it works', href: '#how-it-works' },
     { label: 'Pricing', href: '#pricing' },
+    { label: 'FAQ', href: '#faq' },
   ];
 
   return (
@@ -541,6 +542,68 @@ function Pricing() {
 }
 
 /* ─────────────────────────────────────────────────
+   FAQ — real gap closed (GEO pass): structured,
+   citation-friendly Q&A content, grounded only in
+   facts already stated elsewhere on this page (the
+   pricing table's own feature rows, the product
+   section's own copy) rather than inventing new
+   claims for this section alone. Paired with
+   FAQPage JSON-LD in index.html so generative-engine
+   crawlers can extract these as discrete answers,
+   not just prose to summarize.
+   ───────────────────────────────────────────────── */
+const faqs = [
+  {
+    q: 'What is Senti AI?',
+    a: 'Senti AI is an AI-powered financial assistant for Kenya and East Africa. The same calculation engine serves personal budgeting, business finance (payroll, VAT, statutory filings, financial reporting), and institutional treasury and risk management.',
+  },
+  {
+    q: 'Is Senti a chatbot, or does it do real calculations?',
+    a: 'Senti runs real financial calculations - loan repayments, payroll, tax, treasury positions - rather than generating plausible-sounding numbers. Every reply is backed by the same calculation engine across personal, business, and institutional use.',
+  },
+  {
+    q: 'How much does Senti cost?',
+    a: 'Free (KES 0/mo) includes 50 queries/day, the core financial formula set, and KES-only calculations. Pro (KES 999/mo) adds unlimited queries, the full 500+ formula set, and all 180 supported currencies. Enterprise (custom pricing) adds SSO, audit logs, and dedicated support - contact hello@senti.ai.',
+  },
+  {
+    q: 'Does Senti support currencies other than the Kenyan Shilling?',
+    a: 'The Free tier is KES-only. Pro and Enterprise tiers support all 180 currencies.',
+  },
+  {
+    q: 'Does Senti have an API?',
+    a: 'Yes. Pro includes API access up to 1,000 calls/month; Enterprise includes full API access.',
+  },
+  {
+    q: 'Who is Senti built for?',
+    a: 'Three audiences on one platform: individuals budgeting personal income, businesses running payroll and tax/VAT compliance, and institutions (banks, SACCOs, treasury desks) tracking currency exposure and risk.',
+  },
+];
+
+function FAQ() {
+  const reveal = useReveal('fade');
+
+  return (
+    <section id="faq" className="py-24 lg:py-32 border-t border-surfaceBorder">
+      <div className="section-container">
+        <div ref={reveal.ref} className={`${reveal.className} max-w-xl mb-14`}>
+          <h2 className="reveal-child font-serif text-[2rem] sm:text-[2.5rem] font-semibold tracking-[-0.01em] text-balance text-ink mb-4">
+            Frequently asked questions
+          </h2>
+        </div>
+        <dl className="max-w-2xl divide-y divide-surfaceBorder">
+          {faqs.map((item) => (
+            <div key={item.q} className="py-6 first:pt-0">
+              <dt className="text-[15.5px] font-semibold text-ink mb-2">{item.q}</dt>
+              <dd className="text-[14.5px] text-inkFaint leading-relaxed">{item.a}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+/* ─────────────────────────────────────────────────
    CTA Section
    ───────────────────────────────────────────────── */
 function CtaSection() {
@@ -627,6 +690,7 @@ export default function App() {
         <Products />
         <HowItWorks />
         <Pricing />
+        <FAQ />
         <CtaSection />
       </main>
       <Footer />

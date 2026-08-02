@@ -98,6 +98,45 @@ pub static ML_DURATION: Lazy<HistogramVec> = Lazy::new(|| {
     .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
 });
 
+// Phase 2 (infra roadmap): real AI Cost Tracker - previously MISSING per the capability
+// audit (ML_CALLS/ML_DURATION above existed but were never wired to a real call site
+// anywhere in the codebase - confirmed zero usages before this pass; wired into
+// adapters/inference_client.rs alongside this new counter). Self-hosted models (Ollama-
+// backed workers, per this project's Kenya-critical LLM infra) have no per-token vendor
+// bill to read back - token VOLUME is the real, honestly-measurable signal; converting it
+// to an estimated $ figure (admin.rs's ai_cost endpoint) uses an admin-configurable
+// $/1k-tokens rate rather than a fabricated precise cost, since GPU-amortized cost per
+// token isn't something this process can know on its own.
+pub static AI_TOKENS_TOTAL: Lazy<CounterVec> = Lazy::new(|| {
+    register_counter_vec!(
+        "senti_ai_tokens_total",
+        "Total tokens consumed by AI model calls, by model version",
+        &["model"]
+    )
+    // `register_*!` only fails if a metric of this name was already
+    // registered with different help text/label names (a
+    // duplicate-registration programmer error) — not a runtime condition
+    // reachable from request traffic. Each of these `Lazy` statics
+    // evaluates its closure exactly once, at first access.
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
+});
+
+// Real signal for infrastructure/prometheus/rules/senti_slo_alerts.yml's
+// SentiKafkaDLQWriteRate alert - incremented in kafka/consumer.rs::write_to_dlq alongside
+// the real kafka_dlq Postgres row (migrations/20250101000074_kafka_dlq.sql).
+pub static KAFKA_DLQ_WRITES: Lazy<prometheus::Counter> = Lazy::new(|| {
+    prometheus::register_counter!(
+        "kafka_dlq_writes_total",
+        "Total messages written to the Kafka audit-sink dead-letter queue"
+    )
+    // `register_*!` only fails if a metric of this name was already
+    // registered with different help text/label names (a
+    // duplicate-registration programmer error) — not a runtime condition
+    // reachable from request traffic. Each of these `Lazy` statics
+    // evaluates its closure exactly once, at first access.
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
+});
+
 // ── SAFETY METRICS ────────────────────────────────────────────
 
 pub static SAFETY_EVENTS: Lazy<CounterVec> = Lazy::new(|| {
@@ -188,6 +227,24 @@ pub static ACTIVE_THREADS: Lazy<Gauge> = Lazy::new(|| {
     .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
 });
 
+// Real automated secret-rotation detection: key_rotation_log's
+// next_due_at was previously write-only (record_key_rotation just logs
+// that a human rotated something and when it's next due) with nothing
+// ever reading it back to check "is anything overdue right now" — no
+// automated/scheduled rotation-tracking existed at all. Polled by a real
+// background task (main.rs) rather than left for a human to remember to
+// query. Actual re-keying stays a deliberate human action (rotating a
+// live JWT/DB/KMS secret automatically has real outage blast radius) -
+// this closes the automated-detection half honestly, not the
+// automated-re-keying half.
+pub static SECRET_ROTATIONS_OVERDUE: Lazy<Gauge> = Lazy::new(|| {
+    prometheus::register_gauge!(
+        "senti_secret_rotations_overdue",
+        "Count of key_rotation_log entries past their next_due_at with no newer rotation recorded"
+    )
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
+});
+
 // ── FLEET RUNTIME METRICS (Layer 18 fix) ───────────────────────
 // Real counters for senti_fleet_runtime's pool/scheduler/resource_manager
 // - previously dormant (zero Cargo dependency from core/api), now wired
@@ -256,6 +313,31 @@ pub fn render() -> Vec<u8> {
     let mut out = Vec::new();
     encoder.encode(&families, &mut out).unwrap_or(());
     out
+}
+
+/// Real AI Cost Tracker read path (Phase 2, infra roadmap): reads the live in-process
+/// Prometheus registry directly (no HTTP self-call, no Prometheus server dependency) and
+/// returns cumulative senti_ai_tokens_total, summed per `model` label. Counter values reset
+/// on process restart (standard Prometheus counter semantics) - admin.rs's caller is
+/// expected to note that alongside whatever $ estimate it derives from this.
+pub fn ai_token_totals_by_model() -> Vec<(String, f64)> {
+    let families = prometheus::gather();
+    let mut totals: std::collections::HashMap<String, f64> = std::collections::HashMap::new();
+
+    for family in families {
+        if family.get_name() != "senti_ai_tokens_total" {
+            continue;
+        }
+        for metric in family.get_metric() {
+            let model = metric.get_label().iter()
+                .find(|l| l.get_name() == "model")
+                .map(|l| l.get_value().to_string())
+                .unwrap_or_else(|| "unknown".to_string());
+            *totals.entry(model).or_insert(0.0) += metric.get_counter().get_value();
+        }
+    }
+
+    totals.into_iter().collect()
 }
 
 // ── HELPERS ───────────────────────────────────────────────────

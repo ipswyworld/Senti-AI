@@ -15,9 +15,14 @@ RUN pip install --no-cache-dir --target=/install -r requirements.txt
 # -- Runtime stage -------------------------------------------------
 FROM python:3.11-slim-bookworm AS runtime
 
-# Tesseract runtime for OCR worker
+# Tesseract runtime for OCR worker, plus WeasyPrint's real native
+# dependencies (DocGen's PDF renderer - experience/artifact_engine/docgen/
+# renderers/pdf_renderer.py - the weasyprint pip package alone isn't enough,
+# it dlopen()s these system libraries at runtime for Pango/Cairo text
+# layout and rendering).
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 curl tesseract-ocr tesseract-ocr-eng \
+    libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf-2.0-0 libffi8 shared-mime-info \
     && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd -r worker --gid=1002 \
@@ -43,6 +48,15 @@ COPY connectors/ ./connectors/
 # proactively rather than waiting to discover it broken at container
 # runtime.
 COPY intelligence/ ./intelligence/
+# experience/ (the real DocGen implementation - experience/artifact_engine/
+# docgen/docgen_main.py, a complete FastAPI app with real invoice/payslip/
+# financial-statement/tax-certificate/ESG generators) also lives at the repo
+# root and was never copied in either - same class of bug as connectors/ and
+# intelligence/ above. docker-compose.yml's docgen service pointed
+# ENTRYPOINT_MODULE at senti_ml.docgen.main, a module that has never existed
+# anywhere in this repo, so the container would ModuleNotFoundError on boot
+# even before hitting this missing-COPY issue - both are fixed together here.
+COPY experience/ ./experience/
 
 RUN chown -R worker:worker /app && chmod -R 550 /app
 USER worker

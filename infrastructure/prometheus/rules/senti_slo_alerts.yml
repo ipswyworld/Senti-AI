@@ -1,0 +1,95 @@
+# Real Prometheus alerting rules (Phase 2, infra roadmap) - turns docs/slo/slo_definitions.md's
+# documented PromQL and burn-rate methodology into actually-firing alerts. Previously MISSING
+# entirely per that doc's own stated gap and the capability audit's confirmation (no file
+# anywhere contains a `groups:` Prometheus/Alertmanager rule key).
+#
+# Every expression here is copied from slo_definitions.md, not reinvented - if the SLO doc's
+# targets change, update both together.
+
+groups:
+  - name: senti_api_availability
+    rules:
+      # Fast burn: error rate high enough to exhaust the 99.5% availability SLO's 0.5% error
+      # budget in <2 hours if sustained. Two-window pattern (5m + 1h at the same threshold)
+      # per slo_definitions.md's Alerting section - a single 5-minute blip shouldn't page.
+      - alert: SentiAPIAvailabilityFastBurn
+        expr: |
+          (
+            sum(rate(senti_requests_total{status=~"5.."}[5m])) / sum(rate(senti_requests_total[5m]))
+            > 14.4 * 0.005
+          )
+          and
+          (
+            sum(rate(senti_requests_total{status=~"5.."}[1h])) / sum(rate(senti_requests_total[1h]))
+            > 14.4 * 0.005
+          )
+        for: 2m
+        labels:
+          severity: page
+          slo: api_availability
+        annotations:
+          summary: "API 5xx rate is burning the availability error budget fast"
+          description: "5xx rate over both 5m and 1h windows exceeds 14.4x the 99.5% SLO's error budget rate - at this rate the 30-day budget exhausts in under 2 hours. See docs/slo/slo_definitions.md."
+
+      # Slow burn: elevated enough to exhaust the budget in ~1-6 days. Ticket, not page.
+      - alert: SentiAPIAvailabilitySlowBurn
+        expr: |
+          sum(rate(senti_requests_total{status=~"5.."}[6h])) / sum(rate(senti_requests_total[6h]))
+          > 6 * 0.005
+        for: 30m
+        labels:
+          severity: ticket
+          slo: api_availability
+        annotations:
+          summary: "API 5xx rate is burning the availability error budget slowly"
+          description: "6h 5xx rate exceeds 6x the SLO's error budget rate - worth investigating before it becomes urgent, not worth paging for. See docs/slo/slo_definitions.md."
+
+  - name: senti_api_latency
+    rules:
+      - alert: SentiAPILatencySLOBreach
+        expr: |
+          (
+            sum(rate(senti_request_duration_ms_bucket{le="1000"}[30m])) / sum(rate(senti_request_duration_ms_count[30m]))
+          ) < 0.95
+        for: 15m
+        labels:
+          severity: ticket
+          slo: api_latency
+        annotations:
+          summary: "Fewer than 95% of requests are completing under 1000ms"
+          description: "The 95%-under-1s latency SLO (docs/slo/slo_definitions.md) has been breached for 15+ minutes."
+
+  - name: senti_dependencies
+    rules:
+      # Real, concrete dependency-health alerts grounded in what this codebase actually
+      # exposes - GET /health (core/api/src/api/handlers/health.rs) reports "degraded" when
+      # Postgres is up but Redis is down, "unhealthy" when Postgres itself is down.
+      - alert: SentiAuthAvailabilityDegraded
+        expr: |
+          sum(rate(senti_auth_events_total{event="login_success"}[15m]))
+          / sum(rate(senti_auth_events_total{event=~"login_success|login_failure"}[15m]))
+          < 0.99
+        for: 10m
+        labels:
+          severity: page
+        annotations:
+          summary: "Auth success rate below the 99% SLO"
+          description: "docs/slo/slo_definitions.md's auth-availability SLI has been below target for 10+ minutes - a system-wide auth issue, not normal per-user bad-password noise."
+
+      - alert: SentiKafkaDLQWriteRate
+        expr: increase(kafka_dlq_writes_total[15m]) > 0
+        for: 0m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Messages are landing in the Kafka dead-letter queue"
+          description: "core/api/src/kafka/consumer.rs's DLQ (migrations/20250101000074_kafka_dlq.sql) has received new rows - check the kafka_dlq table for failure_reason/error_detail. kafka_dlq_writes_total (core/api/src/observability/metrics.rs) is incremented in write_to_dlq alongside the real Postgres insert."
+
+      - alert: SentiSecretRotationOverdue
+        expr: senti_secret_rotations_overdue > 0
+        for: 1h
+        labels:
+          severity: ticket
+        annotations:
+          summary: "One or more secrets are past their scheduled rotation date"
+          description: "data_platform::poll_overdue_rotations checks key_rotation_log hourly - senti_secret_rotations_overdue is non-zero, meaning at least one key_scope's next_due_at has passed with no newer rotation recorded. Query key_rotation_log for the affected key_scope and rotate it, then record via POST /api/v2/data-platform/key-rotations."

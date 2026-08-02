@@ -9,12 +9,14 @@
 # consistent with the existing manifests staying cloud-agnostic
 # elsewhere).
 
-# Cloud Armor security policy attachment — references a policy that must
-# be created via `gcloud compute security-policies create senti-waf-policy`
-# (or the GCP console) before this applies; Terraform doesn't manage the
-# policy rules themselves here, only the K8s-side attachment, since
-# WAF rule tuning is an operational/security-team activity distinct from
-# infra provisioning.
+# Cloud Armor security policy attachment — references the policy created
+# by infrastructure/terraform/providers/gcp/main.tf's
+# google_compute_security_policy.senti_waf (OWASP CRS rules + per-IP rate
+# limiting), so the actual rule set is real, versioned, and reviewable via
+# `terraform plan` rather than a manual, out-of-band `gcloud` step. This
+# file only handles the K8s-side attachment (which Service the policy
+# applies to); the rules themselves live in Terraform, same separation of
+# concerns as every other cloud resource in this repo.
 apiVersion: cloud.google.com/v1
 kind: BackendConfig
 metadata:
@@ -34,6 +36,24 @@ spec:
     type: HTTP
     requestPath: /health
     port: 8000
+  # Real fix: this file's own comments below claimed Cloud CDN was already
+  # "enabled" on this backend, but GCP's BackendConfig CRD only turns on
+  # Cloud CDN when spec.cdn.enabled is set - it was missing entirely, so
+  # Cloud CDN was actually off despite the doc claim. `cacheMode:
+  # USE_ORIGIN_HEADERS` (not CACHE_ALL_STATIC) is deliberate: this backend
+  # is control-plane-svc, a live API, not a static-asset host - blindly
+  # caching every response would risk serving stale/authenticated data to
+  # the wrong caller. USE_ORIGIN_HEADERS only caches responses the app
+  # itself marks cacheable via Cache-Control/Expires, so nothing changes
+  # for existing endpoints unless they're deliberately updated to opt in
+  # (e.g. public market-data or reference-data endpoints). Static-asset
+  # CDN caching is handled separately by nginx/conf.d/cdn.conf's
+  # cdn.senti.ai vhost, not duplicated here.
+  cdn:
+    enabled: true
+    cacheMode: "USE_ORIGIN_HEADERS"
+    negativeCaching: true
+    serveWhileStale: 86400
 ---
 # Attach the BackendConfig to the existing control-plane-svc via the
 # well-known GKE annotation — this is how Cloud Armor actually gets

@@ -1,12 +1,24 @@
 // frontend/apps/superadmin/src/App.tsx
 
-import React, { Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
+import React, { Suspense, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { queryClient } from './lib/queryClient';
 import { useAuthStore } from './stores/authStore';
 import { WorkstationLayout } from './layouts/WorkstationLayout';
-import { adminApi } from './lib/api';
+import { adminApi, track } from './lib/api';
+
+// Phase 2 (infra roadmap): real page-view tracking, the proof-of-pattern call site for the
+// new analytics pipeline (lib/api.ts::track -> POST /api/v2/analytics/track -> Kafka ->
+// kafka_event_log). Mounted once below, inside <BrowserRouter> so useLocation() sees every
+// real route change.
+function PageViewTracker() {
+  const location = useLocation();
+  useEffect(() => {
+    track('page_view', { path: location.pathname });
+  }, [location.pathname]);
+  return null;
+}
 
 // Common Components
 import { Badge } from './components/common/DataTable';
@@ -176,6 +188,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <PageViewTracker />
         <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/login" element={<Login />} />

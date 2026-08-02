@@ -1,0 +1,24 @@
+# Real gap found while extending Istio DestinationRules to every deployed
+# service (task #296): ml-worker had a Deployment
+# (infrastructure/kubernetes/deployments/ml-worker.yaml) but NO Service
+# object anywhere in the K8s manifests - the other 13 deployments each
+# have a matching infrastructure/kubernetes/services/*.yaml, ml-worker
+# didn't. Without a Service, ml-worker has no stable ClusterIP/DNS name
+# for other in-cluster pods to reach it by - it was genuinely unreachable
+# via K8s service discovery (docker-compose's separate service name for
+# the same container is irrelevant to the K8s deployment path). Port
+# 8301 matches ml_worker's real port in docker-compose.yml.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ml-worker-svc
+  namespace: senti
+spec:
+  selector:
+    app: ml-worker
+  ports:
+    - name: http
+      port: 8301
+      targetPort: 8301
+      protocol: TCP
+  type: ClusterIP

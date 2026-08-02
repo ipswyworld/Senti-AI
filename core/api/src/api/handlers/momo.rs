@@ -44,6 +44,7 @@ fn verify_callback_secret(provided: &Option<String>, env_var: &str) -> Result<()
 /// would fire a second request-to-pay against the customer.
 pub async fn request_to_pay(
     State(state): State<AppState>,
+    claims: crate::auth::Claims,
     headers: HeaderMap,
     Json(payload): Json<RequestToPayRequest>,
 ) -> Result<(StatusCode, Json<serde_json::Value>), AppError> {
@@ -70,15 +71,18 @@ pub async fn request_to_pay(
 
     // Same fix as payments::stk_push - without this row, callback's
     // correlation check (WHERE reference = $x AND status = 'pending')
-    // could never match anything real.
+    // could never match anything real. tenant_id now captured too (real
+    // gap found alongside the status IDOR fix below - without it, every
+    // MoMo payment row had no owner to check status requests against).
     if resp.success {
         if let Err(e) = sqlx::query(
-            "INSERT INTO canonical_payments (amount, currency, date, method, reference, status) \
-             VALUES ($1, $2, CURRENT_DATE, 'momo', $3, 'pending')"
+            "INSERT INTO canonical_payments (amount, currency, date, method, reference, status, tenant_id) \
+             VALUES ($1, $2, CURRENT_DATE, 'momo', $3, 'pending', $4)"
         )
         .bind(amount)
         .bind(&currency)
         .bind(&resp.reference_id)
+        .bind(&claims.tenant_id)
         .execute(&state.pg)
         .await
         {
@@ -121,10 +125,30 @@ pub async fn transfer(
     Ok((StatusCode::OK, Json(resp_value)))
 }
 
+/// SECURITY FIX (real IDOR, found by audit): previously no auth at all -
+/// any caller could poll the status of any MoMo reference_id, including
+/// other tenants'. Verifies the reference belongs to the caller's own
+/// tenant (via canonical_payments.reference, the same column
+/// request_to_pay's INSERT above writes to) before proxying to MTN.
 pub async fn status(
-    State(_state): State<AppState>,
+    State(state): State<AppState>,
+    claims: crate::auth::Claims,
     Path(reference_id): Path<String>,
 ) -> Result<impl IntoResponse, AppError> {
+    let tenant_id = claims.tenant_id.clone().ok_or_else(|| {
+        AppError::Auth("Transaction status lookup requires a business/institutional tenant context".to_string())
+    })?;
+    let owned: Option<uuid::Uuid> = sqlx::query_scalar!(
+        "SELECT canonical_id FROM canonical_payments WHERE reference = $1 AND tenant_id = $2",
+        reference_id, tenant_id,
+    )
+    .fetch_optional(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    if owned.is_none() {
+        return Err(AppError::NotFound("Transaction not found in this workspace".to_string()));
+    }
+
     let resp = momo::check_request_to_pay_status(&reference_id).await
         .map_err(AppError::Validation)?;
 

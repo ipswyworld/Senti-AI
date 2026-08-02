@@ -144,10 +144,17 @@ adopted (see Gaps).
   the HTTP layer generically, but a dedicated `senti_payment_calls_total{rail,
   status}` counter (same shape as `ML_CALLS`) would give a real payment-specific
   SLI. Not built in this pass; flagged as the most valuable next metric to add.
-- **No Alertmanager rule files** turning the PromQL above into real pages/
-  tickets — this doc defines the queries and targets; wiring them into an
-  actual alerting pipeline (Prometheus rule files + Alertmanager routing) is
-  unstarted.
+- **Alertmanager rule files: built** (Phase 2, infra roadmap) —
+  `infrastructure/prometheus/rules/senti_slo_alerts.yml` turns this doc's PromQL
+  into real firing alerts (fast/slow burn-rate pairs, latency, auth
+  availability, Kafka DLQ writes), `senti_slo_recording_rules.yml` gives
+  attainment/error-budget-remaining a real, dashboardable named series, and
+  `infrastructure/alertmanager/alertmanager.yml` routes by severity
+  (page/ticket) with real inhibition logic. `prometheus`/`alertmanager` are
+  now real services in `docker-compose.yml`. **Still open**: the
+  Alertmanager receivers' webhook URLs are placeholders — real delivery
+  needs a real Slack/PagerDuty/webhook URL from whoever owns the paging
+  tool, per `docs/runbooks/oncall_and_postmortems.md`'s own stated gap.
 - **No historical baseline** — these SLO targets (99.5%, 95% <1s, etc.) are
   reasonable starting points for a platform this stage, not derived from
   measured historical performance (no time-series history was available to

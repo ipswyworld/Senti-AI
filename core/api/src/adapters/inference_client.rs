@@ -12,6 +12,7 @@ use senti_core::fee::types::FeeResult;
 use serde::{Deserialize, Serialize};
 use crate::fault_tolerance::circuit_breaker::CircuitBreaker;
 use crate::fault_tolerance::retry;
+use crate::observability::metrics::{ML_CALLS, ML_DURATION, AI_TOKENS_TOTAL};
 
 /// Timeouts per worker
 const LLM_TIMEOUT_SECS:      u64 = 30;
@@ -42,6 +43,13 @@ pub struct HttpInferenceClient {
     llm_breaker:       CircuitBreaker,
     embedding_breaker: CircuitBreaker,
     rlm_breaker:       CircuitBreaker,
+    // Real AI Audit Trail (task #307) - durable, queryable per-call log,
+    // distinct from decision_log.rs (governance decisions) and the
+    // Prometheus counters above (aggregate-only, no per-call row).
+    // Optional: `None` when constructed without a pool (e.g. a unit
+    // test building this client in isolation) - logging degrades to a
+    // no-op rather than requiring every caller to provide a pool.
+    pg: Option<sqlx::PgPool>,
 }
 
 impl HttpInferenceClient {
@@ -52,6 +60,18 @@ impl HttpInferenceClient {
         intent_url:    &str,
         summary_url:   &str,
         superpacks_url:&str,
+    ) -> Self {
+        Self::new_with_pool(llm_url, embedding_url, rlm_url, intent_url, summary_url, superpacks_url, None)
+    }
+
+    pub fn new_with_pool(
+        llm_url:       &str,
+        embedding_url: &str,
+        rlm_url:       &str,
+        intent_url:    &str,
+        summary_url:   &str,
+        superpacks_url:&str,
+        pg:            Option<sqlx::PgPool>,
     ) -> Self {
         let client = Client::builder()
             .pool_max_idle_per_host(10)
@@ -69,11 +89,16 @@ impl HttpInferenceClient {
             llm_breaker:       CircuitBreaker::llm_worker(),
             embedding_breaker: CircuitBreaker::embedding_worker(),
             rlm_breaker:       CircuitBreaker::rlm_worker(),
+            pg,
         }
     }
 
     pub fn from_env() -> Self {
-        Self::new(
+        Self::from_env_with_pool(None)
+    }
+
+    pub fn from_env_with_pool(pg: Option<sqlx::PgPool>) -> Self {
+        Self::new_with_pool(
             &std::env::var("LLM_WORKER_URL")
                 .unwrap_or_else(|_| "http://localhost:8100".to_string()),
             &std::env::var("EMBEDDING_WORKER_URL")
@@ -86,7 +111,101 @@ impl HttpInferenceClient {
                 .unwrap_or_else(|_| "http://localhost:8104".to_string()),
             &std::env::var("SUPERPACKS_URL")
                 .unwrap_or_else(|_| "http://localhost:8200".to_string()),
+            pg,
         )
+    }
+
+    /// Real, fire-and-forget durable audit write - never blocks or fails
+    /// the inference call itself over an audit-log write failing.
+    /// `latency_ms` (real gap closed alongside drift detection) was
+    /// computed at every call site already (ML_DURATION's `started.elapsed()`)
+    /// but never persisted per-row - only ever available in Prometheus's
+    /// aggregate histogram, not queryable per-call.
+    fn log_inference(&self, worker: &'static str, model_version: &str, tokens_used: i64, status: &'static str, latency_ms: i64) {
+        let Some(pg) = self.pg.clone() else { return };
+        let model_version = model_version.to_string();
+        tokio::spawn(async move {
+            let _ = sqlx::query(
+                "INSERT INTO ai_inference_log (worker, model_version, tokens_used, status, latency_ms) VALUES ($1, $2, $3, $4, $5)",
+            )
+            .bind(worker)
+            .bind(&model_version)
+            .bind(tokens_used as i32)
+            .bind(status)
+            .bind(latency_ms as i32)
+            .execute(&pg)
+            .await;
+        });
+    }
+
+    /// Real shadow-deployment call (MLOps audit gap closed): when
+    /// SHADOW_LLM_WORKER_URL is set, fires the SAME request at a
+    /// candidate backend asynchronously, after the real response has
+    /// already been returned to the caller - never blocks, never affects
+    /// what the user sees, best-effort (a shadow-call failure is itself
+    /// a real, logged data point, not swallowed silently). Lets a
+    /// candidate checkpoint (e.g. a new Shujaa SFT/DPO stage served on a
+    /// second llm_worker instance) be evaluated against real production
+    /// traffic before ever being promoted.
+    fn shadow_evaluate(&self, worker: &'static str, primary_model_version: &str, primary_tokens_used: i64, primary_latency_ms: i64, system_prompt: String, user_message: String) {
+        let Some(pg) = self.pg.clone() else { return };
+        let Ok(shadow_url) = std::env::var("SHADOW_LLM_WORKER_URL") else { return };
+        let client = self.client.clone();
+        let primary_model_version = primary_model_version.to_string();
+
+        tokio::spawn(async move {
+            use sha2::{Sha256, Digest};
+            let mut hasher = Sha256::new();
+            hasher.update(system_prompt.as_bytes());
+            hasher.update(user_message.as_bytes());
+            let prompt_hash = format!("{:x}", hasher.finalize());
+
+            let req = CompletionRequestBody {
+                system_prompt: &system_prompt,
+                user_message:  &user_message,
+                max_tokens:    1024,
+                temperature:   0.2,
+            };
+
+            let started = std::time::Instant::now();
+            let result = client
+                .post(format!("{}/complete", shadow_url))
+                .json(&req)
+                .timeout(Duration::from_secs(LLM_TIMEOUT_SECS))
+                .send()
+                .await;
+            let shadow_latency_ms = started.elapsed().as_millis() as i32;
+
+            let (shadow_model_version, shadow_tokens_used, shadow_status) = match result {
+                Ok(resp) if resp.status().is_success() => {
+                    match resp.json::<CompletionResponseBody>().await {
+                        Ok(body) => (Some(body.model_version), Some(body.tokens_used as i32), "ok"),
+                        Err(_) => (None, None, "error"),
+                    }
+                }
+                Ok(_) => (None, None, "error"),
+                Err(e) if e.is_timeout() => (None, None, "timeout"),
+                Err(_) => (None, None, "error"),
+            };
+
+            let _ = sqlx::query(
+                "INSERT INTO shadow_evaluations
+                     (worker, primary_model_version, shadow_model_version, primary_latency_ms, shadow_latency_ms,
+                      primary_tokens_used, shadow_tokens_used, prompt_hash, shadow_status)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+            )
+            .bind(worker)
+            .bind(&primary_model_version)
+            .bind(&shadow_model_version)
+            .bind(primary_latency_ms as i32)
+            .bind(shadow_latency_ms)
+            .bind(primary_tokens_used as i32)
+            .bind(shadow_tokens_used)
+            .bind(&prompt_hash)
+            .bind(shadow_status)
+            .execute(&pg)
+            .await;
+        });
     }
 
     async fn post_with_timeout<Req, Resp>(
@@ -162,9 +281,7 @@ struct CompletionRequestBody<'a> {
 #[derive(Deserialize)]
 struct CompletionResponseBody {
     text:          String,
-    #[allow(dead_code)]
     model_version: String,
-    #[allow(dead_code)]
     tokens_used:   u32,
 }
 
@@ -272,11 +389,18 @@ impl InferenceClient for HttpInferenceClient {
             context_hint: &ctx.mode,
         };
 
-        let resp: IntentResponse = self.post_with_timeout(
+        // senti_ml_duration_ms's buckets are milliseconds (100.0, 500.0, ...) - measured
+        // manually rather than via Histogram::start_timer(), which records seconds and would
+        // silently mismatch the metric's declared unit.
+        let started = std::time::Instant::now();
+        let result = self.post_with_timeout::<_, IntentResponse>(
             &format!("{}/classify", self.intent_url),
             &req,
             Duration::from_secs(INTENT_TIMEOUT_SECS),
-        ).await?;
+        ).await;
+        ML_DURATION.with_label_values(&["intent_worker"]).observe(started.elapsed().as_millis() as f64);
+        ML_CALLS.with_label_values(&["intent_worker", if result.is_ok() { "ok" } else { "error" }]).inc();
+        let resp = result?;
 
         // Clamp confidence
         let confidence = resp.confidence.clamp(0.0, 1.0);
@@ -308,11 +432,16 @@ impl InferenceClient for HttpInferenceClient {
         for domain in &domains {
             let req = SuperpackRequest { query, domain };
 
-            match self.post_with_timeout::<_, SuperpackResponse>(
+            let started = std::time::Instant::now();
+            let call_result = self.post_with_timeout::<_, SuperpackResponse>(
                 &format!("{}/classify", self.superpacks_url),
                 &req,
                 Duration::from_secs(SUPERPACK_TIMEOUT_SECS),
-            ).await {
+            ).await;
+            ML_DURATION.with_label_values(&["superpacks"]).observe(started.elapsed().as_millis() as f64);
+            ML_CALLS.with_label_values(&["superpacks", if call_result.is_ok() { "ok" } else { "error" }]).inc();
+
+            match call_result {
                 Ok(resp) => scores.push(DomainScore {
                     domain:     resp.domain,
                     score:      resp.score.clamp(0.0, 1.0),
@@ -358,11 +487,14 @@ impl InferenceClient for HttpInferenceClient {
         }
 
         let url = format!("{}/analyze", self.rlm_url);
+        let started = std::time::Instant::now();
         let result = retry::with_backoff(
             || self.post_with_timeout::<_, RlmResponse>(&url, &req, Duration::from_secs(RLM_TIMEOUT_SECS)),
             3,
             Duration::from_millis(300),
         ).await;
+        ML_DURATION.with_label_values(&["rlm_worker"]).observe(started.elapsed().as_millis() as f64);
+        ML_CALLS.with_label_values(&["rlm_worker", if result.is_ok() { "ok" } else { "error" }]).inc();
 
         match &result {
             Ok(_)  => self.rlm_breaker.record_success().await,
@@ -428,11 +560,14 @@ impl InferenceClient for HttpInferenceClient {
         }
 
         let url = format!("{}/narrate", self.llm_url);
+        let started = std::time::Instant::now();
         let result = retry::with_backoff(
             || self.post_with_timeout::<_, LlmResponse>(&url, &req, Duration::from_secs(LLM_TIMEOUT_SECS)),
             3,
             Duration::from_millis(300),
         ).await;
+        ML_DURATION.with_label_values(&["llm_worker"]).observe(started.elapsed().as_millis() as f64);
+        ML_CALLS.with_label_values(&["llm_worker", if result.is_ok() { "ok" } else { "error" }]).inc();
 
         match &result {
             Ok(_)  => self.llm_breaker.record_success().await,
@@ -440,6 +575,12 @@ impl InferenceClient for HttpInferenceClient {
         }
 
         let resp = result?;
+
+        // Real AI Cost Tracker (Phase 2, infra roadmap) - see metrics.rs's AI_TOKENS_TOTAL
+        // doc comment for why this tracks token volume, not a fabricated $ figure.
+        AI_TOKENS_TOTAL.with_label_values(&[&resp.model_version]).inc_by(resp.tokens_used as f64);
+        // Real AI Audit Trail (task #307) - durable per-call row alongside the aggregate counter above.
+        self.log_inference("llm_worker", &resp.model_version, resp.tokens_used as i64, "ok", started.elapsed().as_millis() as i64);
 
         Ok(Narration {
             text:          resp.narration,
@@ -458,11 +599,15 @@ impl InferenceClient for HttpInferenceClient {
             current_summary,
         };
 
-        let resp: SummaryResponse = self.post_with_timeout(
+        let started = std::time::Instant::now();
+        let result = self.post_with_timeout::<_, SummaryResponse>(
             &format!("{}/compress", self.summary_url),
             &req,
             Duration::from_secs(SUMMARY_TIMEOUT_SECS),
-        ).await?;
+        ).await;
+        ML_DURATION.with_label_values(&["summary_worker"]).observe(started.elapsed().as_millis() as f64);
+        ML_CALLS.with_label_values(&["summary_worker", if result.is_ok() { "ok" } else { "error" }]).inc();
+        let resp = result?;
 
         Ok(ContextSummary {
             summary:   resp.updated_summary,
@@ -491,11 +636,14 @@ impl InferenceClient for HttpInferenceClient {
         }
 
         let url = format!("{}/embed", self.embedding_url);
+        let started = std::time::Instant::now();
         let result = retry::with_backoff(
             || self.post_with_timeout::<_, EmbeddingStoreResponse>(&url, &req, Duration::from_secs(EMBEDDING_TIMEOUT_SECS)),
             3,
             Duration::from_millis(300),
         ).await;
+        ML_DURATION.with_label_values(&["embedding_worker"]).observe(started.elapsed().as_millis() as f64);
+        ML_CALLS.with_label_values(&["embedding_worker", if result.is_ok() { "ok" } else { "error" }]).inc();
 
         match &result {
             Ok(_)  => self.embedding_breaker.record_success().await,
@@ -526,11 +674,14 @@ impl InferenceClient for HttpInferenceClient {
         }
 
         let url = format!("{}/embed", self.embedding_url);
+        let started = std::time::Instant::now();
         let result = retry::with_backoff(
             || self.post_with_timeout::<_, EmbeddingSearchResponse>(&url, &req, Duration::from_secs(EMBEDDING_TIMEOUT_SECS)),
             3,
             Duration::from_millis(300),
         ).await;
+        ML_DURATION.with_label_values(&["embedding_worker"]).observe(started.elapsed().as_millis() as f64);
+        ML_CALLS.with_label_values(&["embedding_worker", if result.is_ok() { "ok" } else { "error" }]).inc();
 
         match &result {
             Ok(_)  => self.embedding_breaker.record_success().await,
@@ -579,11 +730,14 @@ impl InferenceClient for HttpInferenceClient {
         }
 
         let url = format!("{}/complete", self.llm_url);
+        let started = std::time::Instant::now();
         let result = retry::with_backoff(
             || self.post_with_timeout::<_, CompletionResponseBody>(&url, &req, Duration::from_secs(LLM_TIMEOUT_SECS)),
             3,
             Duration::from_millis(300),
         ).await;
+        ML_DURATION.with_label_values(&["llm_worker"]).observe(started.elapsed().as_millis() as f64);
+        ML_CALLS.with_label_values(&["llm_worker", if result.is_ok() { "ok" } else { "error" }]).inc();
 
         match &result {
             Ok(_)  => self.llm_breaker.record_success().await,
@@ -591,6 +745,13 @@ impl InferenceClient for HttpInferenceClient {
         }
 
         let resp = result?;
+        // Real gap fixed alongside the cost tracker: model_version/tokens_used were
+        // previously fetched from the worker response and silently discarded
+        // (#[allow(dead_code)] on both fields) - now actually used.
+        AI_TOKENS_TOTAL.with_label_values(&[&resp.model_version]).inc_by(resp.tokens_used as f64);
+        let latency_ms = started.elapsed().as_millis() as i64;
+        self.log_inference("llm_worker", &resp.model_version, resp.tokens_used as i64, "ok", latency_ms);
+        self.shadow_evaluate("llm_worker", &resp.model_version, resp.tokens_used as i64, latency_ms, system_prompt.to_string(), user_message.to_string());
         Ok(resp.text)
     }
 }

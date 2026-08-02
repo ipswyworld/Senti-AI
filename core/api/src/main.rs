@@ -83,6 +83,11 @@ pub mod markets;
 // Infra roadmap #2: generic idempotency-key protection for mutating endpoints with real
 // external side effects - see idempotency.rs's own header for the gap this closes.
 pub mod idempotency;
+// Semantic layer: a discoverable catalog of canonical business metrics - see
+// semantic_layer.rs's own header for the gap this closes.
+pub mod semantic_layer;
+pub mod ops;
+pub mod ai_drift;
 
 
 
@@ -97,6 +102,27 @@ pub use config::Config;
 pub struct AppState {
     pub config:    Arc<Config>,
     pub pg:        sqlx::PgPool,
+    // Phase 1 (DB/performance pass): read-replica routing for read-heavy endpoints. Real gap
+    // this closes: the DR runbook (docs/runbooks/disaster_recovery.md) already documented "no
+    // Postgres read replica / standby configured" as a stated gap. This is deliberately NOT a
+    // second live database stood up speculatively - `DATABASE_URL_REPLICA` is optional, and
+    // when it's unset (true today, single-instance deployment) `pg_read` is just a clone of
+    // `pg` (a cheap Arc-wrapped pool handle, not a second connection pool) - every read-path
+    // call site can route through `state.pg_read` right now with zero behavior change, and the
+    // moment a real replica is provisioned, setting the env var alone starts actually routing
+    // reads to it without touching any handler code.
+    pub pg_read:   sqlx::PgPool,
+    // Task #355: real tenant-shard routing, additive per shard_router.rs's
+    // doc comment - shard 0 is always `pg` above, so this is zero
+    // behavior change until SENTI_SHARD_COUNT > 1 is actually configured.
+    pub shard_router: crate::db::shard_router::ShardRouterState,
+    // Task #356: cell health tracking - reads/writes `cells` via
+    // shard_router's own pools, so it's cheap (Arc clone) to carry here.
+    pub cell_registry: Arc<crate::db::cell_registry::CellRegistry>,
+    // Task #357: real per-region read routing, additive over pg_read
+    // exactly like shard_router is additive over pg - no behavior change
+    // until a region-specific DATABASE_URL_REPLICA_<REGION> is set.
+    pub regional_read: crate::db::regional_read::RegionalReadState,
     pub redis:     Arc<deadpool_redis::Pool>,
     pub cache:     Arc<cache::redis_cache::RedisCache>,
     pub inference: Arc<dyn senti_core::ports::inference_client::InferenceClient + Send + Sync>,
@@ -160,6 +186,34 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .acquire_timeout(std::time::Duration::from_millis(5000))
         .connect_lazy(&database_url)?;
 
+    // Real read-replica routing (see AppState::pg_read's doc comment) - only opens a second
+    // pool when DATABASE_URL_REPLICA is actually configured; otherwise pg_read is the same
+    // pool as pg (cloning sqlx::PgPool clones the handle, not the connections).
+    let pg_read = match std::env::var("DATABASE_URL_REPLICA") {
+        Ok(replica_url) if !replica_url.is_empty() => {
+            tracing::info!("DATABASE_URL_REPLICA configured - routing read-heavy endpoints to a dedicated replica pool");
+            PgPoolOptions::new()
+                .max_connections(pool_max)
+                .min_connections(pool_min)
+                .acquire_timeout(std::time::Duration::from_millis(5000))
+                .connect_lazy(&replica_url)?
+        }
+        _ => pg.clone(),
+    };
+
+    // Task #355: real tenant-shard routing (see db::shard_router's doc
+    // comment) - shard 0 is always `pg`, so this is a no-op today unless
+    // SENTI_SHARD_COUNT > 1 is actually configured.
+    let shard_router = Arc::new(
+        crate::db::shard_router::ShardRouter::from_env(&pg, pool_max, pool_min).await?
+    );
+    tracing::info!("ShardRouter initialized with {} shard(s)", shard_router.shard_count());
+    let cell_registry = Arc::new(crate::db::cell_registry::CellRegistry::new(shard_router.clone()));
+    let regional_read = Arc::new(
+        crate::db::regional_read::RegionalReadRouter::from_env(&pg, &pg_read, pool_max, pool_min).await?
+    );
+    tracing::info!("RegionalReadRouter initialized with {} dedicated region(s)", regional_read.region_count());
+
     let redis_url = config::require_secret_in_prod(&config.env, "REDIS_URL", ||
         "redis://:senti_redis_dev@localhost:6379/".to_string());
     tracing::info!("Using REDIS_URL: {}", redis_url);
@@ -183,7 +237,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .unwrap_or(false);
 
     let inference: Arc<dyn senti_core::ports::inference_client::InferenceClient + Send + Sync> = if use_ml {
-        Arc::new(adapters::HttpInferenceClient::from_env())
+        // Real AI Audit Trail (task #307) - pool threaded through so every
+        // real inference call gets a durable ai_inference_log row alongside
+        // the existing Prometheus counters.
+        Arc::new(adapters::HttpInferenceClient::from_env_with_pool(Some(pg.clone())))
     } else {
         Arc::new(adapters::StubInferenceClient)
     };
@@ -210,7 +267,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let secrets = integrations::secrets::SecretsManager::from_env();
     let storage = integrations::storage::StorageClient::from_env();
-    let encryption = crate::security::envelope_encryption::init_encryption()
+    let encryption = crate::security::envelope_encryption::init_encryption(pg.clone())
+        .await
         .expect("Failed to initialize envelope encryption");
     let agent_registry = Arc::new(crate::api::agent::NodeRegistry::new());
 
@@ -230,7 +288,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // topics most worth a queryable history of (see kafka/consumer.rs).
     // Non-fatal if Kafka is unreachable - logs and returns, same as the
     // producer's own fallback above.
-    tokio::spawn(kafka::run_audit_sink_consumer_loop(pg.clone(), config.kafka_brokers.clone()));
+    tokio::spawn(kafka::run_audit_sink_consumer_loop(pg.clone(), config.kafka_brokers.clone(), kafka.clone()));
+
+    // Real automated secret-rotation detection - closes the "no
+    // automated/scheduled rotation" audit gap. Checked hourly.
+    tokio::spawn(data_platform::poll_overdue_rotations(pg.clone(), 3600));
 
     // Task #161: SentiAgentSystem::boot() finally called for real. Same
     // candidate-path search agent_invocation.rs already uses for the
@@ -241,6 +303,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // failure (visible in logs, non-zero exit) rather than a fabricated
     // fallback system this file can't compile-verify the field
     // visibility of in a sandbox with no live Postgres to check against.
+    // Phase 5 real fix (task #279): the 41 real Kenya-critical prompts at
+    // registry/prompts/*.md were read at hydration time but never
+    // registered into unified_registry_entries, so unified_registry.rs's
+    // own search/list_by_kind("prompt") API returned zero rows despite
+    // real files on disk. Synced once at boot, same candidate-path search
+    // agent_invocation::resolve_agents_dir() already uses for the sibling
+    // agents/ tree.
+    for candidate in ["registry", "../registry", "../../registry"] {
+        let path = std::path::Path::new(candidate);
+        if path.is_dir() {
+            unified_registry::sync_prompt_registry(&pg, path).await;
+            break;
+        }
+    }
+
     let agents_dir = agent_invocation::resolve_agents_dir()
         .unwrap_or_else(|| std::path::PathBuf::from("agents"));
     tracing::info!("Booting SentiAgentSystem from {}", agents_dir.display());
@@ -271,6 +348,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let state = AppState {
         config: config.clone(),
         pg,
+        pg_read,
+        shard_router,
+        cell_registry,
+        regional_read,
         redis,
         cache,
         inference,
@@ -297,6 +378,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // real business-hour scheduling (the smallest real Recurrence unit
     // is Daily), coarse enough not to hammer Postgres.
     tokio::spawn(scheduled_goals::run_scheduler_loop(state.clone(), 60));
+    tokio::spawn(workflows::run_workflow_scheduler_loop(state.clone(), 60));
+    tokio::spawn(ai_drift::run_drift_check_loop(state.clone()));
+    tokio::spawn(db::cell_registry::run_cell_health_loop(state.cell_registry.clone(), state.pg.clone()));
 
     // Track A5: real-time market tick streaming - same
     // clone-AppState-into-a-background-task pattern as the loop above.

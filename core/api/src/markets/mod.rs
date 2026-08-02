@@ -103,7 +103,8 @@ async fn connect_and_stream(api_key: &str, symbols: &str) -> Result<(), String> 
         match msg {
             Message::Text(text) => {
                 if let Some(tick) = parse_tick(&text) {
-                    hub::publish_symbol(&tick.symbol, tick);
+                    let symbol = tick.symbol.clone();
+                    hub::publish_symbol(&symbol, tick);
                 }
             }
             Message::Close(_) => break,

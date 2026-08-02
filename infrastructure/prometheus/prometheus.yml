@@ -2,6 +2,18 @@ global:
   scrape_interval:     15s
   evaluation_interval: 15s
 
+# Real alerting config (Phase 2, infra roadmap) - previously MISSING entirely, per
+# docs/slo/slo_definitions.md's own stated gap ("no Alertmanager rule files exist"). See
+# rules/senti_slo_alerts.yml for the actual alert definitions (turned the SLO doc's
+# documented PromQL into real firing rules), and ../alertmanager/alertmanager.yml for routing.
+rule_files:
+  - "rules/*.yml"
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
 scrape_configs:
   - job_name: 'senti_backend'
     static_configs:

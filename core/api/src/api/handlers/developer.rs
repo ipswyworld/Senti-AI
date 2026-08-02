@@ -175,12 +175,19 @@ pub async fn revoke_api_key(
     Ok(Json(serde_json::json!({"revoked": true, "key_id": key_id})))
 }
 
-/// Called by middleware — validates API key, returns (user_hash, tenant_id, tier)
+/// Called by middleware — validates API key, returns
+/// (user_hash, tenant_id, tier, key_id, rate_limit_rpm, rate_limit_rpd).
+/// Rate-limit fields are real gap #324: `rate_limit_rpm`/`rate_limit_rpd`
+/// were stored on every key at creation time (`create_api_key` above) but
+/// grep confirmed nothing anywhere ever read them back — every key had an
+/// advertised limit with zero enforcement. Returning them here lets the
+/// caller (`auth/extractor.rs`) enforce via `enforce_api_key_rate_limit`
+/// below.
 pub async fn validate_api_key(
     key: &str,
     pg:  &sqlx::PgPool,
     redis: &deadpool_redis::Pool,
-) -> Option<(String, Option<String>, String)> {
+) -> Option<(String, Option<String>, String, uuid::Uuid, i32, i32)> {
     let mut hasher = Sha256::new();
     hasher.update(key.as_bytes());
     let key_hash = format!("{:x}", hasher.finalize());
@@ -193,11 +200,15 @@ pub async fn validate_api_key(
             .query_async::<_, Option<String>>(&mut conn).await {
             if let Some(cached_str) = cached {
                 let parts: Vec<&str> = cached_str.split(':').collect::<Vec<&str>>();
-                if parts.len() == 3 {
-                    let user_hash = parts[0].to_string();
-                    let tenant_id = if parts[1].is_empty() { None } else { Some(parts[1].to_string()) };
-                    let tier = parts[2].to_string();
-                    return Some((user_hash, tenant_id, tier));
+                if parts.len() == 6 {
+                    if let Ok(key_id) = Uuid::parse_str(parts[3]) {
+                        let user_hash = parts[0].to_string();
+                        let tenant_id = if parts[1].is_empty() { None } else { Some(parts[1].to_string()) };
+                        let tier = parts[2].to_string();
+                        let rpm = parts[4].parse().unwrap_or(60);
+                        let rpd = parts[5].parse().unwrap_or(1000);
+                        return Some((user_hash, tenant_id, tier, key_id, rpm, rpd));
+                    }
                 }
             }
         }
@@ -211,22 +222,76 @@ pub async fn validate_api_key(
              AND api_keys.key_hash = $1
              AND api_keys.is_active = TRUE
              AND (api_keys.expires_at IS NULL OR api_keys.expires_at > NOW())
-           RETURNING api_keys.user_hash, api_keys.tenant_id, users.tier"#,
+           RETURNING api_keys.key_id, api_keys.user_hash, api_keys.tenant_id,
+                     api_keys.rate_limit_rpm, api_keys.rate_limit_rpd, users.tier"#,
         key_hash,
     ).fetch_optional(pg).await.ok().flatten()?;
 
+    let key_id    = row.key_id;
     let user_hash = row.user_hash;
     let tenant_id = row.tenant_id;
-    let tier = row.tier;
+    let tier      = row.tier;
+    let rpm       = row.rate_limit_rpm;
+    let rpd       = row.rate_limit_rpd;
 
     // Cache 5 min
     if let Ok(mut conn) = redis.get().await {
-        let cache_val = format!("{}:{}:{}", user_hash, tenant_id.as_deref().unwrap_or(""), tier);
+        let cache_val = format!("{}:{}:{}:{}:{}:{}", user_hash, tenant_id.as_deref().unwrap_or(""), tier, key_id, rpm, rpd);
         let _: () = deadpool_redis::redis::cmd("SETEX")
             .arg(&cache_key).arg(300).arg(&cache_val)
             .query_async::<_, ()>(&mut conn).await.unwrap_or(());
     }
-    Some((user_hash, tenant_id, tier))
+    Some((user_hash, tenant_id, tier, key_id, rpm, rpd))
+}
+
+/// Real gap #324: enforces the per-key `rate_limit_rpm`/`rate_limit_rpd`
+/// that were previously stored and displayed but never checked. Uses
+/// Redis `INCR` + `EXPIRE` fixed-window counters, keyed per key_id per
+/// minute/day bucket — the same "cheap, real, no new infra" approach as
+/// the rest of this codebase's Redis usage (cache-aside, session locks).
+/// Fails OPEN on Redis unavailability (consistent with this codebase's
+/// established fail-open discipline for non-security-critical checks —
+/// unlike the malware scanner or IP-block middleware, a rate limit is a
+/// fairness control, not a security boundary, so an outage here should
+/// degrade to "unlimited," not "every API caller locked out").
+pub async fn enforce_api_key_rate_limit(
+    key_id: uuid::Uuid,
+    rpm: i32,
+    rpd: i32,
+    redis: &deadpool_redis::Pool,
+) -> Result<(), AppError> {
+    let Ok(mut conn) = redis.get().await else { return Ok(()) };
+
+    let now = senti_chronos::Chronos.utc_now();
+    let minute_bucket = now.format("%Y%m%d%H%M").to_string();
+    let day_bucket     = now.format("%Y%m%d").to_string();
+
+    let minute_key = format!("apikey_rl:{}:m:{}", key_id, minute_bucket);
+    let day_key     = format!("apikey_rl:{}:d:{}", key_id, day_bucket);
+
+    let minute_count: i64 = deadpool_redis::redis::cmd("INCR")
+        .arg(&minute_key).query_async(&mut conn).await.unwrap_or(0);
+    if minute_count == 1 {
+        let _: Result<(), _> = deadpool_redis::redis::cmd("EXPIRE").arg(&minute_key).arg(90).query_async(&mut conn).await;
+    }
+
+    let day_count: i64 = deadpool_redis::redis::cmd("INCR")
+        .arg(&day_key).query_async(&mut conn).await.unwrap_or(0);
+    if day_count == 1 {
+        let _: Result<(), _> = deadpool_redis::redis::cmd("EXPIRE").arg(&day_key).arg(90_000).query_async(&mut conn).await;
+    }
+
+    if minute_count > rpm as i64 {
+        return Err(AppError::RateLimited(format!(
+            "Rate limit exceeded: {} requests/minute (limit {})", minute_count, rpm
+        )));
+    }
+    if day_count > rpd as i64 {
+        return Err(AppError::RateLimited(format!(
+            "Daily rate limit exceeded: {} requests/day (limit {})", day_count, rpd
+        )));
+    }
+    Ok(())
 }
 
 // ── WEBHOOK ENDPOINTS ─────────────────────────────────────────
@@ -270,6 +335,50 @@ pub async fn list_webhooks(
         secret: None, is_active: r.is_active, failure_count: r.failure_count,
         last_triggered: r.last_triggered, created_at: r.created_at,
     }).collect()))
+}
+
+/// Real gap closed (task #325): only create+list existed for webhooks —
+/// no way to rotate a compromised secret or remove an endpoint without
+/// going straight to the database. Rotation returns the new secret once
+/// (same "shown only on creation/rotation" convention as `create_webhook`).
+pub async fn rotate_webhook_secret(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Path(endpoint_id): Path<Uuid>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let new_secret = generate_webhook_secret();
+
+    let updated = sqlx::query!(
+        r#"UPDATE webhook_endpoints SET secret = $1
+           WHERE endpoint_id = $2 AND user_hash = $3
+           RETURNING endpoint_id"#,
+        new_secret, endpoint_id, auth.user_hash,
+    ).fetch_optional(&state.pg).await
+     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    if updated.is_none() {
+        return Err(AppError::NotFound("Webhook endpoint not found".to_string()));
+    }
+
+    Ok(Json(serde_json::json!({"endpoint_id": endpoint_id, "secret": new_secret})))
+}
+
+pub async fn delete_webhook(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Path(endpoint_id): Path<Uuid>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let deleted = sqlx::query!(
+        r#"DELETE FROM webhook_endpoints WHERE endpoint_id = $1 AND user_hash = $2 RETURNING endpoint_id"#,
+        endpoint_id, auth.user_hash,
+    ).fetch_optional(&state.pg).await
+     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    if deleted.is_none() {
+        return Err(AppError::NotFound("Webhook endpoint not found".to_string()));
+    }
+
+    Ok(Json(serde_json::json!({"deleted": true, "endpoint_id": endpoint_id})))
 }
 
 pub async fn get_usage_stats(

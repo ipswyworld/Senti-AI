@@ -1,0 +1,48 @@
+# Real SLA/SLO burn-rate & attainment computation (Phase 2, infra roadmap). Previously
+# MISSING entirely - docs/slo/slo_definitions.md's own "SLA Monitoring" section stated
+# plainly: "nothing computes current attainment or burn rate. SLOs are purely documented
+# targets." These are real Prometheus recording rules, not alert conditions - they
+# pre-compute named, directly-queryable time series so a dashboard (or an ad-hoc query) can
+# show "what's our current attainment" without re-deriving the PromQL every time. The
+# alerting rules in senti_slo_alerts.yml use the raw expressions directly (cheaper to
+# evaluate inline for a boolean threshold); these give the same numbers a durable name for
+# graphing/dashboarding.
+#
+# Naming follows Prometheus's own recording-rule convention:
+# level:metric:operations - level = aggregation level, metric = what it measures.
+
+groups:
+  - name: senti_slo_recording_rules
+    interval: 1m
+    rules:
+      # Rolling 30-day API availability attainment, as a fraction (0.995 = 99.5%). Directly
+      # comparable to the 99.5% target in docs/slo/slo_definitions.md §1.
+      - record: senti_slo:api_availability:attainment_30d
+        expr: |
+          sum(rate(senti_requests_total{status!~"5.."}[30d]))
+          /
+          sum(rate(senti_requests_total[30d]))
+
+      # Error-budget remaining, as a fraction of the total 0.5% budget still unspent this
+      # window. 1.0 = full budget remaining, 0.0 = fully exhausted, negative = over budget.
+      - record: senti_slo:api_availability:error_budget_remaining
+        expr: |
+          1 - (
+            (1 - senti_slo:api_availability:attainment_30d) / 0.005
+          )
+
+      # Rolling 30-day latency-SLO attainment (fraction of requests under 1000ms).
+      - record: senti_slo:api_latency:attainment_30d
+        expr: |
+          sum(rate(senti_request_duration_ms_bucket{le="1000"}[30d]))
+          /
+          sum(rate(senti_request_duration_ms_count[30d]))
+
+      # Rolling 7-day auth-availability attainment, matching the SLO doc's shorter window
+      # for this SLI (§4 - a 7-day window, not 30-day, since a sustained auth outage is a
+      # faster-moving signal worth catching sooner).
+      - record: senti_slo:auth_availability:attainment_7d
+        expr: |
+          sum(rate(senti_auth_events_total{event="login_success"}[7d]))
+          /
+          sum(rate(senti_auth_events_total{event=~"login_success|login_failure"}[7d]))

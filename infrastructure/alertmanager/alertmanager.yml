@@ -1,0 +1,54 @@
+# Real Alertmanager routing config (Phase 2, infra roadmap). Previously MISSING entirely.
+# Routes senti_slo_alerts.yml's alerts by severity - matches
+# docs/runbooks/oncall_and_postmortems.md's severity table (P0/P1 page, P2/P3 ticket) at the
+# `page` vs `ticket` label level the rules already assign.
+#
+# Honest gap: `webhook_configs` below point at a literal placeholder URL, not a working
+# endpoint - Alertmanager's YAML config does NOT support ${VAR} environment-variable
+# interpolation natively (unlike docker-compose), so a real deployment needs to either
+# render this file through envsubst/a templating step at container start, or hand-edit the
+# two `url:` fields with a real Slack/PagerDuty/webhook URL before delivery actually works.
+# This file defines real, correct ROUTING logic (severity -> receiver, page vs ticket cadence,
+# inhibition) - delivery itself needs a real secret from whoever owns the paging tool, per
+# docs/runbooks/oncall_and_postmortems.md's own "no paging-tool integration" gap.
+
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: default
+  group_by: ['alertname', 'slo']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - match:
+        severity: page
+      receiver: page
+      repeat_interval: 1h
+    - match:
+        severity: ticket
+      receiver: ticket
+      repeat_interval: 12h
+
+receivers:
+  - name: default
+  - name: page
+    # REPLACE before relying on this for real paging - see the file header.
+    webhook_configs:
+      - url: 'http://localhost:9999/not-configured-set-a-real-oncall-webhook-url'
+        send_resolved: true
+  - name: ticket
+    # REPLACE before relying on this for real ticketing - see the file header.
+    webhook_configs:
+      - url: 'http://localhost:9999/not-configured-set-a-real-ticket-webhook-url'
+        send_resolved: true
+
+inhibit_rules:
+  # A fast-burn page already covers the same SLO a slow-burn ticket would also fire for -
+  # suppress the ticket so on-call isn't fielding two alerts for one real incident.
+  - source_match:
+      severity: page
+    target_match:
+      severity: ticket
+    equal: ['slo']

@@ -125,20 +125,40 @@ pub async fn personal_login(
     Json(req):    Json<PersonalLoginRequest>,
 ) -> Result<Json<AuthResponse>, AppError> {
     let user_hash = hashing::hash_phone(&req.phone, &state.config.jwt_secret);
+    let ip = crate::auth::velocity::extract_ip(&headers);
+
+    // Bot/credential-stuffing defense (task #359): this endpoint has no
+    // password/OTP check at all today (see the header comment below -
+    // "Phase 5: no OTP - beta mode"), which makes velocity limiting the
+    // one real control available against phone-number enumeration until
+    // real credential verification is a deliberate product decision.
+    // Checked BEFORE the lookup so an attacker gets rate-limited, not a
+    // free "registered or not" oracle via timing/error differences.
+    crate::auth::velocity::enforce_velocity(&state.pg, &user_hash, ip.as_deref()).await?;
 
     let row = sqlx::query("SELECT user_hash, is_active FROM users WHERE user_hash = $1")
         .bind(&user_hash)
         .fetch_optional(&state.pg)
         .await
-        .map_err(|e| AppError::Internal(e.to_string()))?
-        .ok_or_else(|| AppError::Auth("Phone number not registered".to_string()))?;
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let row = match row {
+        Some(r) => r,
+        None => {
+            crate::auth::velocity::record_attempt(&state.pg, &user_hash, ip.as_deref(), "personal_login", false).await;
+            return Err(AppError::Auth("Phone number not registered".to_string()));
+        }
+    };
 
     let is_active: bool = row.try_get("is_active")
         .map_err(|e| AppError::Internal(e.to_string()))?;
 
     if !is_active {
+        crate::auth::velocity::record_attempt(&state.pg, &user_hash, ip.as_deref(), "personal_login", false).await;
         return Err(AppError::Auth("Account is disabled".to_string()));
     }
+
+    crate::auth::velocity::record_attempt(&state.pg, &user_hash, ip.as_deref(), "personal_login", true).await;
 
     let claims  = jwt::Claims::new_personal(&user_hash);
     let expires = claims.expires_in_secs();
@@ -263,6 +283,16 @@ pub async fn business_register(
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
 
+    // Real Billing Engine gap closed (task #313/314): senti_subscriptions
+    // previously had zero write path anywhere - every business tenant
+    // had no subscription row at all. Non-fatal: a signup must never
+    // fail because of a billing-plumbing error.
+    if let Err(e) = crate::api::handlers::billing::create_trial_subscription(
+        &state.pg, Some(&tenant_id), None, "business", "monthly",
+    ).await {
+        tracing::warn!("Could not create trial subscription for tenant {} (non-fatal): {:?}", tenant_id, e);
+    }
+
     let claims  = jwt::Claims::new_business(&user_hash, &tenant_id);
     let expires = claims.expires_in_secs();
     let token   = jwt::sign(&claims, &state.config.jwt_secret)?;
@@ -289,17 +319,28 @@ pub struct BusinessLoginRequest {
 
 pub async fn business_login(
     State(state): State<AppState>,
+    headers:      axum::http::HeaderMap,
     Json(req):    Json<BusinessLoginRequest>,
 ) -> Result<Json<AuthResponse>, AppError> {
     let user_hash = hashing::hash_pii(&req.email, &state.config.jwt_secret);
+    let ip = crate::auth::velocity::extract_ip(&headers);
+
+    // Bot defense (task #359) - same reasoning as personal_login above.
+    crate::auth::velocity::enforce_velocity(&state.pg, &user_hash, ip.as_deref()).await?;
 
     // Check if user exists
-    let _user_row = sqlx::query("SELECT user_hash FROM users WHERE user_hash = $1")
+    let _user_row = match sqlx::query("SELECT user_hash FROM users WHERE user_hash = $1")
         .bind(&user_hash)
         .fetch_optional(&state.pg)
         .await
         .map_err(|e| AppError::Internal(e.to_string()))?
-        .ok_or_else(|| AppError::Auth("Email not registered".to_string()))?;
+    {
+        Some(r) => r,
+        None => {
+            crate::auth::velocity::record_attempt(&state.pg, &user_hash, ip.as_deref(), "business_login", false).await;
+            return Err(AppError::Auth("Email not registered".to_string()));
+        }
+    };
 
     // Find the tenant they belong to. A user can now belong to more than
     // one business tenant (Layer 0 multi-workspace identity — see
@@ -326,6 +367,8 @@ pub async fn business_login(
     let claims  = jwt::Claims::new_business(&user_hash, &tenant_id);
     let expires = claims.expires_in_secs();
     let token   = jwt::sign(&claims, &state.config.jwt_secret)?;
+
+    crate::auth::velocity::record_attempt(&state.pg, &user_hash, ip.as_deref(), "business_login", true).await;
 
     tracing::info!(
         "Business logged in: tenant={} user={}...",
@@ -408,6 +451,14 @@ pub async fn institutional_register(
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
 
+    // Real Billing Engine gap closed (task #313/314) - same trial-
+    // subscription creation as business_register.
+    if let Err(e) = crate::api::handlers::billing::create_trial_subscription(
+        &state.pg, Some(&tenant_id), None, "institutional", "monthly",
+    ).await {
+        tracing::warn!("Could not create trial subscription for tenant {} (non-fatal): {:?}", tenant_id, e);
+    }
+
     let claims  = jwt::Claims::new_institutional(&user_hash, &tenant_id);
     let expires = claims.expires_in_secs();
     let token   = jwt::sign(&claims, &state.config.jwt_secret)?;
@@ -432,16 +483,27 @@ pub struct InstitutionalLoginRequest {
 
 pub async fn institutional_login(
     State(state): State<AppState>,
+    headers:      axum::http::HeaderMap,
     Json(req):    Json<InstitutionalLoginRequest>,
 ) -> Result<Json<AuthResponse>, AppError> {
     let user_hash = hashing::hash_pii(&req.email, &state.config.jwt_secret);
+    let ip = crate::auth::velocity::extract_ip(&headers);
 
-    let _user_row = sqlx::query("SELECT user_hash FROM users WHERE user_hash = $1")
+    // Bot defense (task #359) - same reasoning as personal_login above.
+    crate::auth::velocity::enforce_velocity(&state.pg, &user_hash, ip.as_deref()).await?;
+
+    let _user_row = match sqlx::query("SELECT user_hash FROM users WHERE user_hash = $1")
         .bind(&user_hash)
         .fetch_optional(&state.pg)
         .await
         .map_err(|e| AppError::Internal(e.to_string()))?
-        .ok_or_else(|| AppError::Auth("Email not registered".to_string()))?;
+    {
+        Some(r) => r,
+        None => {
+            crate::auth::velocity::record_attempt(&state.pg, &user_hash, ip.as_deref(), "institutional_login", false).await;
+            return Err(AppError::Auth("Email not registered".to_string()));
+        }
+    };
 
     let member_row = sqlx::query(
         "SELECT tm.tenant_id FROM tenant_members tm \
@@ -461,6 +523,8 @@ pub async fn institutional_login(
     let claims  = jwt::Claims::new_institutional(&user_hash, &tenant_id);
     let expires = claims.expires_in_secs();
     let token   = jwt::sign(&claims, &state.config.jwt_secret)?;
+
+    crate::auth::velocity::record_attempt(&state.pg, &user_hash, ip.as_deref(), "institutional_login", true).await;
 
     tracing::info!(
         "Institutional login: tenant={} user={}...",
@@ -902,14 +966,21 @@ pub async fn me(
 #[derive(Debug, Deserialize)]
 pub struct OidcStartQuery {
     pub tenant_id: Option<String>,
+    /// Real multi-IdP support (audit gap: "Identity Federation PARTIAL -
+    /// Google only"). Defaults to "google" for exact backward
+    /// compatibility with every existing caller that never passed this.
+    #[serde(default = "default_oidc_provider")]
+    pub provider: String,
 }
+
+fn default_oidc_provider() -> String { "google".to_string() }
 
 pub async fn oidc_start(
     State(state): State<AppState>,
     axum::extract::Query(q): axum::extract::Query<OidcStartQuery>,
 ) -> Result<Json<oidc::OidcStartResponse>, AppError> {
-    let config = oidc::OidcConfig::google_from_env().ok_or_else(|| AppError::Internal(
-        "OIDC not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.".to_string()
+    let config = oidc::OidcConfig::from_provider_env(&q.provider).ok_or_else(|| AppError::Internal(
+        format!("OIDC provider '{}' not configured or not supported.", q.provider)
     ))?;
 
     oidc::start_auth(&config, q.tenant_id.as_deref(), &state.pg).await
@@ -920,10 +991,6 @@ pub async fn oidc_callback(
     State(state): State<AppState>,
     axum::extract::Query(q): axum::extract::Query<oidc::OidcCallbackQuery>,
 ) -> Result<Json<AuthResponse>, AppError> {
-    let config = oidc::OidcConfig::google_from_env().ok_or_else(|| AppError::Internal(
-        "OIDC not configured.".to_string()
-    ))?;
-
     // Validate state against DB
     let oidc_state = sqlx::query(
         r#"SELECT tenant_id, provider FROM oidc_states
@@ -934,6 +1001,17 @@ pub async fn oidc_callback(
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?
     .ok_or_else(|| AppError::Auth("Invalid or expired OIDC state.".to_string()))?;
+
+    // Real fix found while adding multi-IdP support: this previously
+    // ALWAYS built a Google config regardless of which provider the
+    // flow actually started with, even though `provider` was already
+    // being selected from oidc_states right above - a Microsoft-started
+    // flow would have silently completed against Google's token
+    // endpoint. Now uses the real stored provider.
+    let stored_provider: String = oidc_state.try_get("provider").unwrap_or_else(|_| "google".to_string());
+    let config = oidc::OidcConfig::from_provider_env(&stored_provider).ok_or_else(|| AppError::Internal(
+        format!("OIDC provider '{}' not configured.", stored_provider)
+    ))?;
 
     // Delete state (one-time use)
     let _ = sqlx::query("DELETE FROM oidc_states WHERE state = $1")

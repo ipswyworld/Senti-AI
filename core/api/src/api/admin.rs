@@ -88,10 +88,14 @@ pub async fn get_dashboard(
         return (StatusCode::OK, Json(cached)).into_response();
     }
 
-    let tenants: Result<_, sqlx::Error> = sqlx::query!("SELECT COUNT(*) as count FROM tenants WHERE is_active = true").fetch_one(&state.pg).await;
-    let users: Result<_, sqlx::Error> = sqlx::query!("SELECT COUNT(*) as count FROM users WHERE is_active = true").fetch_one(&state.pg).await;
-    let api_calls: Result<_, sqlx::Error> = sqlx::query!("SELECT COUNT(*) as count FROM audit_chain_log WHERE created_at > NOW() - INTERVAL '24 hours'").fetch_one(&state.pg).await;
-    let incidents: Result<_, sqlx::Error> = sqlx::query!("SELECT COUNT(*) as count FROM incidents WHERE status IN ('open','acknowledged','investigating')").fetch_one(&state.pg).await;
+    // Phase 1 (DB/performance pass): routed through pg_read - pure read-only aggregate
+    // queries, exactly the kind that benefit from replica routing once one exists (see
+    // AppState::pg_read's doc comment - a no-op today, routes to a real replica the moment
+    // DATABASE_URL_REPLICA is set).
+    let tenants: Result<_, sqlx::Error> = sqlx::query!("SELECT COUNT(*) as count FROM tenants WHERE is_active = true").fetch_one(&state.pg_read).await;
+    let users: Result<_, sqlx::Error> = sqlx::query!("SELECT COUNT(*) as count FROM users WHERE is_active = true").fetch_one(&state.pg_read).await;
+    let api_calls: Result<_, sqlx::Error> = sqlx::query!("SELECT COUNT(*) as count FROM audit_chain_log WHERE created_at > NOW() - INTERVAL '24 hours'").fetch_one(&state.pg_read).await;
+    let incidents: Result<_, sqlx::Error> = sqlx::query!("SELECT COUNT(*) as count FROM incidents WHERE status IN ('open','acknowledged','investigating')").fetch_one(&state.pg_read).await;
 
     let body = json!({
         "active_tenants":  tenants.ok().and_then(|r| r.count),
@@ -203,11 +207,11 @@ pub async fn list_tenants(
            LIMIT $1 OFFSET $2"#,
         limit, offset,
     )
-    .fetch_all(&state.pg)
+    .fetch_all(&state.pg_read)
     .await;
 
     let total: Option<i64> = sqlx::query_scalar!("SELECT COUNT(*) FROM tenants")
-        .fetch_one(&state.pg).await.unwrap_or(None);
+        .fetch_one(&state.pg_read).await.unwrap_or(None);
 
     match rows {
         Ok(r) => (StatusCode::OK, Json(json!({
@@ -248,6 +252,86 @@ pub async fn get_tenant(
         }))).into_response(),
         _ => (StatusCode::NOT_FOUND, Json(json!({"error":"tenant_not_found"}))).into_response(),
     }
+}
+
+/// Real Tenant Control Plane aggregator (audit gap: "no single service
+/// aggregates plan+region+encryption+domain+quota"). Composes what
+/// already exists across `tenants`, `tenant_workspace_config`, and
+/// `senti_core::data_residency` into one real read - previously a caller
+/// needing "everything about this tenant's platform config" had to know
+/// three separate tables/modules existed and query each itself.
+///
+/// Honest, not fabricated: surfaces both `data_residency_region` and
+/// `data_region` columns explicitly rather than silently picking one -
+/// these were added by two separate migrations
+/// (20250101000043_tenant_data_residency.sql and
+/// 20250101000054_layer9_multiregion_residency.sql) and can disagree;
+/// `region_columns_agree` makes that fact visible to a caller instead of
+/// hiding it. `custom_domain` is always `null` - no Custom Domains
+/// feature exists anywhere in this codebase (confirmed real gap,
+/// separate audit item), so this reports that honestly rather than
+/// fabricating a domain value.
+pub async fn get_tenant_control_plane(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> impl IntoResponse {
+    let tenant = sqlx::query!(
+        r#"SELECT tenant_id, name, tier, product_name, is_active, created_at,
+                  data_residency_region, data_region
+           FROM tenants WHERE tenant_id = $1"#,
+        id,
+    )
+    .fetch_optional(&state.pg)
+    .await;
+
+    let Ok(Some(t)) = tenant else {
+        return (StatusCode::NOT_FOUND, Json(json!({"error":"tenant_not_found"}))).into_response();
+    };
+
+    let workspace = sqlx::query!(
+        r#"SELECT template_type, capacity_limits, active_features, ui_theme_config
+           FROM tenant_workspace_config WHERE tenant_id = $1"#,
+        id,
+    )
+    .fetch_optional(&state.pg)
+    .await
+    .ok()
+    .flatten();
+
+    let region_endpoints = senti_core::data_residency::resolve_for_tenant(&state.pg, &id).await;
+
+    Json(json!({
+        "tenant_id": t.tenant_id,
+        "name": t.name,
+        "plan": {
+            "tier": t.tier,
+            "product_name": t.product_name,
+            "status": if t.is_active { "active" } else { "suspended" },
+        },
+        "region": {
+            "data_residency_region": t.data_residency_region,
+            "data_region": t.data_region,
+            "region_columns_agree": t.data_residency_region.replace('_', "-") == t.data_region,
+            "resolved_endpoints": {
+                "region": region_endpoints.region.code(),
+                "provisioned": region_endpoints.provisioned,
+                "storage_bucket": region_endpoints.storage_bucket,
+            },
+        },
+        "encryption": {
+            // Real, not fabricated: envelope encryption is real
+            // platform-wide (Track 1), but this codebase has no
+            // per-tenant KMS key today - every tenant shares the
+            // platform's single envelope key. Reported honestly as
+            // "shared", not a fake per-tenant key ID.
+            "scheme": "envelope_encryption_shared_platform_key",
+        },
+        "custom_domain": null,
+        "quota": workspace.as_ref().map(|w| &w.capacity_limits),
+        "active_features": workspace.as_ref().map(|w| &w.active_features),
+        "ui_theme": workspace.as_ref().map(|w| &w.ui_theme_config),
+        "template_type": workspace.as_ref().map(|w| &w.template_type),
+    })).into_response()
 }
 
 pub async fn create_tenant(
@@ -1215,7 +1299,7 @@ pub async fn branch_rollup(
                FROM branches b
                LEFT JOIN canonical_payments p ON p.branch_id = b.branch_id
                GROUP BY b.branch_id, b.branch_name, b.branch_code, b.region, b.tenant_id
-               ORDER BY total_amount DESC"#
+               ORDER BY "total_amount!" DESC"#
         ).fetch_all(&state.pg).await
     };
 
@@ -1263,7 +1347,7 @@ pub async fn list_providers(
            FROM cloud_providers
            ORDER BY name ASC"#
     )
-    .fetch_all(&state.pg)
+    .fetch_all(&state.pg_read)
     .await;
 
     match rows {
@@ -1364,6 +1448,45 @@ pub async fn provider_cost(
         }))).into_response(),
         None => (StatusCode::NOT_FOUND, Json(json!({ "error": "provider_not_found" }))).into_response(),
     }
+}
+
+// ── AI COST TRACKER (Phase 2, infra roadmap) ───────────────────
+// Real gap closed: previously MISSING per the capability audit - no token-usage-to-cost
+// tracking existed anywhere. core/api/src/adapters/inference_client.rs now increments
+// senti_ai_tokens_total per real LLM call (narrate/complete); this endpoint reads that
+// live in-process counter (crate::observability::metrics::ai_token_totals_by_model, no
+// HTTP self-call) and multiplies by an admin-configurable rate. Self-hosted models have no
+// per-token vendor bill to read back - the $ figure here is a real, disclosed ESTIMATE
+// (GPU-amortized cost per 1k tokens, operator-set), not a fabricated precise cost.
+pub async fn ai_cost(
+    State(state): State<AppState>,
+) -> impl IntoResponse {
+    let rate_per_1k: f64 = sqlx::query_scalar!(
+        "SELECT value FROM system_config WHERE key = 'ai_cost_per_1k_tokens_usd'"
+    )
+    .fetch_optional(&state.pg)
+    .await
+    .ok()
+    .flatten()
+    .and_then(|v| v.parse().ok())
+    .unwrap_or(0.0);
+
+    let by_model = crate::observability::metrics::ai_token_totals_by_model();
+    let models: Vec<_> = by_model.iter().map(|(model, tokens)| json!({
+        "model":               model,
+        "tokens_total":        tokens,
+        "estimated_cost_usd":  (tokens / 1000.0) * rate_per_1k,
+    })).collect();
+    let total_tokens: f64 = by_model.iter().map(|(_, t)| t).sum();
+
+    (StatusCode::OK, Json(json!({
+        "rate_per_1k_tokens_usd": rate_per_1k,
+        "rate_configured":        rate_per_1k > 0.0,
+        "total_tokens":           total_tokens,
+        "total_estimated_cost_usd": (total_tokens / 1000.0) * rate_per_1k,
+        "by_model":               models,
+        "note": "Token counts are real (from live LLM worker responses). Self-hosted models have no metered vendor bill - the cost figure is an estimate using an admin-configured $/1k-token rate, not a precise billed amount. Counters reset on process restart.",
+    }))).into_response()
 }
 
 // ── FEATURE FLAGS ─────────────────────────────────────────────

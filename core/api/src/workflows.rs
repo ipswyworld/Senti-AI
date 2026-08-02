@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use std::collections::HashMap;
 use senti_core::state_machine::{StateMachineDefinition, StateMachineInstance, Transition};
+use senti_chronos::Recurrence;
 use crate::{AppState, error::AppError, auth::Claims};
 
 fn invoice_processing_definition() -> StateMachineDefinition {
@@ -275,4 +276,188 @@ pub async fn get_workflow(
         available_events: instance.available_events(definition),
         is_terminal: instance.is_terminal(definition),
     }))
+}
+
+// ── SCHEDULED WORKFLOW TRIGGERS (real gap #328) ──────────────────
+//
+// Mirrors scheduled_goals.rs's real cron mechanism exactly (same
+// senti_chronos::Recurrence engine, same poll-and-advance loop shape)
+// rather than building a second cron implementation — the only previous
+// trigger for these state machines was manual HTTP start or the one
+// hardcoded event-based call from security_center.rs. This closes the
+// "no cron/schedule trigger for generic (non-persona) workflows" gap.
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct WorkflowScheduleRow {
+    pub schedule_id:      Uuid,
+    pub tenant_id:        String,
+    pub created_by:       String,
+    pub definition_name:  String,
+    pub context_template: serde_json::Value,
+    pub recurrence:       serde_json::Value,
+    pub next_run_at:      chrono::DateTime<chrono::Utc>,
+    pub last_run_at:      Option<chrono::DateTime<chrono::Utc>>,
+    pub last_run_status:  Option<String>,
+    pub last_run_error:   Option<String>,
+    pub last_instance_id: Option<Uuid>,
+    pub is_active:        bool,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateWorkflowSchedulePayload {
+    pub definition_name:  String,
+    pub context_template: Option<serde_json::Value>,
+    pub recurrence:       Recurrence,
+}
+
+/// POST /api/v2/workflows/schedules — validates the definition exists in
+/// the real registry before persisting (scheduling an unknown definition
+/// name would just defer a guaranteed failure to whenever the loop runs).
+pub async fn create_workflow_schedule(
+    State(state): State<AppState>,
+    claims: Claims,
+    Json(payload): Json<CreateWorkflowSchedulePayload>,
+) -> Result<Json<WorkflowScheduleRow>, AppError> {
+    let registry = workflow_registry();
+    if !registry.contains_key(payload.definition_name.as_str()) {
+        return Err(AppError::NotFound(format!(
+            "No workflow definition named '{}'. Known: {}",
+            payload.definition_name, registry.keys().cloned().collect::<Vec<_>>().join(", ")
+        )));
+    }
+
+    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let now = senti_chronos::Chronos.utc_now();
+    let next_date = payload.recurrence.next_after(now.date_naive())
+        .map_err(|e| AppError::Validation(format!("Invalid recurrence: {}", e)))?;
+    let next_run_at = next_date.and_time(now.time()).and_utc();
+
+    let recurrence_json = serde_json::to_value(&payload.recurrence)
+        .map_err(|e| AppError::Internal(format!("Failed to serialize recurrence: {}", e)))?;
+    let context_template = payload.context_template.unwrap_or_else(|| serde_json::json!({}));
+
+    let row = sqlx::query_as!(WorkflowScheduleRow,
+        r#"INSERT INTO workflow_schedules
+               (tenant_id, created_by, definition_name, context_template, recurrence, next_run_at)
+           VALUES ($1, $2, $3, $4, $5, $6)
+           RETURNING schedule_id, tenant_id, created_by, definition_name, context_template,
+                     recurrence, next_run_at, last_run_at, last_run_status, last_run_error,
+                     last_instance_id, is_active"#,
+        tenant_id, claims.sub, payload.definition_name, context_template, recurrence_json, next_run_at,
+    )
+    .fetch_one(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(row))
+}
+
+pub async fn list_workflow_schedules(
+    State(state): State<AppState>,
+    claims: Claims,
+) -> Result<Json<Vec<WorkflowScheduleRow>>, AppError> {
+    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let rows = sqlx::query_as!(WorkflowScheduleRow,
+        r#"SELECT schedule_id, tenant_id, created_by, definition_name, context_template,
+                  recurrence, next_run_at, last_run_at, last_run_status, last_run_error,
+                  last_instance_id, is_active
+           FROM workflow_schedules WHERE tenant_id = $1 ORDER BY next_run_at ASC"#,
+        tenant_id,
+    )
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    Ok(Json(rows))
+}
+
+pub async fn disable_workflow_schedule(
+    State(state): State<AppState>,
+    claims: Claims,
+    Path(schedule_id): Path<Uuid>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let result = sqlx::query!(
+        r#"UPDATE workflow_schedules SET is_active = FALSE, updated_at = NOW()
+           WHERE schedule_id = $1 AND tenant_id = $2"#,
+        schedule_id, tenant_id,
+    )
+    .execute(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    if result.rows_affected() == 0 {
+        return Err(AppError::NotFound(format!("No workflow schedule '{}' for this tenant", schedule_id)));
+    }
+    Ok(Json(serde_json::json!({ "schedule_id": schedule_id, "status": "disabled" })))
+}
+
+/// Real polling loop, started once at boot alongside scheduled_goals'
+/// loop (see main.rs). Finds active, due schedules, starts a real
+/// workflow instance via `start_workflow_internal` for each, and
+/// advances `next_run_at` via the row's own `Recurrence` regardless of
+/// outcome — a persistently-failing schedule keeps failing on its normal
+/// cadence rather than spin-looping.
+pub async fn run_workflow_scheduler_loop(state: AppState, poll_interval_secs: u64) {
+    let mut interval = tokio::time::interval(std::time::Duration::from_secs(poll_interval_secs));
+    loop {
+        interval.tick().await;
+        if let Err(e) = poll_and_run_due_workflow_schedules(&state).await {
+            tracing::error!("workflow_schedules poll failed: {}", e);
+        }
+    }
+}
+
+async fn poll_and_run_due_workflow_schedules(state: &AppState) -> Result<(), AppError> {
+    let now = senti_chronos::Chronos.utc_now();
+    let due: Vec<WorkflowScheduleRow> = sqlx::query_as!(WorkflowScheduleRow,
+        r#"SELECT schedule_id, tenant_id, created_by, definition_name, context_template,
+                  recurrence, next_run_at, last_run_at, last_run_status, last_run_error,
+                  last_instance_id, is_active
+           FROM workflow_schedules WHERE is_active = TRUE AND next_run_at <= $1"#,
+        now,
+    )
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    for row in due {
+        run_one_workflow_schedule(state, &row, now).await;
+    }
+    Ok(())
+}
+
+async fn run_one_workflow_schedule(state: &AppState, row: &WorkflowScheduleRow, now: chrono::DateTime<chrono::Utc>) {
+    let run_result = start_workflow_internal(
+        &state.pg, &row.tenant_id, &row.created_by, &row.definition_name, row.context_template.clone(),
+    ).await;
+
+    let (status, error, instance_id) = match &run_result {
+        Ok(id) => ("ok".to_string(), None, Some(*id)),
+        Err(e) => ("error".to_string(), Some(format!("{:?}", e)), None),
+    };
+    if let Err(e) = &run_result {
+        tracing::warn!(
+            "workflow_schedules: schedule_id={} definition={} failed: {:?}",
+            row.schedule_id, row.definition_name, e
+        );
+    }
+
+    let recurrence: Result<Recurrence, _> = serde_json::from_value(row.recurrence.clone());
+    let next_run_at = match recurrence {
+        Ok(r) => match r.next_after(now.date_naive()) {
+            Ok(next_date) => next_date.and_time(now.time()).and_utc(),
+            Err(_) => now + chrono::Duration::days(1),
+        },
+        Err(_) => now + chrono::Duration::days(1),
+    };
+
+    let _ = sqlx::query!(
+        r#"UPDATE workflow_schedules
+           SET last_run_at = $1, last_run_status = $2, last_run_error = $3,
+               last_instance_id = $4, next_run_at = $5, updated_at = NOW()
+           WHERE schedule_id = $6"#,
+        now, status, error, instance_id, next_run_at, row.schedule_id,
+    )
+    .execute(&state.pg)
+    .await;
 }

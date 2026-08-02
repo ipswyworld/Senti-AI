@@ -4,7 +4,7 @@ metadata:
   name: senti-config
   namespace: senti
 data:
-  KAFKA_BROKERS:    "kafka-service:9093"
+  KAFKA_BROKERS:    "kafka:9092"
   FEE_ENGINE_URL:   "http://fee-engine-svc:8300"
   SENTI_API_URL:    "http://control-plane-svc:8000"
   QDRANT_URL:       "http://qdrant-svc:6333"

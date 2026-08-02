@@ -133,3 +133,72 @@ pub async fn list_by_kind(
 ) -> Result<Json<Vec<RegistryEntry>>, AppError> {
     search(State(state), claims, Query(SearchQuery { kind: Some(kind), tag: None, q: None })).await
 }
+
+/// Phase 5 real fix: the 41 Kenya-critical prompts at `registry/prompts/
+/// *.md` were read at agent-hydration time (agent_invocation.rs's
+/// PROMPT_RESOLVER, via PromptResolver::with_dirs) but never registered
+/// into unified_registry_entries - so this catalog (the actual
+/// "what prompts exist" query surface) couldn't see them at all, and a
+/// caller of search()/list_by_kind("prompt") got zero rows despite 41
+/// real files on disk. Called once at boot (same pattern as
+/// SentiAgentSystem::boot() in main.rs), same idempotent
+/// ON CONFLICT (kind, registry_key, source_registry) upsert
+/// register_entry's HTTP path already uses, so re-running on every
+/// restart just refreshes rows rather than duplicating them.
+///
+/// Non-fatal on individual file-read errors (logs and continues) -
+/// one malformed prompt file shouldn't block the other 40 from being
+/// cataloged, consistent with PromptResolver's own per-file fallback
+/// discipline.
+pub async fn sync_prompt_registry(pg: &sqlx::PgPool, registry_dir: &std::path::Path) -> usize {
+    let prompts_dir = registry_dir.join("prompts");
+    let Ok(entries) = std::fs::read_dir(&prompts_dir) else {
+        tracing::warn!("sync_prompt_registry: no prompts dir at {}", prompts_dir.display());
+        return 0;
+    };
+
+    let mut synced = 0usize;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("md") {
+            continue;
+        }
+        let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else { continue };
+        let registry_key = stem.to_string();
+
+        // Display name: first '# ' heading if present, else a
+        // title-cased version of the filename - honest fallback, not a
+        // fabricated title.
+        let display_name = std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|content| {
+                content.lines().find_map(|l| l.strip_prefix("# ").map(|h| h.trim().to_string()))
+            })
+            .unwrap_or_else(|| registry_key.replace('_', " "));
+
+        let result = sqlx::query(
+            r#"INSERT INTO unified_registry_entries
+                   (kind, registry_key, display_name, source_registry, tenant_id, tags, metadata)
+               VALUES ('prompt', $1, $2, 'registry/prompts', NULL, $3, $4)
+               ON CONFLICT (kind, registry_key, source_registry) DO UPDATE SET
+                   display_name = EXCLUDED.display_name,
+                   tags         = EXCLUDED.tags,
+                   metadata     = EXCLUDED.metadata,
+                   updated_at   = NOW()"#,
+        )
+        .bind(&registry_key)
+        .bind(&display_name)
+        .bind(vec!["kenya-critical".to_string()])
+        .bind(serde_json::json!({ "file_path": path.display().to_string() }))
+        .execute(pg)
+        .await;
+
+        match result {
+            Ok(_) => synced += 1,
+            Err(e) => tracing::warn!("sync_prompt_registry: failed to upsert {}: {}", registry_key, e),
+        }
+    }
+
+    tracing::info!("sync_prompt_registry: synced {} prompt(s) from {}", synced, prompts_dir.display());
+    synced
+}

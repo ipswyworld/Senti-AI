@@ -12,6 +12,7 @@ import { CommandPalette } from '../components/CommandPalette';
 import { WorkInboxBell } from '../components/WorkInboxBell';
 import { ToastStack } from '../components/common/ToastStack';
 import { AttentionStrip } from '../components/AttentionStrip';
+import { RouteErrorBoundary } from '../components/common/RouteErrorBoundary';
 
 const STYLE = `
   *{margin:0;padding:0;box-sizing:border-box}
@@ -572,7 +573,9 @@ export function WorkstationLayout() {
           {/* Page content */}
           <div className="content-scroll">
             {isPathAllowed() ? (
-              <Outlet />
+              <RouteErrorBoundary key={location.pathname}>
+                <Outlet />
+              </RouteErrorBoundary>
             ) : (
               <AccessDeniedPage requiredSection={location.pathname} />
             )}

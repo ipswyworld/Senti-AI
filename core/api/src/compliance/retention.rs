@@ -52,6 +52,12 @@ pub struct EntityTableConfig {
     /// Columns nulled out for the `anonymize` action. Empty means
     /// anonymize isn't coherent for this table — falls back to delete.
     pub anonymize_columns:   &'static [&'static str],
+    /// data_governance_defaults classification this table falls under
+    /// (public|internal|confidential|pii) — used to synthesize a policy
+    /// when a tenant has no explicit data_retention_policies row for this
+    /// entity_type, so a forgotten policy row no longer means "retained
+    /// forever" by silent default.
+    pub classification:     &'static str,
 }
 
 fn entity_table_map() -> HashMap<&'static str, EntityTableConfig> {
@@ -65,33 +71,81 @@ fn entity_table_map() -> HashMap<&'static str, EntityTableConfig> {
         table: "consent_records", pk_column: "consent_id",
         age_column: "COALESCE(revoked_at, granted_at)",
         anonymize_columns: &["ip_address", "user_agent"],
+        classification: "pii",
     });
     m.insert("security_events", EntityTableConfig {
         table: "security_events", pk_column: "event_id",
         age_column: "created_at",
         anonymize_columns: &["source_ip", "user_agent", "payload_hash"],
+        classification: "internal",
     });
     m.insert("validation_violations", EntityTableConfig {
         table: "validation_violations", pk_column: "violation_id",
         age_column: "created_at",
         anonymize_columns: &["source_ip", "provided_value"],
+        classification: "internal",
     });
     m.insert("session_audit_trail", EntityTableConfig {
         table: "session_audit_trail", pk_column: "audit_id",
         age_column: "created_at",
         anonymize_columns: &["ip_address", "user_agent"],
+        classification: "internal",
     });
     m.insert("evidence_vault", EntityTableConfig {
         table: "evidence_vault", pk_column: "evidence_id",
         age_column: "created_at",
         anonymize_columns: &[], // documents — archive/delete only, nothing coherent to null
+        classification: "confidential",
     });
     m.insert("watchlist_entries", EntityTableConfig {
         table: "watchlist_entries", pk_column: "entry_id",
         age_column: "created_at",
         anonymize_columns: &["match_name"],
+        classification: "confidential",
     });
     m
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct GovernanceDefault {
+    pub classification:                  String,
+    pub default_retention_days:          i32,
+    pub default_action:                  String,
+    pub encryption_required:             bool,
+    pub requires_dpo_approval_to_delete: bool,
+    pub reason:                          String,
+}
+
+async fn fetch_governance_defaults(pg: &PgPool) -> Result<HashMap<String, GovernanceDefault>, sqlx::Error> {
+    let rows = sqlx::query!(
+        r#"SELECT classification, default_retention_days, default_action,
+                  encryption_required, requires_dpo_approval_to_delete, reason
+           FROM data_governance_defaults"#
+    )
+    .fetch_all(pg)
+    .await?;
+
+    Ok(rows.into_iter().map(|r| (r.classification.clone(), GovernanceDefault {
+        classification: r.classification,
+        default_retention_days: r.default_retention_days,
+        default_action: r.default_action,
+        encryption_required: r.encryption_required,
+        requires_dpo_approval_to_delete: r.requires_dpo_approval_to_delete,
+        reason: r.reason,
+    })).collect())
+}
+
+/// List the real classification -> default-handling mapping. Read-only
+/// (defaults are seeded via migration, not edited from the API today —
+/// no real trigger yet for a per-classification override UI).
+pub async fn list_governance_defaults(
+    State(state): State<AppState>,
+    _claims: Claims,
+) -> Result<Json<Vec<GovernanceDefault>>, AppError> {
+    let defaults = fetch_governance_defaults(&state.pg)
+        .await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    Ok(Json(defaults.into_values().collect()))
 }
 
 #[derive(Debug, serde::Serialize)]
@@ -127,7 +181,7 @@ pub async fn run_retention_sweep(
     let map = entity_table_map();
     let mut report = RetentionSweepReport::default();
 
-    let policies: Vec<ActivePolicy> = if let Some(tenant_id) = tenant_filter {
+    let mut policies: Vec<ActivePolicy> = if let Some(tenant_id) = tenant_filter {
         sqlx::query!(
             r#"SELECT tenant_id, entity_type, retention_days, action
                FROM data_retention_policies
@@ -151,6 +205,43 @@ pub async fn run_retention_sweep(
         .map(|r| ActivePolicy { tenant_id: r.tenant_id, entity_type: r.entity_type, retention_days: r.retention_days, action: r.action })
         .collect()
     };
+
+    // Governance-default fallback: any entity_type in ENTITY_TABLE_MAP that
+    // a given tenant has NO explicit active data_retention_policies row for
+    // gets a synthesized policy from data_governance_defaults, keyed by
+    // that table's classification. Without this, forgetting to write an
+    // explicit policy row silently meant "retained forever" — the real gap
+    // task #321 closes: a classification-based default backstop, not just
+    // a documented mapping nobody enforces.
+    let governance_defaults = fetch_governance_defaults(pg).await?;
+    if !governance_defaults.is_empty() {
+        let covered: std::collections::HashSet<(String, String)> = policies.iter()
+            .map(|p| (p.tenant_id.clone(), p.entity_type.clone()))
+            .collect();
+
+        let tenants_to_cover: Vec<String> = if let Some(tenant_id) = tenant_filter {
+            vec![tenant_id.to_string()]
+        } else {
+            sqlx::query_scalar!(r#"SELECT tenant_id FROM tenants WHERE is_active = TRUE"#)
+                .fetch_all(pg)
+                .await?
+        };
+
+        for tenant_id in &tenants_to_cover {
+            for (entity_type, cfg) in map.iter() {
+                if covered.contains(&(tenant_id.clone(), entity_type.to_string())) {
+                    continue;
+                }
+                let Some(gd) = governance_defaults.get(cfg.classification) else { continue };
+                policies.push(ActivePolicy {
+                    tenant_id:      tenant_id.clone(),
+                    entity_type:    entity_type.to_string(),
+                    retention_days: gd.default_retention_days,
+                    action:         gd.default_action.clone(),
+                });
+            }
+        }
+    }
 
     report.policies_evaluated = policies.len() as i64;
 

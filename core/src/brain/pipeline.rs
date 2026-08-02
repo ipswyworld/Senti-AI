@@ -191,7 +191,7 @@ async fn process_inner(
     if intent.requires_fee() {
         let fee_result = fee::engine::execute(query, &intent, meta.fee_rate_version);
 
-        let calculation_lines = fee_result.calculations.iter().map(|calc| {
+        let calculation_lines: Vec<crate::brain::assembler::Calculation> = fee_result.calculations.iter().map(|calc| {
             crate::brain::assembler::Calculation {
                 label: calc.label.clone(),
                 value: format!("{:.2}", calc.value),

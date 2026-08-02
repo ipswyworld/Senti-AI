@@ -25,6 +25,26 @@ pub(crate) fn require_tenant(auth: &AuthUser) -> Result<&str, AppError> {
         ))
 }
 
+/// Real license/entitlement enforcement (audit gap: "License Management
+/// MISSING — no entitlement enforcement tied to tenant tier"). Before
+/// this, `require_tenant` was the only gate several institutional-only
+/// features (e.g. loan_origination.rs) had - it accepts ANY tenant
+/// (business or institutional), so nothing actually stopped a
+/// business-tier tenant from calling an endpoint whose only real
+/// enforcement was a comment claiming it was institutional-only. Checked
+/// against `auth.tier` (derived from the real, signed JWT claim set at
+/// login - not a caller-supplied value), the same trust boundary every
+/// other tier-gated check in this codebase already uses.
+pub(crate) fn require_institutional_tier(auth: &AuthUser) -> Result<(), AppError> {
+    if auth.is_institutional() {
+        Ok(())
+    } else {
+        Err(AppError::Validation(
+            "This feature requires an institutional-tier workspace".to_string()
+        ))
+    }
+}
+
 /// Real gate for task #242's migration-freeze step: once a tenant has
 /// confirmed a Business -> Institutional export (POST
 /// /api/v2/workspace/migration/export), every write here rejects until

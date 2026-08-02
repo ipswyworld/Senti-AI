@@ -110,20 +110,28 @@ pub struct AssignCasePayload {
     pub investigator: String,
 }
 
+/// SECURITY FIX (real IDOR, found by audit): this UPDATE had no
+/// tenant_id filter at all - any authenticated user of any tenant could
+/// reassign another tenant's AML/fraud investigation to an arbitrary
+/// investigator just by guessing/enumerating case_id.
 pub async fn assign_case(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Path(case_id): Path<Uuid>,
     Json(payload): Json<AssignCasePayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    sqlx::query!(
-        r#"UPDATE compliance_cases SET assigned_investigator = $1, status = 'investigating' WHERE case_id = $2"#,
-        payload.investigator, case_id,
+    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let result = sqlx::query!(
+        r#"UPDATE compliance_cases SET assigned_investigator = $1, status = 'investigating' WHERE case_id = $2 AND tenant_id = $3"#,
+        payload.investigator, case_id, tenant_id,
     )
     .execute(&state.pg)
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
 
+    if result.rows_affected() == 0 {
+        return Err(AppError::NotFound("Case not found in this workspace".to_string()));
+    }
     Ok(Json(serde_json::json!({ "case_id": case_id, "status": "investigating", "assigned_investigator": payload.investigator })))
 }
 
@@ -132,6 +140,10 @@ pub struct AddCaseNotePayload {
     pub note: String,
 }
 
+/// SECURITY FIX (real IDOR, found by audit): inserted a note under any
+/// case_id with no verification the case belongs to the caller's own
+/// tenant - real fix confirms ownership via compliance_cases before
+/// writing.
 pub async fn add_case_note(
     State(state): State<AppState>,
     claims: Claims,
@@ -141,6 +153,17 @@ pub async fn add_case_note(
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
     let author = claims.sub.clone();
     let note_id = Uuid::new_v4();
+
+    let case_exists: Option<Uuid> = sqlx::query_scalar!(
+        "SELECT case_id FROM compliance_cases WHERE case_id = $1 AND tenant_id = $2",
+        case_id, tenant_id,
+    )
+    .fetch_optional(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+    if case_exists.is_none() {
+        return Err(AppError::NotFound("Case not found in this workspace".to_string()));
+    }
 
     sqlx::query!(
         r#"INSERT INTO case_notes (note_id, case_id, tenant_id, author, note)
@@ -154,15 +177,20 @@ pub async fn add_case_note(
     Ok(Json(serde_json::json!({ "note_id": note_id, "case_id": case_id })))
 }
 
+/// SECURITY FIX (real IDOR, found by audit): read another tenant's
+/// investigation notes for any case_id, no tenant check at all -
+/// case_notes.tenant_id was already stored (add_case_note inserts it)
+/// but never checked here.
 pub async fn list_case_notes(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Path(case_id): Path<Uuid>,
 ) -> Result<Json<Vec<CaseNote>>, AppError> {
+    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
     let rows = sqlx::query_as!(CaseNote,
         r#"SELECT note_id, case_id, author, note, created_at
-           FROM case_notes WHERE case_id = $1 ORDER BY created_at ASC"#,
-        case_id,
+           FROM case_notes WHERE case_id = $1 AND tenant_id = $2 ORDER BY created_at ASC"#,
+        case_id, tenant_id,
     )
     .fetch_all(&state.pg)
     .await
@@ -176,19 +204,26 @@ pub struct CloseCasePayload {
     pub resolution: String,
 }
 
+/// SECURITY FIX (real IDOR, found by audit): no tenant_id filter - any
+/// authenticated user of any tenant could close another tenant's open
+/// AML/fraud investigation with an arbitrary resolution text.
 pub async fn close_case(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Path(case_id): Path<Uuid>,
     Json(payload): Json<CloseCasePayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    sqlx::query!(
-        r#"UPDATE compliance_cases SET status = 'closed', closed_at = NOW(), resolution = $1 WHERE case_id = $2"#,
-        payload.resolution, case_id,
+    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let result = sqlx::query!(
+        r#"UPDATE compliance_cases SET status = 'closed', closed_at = NOW(), resolution = $1 WHERE case_id = $2 AND tenant_id = $3"#,
+        payload.resolution, case_id, tenant_id,
     )
     .execute(&state.pg)
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
 
+    if result.rows_affected() == 0 {
+        return Err(AppError::NotFound("Case not found in this workspace".to_string()));
+    }
     Ok(Json(serde_json::json!({ "case_id": case_id, "status": "closed" })))
 }

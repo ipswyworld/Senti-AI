@@ -2,6 +2,16 @@ version: "3.9"
 
 services:
   control_plane:
+    # Real fix (task #106, audit gap "configs/ env-split is fully empty
+    # scaffolding"): env_file arrays merge in order, later files
+    # override earlier keys for the same name - base's `.env` (secrets +
+    # shared defaults) stays first, this production-specific,
+    # non-secret file layers on top of it. Compose reads this base
+    # service's env_file list from docker-compose.yml and APPENDS this
+    # override's list to it (documented Compose merge behavior for
+    # env_file), so both files apply.
+    env_file:
+      - configs/production/app.env
     deploy:
       replicas: 3
       restart_policy:

@@ -594,6 +594,54 @@ pub async fn search_chat(
     Ok(Json(results))
 }
 
+// ── PRIVACY: JURISDICTION-AWARE DSR LOGGING (task #358) ───────────────
+//
+// Real gap closed: jurisdiction_rules (governance.rs) and
+// policy_pack.jurisdiction already determine which FINANCIAL policy
+// applies to a caller, but a data-subject request (export/delete) never
+// recorded which PRIVACY regime applies or whether it was answered
+// within that regime's real response deadline. Reuses the exact same
+// jurisdiction resolution path (`load_tenant_policy`) governance.rs's
+// check_policy already uses - not a second jurisdiction concept.
+struct DsrContext {
+    jurisdiction_code: String,
+    due_by: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+async fn log_dsr_request(
+    pg: &sqlx::PgPool,
+    user_hash: &str,
+    tenant_id: Option<&str>,
+    request_type: &str,
+) -> DsrContext {
+    let policy_pack = crate::policy::store::load_tenant_policy(
+        tenant_id.unwrap_or("default_personal"), pg,
+    ).await;
+    let jurisdiction_code = policy_pack.jurisdiction.first().cloned().unwrap_or_else(|| "KE".to_string());
+
+    let rule = sqlx::query!(
+        "SELECT dsr_response_days FROM privacy_jurisdiction_rules WHERE jurisdiction_code = $1",
+        jurisdiction_code,
+    )
+    .fetch_optional(pg)
+    .await
+    .ok()
+    .flatten();
+
+    let due_by = rule.and_then(|r| r.dsr_response_days)
+        .map(|days| chrono::Utc::now() + chrono::Duration::days(days as i64));
+
+    let _ = sqlx::query!(
+        "INSERT INTO privacy_dsr_requests (user_hash, tenant_id, request_type, jurisdiction_code, due_by) \
+         VALUES ($1, $2, $3, $4, $5)",
+        user_hash, tenant_id, request_type, jurisdiction_code, due_by,
+    )
+    .execute(pg)
+    .await;
+
+    DsrContext { jurisdiction_code, due_by }
+}
+
 // ── DATA EXPORT ──────────────────────────────────────────────────────
 //
 // Real "download my data" - the caller's own profile, chat threads +
@@ -644,23 +692,191 @@ pub async fn export_my_data(
     }
 
     let sessions = list_my_sessions(State(state.clone()), auth.clone()).await?;
-    // Data export wants the caller's full transaction history, not one
-    // page of it - empty params means no `before`/`limit` cursor, which
-    // list_transactions already treats as "no cursor" (returns the most
-    // recent 100 by default). A full, unbounded export would need its
-    // own un-paginated query; deferred rather than silently truncating
-    // the "your data" download to 100 rows without saying so - flagged
-    // here, not fixed in scope of the pagination task this call site
-    // broke.
-    let transactions = list_transactions(
-        State(state.clone()), auth.clone(), axum::extract::Query(HashMap::new()),
-    ).await?;
+
+    // Real gap closed: this used to call list_transactions() with empty
+    // params, which silently caps at the most recent 100 rows (its own
+    // keyset-pagination default) - a real GDPR/Kenya DPA data-portability
+    // gap, since "download my data" quietly dropped everything before
+    // row 100 with no indication anything was missing. Pages through the
+    // caller's FULL transaction history via the same real keyset cursor
+    // list_transactions already uses (`before` = oldest occurred_at seen
+    // so far), at the max page size, until a page comes back short of
+    // full - a real, complete export, not a bigger arbitrary cap.
+    let mut all_transactions: Vec<serde_json::Value> = Vec::new();
+    let mut before: Option<chrono::DateTime<chrono::Utc>> = None;
+    loop {
+        let mut params = HashMap::new();
+        params.insert("limit".to_string(), "500".to_string());
+        if let Some(b) = before {
+            params.insert("before".to_string(), b.to_rfc3339());
+        }
+        let page = list_transactions(
+            State(state.clone()), auth.clone(), axum::extract::Query(params),
+        ).await?.0;
+
+        let page_len = page.len();
+        let oldest = page.last().map(|t| t.occurred_at);
+        all_transactions.extend(page.into_iter().map(|t| json!(t)));
+
+        if page_len < 500 {
+            break;
+        }
+        before = oldest;
+    }
+
+    let transaction_count = all_transactions.len();
+    let dsr = log_dsr_request(&state.pg, &auth.user_hash, auth.tenant_id.as_deref(), "export").await;
 
     Ok(Json(json!({
         "exported_at": chrono::Utc::now(),
         "profile": profile,
         "chat_threads": thread_exports,
         "sessions": sessions.0,
-        "transactions": transactions.0,
+        "transactions": all_transactions,
+        "transaction_count": transaction_count,
+        "privacy_jurisdiction": dsr.jurisdiction_code,
+        "response_due_by": dsr.due_by,
     })))
+}
+
+// ── ACCOUNT DELETION (real gap: no delete-account endpoint anywhere) ──
+//
+// GDPR Art. 17 / Kenya Data Protection Act right-to-erasure, real
+// self-service flow — confirmed by grep before writing this that no
+// `delete_account`/`DELETE FROM users` code path existed anywhere in
+// core/api/src. Deletes the caller's real personal content (chat
+// threads+messages via the existing threads->messages CASCADE, memory,
+// personal ledger, passkeys, notification prefs, API keys, webhooks,
+// sessions), cancels any active subscription, and drops business/
+// institutional tenant membership so a deleted account can no longer log
+// into that workspace either.
+//
+// Deliberately does NOT delete `billing_history` or ledger/GL rows:
+// financial record-keeping is a real legal obligation (Kenya tax law,
+// KRA record retention, this codebase's own multi-year retention_days
+// defaults for confidential financial data - see
+// data_governance_defaults) that erasure rights don't override - the
+// same GDPR Art. 17(3)(b) exemption this platform's compliance posture
+// already relies on elsewhere. `user_hash` itself is a one-way hash, not
+// raw PII, so leaving it as a foreign key on preserved financial records
+// doesn't defeat the erasure - there's nothing reversible left to erase
+// from it.
+
+#[derive(Debug, Deserialize)]
+pub struct DeleteAccountRequest {
+    /// Explicit typed confirmation, not just a bare POST - the same
+    /// friction this codebase already requires for other irreversible
+    /// actions (e.g. approval_token gating on maker-checker routes),
+    /// scaled down to a single-user self-service action.
+    pub confirm: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct DeleteAccountResponse {
+    pub deleted:       bool,
+    pub user_hash:     String,
+    pub deleted_at:    chrono::DateTime<chrono::Utc>,
+}
+
+pub async fn delete_my_account(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Json(req): Json<DeleteAccountRequest>,
+) -> Result<Json<DeleteAccountResponse>, AppError> {
+    if req.confirm != "DELETE" {
+        return Err(AppError::Validation(
+            "Account deletion requires the literal confirmation string \"DELETE\" in the request body".to_string(),
+        ));
+    }
+    if auth.claims.tier == "staff" {
+        return Err(AppError::Validation(
+            "Staff accounts are deprovisioned by an administrator, not through self-service deletion".to_string(),
+        ));
+    }
+
+    let user_hash = auth.user_hash.clone();
+    let now = senti_chronos::Chronos.utc_now();
+
+    // Real DSR log (task #358) - recorded before the deletion executes so
+    // the request itself is on record even though the row it references
+    // is about to be removed (privacy_dsr_requests.user_hash has no FK to
+    // users, deliberately - the request record is a real compliance
+    // artifact that must outlive the account it was about).
+    log_dsr_request(&state.pg, &user_hash, auth.tenant_id.as_deref(), "delete").await;
+
+    let mut tx = state.pg.begin().await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    // threads -> messages cascades via the real FK
+    // (messages.thread_id REFERENCES threads(thread_id) ON DELETE CASCADE,
+    // migrations/20250100000001_init.sql) - no separate messages delete needed.
+    sqlx::query("DELETE FROM threads WHERE user_hash = $1")
+        .bind(&user_hash).execute(&mut *tx).await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    sqlx::query("DELETE FROM user_memory WHERE user_hash = $1")
+        .bind(&user_hash).execute(&mut *tx).await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    sqlx::query("DELETE FROM personal_transactions WHERE user_hash = $1")
+        .bind(&user_hash).execute(&mut *tx).await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    sqlx::query("DELETE FROM passkey_credentials WHERE user_hash = $1")
+        .bind(&user_hash).execute(&mut *tx).await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    sqlx::query("DELETE FROM notification_prefs WHERE user_hash = $1")
+        .bind(&user_hash).execute(&mut *tx).await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    sqlx::query("DELETE FROM api_keys WHERE user_hash = $1")
+        .bind(&user_hash).execute(&mut *tx).await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    sqlx::query("DELETE FROM webhook_endpoints WHERE user_hash = $1")
+        .bind(&user_hash).execute(&mut *tx).await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    sqlx::query("DELETE FROM user_sessions WHERE user_hash = $1")
+        .bind(&user_hash).execute(&mut *tx).await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    // Real gap this same change closes: business_login only ever checked
+    // `tenant_members` existed for the caller, never `users.is_active` -
+    // deactivating the users row alone would NOT have blocked a deleted
+    // business user from logging back in. Dropping tenant membership
+    // closes that path too.
+    sqlx::query("DELETE FROM tenant_members WHERE user_hash = $1")
+        .bind(&user_hash).execute(&mut *tx).await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    // Preserve, not delete: financial record-keeping obligation (see
+    // module doc comment above).
+    sqlx::query(
+        "UPDATE senti_subscriptions SET status = 'cancelled', cancelled_at = NOW(), \
+         cancel_reason = 'account_deleted', updated_at = NOW() \
+         WHERE user_hash = $1 AND status != 'cancelled'"
+    )
+        .bind(&user_hash).execute(&mut *tx).await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    // Soft-delete the identity anchor itself, real and effective for
+    // personal-tier re-login (auth::handlers::auth::personal_login checks
+    // is_active and rejects with "Account is disabled"). user_hash stays
+    // as a dangling but harmless one-way hash on any preserved financial
+    // record.
+    let updated = sqlx::query("UPDATE users SET is_active = FALSE WHERE user_hash = $1")
+        .bind(&user_hash).execute(&mut *tx).await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    if updated.rows_affected() == 0 {
+        tx.rollback().await.ok();
+        return Err(AppError::NotFound("Account not found".to_string()));
+    }
+
+    tx.commit().await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    Ok(Json(DeleteAccountResponse { deleted: true, user_hash, deleted_at: now }))
 }

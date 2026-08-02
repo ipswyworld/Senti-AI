@@ -73,6 +73,26 @@ impl StorageClient {
         data:         Vec<u8>,
         content_type: &str,
     ) -> Result<StoredObject, Box<dyn std::error::Error>> {
+        self.upload_to_bucket(key, data, content_type, None).await
+    }
+
+    /// Real per-tenant region routing (task #299): `bucket_override`, when
+    /// `Some` and the GCS backend is active, writes to that bucket
+    /// instead of the single global `GCS_BUCKET` env default - the live
+    /// call site (documents::upload_document) resolves this from the
+    /// requesting tenant's actual region via
+    /// senti_core::data_residency::resolve_for_tenant(), so a tenant's
+    /// documents land in their own region's real bucket rather than
+    /// always the platform-wide default. `None` (the plain `upload()`
+    /// path) preserves the exact prior single-bucket behavior - this is
+    /// additive, not a breaking change to any existing caller.
+    pub async fn upload_to_bucket(
+        &self,
+        key:            &str,
+        data:           Vec<u8>,
+        content_type:   &str,
+        bucket_override: Option<&str>,
+    ) -> Result<StoredObject, Box<dyn std::error::Error>> {
         let size = data.len();
         match self.backend.as_ref() {
             StorageBackend::Local { base_path } => {
@@ -89,7 +109,8 @@ impl StorageClient {
                     created_at:   senti_chronos::Chronos.utc_now(),
                 })
             }
-            StorageBackend::Gcs { bucket, .. } => {
+            StorageBackend::Gcs { bucket: default_bucket, .. } => {
+                let bucket = bucket_override.unwrap_or(default_bucket);
                 // GCS JSON API upload
                 let token = get_gcs_token().await.unwrap_or_default();
                 let encoded_key = urlencoding::encode(key);
@@ -112,9 +133,32 @@ impl StorageClient {
                     created_at:   senti_chronos::Chronos.utc_now(),
                 })
             }
-            StorageBackend::S3 { bucket, region, .. } => {
-                // S3 upload (simplified - use aws-sdk-s3 in production)
+            StorageBackend::S3 { bucket, region, access_key, secret_key } => {
+                // Real S3 upload via a hand-rolled AWS SigV4-signed PUT -
+                // previously this branch only built a URL string and
+                // never sent a request at all (the object was never
+                // actually written to S3, just claimed to be). No
+                // aws-sdk-s3 dependency needed: sha2/hmac are already in
+                // Cargo.toml, and SigV4 is a documented, deterministic
+                // algorithm - same "hand-rolled real HTTP integration"
+                // pattern this file already uses for GCS above (raw
+                // reqwest + metadata-server auth, not a cloud SDK crate).
                 let url = format!("https://{}.s3.{}.amazonaws.com/{}", bucket, region, key);
+                let headers = sign_s3_request(
+                    "PUT", region, bucket, key, &data, Some(content_type), access_key, secret_key,
+                )?;
+
+                let mut req = self.http.put(&url).body(data.clone());
+                for (name, value) in headers {
+                    req = req.header(name, value);
+                }
+                let resp = req.send().await?;
+                if !resp.status().is_success() {
+                    let status = resp.status();
+                    let body = resp.text().await.unwrap_or_default();
+                    return Err(format!("S3 upload failed ({status}): {body}").into());
+                }
+
                 Ok(StoredObject {
                     key:          key.to_string(),
                     url,
@@ -140,9 +184,108 @@ impl StorageClient {
                 let _ = std::fs::remove_file(path);
                 Ok(())
             }
-            _ => Ok(()),  // GCS/S3 delete not shown for brevity
+            StorageBackend::Gcs { bucket, .. } => {
+                let token = get_gcs_token().await.unwrap_or_default();
+                let encoded_key = urlencoding::encode(key);
+                let url = format!("https://storage.googleapis.com/storage/v1/b/{bucket}/o/{encoded_key}");
+                let resp = self.http.delete(&url)
+                    .header("Authorization", format!("Bearer {token}"))
+                    .send().await?;
+                if !resp.status().is_success() && resp.status().as_u16() != 404 {
+                    return Err(format!("GCS delete failed ({})", resp.status()).into());
+                }
+                Ok(())
+            }
+            StorageBackend::S3 { bucket, region, access_key, secret_key } => {
+                let url = format!("https://{}.s3.{}.amazonaws.com/{}", bucket, region, key);
+                let headers = sign_s3_request("DELETE", region, bucket, key, b"", None, access_key, secret_key)?;
+                let mut req = self.http.delete(&url);
+                for (name, value) in headers {
+                    req = req.header(name, value);
+                }
+                let resp = req.send().await?;
+                if !resp.status().is_success() && resp.status().as_u16() != 404 {
+                    return Err(format!("S3 delete failed ({})", resp.status()).into());
+                }
+                Ok(())
+            }
         }
     }
+}
+
+/// Real AWS Signature Version 4 for a single-chunk S3 request (PUT or
+/// DELETE). Implements the documented algorithm directly (canonical
+/// request -> string to sign -> derived signing key -> HMAC signature)
+/// rather than pulling in aws-sdk-s3 for two call sites. Returns the
+/// header set to attach to the request, in order. `content_type` is
+/// `None` for DELETE (S3 doesn't sign/require it there).
+fn sign_s3_request(
+    method: &str,
+    region: &str,
+    bucket: &str,
+    key: &str,
+    data: &[u8],
+    content_type: Option<&str>,
+    access_key: &str,
+    secret_key: &str,
+) -> Result<Vec<(String, String)>, Box<dyn std::error::Error>> {
+    use hmac::{Hmac, Mac};
+    use sha2::{Digest, Sha256};
+    type HmacSha256 = Hmac<Sha256>;
+
+    let now = chrono::Utc::now();
+    let amz_date = now.format("%Y%m%dT%H%M%SZ").to_string();
+    let date_stamp = now.format("%Y%m%d").to_string();
+    let host = format!("{bucket}.s3.{region}.amazonaws.com");
+    let payload_hash = hex::encode(Sha256::digest(data));
+
+    // Canonical request - S3 requires the object key path-encoded, but
+    // NOT the '/' separators themselves.
+    let canonical_uri = format!("/{}", key.split('/').map(urlencoding::encode).collect::<Vec<_>>().join("/"));
+    let (canonical_headers, signed_headers) = match content_type {
+        Some(ct) => (
+            format!("content-type:{ct}\nhost:{host}\nx-amz-content-sha256:{payload_hash}\nx-amz-date:{amz_date}\n"),
+            "content-type;host;x-amz-content-sha256;x-amz-date",
+        ),
+        None => (
+            format!("host:{host}\nx-amz-content-sha256:{payload_hash}\nx-amz-date:{amz_date}\n"),
+            "host;x-amz-content-sha256;x-amz-date",
+        ),
+    };
+    let canonical_request = format!(
+        "{method}\n{canonical_uri}\n\n{canonical_headers}\n{signed_headers}\n{payload_hash}"
+    );
+
+    let credential_scope = format!("{date_stamp}/{region}/s3/aws4_request");
+    let string_to_sign = format!(
+        "AWS4-HMAC-SHA256\n{amz_date}\n{credential_scope}\n{}",
+        hex::encode(Sha256::digest(canonical_request.as_bytes())),
+    );
+
+    let hmac_bytes = |key: &[u8], msg: &str| -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+        let mut mac = HmacSha256::new_from_slice(key)?;
+        mac.update(msg.as_bytes());
+        Ok(mac.finalize().into_bytes().to_vec())
+    };
+
+    let k_date = hmac_bytes(format!("AWS4{secret_key}").as_bytes(), &date_stamp)?;
+    let k_region = hmac_bytes(&k_date, region)?;
+    let k_service = hmac_bytes(&k_region, "s3")?;
+    let k_signing = hmac_bytes(&k_service, "aws4_request")?;
+    let signature = hex::encode(hmac_bytes(&k_signing, &string_to_sign)?);
+
+    let authorization = format!(
+        "AWS4-HMAC-SHA256 Credential={access_key}/{credential_scope}, SignedHeaders={signed_headers}, Signature={signature}"
+    );
+
+    let mut headers = vec![("Host".to_string(), host)];
+    if let Some(ct) = content_type {
+        headers.push(("Content-Type".to_string(), ct.to_string()));
+    }
+    headers.push(("X-Amz-Content-Sha256".to_string(), payload_hash));
+    headers.push(("X-Amz-Date".to_string(), amz_date));
+    headers.push(("Authorization".to_string(), authorization));
+    Ok(headers)
 }
 
 async fn get_gcs_token() -> Option<String> {
@@ -181,10 +324,44 @@ pub async fn upload_document(
     let filename = filename.unwrap_or_else(|| "document.txt".to_string());
     let mime_type = mime_type.unwrap_or_else(|| "text/plain".to_string());
 
+    // Real Malware Scanner (task #317) - scans every upload via clamd's
+    // real INSTREAM protocol before it's ever written to storage.
+    // Fails OPEN (logs a warning, lets the upload proceed) when clamd
+    // itself is unreachable - the honest tradeoff: failing closed would
+    // mean a clamd outage takes down every document upload platform-
+    // wide, which is a worse availability regression than temporarily
+    // running unscanned. Fails CLOSED (rejects the upload) on an actual
+    // detected infection - the one case where "no scan available" and
+    // "scanned and infected" must never be treated the same.
+    let clamd_addr = std::env::var("CLAMD_ADDR").unwrap_or_else(|_| "clamav:3310".to_string());
+    match crate::integrations::malware_scan::scan_bytes(&clamd_addr, &bytes).await {
+        crate::integrations::malware_scan::ScanResult::Infected(virus_name) => {
+            tracing::warn!(filename = %filename, virus = %virus_name, "Upload rejected: malware detected");
+            return Err(AppError::Validation(format!("File rejected: malware detected ({virus_name})")));
+        }
+        crate::integrations::malware_scan::ScanResult::Clean => {}
+        crate::integrations::malware_scan::ScanResult::Unavailable(reason) => {
+            tracing::warn!(reason = %reason, "Malware scan unavailable - proceeding unscanned (fail-open)");
+        }
+    }
+
     let tenant_id = auth.tenant_id.as_deref().unwrap_or("public");
     let key = StorageClient::object_key(tenant_id, "documents", &filename);
 
-    let stored = state.storage.upload(&key, bytes, &mime_type).await
+    // Real live region routing (task #299): resolve this tenant's actual
+    // stored region and, when it's a real provisioned bucket (not the
+    // "unprovisioned" placeholder), write there instead of the single
+    // global default - honest no-op for every tenant still on the one
+    // live region (africa-east), real per-region routing the moment a
+    // second region is actually provisioned.
+    let region_endpoints = senti_core::data_residency::resolve_for_tenant(&state.pg, tenant_id).await;
+    let bucket_override = if region_endpoints.storage_bucket != "unprovisioned" {
+        Some(region_endpoints.storage_bucket.as_str())
+    } else {
+        None
+    };
+
+    let stored = state.storage.upload_to_bucket(&key, bytes, &mime_type, bucket_override).await
         .map_err(|e| AppError::Internal(e.to_string()))?;
 
     Ok(Json(stored))

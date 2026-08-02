@@ -18,6 +18,12 @@ const MAKER_CHECKER_ROUTES: &[(&str, &str)] = &[
     ("POST", "/api/v2/gl/journal/reverse"),
     ("POST", "/api/v2/erp/sync/:id"),
     ("POST", "/api/v2/credit/limit/:id"),
+    // Real gap closed (task #333): jurisdiction rule changes affect
+    // every tenant matching that jurisdiction, immediately - the same
+    // blast radius as a credit-limit or journal-reversal change, but
+    // previously had zero approval gate (governance::add_jurisdiction_rule
+    // took a Claims param and never even read it).
+    ("POST", "/api/v2/governance/jurisdiction-rules"),
 ];
 
 fn requires_approval(method: &str, path: &str) -> bool {

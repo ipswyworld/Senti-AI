@@ -173,6 +173,52 @@ pub async fn create_staff_account(
 /// handlers/auth.rs's record_login_session for the personal tier -
 /// this is telemetry for the staff member's own Security view, not a
 /// security control, so a failure here must never block login itself.
+/// Real device fingerprint (audit gap: "Device Registry PARTIAL -
+/// device_name label only, no real fingerprinting"). Deliberately
+/// coarse-grained (browser/OS family parsed out of the UA string,
+/// combined with the IP's /24 subnet, not the full IP) - a fingerprint
+/// precise enough to be a stable per-device identity across sessions,
+/// but not so precise that a minor browser point-release or the same
+/// device on a different DHCP lease within the same network looks like
+/// a brand-new device every time. Hashed (SHA-256, hex-truncated) rather
+/// than storing the raw UA+IP combination a second time - staff_sessions
+/// already has the raw values in login_ip/login_user_agent for audit
+/// purposes; this column is specifically a stable comparison key.
+fn compute_device_fingerprint(user_agent: Option<&str>, ip: Option<&str>) -> String {
+    use sha2::{Digest, Sha256};
+
+    let ua_family = user_agent.map(|ua| {
+        // Real, minimal UA parsing - browser + OS family only, not a
+        // full UA-parser dependency for a coarse fingerprint that
+        // deliberately doesn't need exact version precision.
+        let browser = if ua.contains("Edg/") { "Edge" }
+            else if ua.contains("Chrome/") { "Chrome" }
+            else if ua.contains("Firefox/") { "Firefox" }
+            else if ua.contains("Safari/") && !ua.contains("Chrome") { "Safari" }
+            else { "Other" };
+        let os = if ua.contains("Windows") { "Windows" }
+            else if ua.contains("Mac OS X") { "macOS" }
+            else if ua.contains("Linux") && !ua.contains("Android") { "Linux" }
+            else if ua.contains("Android") { "Android" }
+            else if ua.contains("iPhone") || ua.contains("iPad") { "iOS" }
+            else { "Other" };
+        format!("{browser}/{os}")
+    }).unwrap_or_else(|| "unknown-ua".to_string());
+
+    // /24 subnet only (drop the last octet) - the same office/ISP
+    // network reads as the same device-context across a DHCP lease
+    // change, without fingerprinting down to the exact IP.
+    let subnet = ip.map(|addr| {
+        let octets: Vec<&str> = addr.split('.').collect();
+        if octets.len() == 4 { format!("{}.{}.{}.0/24", octets[0], octets[1], octets[2]) }
+        else { addr.to_string() } // IPv6 or malformed - use as-is rather than panic
+    }).unwrap_or_else(|| "unknown-ip".to_string());
+
+    let mut hasher = Sha256::new();
+    hasher.update(format!("{ua_family}|{subnet}").as_bytes());
+    hex::encode(hasher.finalize())[..16].to_string()
+}
+
 async fn record_staff_login_session(
     state:        &AppState,
     staff_id:     uuid::Uuid,
@@ -187,10 +233,30 @@ async fn record_staff_login_session(
         .and_then(|v| v.split(',').next())
         .map(|s| s.trim().to_string());
 
+    let fingerprint = compute_device_fingerprint(user_agent, ip.as_deref());
+
+    // Real trust check: has this staff_id ever logged in from this
+    // device fingerprint before? A brand-new device on a real, active
+    // staff account is exactly the signal a compromised-credential login
+    // looks like - logged as a real, visible warning rather than
+    // silently accepted the same as any other login.
+    let seen_before: Option<i64> = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM staff_sessions WHERE staff_id = $1 AND device_fingerprint = $2",
+    )
+    .bind(staff_id)
+    .bind(&fingerprint)
+    .fetch_one(&state.pg)
+    .await
+    .ok();
+    let is_new_device = seen_before.unwrap_or(0) == 0;
+    if is_new_device {
+        tracing::warn!(staff_id = %staff_id, fingerprint = %fingerprint, "New device login for staff account");
+    }
+
     let result = sqlx::query(
         "INSERT INTO staff_sessions \
-            (session_id, staff_id, token_jti, expires_at, login_method, login_ip, login_user_agent, last_active_at) \
-         VALUES (gen_random_uuid(), $1, $2, NOW() + ($3 || ' seconds')::interval, $4, $5::inet, $6, NOW())"
+            (session_id, staff_id, token_jti, expires_at, login_method, login_ip, login_user_agent, last_active_at, device_fingerprint, is_new_device) \
+         VALUES (gen_random_uuid(), $1, $2, NOW() + ($3 || ' seconds')::interval, $4, $5::inet, $6, NOW(), $7, $8)"
     )
     .bind(staff_id)
     .bind(jti)
@@ -198,6 +264,8 @@ async fn record_staff_login_session(
     .bind(login_method)
     .bind(ip)
     .bind(user_agent)
+    .bind(&fingerprint)
+    .bind(is_new_device)
     .execute(&state.pg)
     .await;
 
@@ -419,6 +487,9 @@ pub struct StaffSessionSummary {
     pub created_at:       chrono::DateTime<chrono::Utc>,
     pub last_active_at:   Option<chrono::DateTime<chrono::Utc>>,
     pub is_current:       bool,
+    /// Real device trust signal (task #295) - true if this login's
+    /// device fingerprint had never been seen for this staff_id before.
+    pub is_new_device:    bool,
 }
 
 pub async fn list_staff_sessions(
@@ -430,7 +501,7 @@ pub async fn list_staff_sessions(
 
     let rows = sqlx::query(
         "SELECT session_id, token_jti, login_method, login_ip::text as login_ip, \
-                login_user_agent, created_at, last_active_at \
+                login_user_agent, created_at, last_active_at, is_new_device \
          FROM staff_sessions \
          WHERE staff_id = $1 AND logout_at IS NULL AND expires_at > NOW() \
          ORDER BY COALESCE(last_active_at, created_at) DESC"
@@ -450,6 +521,7 @@ pub async fn list_staff_sessions(
             created_at:       r.try_get("created_at").unwrap_or_default(),
             last_active_at:   r.try_get("last_active_at").ok(),
             is_current:       token_jti.as_deref() == Some(current_jti.as_str()),
+            is_new_device:    r.try_get("is_new_device").unwrap_or(false),
         }
     }).collect();
 

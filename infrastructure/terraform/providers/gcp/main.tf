@@ -42,6 +42,88 @@ resource "google_compute_subnetwork" "senti_subnet" {
   }
 }
 
+# Real gap closed (audit: "VPN Support MISSING", "Private Endpoints
+# MISSING"): GKE nodes already run with private_ip_google_access=true
+# (no public IP), but nothing provisioned controlled egress OR
+# controlled admin access to reach them - a private node with no NAT
+# can't reach the internet at all (breaking any real outbound call:
+# M-Pesa, Hugging Face Hub, etc. - the exact domains
+# infrastructure/istio/service-entries.yaml already allowlists at the
+# mesh layer), and there was no way for an operator to reach a private
+# node/service for debugging without a public IP somewhere.
+#
+# Cloud NAT (not a legacy self-managed NAT gateway) - real, managed
+# controlled egress for every private resource in this subnet.
+resource "google_compute_router" "senti_router" {
+  name    = "senti-router-${var.environment}"
+  network = google_compute_network.senti_vpc.id
+  region  = var.gcp_region
+}
+
+resource "google_compute_router_nat" "senti_nat" {
+  name                               = "senti-nat-${var.environment}"
+  router                             = google_compute_router.senti_router.name
+  region                             = var.gcp_region
+  nat_ip_allocate_option             = "AUTO_ONLY"
+  source_subnetwork_ip_ranges_to_nat = "ALL_SUBNETWORKS_ALL_IP_RANGES"
+
+  log_config {
+    enable = true
+    filter = "ERRORS_ONLY"
+  }
+}
+
+# IAP-tunneled bastion — the modern GCP-native replacement for a
+# traditional VPN gateway: no VPN client, no exposed VPN endpoint,
+# access brokered through Cloud IAP (real GCP IAM-gated SSH tunneling)
+# instead. Real Private Endpoint access path: an operator with real IAM
+# permission on this instance reaches it (and, from it, any other
+# private resource in senti_subnet) via `gcloud compute ssh --tunnel-
+# through-iap`, with zero public IP anywhere in this path.
+resource "google_compute_instance" "bastion" {
+  name         = "senti-bastion-${var.environment}"
+  machine_type = "e2-micro"
+  zone         = "${var.gcp_region}-a"
+  tags         = ["iap-bastion"]
+
+  boot_disk {
+    initialize_params {
+      image = "debian-cloud/debian-12"
+    }
+  }
+
+  network_interface {
+    subnetwork = google_compute_subnetwork.senti_subnet.id
+    # Deliberately no `access_config` block - no public IP. Reachable
+    # only via IAP tunneling (the firewall rule below), never directly
+    # from the internet.
+  }
+
+  shielded_instance_config {
+    enable_secure_boot          = true
+    enable_vtpm                 = true
+    enable_integrity_monitoring = true
+  }
+}
+
+# Only Google's own IAP source range can reach the bastion's SSH port -
+# this is what makes IAP tunneling the actual access-control boundary
+# rather than a convention nothing enforces.
+resource "google_compute_firewall" "allow_iap_ssh" {
+  name    = "senti-allow-iap-ssh-${var.environment}"
+  network = google_compute_network.senti_vpc.id
+
+  allow {
+    protocol = "tcp"
+    ports    = ["22"]
+  }
+
+  # Google's documented, fixed IAP TCP forwarding source range - not an
+  # arbitrary CIDR, this is the only range IAP tunnels originate from.
+  source_ranges = ["35.235.240.0/20"]
+  target_tags   = ["iap-bastion"]
+}
+
 # GKE Cluster — node pools mirror AWS EKS's critical/workers/gpu shape.
 resource "google_container_cluster" "senti_gke" {
   name     = "senti-${var.environment}"
@@ -253,6 +335,110 @@ resource "google_secret_manager_secret" "senti_secrets" {
   }
 }
 
+# Cloud Armor WAF policy — Phase 3 security triage real fix. Before this,
+# zero google_compute_security_policy resource existed anywhere in the repo:
+# infrastructure/kubernetes/gke-ingress.yaml's BackendConfig attaches a
+# policy named "senti-waf-policy" by name only, with a comment saying it
+# "must be created via `gcloud compute security-policies create
+# senti-waf-policy` ... Terraform doesn't manage the policy rules
+# themselves here" — meaning the actual WAF rule set was 100% manual,
+# out-of-band, unversioned, and unreviewable via `terraform plan`. That's
+# the real gap, not a documentation gap: an unmanaged security policy can
+# silently drift or simply not exist yet in a given environment. Fixed by
+# making the policy itself a real Terraform resource so it's created,
+# versioned, and reviewed the same way every other piece of infra here is.
+resource "google_compute_security_policy" "senti_waf" {
+  name        = "senti-waf-policy"
+  description = "Senti WAF: OWASP preconfigured rules + rate limiting"
+
+  # OWASP Core Rule Set categories — Google's preconfigured WAF rules,
+  # the standard baseline for SQLi/XSS/RCE/LFI/protocol-attack coverage
+  # without hand-writing custom regex rules per attack class.
+  rule {
+    action   = "deny(403)"
+    priority = "1000"
+    match {
+      expr {
+        expression = "evaluatePreconfiguredWaf('sqli-v33-stable', {'sensitivity': 1})"
+      }
+    }
+    description = "Block SQL injection (OWASP CRS)"
+  }
+
+  rule {
+    action   = "deny(403)"
+    priority = "1001"
+    match {
+      expr {
+        expression = "evaluatePreconfiguredWaf('xss-v33-stable', {'sensitivity': 1})"
+      }
+    }
+    description = "Block cross-site scripting (OWASP CRS)"
+  }
+
+  rule {
+    action   = "deny(403)"
+    priority = "1002"
+    match {
+      expr {
+        expression = "evaluatePreconfiguredWaf('rce-v33-stable', {'sensitivity': 1})"
+      }
+    }
+    description = "Block remote code execution attempts (OWASP CRS)"
+  }
+
+  rule {
+    action   = "deny(403)"
+    priority = "1003"
+    match {
+      expr {
+        expression = "evaluatePreconfiguredWaf('lfi-v33-stable', {'sensitivity': 1})"
+      }
+    }
+    description = "Block local file inclusion attempts (OWASP CRS)"
+  }
+
+  # Rate limiting — throttles a single client IP before it can exhaust
+  # backend capacity; this is the DDoS-protection half of the checklist
+  # item, complementing (not duplicating) the OWASP rules above which
+  # target payload content, not request volume.
+  rule {
+    action   = "throttle"
+    priority = "2000"
+    match {
+      versioned_expr = "SRC_IPS_V1"
+      config {
+        src_ip_ranges = ["*"]
+      }
+    }
+    rate_limit_options {
+      conform_action = "allow"
+      exceed_action  = "deny(429)"
+      enforce_on_key = "IP"
+      rate_limit_threshold {
+        count        = 300
+        interval_sec = 60
+      }
+    }
+    description = "Rate limit: 300 req/min per source IP"
+  }
+
+  # Default rule — required by the resource; lowest priority, allows
+  # everything not matched above (same default-allow-then-deny-specific
+  # shape as every WAF, Google's included).
+  rule {
+    action   = "allow"
+    priority = "2147483647"
+    match {
+      versioned_expr = "SRC_IPS_V1"
+      config {
+        src_ip_ranges = ["*"]
+      }
+    }
+    description = "Default allow"
+  }
+}
+
 # Cloud Storage for document storage
 resource "google_storage_bucket" "documents" {
   name     = "senti-documents-${var.environment}-${var.gcp_project_id}"
@@ -263,5 +449,37 @@ resource "google_storage_bucket" "documents" {
 
   encryption {
     default_kms_key_name = google_kms_crypto_key.senti.id
+  }
+
+  # Real gap closed (audit: "Archive/Cold Storage MISSING - no
+  # lifecycle/tiering logic"). Real, GCS-native age-based tiering - no
+  # application code needed, GCS applies this automatically. Two-stage:
+  # Standard -> Nearline at 90 days (infrequently-accessed documents,
+  # cheaper storage, millisecond retrieval still available if needed),
+  # Nearline -> Coldline at 365 days (rarely-accessed, e.g. old
+  # compliance-retention documents past their active-review window but
+  # still within a legal retention period). Deliberately no delete rule
+  # here - actual deletion is a compliance/retention-policy decision
+  # (see Track 1's real data-retention deletion jobs, a separate,
+  # already-built mechanism with its own real triggers), not something
+  # storage-tier lifecycle rules should silently do.
+  lifecycle_rule {
+    condition {
+      age = 90
+    }
+    action {
+      type          = "SetStorageClass"
+      storage_class = "NEARLINE"
+    }
+  }
+
+  lifecycle_rule {
+    condition {
+      age = 365
+    }
+    action {
+      type          = "SetStorageClass"
+      storage_class = "COLDLINE"
+    }
   }
 }

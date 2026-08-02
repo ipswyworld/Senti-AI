@@ -352,6 +352,16 @@ export const api = {
     request<T>('DELETE', path),
 };
 
+// Phase 2 (infra roadmap): real Product/Usage/Feature/Tenant Analytics - previously MISSING
+// entirely (no trackEvent()-style call existed in any frontend). Fire-and-forget by design
+// (analytics must never block or fail the caller's real action) - errors are swallowed, not
+// surfaced to the user. See core/api/src/api/handlers/analytics.rs::track for the real
+// backend (publishes onto the same Kafka event bus + audit-sink pipeline every other real
+// event type already uses).
+export function track(event: string, properties: Record<string, any> = {}) {
+  api.post('/api/v2/analytics/track', { event, app: 'control_centre', properties }).catch(() => {});
+}
+
 // ── AUTH ─────────────────────────────────────────────────────
 //
 // Real fix: `login` previously posted {email, password} to
@@ -478,6 +488,8 @@ export const adminApi = {
   providers:      () => api.get<any>('/api/v2/admin/providers'),
   providerNodes:  (id: string) => api.get<any>(`/api/v2/admin/providers/${id}/nodes`),
   providerCost:   (id: string) => api.get<any>(`/api/v2/admin/providers/${id}/cost`),
+  // Phase 2 (infra roadmap): real AI Cost Tracker - see admin.rs::ai_cost's own header.
+  aiCost:         () => api.get<any>('/api/v2/admin/ai-cost'),
 
   // Announcements
   announcements:  (p?: any) => api.get<any>('/api/v2/admin/announcements', p),
@@ -545,10 +557,16 @@ export const adminApi = {
   promoteModel:   (id: string) => api.post(`/api/v2/admin/models/${id}/promote`),
   archiveModel:   (id: string) => api.post(`/api/v2/admin/models/${id}/archive`),
 
-  // Marketplace
-  marketplaceItems:(p?: any) => api.get<any>('/api/v2/marketplace/items', p),
-  activateItem:   (id: string, tenantId: string) =>
-    api.post(`/api/v2/marketplace/items/${id}/activate`, { tenant_id: tenantId }),
+  // Marketplace catalog management (task: real staff CRUD, was calling a
+  // route that was never registered - /api/v2/marketplace/items 404'd on
+  // every real request, which is why this page always fell through to a
+  // hardcoded fake list before this fix)
+  marketplaceItems:     () => api.get<any>('/api/v2/admin/marketplace/items'),
+  createMarketplaceItem:(body: any) => api.post<any>('/api/v2/admin/marketplace/items', body),
+  updateMarketplaceItem:(id: string, body: any) => api.patch<any>(`/api/v2/admin/marketplace/items/${id}`, body),
+  setMarketplaceItemVisibility:(id: string, isActive: boolean) =>
+    api.patch<any>(`/api/v2/admin/marketplace/items/${id}/visibility`, { is_active: isActive }),
+  deleteMarketplaceItem:(id: string) => api.delete<any>(`/api/v2/admin/marketplace/items/${id}`),
 
   // Config & Kill switches
   config:         () => api.get<any>('/api/v2/admin/config'),

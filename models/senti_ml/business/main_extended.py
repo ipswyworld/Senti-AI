@@ -12,10 +12,24 @@ from .ocr_engine       import OCREngine
 from .budget_engine    import BudgetEngine
 from .supplier_engine  import SupplierEngine
 from .payment_links    import PaymentLinksEngine
-from ..platform.sandbox          import SandboxEngine
-from ..platform.webhook_simulator import WebhookSimulator
-from ..platform.data_lineage      import DataLineageService
-from ..integrations.equity_jenga  import EquityJengaConnector
+# Real bug fixed: these four imports pointed at senti_ml.platform.* and
+# senti_ml.integrations.* packages that have never existed anywhere in this
+# repo - both directories are missing entirely. This module is imported
+# unconditionally by business_main.py (`from .main_extended import router`),
+# so a broken import here crashed the whole business_engine service on boot,
+# not just these specific routes. The real implementations already exist as
+# sibling files in this same business/ directory (sandbox_engine.py,
+# webhook_simulator_engine.py, data_lineage_engine.py - business_main.py
+# itself already imports these correctly) and as
+# connectors/ml_integrations/equity_jenga.py at the repo root (the same
+# connectors.ml_integrations.* convention bank_import's main.py already uses
+# correctly, per Dockerfile.worker's own comment about that exact class of
+# bug). Aliased to the names this file already calls throughout, so no other
+# line needed to change.
+from .sandbox_engine import SandboxEngine
+from .webhook_simulator_engine import WebhookSimulatorEngine as WebhookSimulator
+from .data_lineage_engine import DataLineageEngine as DataLineageService
+from connectors.ml_integrations.equity_jenga import EquityJengaConnector
 
 router = APIRouter(prefix="/api/v2")
 

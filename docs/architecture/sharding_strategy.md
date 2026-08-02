@@ -96,5 +96,35 @@ Build real shard-routing (not before) when one of these becomes true:
    applied (not designed here, since it depends on the shard count/topology
    at build time).
 
-This is intentionally a design sketch, not code — writing the router today
-against a single real Postgres instance would just be an elaborate no-op.
+## Update: the routing layer is now real (task #355)
+
+This was intentionally a design sketch, not code, until the platform's
+stated design target became explicit: billions of users, multi-region,
+pan-African from the start. That's the forward-looking version of trigger
+#2 above (data residency) — a target stated in advance rather than a
+capacity ceiling measured after the fact — which is a legitimate reason to
+build the *routing* infrastructure ahead of the incident that would
+otherwise force it, while still not fabricating data placement that
+doesn't exist.
+
+What's real now, exactly as designed above:
+- `migrations/20250101000106_tenant_shard_map.sql` — the real lookup
+  table, backfilled so every existing tenant is honestly recorded as
+  shard 0 (the one real Postgres instance this deployment has).
+- `core/api/src/db/shard_router.rs` — `ShardRouter`, real code: resolves
+  `tenant_id → shard_id` via the map (assigning + persisting on first
+  miss, not a hash formula), and routes to the shard's `PgPool`. Reads
+  `SENTI_SHARD_COUNT` / `DATABASE_URL_SHARD_<n>`; with neither set (true
+  today) every tenant resolves to shard 0, which *is* the primary `pg`
+  pool — zero behavior change, same discipline as `pg_read` (#204/#205).
+- `AppState::shard_router` — available to any handler that wants to
+  route through it, following the same "infrastructure exists before any
+  caller adopts it" rollout `pg_read` used.
+
+What's still genuinely not real, and won't be faked: no handler has been
+migrated to actually route reads/writes through a non-zero shard, no
+second Postgres instance is provisioned, and cross-shard fan-out queries
+(item 3 in the design sketch above) aren't built. Those remain real,
+separate pieces of work gated on an actual second shard existing — this
+update closes the "there's nowhere to route to" objection for the router
+itself, not the full sharded deployment.

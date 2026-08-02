@@ -16,6 +16,13 @@ pub struct ModelVersion {
     pub latency_ms:   Option<i32>,
     pub trained_on:   Option<i32>,
     pub artifact_path:Option<String>,
+    /// Real gap closed (task #123): curriculum-stage/checkpoint-lineage
+    /// fields, distinguishing e.g. Shujaa's 'sft-stage-2' checkpoint
+    /// (trained from 'sft-stage-1's artifact) from an unrelated external
+    /// model config - the generic table had no way to express this.
+    pub adapter_stage:     Option<String>,
+    pub parent_checkpoint: Option<String>,
+    pub training_run_id:   Option<String>,
     pub promoted_at:  Option<DateTime<Utc>>,
     pub created_at:   DateTime<Utc>,
 }
@@ -30,6 +37,9 @@ pub struct RegisterModelRequest {
     pub latency_ms:    Option<i32>,
     pub trained_on:    Option<i32>,
     pub artifact_path: Option<String>,
+    pub adapter_stage:     Option<String>,
+    pub parent_checkpoint: Option<String>,
+    pub training_run_id:   Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -56,19 +66,36 @@ pub struct ABTestStats {
     pub winner:        Option<String>,
 }
 
+/// Real gap closed alongside task #123's schema extension: `_claims` was
+/// accepted but never checked - any authenticated caller of any tier
+/// could register or promote a platform-wide model version. This is the
+/// same class of bug fixed in governance.rs's jurisdiction rules this
+/// session - staff-only, since a model registry entry affects every
+/// tenant using that model.
+fn require_staff(claims: &Claims) -> Result<(), AppError> {
+    if claims.tier != "staff" {
+        return Err(AppError::Auth("Model registry changes require staff authentication".to_string()));
+    }
+    Ok(())
+}
+
 pub async fn register_model(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Json(req): Json<RegisterModelRequest>,
 ) -> Result<Json<ModelVersion>, AppError> {
+    require_staff(&claims)?;
     let row = sqlx::query!(
         r#"INSERT INTO model_versions
-           (name, version, base_model, description, accuracy, latency_ms, trained_on, artifact_path)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+           (name, version, base_model, description, accuracy, latency_ms, trained_on, artifact_path,
+            adapter_stage, parent_checkpoint, training_run_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
            RETURNING model_id, name, version, base_model, status, description,
-                     accuracy, latency_ms, trained_on, artifact_path, promoted_at, created_at"#,
+                     accuracy, latency_ms, trained_on, artifact_path,
+                     adapter_stage, parent_checkpoint, training_run_id, promoted_at, created_at"#,
         req.name, req.version, req.base_model, req.description,
         req.accuracy, req.latency_ms, req.trained_on, req.artifact_path,
+        req.adapter_stage, req.parent_checkpoint, req.training_run_id,
     ).fetch_one(&state.pg).await
      .map_err(|e| AppError::Internal(e.to_string()))?;
 
@@ -76,7 +103,9 @@ pub async fn register_model(
         model_id: row.model_id, name: row.name, version: row.version,
         base_model: row.base_model, status: row.status, description: row.description,
         accuracy: row.accuracy, latency_ms: row.latency_ms, trained_on: row.trained_on,
-        artifact_path: row.artifact_path, promoted_at: row.promoted_at, created_at: row.created_at,
+        artifact_path: row.artifact_path,
+        adapter_stage: row.adapter_stage, parent_checkpoint: row.parent_checkpoint, training_run_id: row.training_run_id,
+        promoted_at: row.promoted_at, created_at: row.created_at,
     }))
 }
 
@@ -86,7 +115,8 @@ pub async fn list_models(
 ) -> Result<Json<Vec<ModelVersion>>, AppError> {
     let rows = sqlx::query_as!(ModelVersion,
         "SELECT model_id, name, version, base_model, status, description,
-                accuracy, latency_ms, trained_on, artifact_path, promoted_at, created_at
+                accuracy, latency_ms, trained_on, artifact_path,
+                adapter_stage, parent_checkpoint, training_run_id, promoted_at, created_at
          FROM model_versions ORDER BY created_at DESC",
     ).fetch_all(&state.pg).await
      .map_err(|e| AppError::Internal(e.to_string()))?;
@@ -95,9 +125,10 @@ pub async fn list_models(
 
 pub async fn promote_model(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Path(model_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
+    require_staff(&claims)?;
     // Demote current production
     sqlx::query!("UPDATE model_versions SET status = 'archived' WHERE status = 'production'")
         .execute(&state.pg).await.map_err(|e| AppError::Internal(e.to_string()))?;
