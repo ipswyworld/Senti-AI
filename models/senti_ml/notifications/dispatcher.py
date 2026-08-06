@@ -2,7 +2,19 @@ import os, json, logging
 from confluent_kafka import Consumer
 from dotenv import load_dotenv
 import httpx
-from senti_ml.integrations.whatsapp_sender import WhatsAppSender
+# AUDIT REMEDIATION (Part K1): was `from senti_ml.integrations.whatsapp_sender`
+# — a module path that does not exist (there is no senti_ml/integrations/). The
+# real module is connectors/ml_integrations/whatsapp_sender.py, which
+# Dockerfile.worker already copies into the image (see its header comment). This
+# broken import made the notification_dispatcher service crash on startup. The
+# try/except mirrors knowledge_worker/main.py for container-vs-local dev.
+try:
+    from connectors.ml_integrations.whatsapp_sender import WhatsAppSender
+except (ImportError, ModuleNotFoundError):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+    from connectors.ml_integrations.whatsapp_sender import WhatsAppSender
 
 load_dotenv()
 

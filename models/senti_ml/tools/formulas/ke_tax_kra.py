@@ -55,8 +55,11 @@ def paye_kenya_2024(monthly_salary: float, currency: str = "KES") -> dict:
     }
 
 def turnover_tax_kenya(annual_revenue: float, currency: str = "KES") -> dict:
-    if annual_revenue < 500000:
-      return {"applicable": False, "reason": "Below KSh 500,000 threshold", "tax": 0}
+    # AUDIT FIX (audit Part J2): the 2023 Finance Act raised the Turnover Tax
+    # lower threshold from KES 500,000 to KES 1,000,000. Businesses between
+    # 500k and 1M are NOT liable for ToT and were previously charged 3%.
+    if annual_revenue < 1000000:
+      return {"applicable": False, "reason": "Below KSh 1,000,000 threshold", "tax": 0}
     if annual_revenue > 25000000:
       return {"applicable": False, "reason": "Above KSh 25M — use Corporate Tax", "tax": 0, "note": "Consult CPA-K"}
     
@@ -79,8 +82,15 @@ def turnover_tax_kenya(annual_revenue: float, currency: str = "KES") -> dict:
     }
 
 def vat_kenya(revenue: float, vat_rate: float = 0.16) -> dict:
-    vat_amount = revenue * vat_rate
+    # AUDIT FIX (audit Part J2): previously computed vat_amount = revenue * rate
+    # (exclusive convention) while also computing revenue_excl_vat = revenue /
+    # (1+rate) (inclusive convention). The two contradicted, overstating VAT by
+    # ~16% on a VAT-inclusive sale (1,160 -> reported 185.60 instead of 160).
+    # The formatted output labels revenue as "(incl)", so treat it as VAT-
+    # inclusive and derive VAT as the difference — now internally consistent:
+    # gross - net == vat_collected.
     revenue_excl_vat = revenue / (1 + vat_rate)
+    vat_amount = revenue - revenue_excl_vat
     return {
       "gross_revenue": revenue,
       "revenue_excl_vat": round(revenue_excl_vat, 2),
@@ -120,11 +130,16 @@ def withholding_tax_kenya(payment_amount: float, payment_type: str) -> dict:
 
 def calc_shif_deduction(monthly_salary: float, currency: str = "KES") -> dict:
     """Calculates the Social Health Insurance Fund (SHIF) deduction at 2.75% of gross pay."""
+    # AUDIT FIX (audit Part J2): SHIF has a statutory minimum contribution of
+    # KES 300/month. Previously low earners were under-deducted (e.g. a 1,000
+    # salary returned 27.50). Apply the floor.
     rate = 0.0275
-    deduction = monthly_salary * rate
+    SHIF_MIN = 300.0
+    deduction = max(SHIF_MIN, monthly_salary * rate)
     return {
         "gross_salary": monthly_salary,
         "shif_rate_pct": rate * 100,
+        "shif_minimum": SHIF_MIN,
         "shif_deduction": round(deduction, 2),
         "formatted": f" SHIF DEDUCTION\nGross Salary: {currency} {monthly_salary:,.0f}\nSHIF (2.75%): {currency} {deduction:,.0f}"
     }

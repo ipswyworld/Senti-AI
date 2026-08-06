@@ -1,0 +1,55 @@
+# Service boot smoke test — AUDIT REMEDIATION (SENTI_V2_..._AUDIT_2026-08-06, Part K5).
+#
+# Purpose: mechanically catch the "microservice points at a uvicorn entrypoint
+# that doesn't exist / doesn't expose `app`" bug class. Six services shipped
+# broken this way (fee_engine, currency_worker, scheduled_jobs, erp_engine,
+# ml_worker, notification_dispatcher) because nothing ever tried to boot them.
+# This is fast (no Docker, no infra) and stays in sync with docker-compose.yml
+# because the test parses the compose file for every entrypoint.
+name: Services Smoke
+
+on:
+  push:
+    paths:
+      - "models/senti_ml/**"
+      - "brain/shujaa/ml_workers/**"
+      - "experience/**"
+      - "connectors/**"
+      - "docker-compose.yml"
+      - ".github/workflows/services-smoke.yml"
+  pull_request:
+    paths:
+      - "models/senti_ml/**"
+      - "brain/shujaa/ml_workers/**"
+      - "experience/**"
+      - "connectors/**"
+      - "docker-compose.yml"
+  workflow_dispatch: {}
+
+jobs:
+  boot-smoke:
+    name: Boot every service entrypoint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install lightweight test deps
+        # Deliberately minimal — the smoke test imports entrypoints in isolated
+        # subprocesses and SKIPS (does not fail) when a heavy external dep is
+        # absent, so we only need the web/test stack here, not torch/ML wheels.
+        run: |
+          python -m pip install --upgrade pip
+          pip install fastapi "uvicorn[standard]" httpx pydantic pytest python-dotenv
+          # Fee engine's own runtime deps (kept small by design).
+          if [ -f models/senti_ml/requirements-fee.txt ]; then
+            pip install -r models/senti_ml/requirements-fee.txt || true
+          fi
+
+      - name: Run service boot smoke test
+        run: pytest models/senti_ml/tests/test_service_boot.py -v
