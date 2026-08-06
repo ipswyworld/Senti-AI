@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
+dotenvy = "0.15"
 senti_core = { package = "core", path = ".." }
 senti-chronos = { workspace = true }
 senti-geography-truth = { workspace = true }

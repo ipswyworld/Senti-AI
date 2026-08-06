@@ -484,6 +484,7 @@ dependencies = [
  "core",
  "dashmap",
  "deadpool-redis",
+ "dotenvy",
  "futures",
  "headers",
  "hex",

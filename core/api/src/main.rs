@@ -152,6 +152,18 @@ pub struct AppState {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Real bug fix: nothing in this binary ever loaded .env - every value
+    // (DATABASE_URL, REDIS_URL, MASTER_ENCRYPTION_KEY, JWT_SECRET, etc.)
+    // silently fell back to Config::from_env()'s freshly-generated dev
+    // defaults or, for MASTER_ENCRYPTION_KEY specifically, a hard panic
+    // at startup - unless every var was manually exported into the shell
+    // that launched the process first. dotenvy::dotenv() is a no-op
+    // (returns Err, ignored via .ok()) when no .env file is present, e.g.
+    // in production where real secrets come from the environment/secret
+    // manager instead - this only helps local dev, it can't mask a
+    // missing production config.
+    dotenvy::dotenv().ok();
+
     // Load config
     let config = Arc::new(Config::from_env());
 
