@@ -106,6 +106,56 @@ static OVERRIDE_REGISTRY: Lazy<HashMap<String, AgentOverride>> = Lazy::new(|| {
     }
 });
 
+/// new_additions.md Phase 1 (items 1+2): build a per-template context
+/// block from the tenant's configured template. Reads the tenant's
+/// template_type (tenant_workspace_config) and joins it to that
+/// template's `terminology` + `ai_domain_hints` (business_template_catalog,
+/// migration 000110). Returns None when there's no template row or both
+/// fields are empty, so the agent prompt is only ever grown for a tenant
+/// that genuinely has industry context to add - never padded with noise.
+///
+/// Runtime query (not the compile-checked macro) deliberately: matches
+/// the style already used throughout workspace_config.rs for this exact
+/// table, and avoids a compile-time coupling to a brand-new column.
+async fn template_context_prefix(pg: &sqlx::PgPool, tenant_id: &str) -> Option<String> {
+    use sqlx::Row;
+    let row = sqlx::query(
+        "SELECT c.terminology, c.ai_domain_hints \
+         FROM tenant_workspace_config w \
+         JOIN business_template_catalog c ON c.template_key = w.template_type \
+         WHERE w.tenant_id = $1"
+    )
+    .bind(tenant_id)
+    .fetch_optional(pg)
+    .await
+    .ok()
+    .flatten()?;
+
+    let terminology: serde_json::Value = row.try_get("terminology").unwrap_or(serde_json::json!({}));
+    let hints: Vec<String> = row.try_get("ai_domain_hints").unwrap_or_default();
+
+    let mut lines: Vec<String> = Vec::new();
+
+    if let Some(map) = terminology.as_object() {
+        let pairs: Vec<String> = map.iter()
+            .filter_map(|(concept, word)| word.as_str().map(|w| format!("call a \"{}\" a \"{}\"", concept, w)))
+            .collect();
+        if !pairs.is_empty() {
+            lines.push(format!("Use this business's own terminology: {}.", pairs.join("; ")));
+        }
+    }
+
+    if !hints.is_empty() {
+        lines.push(format!("Domain focus for this business: {}.", hints.join("; ")));
+    }
+
+    if lines.is_empty() {
+        None
+    } else {
+        Some(format!("[Business context]\n{}", lines.join("\n")))
+    }
+}
+
 #[derive(Debug, Deserialize)]
 pub struct InvokeAgentPayload {
     pub input: String,
@@ -123,9 +173,21 @@ pub async fn invoke_agent(
         .ok_or_else(|| AppError::NotFound(format!("agent '{}' not found in the real agent registry", agent_key)))?;
 
     let tenant_id = claims.tenant_id.clone();
-    let system_prompt = PROMPT_RESOLVER.as_ref()
+    let mut system_prompt = PROMPT_RESOLVER.as_ref()
         .map(|r| r.resolve(&def))
         .unwrap_or_else(|| PromptResolver::synthesize(&def));
+
+    // new_additions.md Phase 1 (1+2): if this caller is a business tenant
+    // on a known template, prepend that template's industry vocabulary and
+    // domain-focus hints (migration 000110). This is what lets one generic
+    // tax.vat agent speak to a SACCO about "members" and to a landlord
+    // about "tenants" without a separate agent per industry. No-op for
+    // callers with no tenant, no template row, or an all-empty template.
+    if let Some(tid) = tenant_id.as_deref() {
+        if let Some(prefix) = template_context_prefix(&state.pg, tid).await {
+            system_prompt = format!("{}\n\n{}", prefix, system_prompt);
+        }
+    }
 
     let override_entry = OVERRIDE_REGISTRY.get(&agent_key);
 

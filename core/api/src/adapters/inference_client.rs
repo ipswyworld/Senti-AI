@@ -15,12 +15,27 @@ use crate::fault_tolerance::retry;
 use crate::observability::metrics::{ML_CALLS, ML_DURATION, AI_TOKENS_TOTAL};
 
 /// Timeouts per worker
-const LLM_TIMEOUT_SECS:      u64 = 30;
 const EMBEDDING_TIMEOUT_SECS:u64 = 5;
-const RLM_TIMEOUT_SECS:      u64 = 30;
 const INTENT_TIMEOUT_SECS:   u64 = 8;
 const SUMMARY_TIMEOUT_SECS:  u64 = 15;
 const SUPERPACK_TIMEOUT_SECS:u64 = 3;
+
+/// Real fix: the backend->llm_worker HTTP timeouts for the generative
+/// paths (LLM chat/completion and the RLM domain models) were hardcoded
+/// at 30s. That's the right ceiling for GPU inference, but on a CPU-only
+/// dev box a 7B model generating a full answer routinely runs past 30s,
+/// so every real agent call timed out here (three retries, then a 500) -
+/// even though the llm_worker itself completed the generation and
+/// returned 200. Now env-configurable: default stays 30 for GPU/prod,
+/// raise via LLM_HTTP_TIMEOUT_SECS / RLM_HTTP_TIMEOUT_SECS for CPU dev.
+/// Non-generative workers (embedding/intent/summary/superpack) keep
+/// their tight fixed timeouts - they don't run open-ended generation.
+fn llm_timeout_secs() -> u64 {
+    std::env::var("LLM_HTTP_TIMEOUT_SECS").ok().and_then(|v| v.parse().ok()).unwrap_or(30)
+}
+fn rlm_timeout_secs() -> u64 {
+    std::env::var("RLM_HTTP_TIMEOUT_SECS").ok().and_then(|v| v.parse().ok()).unwrap_or(30)
+}
 
 pub struct HttpInferenceClient {
     pub llm_url:       String,
@@ -171,7 +186,7 @@ impl HttpInferenceClient {
             let result = client
                 .post(format!("{}/complete", shadow_url))
                 .json(&req)
-                .timeout(Duration::from_secs(LLM_TIMEOUT_SECS))
+                .timeout(Duration::from_secs(llm_timeout_secs()))
                 .send()
                 .await;
             let shadow_latency_ms = started.elapsed().as_millis() as i32;
@@ -489,7 +504,7 @@ impl InferenceClient for HttpInferenceClient {
         let url = format!("{}/analyze", self.rlm_url);
         let started = std::time::Instant::now();
         let result = retry::with_backoff(
-            || self.post_with_timeout::<_, RlmResponse>(&url, &req, Duration::from_secs(RLM_TIMEOUT_SECS)),
+            || self.post_with_timeout::<_, RlmResponse>(&url, &req, Duration::from_secs(rlm_timeout_secs())),
             3,
             Duration::from_millis(300),
         ).await;
@@ -562,7 +577,7 @@ impl InferenceClient for HttpInferenceClient {
         let url = format!("{}/narrate", self.llm_url);
         let started = std::time::Instant::now();
         let result = retry::with_backoff(
-            || self.post_with_timeout::<_, LlmResponse>(&url, &req, Duration::from_secs(LLM_TIMEOUT_SECS)),
+            || self.post_with_timeout::<_, LlmResponse>(&url, &req, Duration::from_secs(llm_timeout_secs())),
             3,
             Duration::from_millis(300),
         ).await;
@@ -732,7 +747,7 @@ impl InferenceClient for HttpInferenceClient {
         let url = format!("{}/complete", self.llm_url);
         let started = std::time::Instant::now();
         let result = retry::with_backoff(
-            || self.post_with_timeout::<_, CompletionResponseBody>(&url, &req, Duration::from_secs(LLM_TIMEOUT_SECS)),
+            || self.post_with_timeout::<_, CompletionResponseBody>(&url, &req, Duration::from_secs(llm_timeout_secs())),
             3,
             Duration::from_millis(300),
         ).await;
