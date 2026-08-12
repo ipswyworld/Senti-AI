@@ -5,9 +5,17 @@ hardcoded before this abstraction existed. Talks to Ollama's native
 staying on the native endpoint here keeps this backend's behavior identical
 to what was already tested and running).
 """
+import os
 import httpx
 
 from .base import ModelBackend, GenerateResult, ModelBackendError
+
+# Real fix: without keep_alive, Ollama unloads the model from memory after
+# its 5-minute idle default, so every call after a lull re-pays the full
+# cold-load (~50s for a 7B model on CPU) on top of inference. Pinning
+# keep_alive keeps the model resident between calls. Env-configurable so
+# prod can shorten it if memory-constrained. "-1" keeps it loaded forever.
+OLLAMA_KEEP_ALIVE = os.getenv("OLLAMA_KEEP_ALIVE", "30m")
 
 
 class OllamaBackend(ModelBackend):
@@ -30,10 +38,11 @@ class OllamaBackend(ModelBackend):
         timeout_secs: float = 30.0,
     ) -> GenerateResult:
         payload = {
-            "model":   self.model,
-            "prompt":  prompt,
-            "system":  system,
-            "stream":  False,
+            "model":      self.model,
+            "prompt":     prompt,
+            "system":     system,
+            "stream":     False,
+            "keep_alive": OLLAMA_KEEP_ALIVE,
             "options": {
                 "temperature": temperature,
                 "num_predict":  max_tokens,

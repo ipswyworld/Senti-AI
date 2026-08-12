@@ -36,7 +36,12 @@ from model_backends import get_backend, ModelBackendError, CircuitBreaker, Circu
 load_dotenv()
 
 SENTI_MODEL  = os.getenv("SENTI_MODEL", "senti-shujaa")
-LLM_TIMEOUT  = 30.0
+# Real fix: was hardcoded 30.0s, which is fine for GPU inference but far
+# too short for CPU-only dev boxes (a 7B model with a several-hundred-token
+# system prompt spends >30s just on prompt-eval, so every call hit all
+# three retries and 502'd). Now env-configurable; leave at 30 for
+# GPU/prod, raise (e.g. 180) via OLLAMA_TIMEOUT_SECS for CPU dev.
+LLM_TIMEOUT  = float(os.getenv("OLLAMA_TIMEOUT_SECS", "30.0"))
 backend      = get_backend()
 
 # ── Retry policy ────────────────────────────────────────────────
