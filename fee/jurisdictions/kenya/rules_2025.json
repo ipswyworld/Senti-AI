@@ -12,9 +12,10 @@
       { "from": 800000.01, "to": null, "rate": 0.35 }
     ],
     "personal_relief": 2400.0,
+    "_nssf_tiers_note": "Real fix (multi-persona audit, verified live 2026-08-12): this previously used a stale pre-Feb-2024 tier schedule (upper limit 18,000, max NSSF 1,080) while models/senti_ml/tools/formulas/ke_tax_kra.py independently used the Feb-2024 phase (upper limit 36,000, max NSSF 2,160) - same product, two different statutory answers depending on which surface (chat vs REST calculator) a customer hit. This file is the single source of truth both engines now agree with (ke_tax_kra.py's docstring points back here). Values below are the Feb-2024 NSSF Act 2013 phase - CONFIRM against the current KRA/NSSF Gazette notice before this ships to production; Kenya's schedule steps up in further phases and the applicable one as of today has not been independently verified.",
     "nssf_tiers": [
-      { "from": 0.0, "to": 6000.0, "employee_rate": 0.06, "employer_rate": 0.06 },
-      { "from": 6000.01, "to": 18000.0, "employee_rate": 0.06, "employer_rate": 0.06 }
+      { "from": 0.0, "to": 7000.0, "employee_rate": 0.06, "employer_rate": 0.06 },
+      { "from": 7000.01, "to": 36000.0, "employee_rate": 0.06, "employer_rate": 0.06 }
     ],
     "sha_rate": 0.0275,
     "housing_levy_rate": 0.015,

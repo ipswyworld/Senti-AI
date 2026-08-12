@@ -168,7 +168,7 @@ impl Formula for PayeFormula {
         )
         .with_step(
             "NSSF contribution",
-            "Tier 1 (6% up to 6k) + Tier 2 (6% up to 18k)",
+            "Tier 1 (6% up to 7k) + Tier 2 (6% up to 36k)",
             format!("gross = {}", input.gross_salary),
             format!("{}", output.nssf)
         )
@@ -203,9 +203,12 @@ mod tests {
         let out = formula.compute(&input).unwrap();
         assert_eq!(out.gross_salary, 50000.0);
         assert_eq!(out.paye, 7383.35); // matching standard KRA paye
-        assert_eq!(out.nssf, 1080.0);
+        // Real fix: NSSF max employee cap is now KES 36,000 base (Feb 2024
+        // phase) x 6% = 2,160.00 - was 1,080.00 against a stale pre-Feb-2024
+        // 18,000 base. take_home/total_deductions recomputed accordingly.
+        assert_eq!(out.nssf, 2160.0);
         assert_eq!(out.sha, 1375.0);
         assert_eq!(out.housing_levy, 750.0);
-        assert_eq!(out.take_home, 39411.65);
+        assert_eq!(out.take_home, 38331.65);
     }
 }

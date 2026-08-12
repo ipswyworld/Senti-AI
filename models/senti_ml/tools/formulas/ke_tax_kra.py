@@ -158,7 +158,18 @@ def calc_housing_levy(monthly_salary: float, currency: str = "KES") -> dict:
     }
 
 def calc_nssf_tier_1_and_2(monthly_salary: float, currency: str = "KES") -> dict:
-    """Calculates the 2024 NSSF Tier 1 and Tier 2 contributions (6% matched by employer)."""
+    """Calculates the 2024 NSSF Tier 1 and Tier 2 contributions (6% matched by employer).
+
+    Real fix (multi-persona audit, verified live 2026-08-12): this and the
+    Rust fee/ engine (fee/jurisdictions/kenya/rules_2025.json, used by chat)
+    used to independently hardcode two DIFFERENT NSSF tier schedules - same
+    product, two different statutory answers depending on which surface a
+    customer hit. fee/jurisdictions/kenya/rules_2025.json's `_nssf_tiers_note`
+    is now the canonical explanation; this file's constants are kept in sync
+    with it manually (7,000/36,000 as of this fix) since Python and Rust
+    don't share a config loader. If you change one, change the other -
+    tests/regression/nssf_cross_engine_check.py asserts they still agree.
+    """
     # 2024 Lower Limit = 7000, Upper Limit = 36000
     lower_limit = 7000
     upper_limit = 36000

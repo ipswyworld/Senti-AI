@@ -24,7 +24,7 @@
 //! - Gross <= 0: Rejected by validation.
 //!
 //! ## Why This Implementation Is Correct
-//! Matches Tier 1 and Tier 2 band deductions exactly using the 6% rate for employee contribution up to the KES 18,000 threshold.
+//! Matches Tier 1 and Tier 2 band deductions exactly using the 6% rate for employee contribution up to the KES 36,000 threshold (Feb 2024 NSSF Act 2013 phase — see fee/jurisdictions/kenya/rules_2025.json's _nssf_tiers_note for why this value was chosen and what still needs confirming).
 
 use serde::{Serialize, Deserialize};
 use chrono::NaiveDate;
@@ -99,7 +99,7 @@ impl Formula for NssfFormula {
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
         Explanation::new(
             "NSSF deduction computed progressive tier limits (6% rate).",
-            "Tier 1 (up to 6,000 KES) + Tier 2 (from 6,000.01 to 18,000 KES)",
+            "Tier 1 (up to 7,000 KES) + Tier 2 (from 7,000.01 to 36,000 KES)",
             "NSSF Act 2013"
         )
         .with_step(
@@ -126,6 +126,9 @@ mod tests {
         };
         let out = formula.compute(&input).unwrap();
         assert_eq!(out.gross_salary, 50000.0);
-        assert_eq!(out.nssf, 1080.0); // max employee NSSF cap for KES 18,000 base
+        // Real fix: max employee NSSF cap is now KES 36,000 base (Feb 2024
+        // phase) x 6% = 2,160.00 - was 1,080.00 against a stale pre-Feb-2024
+        // 18,000 base. See fee/jurisdictions/kenya/rules_2025.json.
+        assert_eq!(out.nssf, 2160.0);
     }
 }
