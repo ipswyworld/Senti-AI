@@ -370,6 +370,10 @@ pub struct AdjustStockRequest {
     /// account); if omitted, the stock count still updates but nothing
     /// posts to the ledger (e.g. a manual correction).
     pub payment_method:  Option<String>,
+    /// Optimistic lock (A-24): the `version` the client last saw for this item (returned by every adjustment).
+    /// If it is no longer current the request is refused with 409 instead of applying a change based on stale data.
+    /// Omit it to keep the previous last-writer-wins behaviour (the row lock still prevents lost updates).
+    pub expected_version: Option<i64>,
     /// Optional client-generated key. Unlike record_sale/record_debt_payment/record_expense
     /// (which only need to guard the journal entry), a retried adjust_stock would also
     /// double-apply the quantity_delta itself - so this uses the generic idempotency_keys
@@ -383,6 +387,8 @@ pub struct AdjustStockResponse {
     pub new_quantity:  f64,
     pub journal_id:    Option<String>,
     pub entry_number:  Option<String>,
+    /// The item's version after this change; send it back as `expected_version` next time.
+    pub version:       i64,
 }
 
 pub async fn adjust_stock(
@@ -435,7 +441,7 @@ async fn adjust_stock_inner(
     let row = sqlx::query(
         // FOR UPDATE: this is read-modify-write on the stock quantity. Without the row lock two concurrent
         // adjustments both read the same quantity and the second write silently discards the first (lost update).
-        "SELECT custom_attributes, unit_price FROM business_entities WHERE id = $1::uuid AND tenant_id = $2 FOR UPDATE"
+        "SELECT custom_attributes, unit_price, version FROM business_entities WHERE id = $1::uuid AND tenant_id = $2 FOR UPDATE"
     )
     .bind(&req.entity_id)
     .bind(tenant_id)
@@ -449,6 +455,14 @@ async fn adjust_stock_inner(
         .unwrap_or(None)
         .and_then(|d| d.to_string().parse::<f64>().ok());
 
+    let current_version: i64 = row.try_get("version").map_err(|e| AppError::Internal(e.to_string()))?;
+    if let Some(expected) = req.expected_version {
+        if expected != current_version {
+            return Err(AppError::Conflict(format!(
+                "This item changed since you loaded it (you had version {expected}, it is now {current_version}). Reload and try again."
+            )));
+        }
+    }
     let current_qty = existing.get("quantity").and_then(|v| v.as_f64()).unwrap_or(0.0);
     let new_qty = current_qty + req.quantity_delta;
 
@@ -523,6 +537,7 @@ async fn adjust_stock_inner(
         new_quantity: new_qty,
         journal_id:   posting.as_ref().map(|(id, _, _)| id.to_string()),
         entry_number: posting.map(|(_, n, _)| n),
+        version:      current_version + 1, // the trigger bumped it by exactly one
     })
 }
 

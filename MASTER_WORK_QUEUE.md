@@ -164,7 +164,7 @@ under Closed so they are not re-litigated.
 | ID | Item | Status |
 |---|---|---|
 | A-23 | `teams` is a free-text column, not an entity | OPEN |
-| A-24 | Optimistic locking (`version` + 409) on structured records | OPEN (= P0-8) |
+| A-24 | Optimistic locking (`version` + 409) on structured records | DONE (migration 116 + `adjust_stock`): `version` column on `business_entities`, `settlement_batches`, `customer_onboarding`, `compliance_cases`, `tenant_workspace_config`, bumped by a trigger so no code path can forget; a writer that supplies a stale version gets SQLSTATE 40001. **Proven** in `tests/concurrency/version_race.py` (20 racing writers, exactly 1 wins). `adjust_stock` accepts `expected_version` (409 on mismatch) and returns the new `version`. **Other handlers do not send `expected_version` yet** (opt-in), so extending it is per-endpoint work |
 | A-25 | `FOR UPDATE` / SERIALIZABLE on money check-then-write paths | OPEN (= P0-8) |
 | A-26 | `balance_owed` in JSONB duplicating `gl_journal_lines` | OPEN |
 | A-27 | Kafka topic bootstrap unreliable (`kafka-init` exits 1) | OPEN |
