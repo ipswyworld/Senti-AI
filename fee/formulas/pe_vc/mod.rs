@@ -811,9 +811,19 @@ impl Formula for GpCatchUpFormula {
         // Target GP carry share: gp_carry_pct / (1 - gp_carry_pct) * LP_distribution
         // If catch-up is 100%, GP receives 100% of profits until GP cumulative distributions equal target carry share
         let target_gp = (input.gp_carry_pct / 100.0) / (1.0 - input.gp_carry_pct / 100.0) * input.lp_preferred_distributions;
-        let gp_share = target_gp / (input.gp_catch_up_pct / 100.0);
 
-        Ok(GpCatchUpOutput { gp_catch_up_payment: (gp_share * 100.0).round() / 100.0 })
+        // During the catch-up phase, the GP receives `gp_catch_up_pct` of every dollar
+        // distributed and the LP receives the residual (1 - gp_catch_up_pct). The phase
+        // runs until the GP's cumulative catch-up receipts equal `target_gp`, so the total
+        // size of the catch-up tranche (GP share + LP residual share) is:
+        let total_catch_up_tranche = target_gp / (input.gp_catch_up_pct / 100.0);
+        // The GP's actual payment is only its share of that tranche. By construction this
+        // always equals `target_gp` (that is the definition of "catching up to target
+        // carry"): gp_catch_up_pct just controls how large the tranche needs to be to get
+        // the GP there, not how much the GP ends up with.
+        let gp_actual_payment = total_catch_up_tranche * (input.gp_catch_up_pct / 100.0);
+
+        Ok(GpCatchUpOutput { gp_catch_up_payment: (gp_actual_payment * 100.0).round() / 100.0 })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -2795,5 +2805,48 @@ impl Formula for PeVcExt25Formula {
             "Senti Standard Formula Engine"
         )
         .with_step("PeVcExt25", "Calculation step", format!("({} * 1.05) / {}", input.factor_a, input.factor_b), format!("{}", output.result))
+    }
+}
+
+#[cfg(test)]
+mod gp_catch_up_tests {
+    // Test code - .unwrap() on a known-good fixture is standard and acceptable here.
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+
+    #[test]
+    fn test_gp_catch_up_100_pct_matches_target_gp_regression() {
+        // At a 100% catch-up rate, the GP receives 100% of the catch-up tranche, so its
+        // payment must equal the target carry share exactly (pre-fix behavior was also
+        // correct at this rate, since dividing by 1.0 hid the bug).
+        let formula = GpCatchUpFormula;
+        let out = formula
+            .compute(&GpCatchUpInput {
+                lp_preferred_distributions: 1_000_000.0,
+                gp_carry_pct: 20.0,
+                gp_catch_up_pct: 100.0,
+            })
+            .unwrap();
+        // target_gp = (0.20 / 0.80) * 1,000,000 = 250,000
+        assert_eq!(out.gp_catch_up_payment, 250_000.0);
+    }
+
+    #[test]
+    fn test_gp_catch_up_80_pct_is_no_longer_inflated() {
+        // At an 80% catch-up rate the GP still only ever nets its target carry share
+        // (250,000) once the catch-up phase completes - the lower rate only means a larger
+        // total tranche (312,500) had to be distributed to get there. Before the fix, the
+        // code returned the full 312,500 tranche size as the GP's payment: a 25% overstatement.
+        let formula = GpCatchUpFormula;
+        let out = formula
+            .compute(&GpCatchUpInput {
+                lp_preferred_distributions: 1_000_000.0,
+                gp_carry_pct: 20.0,
+                gp_catch_up_pct: 80.0,
+            })
+            .unwrap();
+        assert_eq!(out.gp_catch_up_payment, 250_000.0);
+        // Explicitly guard against the old (buggy) inflated value.
+        assert_ne!(out.gp_catch_up_payment, 312_500.0);
     }
 }

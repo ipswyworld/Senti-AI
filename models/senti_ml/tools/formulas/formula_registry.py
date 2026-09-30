@@ -396,7 +396,7 @@ class CombinedFormulaRegistry:
             "regulatory_ifrs17_contractual_service_margin": ("Regulatory", lambda pv_cash_flows, risk_adj: {"csm": pv_cash_flows + risk_adj}),
             "regulatory_solvency2_capital_requirement": ("Regulatory", lambda scr_ratio: {"scr": scr_ratio}),
             "regulatory_sarbanes_oxley_compliance_score": ("Regulatory", lambda controls_passed, total: {"score": controls_passed / total if total > 0 else 0}),
-            "regulatory_gdpr_non_compliance_risk": ("Regulatory", lambda rev, severity_weight: {"max_fine": min(20000000.0, rev * 0.04) * severity_weight}),
+            "regulatory_gdpr_non_compliance_risk": ("Regulatory", lambda rev, severity_weight: {"max_fine": max(20000000.0, rev * 0.04) * severity_weight}),
             "regulatory_aml_risk_score": ("Regulatory", lambda indicators: {"aml_risk": sum(indicators) / len(indicators) if indicators else 0}),
             "regulatory_kyc_verification_cost": ("Regulatory", lambda checks, cost_per_check: {"cost": checks * cost_per_check}),
             "regulatory_fatca_compliance_check": ("Regulatory", lambda us_ind: {"is_compliant": us_ind}),
