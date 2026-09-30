@@ -27,7 +27,9 @@ def irr_from_cash_flows(cash_flows: list[float]) -> dict:
     f_hi = npv(hi)
     if f_lo * f_hi > 0:
         raise ValueError("No IRR found: NPV does not change sign over (-99.9%, +1,000,000%)")
-    for i in range(300):
+    iterations = 0
+    for _ in range(300):
+        iterations += 1
         mid = (lo + hi) / 2
         f_mid = npv(mid)
         if f_lo * f_mid <= 0:
@@ -37,7 +39,7 @@ def irr_from_cash_flows(cash_flows: list[float]) -> dict:
         if hi - lo < 1e-12:
             break
     rate = (lo + hi) / 2
-    out = {"irr": round(rate, 8), "irr_pct": round(rate * 100, 6), "iterations": i + 1,
+    out = {"irr": round(rate, 8), "irr_pct": round(rate * 100, 6), "iterations": iterations,
            "formatted": f" IRR: {rate * 100:.4f}% per period"}
     if sign_changes > 1:
         out["warning"] = f"{sign_changes} sign changes in cash flows: IRR may not be unique"

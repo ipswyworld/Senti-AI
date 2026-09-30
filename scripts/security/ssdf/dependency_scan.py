@@ -67,7 +67,7 @@ def scan_rust() -> dict:
         data = json.loads(r.stdout)
         vulns = data["vulnerabilities"]["list"]
     except Exception as e:                                   # cargo-audit exits non-zero when it finds vulns; bad JSON is the real failure
-        raise ScanError(f"cargo audit produced unreadable output ({e}): {r.stderr.strip()[:300]}")
+        raise ScanError(f"cargo audit produced unreadable output ({e}): {r.stderr.strip()[:300]}") from e
     return {
         v["advisory"]["id"]: {"package": f"{v['package']['name']} {v['package']['version']}", "scope": "rust", "severity": "unknown"}
         for v in vulns
@@ -97,7 +97,7 @@ def scan_python() -> dict:
         try:
             data = json.loads(out.read_text(encoding="utf-8"))
         except Exception as e:
-            raise ScanError(f"pip-audit on {rel} produced unreadable output ({e}): {r.stderr.strip()[-300:]}")
+            raise ScanError(f"pip-audit on {rel} produced unreadable output ({e}): {r.stderr.strip()[-300:]}") from e
         finally:
             out.unlink(missing_ok=True)
         for dep in data.get("dependencies", []):
@@ -112,7 +112,7 @@ def scan_node() -> dict:
         data = json.loads(r.stdout)
         vulns = data["vulnerabilities"]
     except Exception as e:
-        raise ScanError(f"npm audit produced unreadable output ({e}): {r.stderr.strip()[:300]}")
+        raise ScanError(f"npm audit produced unreadable output ({e}): {r.stderr.strip()[:300]}") from e
     found = {}
     for name, entry in vulns.items():
         for via in entry.get("via", []):

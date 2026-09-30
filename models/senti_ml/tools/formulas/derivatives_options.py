@@ -53,7 +53,9 @@ def implied_volatility_bs(premium: float, S: float, K: float, T: float, r: float
     lo, hi = 1e-6, 5.0                        # 0.0001% .. 500% annualised
     if _bs_price_exact(S, K, T, r, hi, is_call) < premium:
         raise ValueError("implied volatility exceeds 500%; input looks wrong")
-    for i in range(200):
+    iterations = 0
+    for _ in range(200):
+        iterations += 1
         mid = (lo + hi) / 2
         if _bs_price_exact(S, K, T, r, mid, is_call) < premium:
             lo = mid
@@ -62,7 +64,7 @@ def implied_volatility_bs(premium: float, S: float, K: float, T: float, r: float
         if hi - lo < 1e-12:
             break
     iv = (lo + hi) / 2
-    return {"iv": round(iv, 6), "iv_pct": round(iv * 100, 4), "iterations": i + 1,
+    return {"iv": round(iv, 6), "iv_pct": round(iv * 100, 4), "iterations": iterations,
             "formatted": f" Implied volatility: {iv * 100:.2f}%"}
 
 def option_delta_call(S: float, K: float, T: float, r: float, sigma: float) -> dict:
