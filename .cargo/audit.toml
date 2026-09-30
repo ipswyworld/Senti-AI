@@ -1,0 +1,25 @@
+# cargo-audit configuration (audit finding P0-5 / A-03, MASTER_WORK_QUEUE.md).
+#
+# Only advisories that were VERIFIED not to apply to what this workspace compiles are
+# ignored here. Each one appears in Cargo.lock but in no build graph, checked with:
+#
+#     cargo tree -e all --target all -i <crate>      # prints nothing = never compiled
+#
+# RE-CHECK THIS WHENEVER Cargo.toml FEATURES OR sqlx/rust_decimal CHANGE. If either command
+# below starts printing a dependency path, delete the matching ignore: the advisory is then live.
+#
+# Advisories that DO apply (sqlx 0.7, protobuf 2.x, and the old rustls-webpki / h2 0.3 that come in
+# through oauth2 4, clickhouse 0.11 and tonic 0.11) are deliberately NOT listed. They stay red
+# until the dependency upgrade lands.
+
+[advisories]
+ignore = [
+    # rsa 0.9 "Marvin Attack" (no upstream fix). Pulled in only via sqlx-mysql, an unused optional
+    # backend that sqlx's macro crate lists in the lockfile. This workspace uses Postgres only.
+    # Check: cargo tree -e all --target all -i rsa   (and -i sqlx-mysql)
+    "RUSTSEC-2023-0071",
+
+    # rkyv 0.7 out-of-bounds reads. Pulled in only via rust_decimal's optional `rkyv` feature,
+    # which nothing enables. Check: cargo tree -e all --target all -i rkyv
+    "RUSTSEC-2026-0235",
+]
