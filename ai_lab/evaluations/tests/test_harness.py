@@ -157,11 +157,8 @@ def test_results_document_has_model_timestamp_and_dataset_hash(cases):
 
 def test_dataset_hash_ignores_line_endings(tmp_path):
     a, b = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
-    a.write_bytes(b"x
-y
-"); b.write_bytes(b"x
-y
-")
+    a.write_bytes(b"x\ny\n")
+    b.write_bytes(b"x\r\ny\r\n")
     assert dataset_sha256(a) == dataset_sha256(b)
 
 

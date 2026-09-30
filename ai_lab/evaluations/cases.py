@@ -29,9 +29,7 @@ def dataset_sha256(path: Path) -> str:
     on Windows (autocrlf) and Linux checkouts of the same golden set."""
     h = hashlib.sha256()
     with open(path, "rb") as fh:
-        h.update(fh.read().replace(b"
-", b"
-"))
+        h.update(fh.read().replace(b"\r\n", b"\n"))
     return h.hexdigest()
 
 
