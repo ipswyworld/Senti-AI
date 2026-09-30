@@ -26,6 +26,8 @@ SECRET_PATTERNS = [
 # Files and directories to skip
 SKIP_PATHS = {
     ".git", "node_modules", "target", "__pycache__", ".venv",
+    ".claude",                                   # agent worktrees: duplicate checkouts of this repo
+    "dist", "build", ".next",                    # generated bundles; the source they came from is scanned
     "pki", "*.test.*", "*.spec.*", "test_", "_test.rs",
 }
 
@@ -41,6 +43,16 @@ def should_skip(path: Path) -> bool:
     return False
 
 
+# A value that is obviously a placeholder, not a credential: a run of x's, CHANGE_ME / changeme, "your_...",
+# "example", "<...>". Deliberately narrow so a real-looking value is still reported.
+PLACEHOLDER = re.compile(r"(?i)x{6,}|change[_-]?me|your[_-]|example|placeholder|<[^>]+>")
+ALLOW_MARKER = "secret-scan: allow"      # put on the line, with a reason, to accept a known non-secret
+
+
+def is_placeholder(text: str) -> bool:
+    return bool(PLACEHOLDER.search(text))
+
+
 def scan_file(path: Path) -> list[dict]:
     findings = []
     try:
@@ -48,6 +60,9 @@ def scan_file(path: Path) -> list[dict]:
         for pattern, secret_type in SECRET_PATTERNS:
             for match in re.finditer(pattern, content):
                 line_num = content[:match.start()].count('\n') + 1
+                line_text = content.splitlines()[line_num - 1]
+                if is_placeholder(match.group(0)) or ALLOW_MARKER in line_text:
+                    continue
                 findings.append({
                     "file":        str(path),
                     "line":        line_num,

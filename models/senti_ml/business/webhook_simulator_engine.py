@@ -61,7 +61,7 @@ class WebhookSimulatorEngine:
 
             # Try to fetch webhook signing secret from developer configuration if exists
             # Fallback to standard test webhook secret
-            secret = "whsec_sim_senti_secret_key_9988"
+            secret = "whsec_sim_senti_secret_key_9988"  # secret-scan: allow (simulator-only signing key, never a real endpoint secret)
             dev_webhook = await conn.fetchrow(
                 "SELECT secret FROM webhook_endpoints WHERE tenant_id = $1 AND is_active = TRUE LIMIT 1",
                 tenant_id,
