@@ -141,15 +141,20 @@ function Navigation() {
             onClick={() => setMobileOpen(!mobileOpen)}
             className="md:hidden p-2 text-inkMuted hover:text-ink transition-colors"
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-menu"
           >
             {mobileOpen ? <IconX size={22} /> : <IconMenu2 size={22} />}
           </button>
         </div>
       </div>
 
+      {/* `invisible` when closed takes the links out of the tab order and the accessibility
+          tree; opacity-0 alone left four invisible, focusable links for keyboard users. */}
       <div
+        id="mobile-menu"
         className={`md:hidden fixed inset-0 top-16 z-40 bg-background transition-opacity duration-300 ease-smooth ${
-          mobileOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+          mobileOpen ? 'opacity-100 pointer-events-auto' : 'invisible opacity-0 pointer-events-none'
         }`}
       >
         <div className="flex flex-col items-start gap-1 p-6">
@@ -193,7 +198,7 @@ function ProductPreview() {
     { label: 'Principal', value: 'KES 500,000' },
     { label: 'Rate', value: '13.0% p.a.' },
     { label: 'Term', value: '24 months' },
-    { label: 'Monthly payment', value: 'KES 23,779' },
+    { label: 'Monthly payment', value: 'KES 23,771' },
   ];
 
   return (
@@ -220,7 +225,7 @@ function ProductPreview() {
             <span className="text-[11px] text-inkFaint">142ms</span>
           </div>
           <p className="text-[14.5px] text-ink leading-relaxed mb-3">
-            Your monthly payment works out to KES 23,779, using the standard reducing-balance
+            Your monthly payment works out to KES 23,771, using the standard reducing-balance
             amortization formula.
           </p>
           <div className="rounded-xl border border-surfaceBorder overflow-hidden">
@@ -480,7 +485,7 @@ function Pricing() {
           <table className="w-full border-collapse min-w-[640px]">
             <thead>
               <tr>
-                <th className="text-left pb-5 pr-4 align-bottom"></th>
+                <th className="text-left pb-5 pr-4 align-bottom"><span className="sr-only">Feature</span></th>
                 {tiers.map((tier) => (
                   <th
                     key={tier.name}
@@ -649,18 +654,18 @@ function Footer() {
 
           <div className="flex gap-14">
             <div>
-              <h4 className="text-[11px] font-semibold tracking-wide uppercase text-inkFaint mb-3.5">
+              <h3 className="text-[11px] font-semibold tracking-wide uppercase text-inkFaint mb-3.5">
                 Product
-              </h4>
+              </h3>
               <ul className="space-y-2.5">
                 <li><a href="#products" className="text-[14px] text-inkMuted hover:text-ink transition-colors">Personal</a></li>
                 <li><a href="#pricing" className="text-[14px] text-inkMuted hover:text-ink transition-colors">Pricing</a></li>
               </ul>
             </div>
             <div>
-              <h4 className="text-[11px] font-semibold tracking-wide uppercase text-inkFaint mb-3.5">
+              <h3 className="text-[11px] font-semibold tracking-wide uppercase text-inkFaint mb-3.5">
                 Legal
-              </h4>
+              </h3>
               <ul className="space-y-2.5">
                 <li><span className="text-[14px] text-inkFaint">Privacy — coming soon</span></li>
                 <li><span className="text-[14px] text-inkFaint">Terms — coming soon</span></li>
