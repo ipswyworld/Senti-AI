@@ -1,0 +1,114 @@
+name: Release
+
+# Audit item C-4 (MASTER_WORK_QUEUE.md, Stream 6). Replaces the 0-byte placeholder.
+#
+# Pushing a semver tag (vMAJOR.MINOR.PATCH[-prerelease]) does exactly three things:
+#   1. verifies the tag matches the version declared in the repo (scripts/release/verify_version.py);
+#   2. generates release notes from the commit subjects since the previous tag
+#      (scripts/release/changelog.py; never invents entries);
+#   3. creates a GitHub Release carrying those notes.
+#
+# It deliberately DOES NOT DEPLOY. Deployment stays with deploy.yml (GitOps: bump image tags, Argo CD
+# reconciles, production behind the GitHub `production` Environment's required reviewers). The handoff
+# is manual and is printed in the job summary of each run:
+#     gh workflow run deploy.yml -f environment=staging    -f image_tag=sha-<short-sha>
+#     gh workflow run deploy.yml -f environment=production -f image_tag=sha-<short-sha>
+# See infrastructure/argocd/README.md ("Releasing").
+#
+# Note on triggers: the Release is created with the workflow's GITHUB_TOKEN, and GitHub does not start
+# other workflows from events created by GITHUB_TOKEN. So this does NOT fire ci.yml's
+# `release: published` trigger (which would run the legacy blue-green deploy-production job). Do not
+# swap in a PAT here without also deciding what that ci.yml trigger should do.
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Verify tag and publish GitHub Release
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      # Full history + tags: the changelog needs the previous tag and every commit since it.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Release script unit tests
+        run: python -m unittest discover -s scripts/release -v
+
+      # Fails unless the tag equals root package.json's version (and Cargo.toml's [workspace.package]
+      # version, if one is ever declared; today the root Cargo.toml is a virtual workspace without one).
+      - name: Verify tag matches declared version
+        run: python scripts/release/verify_version.py "$TAG"
+
+      # A release must come from the default branch's history, never from a stray feature-branch tag.
+      - name: Verify tagged commit is on the default branch
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git fetch --no-tags origin "$DEFAULT_BRANCH"
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" "origin/$DEFAULT_BRANCH"; then
+            echo "::error::$TAG points at $GITHUB_SHA, which is not on $DEFAULT_BRANCH. Tag a commit that has been merged."
+            exit 1
+          fi
+
+      - name: Generate changelog
+        run: |
+          python scripts/release/changelog.py \
+            --tag "$TAG" \
+            --repo-url "${{ github.server_url }}/${{ github.repository }}" \
+            --output release-notes.md
+          cat release-notes.md
+
+      - name: Create GitHub Release
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::A release for $TAG already exists; refusing to overwrite it."
+            exit 1
+          fi
+          flags=""
+          case "$TAG" in *-*) flags="--prerelease" ;; esac
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file release-notes.md $flags
+
+      # Informational only: ci.yml does not run on the default branch today, so a missing/failed run
+      # is reported, not enforced. (deploy.yml only triggers from runs of that workflow.)
+      - name: Report CI status for the tagged commit
+        continue-on-error: true
+        run: |
+          echo "CI runs for $GITHUB_SHA:"
+          gh run list --commit "$GITHUB_SHA" --workflow "Senti CI/CD" --json conclusion,status,url \
+            --jq '.[] | "- \(.status)/\(.conclusion // "n/a") \(.url)"' || true
+
+      - name: Deploy handoff (not executed)
+        run: |
+          SHORT="$(git rev-parse --short=7 "$GITHUB_SHA")"
+          {
+            echo "## Released $TAG"
+            echo
+            echo "The GitHub Release was created. **Nothing was deployed.** To deploy, run deploy.yml:"
+            echo
+            echo '```bash'
+            echo "gh workflow run deploy.yml -f environment=staging    -f image_tag=sha-${SHORT}"
+            echo "gh workflow run deploy.yml -f environment=production -f image_tag=sha-${SHORT}   # approval-gated"
+            echo '```'
+            echo
+            echo "\`sha-${SHORT}\` is the tag CI's docker/metadata-action gives images built from this commit."
+            echo "The commit must have been built by CI first, otherwise the image does not exist."
+          } >> "$GITHUB_STEP_SUMMARY"
