@@ -18,6 +18,7 @@
       { "from": 7000.01, "to": 36000.0, "employee_rate": 0.06, "employer_rate": 0.06 }
     ],
     "sha_rate": 0.0275,
+    "sha_minimum": 300.0,
     "housing_levy_rate": 0.015,
     "tot_rate": 0.03,
     "vat_standard_rate": 0.16,

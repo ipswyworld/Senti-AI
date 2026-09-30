@@ -2,10 +2,12 @@
 //!
 //! ## Mathematical Specification
 //! For monthly gross salary $I$:
-//! $$S = I \times 2.75\%$$
+//! $$S = \max(I \times 2.75\%, 300)$$
 //!
 //! ## Source / Regulatory Basis
-//! Kenya Social Health Insurance Act 2023. Flat rate deduction of 2.75%.
+//! Kenya Social Health Insurance Act 2023. 2.75% of gross with a statutory minimum of KES 300 per month
+//! (the minimum is `sha_minimum` in fee/jurisdictions/kenya/rules_2025.json; confirm it against the current
+//! notice before production).
 //!
 //! ## Category
 //! fee/formulas/payroll/
@@ -23,7 +25,8 @@
 //! - Gross <= 0: Rejected by validation.
 //!
 //! ## Why This Implementation Is Correct
-//! Replicates Social Health Insurance Fund flat-rate deduction of 2.75% of gross monthly salary.
+//! Replicates the Social Health Insurance Fund (SHIF) deduction: 2.75% of gross monthly salary, never less than
+//! the KES 300 statutory minimum. Before this floor a KES 1,000 salary was deducted KES 27.50.
 
 use serde::{Serialize, Deserialize};
 use chrono::NaiveDate;
@@ -76,7 +79,7 @@ impl Formula for ShaFormula {
         let rules = senti_fee_jurisdiction::get_rules(Jurisdiction::Kenya, date)
             .map_err(|e| ComputeError::Internal(e))?;
 
-        let sha = (input.gross_salary * rules.sha_rate * 100.0).round() / 100.0;
+        let sha = ((input.gross_salary * rules.sha_rate).max(rules.sha_minimum) * 100.0).round() / 100.0;
 
         Ok(ShaOutput {
             gross_salary: input.gross_salary,
@@ -86,13 +89,13 @@ impl Formula for ShaFormula {
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
         Explanation::new(
-            "Social Health Authority deduction computed as flat rate on gross salary.",
-            "SHA = Gross * 2.75%",
+            "SHIF contribution (paid to the Social Health Authority): 2.75% of gross, with a KES 300 monthly minimum.",
+            "SHA = max(Gross * 2.75%, 300)",
             "Social Health Insurance Act 2023"
         )
         .with_step(
             "SHA deduction",
-            "Gross * 2.75%",
+            "max(Gross * 2.75%, 300)",
             format!("gross = {}", input.gross_salary),
             format!("{}", output.sha)
         )
@@ -115,5 +118,18 @@ mod tests {
         let out = formula.compute(&input).unwrap();
         assert_eq!(out.gross_salary, 50000.0);
         assert_eq!(out.sha, 1375.0);
+    }
+
+    #[test]
+    fn test_sha_minimum_floor_applies_to_low_earners() {
+        // 2.75% of 1,000 is 27.50, below the KES 300 statutory minimum.
+        let formula = ShaFormula;
+        let low = formula.compute(&ShaInput { gross_salary: 1000.0, effective_date: None }).unwrap();
+        assert_eq!(low.sha, 300.0);
+        // Crossover: 300 / 0.0275 = 10,909.09. Just below it the floor still applies, just above it the rate takes over.
+        let below = formula.compute(&ShaInput { gross_salary: 10900.0, effective_date: None }).unwrap();
+        assert_eq!(below.sha, 300.0);
+        let above = formula.compute(&ShaInput { gross_salary: 11000.0, effective_date: None }).unwrap();
+        assert_eq!(above.sha, 302.5);
     }
 }

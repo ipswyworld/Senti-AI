@@ -134,7 +134,7 @@ impl Formula for PayeFormula {
         let nssf = (nssf * 100.0).round() / 100.0;
 
         // SHA
-        let sha = (input.gross_salary * rules.sha_rate * 100.0).round() / 100.0;
+        let sha = ((input.gross_salary * rules.sha_rate).max(rules.sha_minimum) * 100.0).round() / 100.0;
 
         // Housing Levy
         let housing_levy = (input.gross_salary * rules.housing_levy_rate * 100.0).round() / 100.0;
@@ -173,8 +173,8 @@ impl Formula for PayeFormula {
             format!("{}", output.nssf)
         )
         .with_step(
-            "SHA contribution",
-            "Gross * 2.75%",
+            "SHIF (SHA) contribution",
+            "max(Gross * 2.75%, 300)",
             format!("gross = {}", input.gross_salary),
             format!("{}", output.sha)
         )
@@ -210,5 +210,19 @@ mod tests {
         assert_eq!(out.sha, 1375.0);
         assert_eq!(out.housing_levy, 750.0);
         assert_eq!(out.take_home, 38331.65);
+    }
+
+    #[test]
+    fn test_paye_applies_the_sha_minimum_for_low_earners() {
+        // Gross 1,000: PAYE 0 (relief covers the 10% band), NSSF 60, housing levy 15, and SHIF at its
+        // KES 300 minimum (2.75% would be only 27.50). Deductions 375, take-home 625.
+        let formula = PayeFormula;
+        let out = formula.compute(&PayeInput { gross_salary: 1000.0, effective_date: None }).unwrap();
+        assert_eq!(out.paye, 0.0);
+        assert_eq!(out.nssf, 60.0);
+        assert_eq!(out.sha, 300.0);
+        assert_eq!(out.housing_levy, 15.0);
+        assert_eq!(out.total_deductions, 375.0);
+        assert_eq!(out.take_home, 625.0);
     }
 }

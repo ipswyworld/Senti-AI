@@ -26,6 +26,10 @@ pub struct JurisdictionRules {
     pub personal_relief: f64,
     pub nssf_tiers: Vec<NssfTierRule>,
     pub sha_rate: f64,
+    /// Statutory minimum monthly contribution (Kenya SHIF: KES 300). Absent from other
+    /// jurisdictions' rule files, so it defaults to 0 and changes nothing for them.
+    #[serde(default)]
+    pub sha_minimum: f64,
     pub housing_levy_rate: f64,
     pub tot_rate: f64,
     pub vat_standard_rate: f64,

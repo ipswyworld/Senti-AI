@@ -1,4 +1,7 @@
 """
+Statutory-deduction cross-engine equivalence check: NSSF, SHIF (with its KES 300 minimum) and Housing Levy.
+(Originally NSSF only; SHIF and the levy were added when the Rust engine was found to lack the SHIF minimum.)
+
 NSSF cross-engine equivalence check.
 
 Multi-persona audit (verified live 2026-08-12): the Rust fee/ engine
@@ -29,7 +32,7 @@ RULES_JSON = REPO_ROOT / "fee" / "jurisdictions" / "kenya" / "rules_2025.json"
 
 TOOLS = REPO_ROOT / "models" / "senti_ml" / "tools"
 sys.path.insert(0, str(TOOLS))
-from formulas.ke_tax_kra import calc_nssf_tier_1_and_2  # noqa: E402
+from formulas.ke_tax_kra import calc_nssf_tier_1_and_2, calc_shif_deduction, calc_housing_levy  # noqa: E402
 
 
 def nssf_from_rust_jurisdiction_json(gross_salary: float) -> float:
@@ -52,6 +55,31 @@ def nssf_from_rust_jurisdiction_json(gross_salary: float) -> float:
     return round(total, 2)
 
 
+def shif_from_rust_jurisdiction_json(gross_salary: float) -> float:
+    """Same rule as fee/formulas/payroll/sha.rs: max(gross * sha_rate, sha_minimum), from the JSON Rust reads."""
+    rules = json.loads(RULES_JSON.read_text())["rules"]
+    return round(max(gross_salary * rules["sha_rate"], rules.get("sha_minimum", 0.0)), 2)
+
+
+def housing_levy_from_rust_jurisdiction_json(gross_salary: float) -> float:
+    rules = json.loads(RULES_JSON.read_text())["rules"]
+    return round(gross_salary * rules["housing_levy_rate"], 2)
+
+
+def check_shif_and_levy() -> list:
+    problems = []
+    for salary in [1000, 5000, 10900, 11000, 50000, 250000]:      # 10,909.09 is where the KES 300 floor stops binding
+        rust_shif = shif_from_rust_jurisdiction_json(salary)
+        py_shif = round(calc_shif_deduction(salary)["shif_deduction"], 2)
+        if rust_shif != py_shif:
+            problems.append(f"SHIF salary={salary}: rust/jurisdiction-json={rust_shif} != python/ke_tax_kra={py_shif}")
+        rust_levy = housing_levy_from_rust_jurisdiction_json(salary)
+        py_levy = round(calc_housing_levy(salary)["employee_deduction"], 2)
+        if rust_levy != py_levy:
+            problems.append(f"Housing levy salary={salary}: rust={rust_levy} != python={py_levy}")
+    return problems
+
+
 def main() -> int:
     salaries = [3000, 7000, 18000, 36000, 50000, 100000, 250000]
     failures = []
@@ -62,6 +90,13 @@ def main() -> int:
         if rust_side != python_side:
             failures.append((salary, rust_side, python_side))
 
+    other = check_shif_and_levy()
+    if other:
+        print("SHIF / HOUSING LEVY CROSS-ENGINE DIVERGENCE DETECTED:")
+        for line in other:
+            print("  " + line)
+        return 1
+
     if failures:
         print("NSSF CROSS-ENGINE DIVERGENCE DETECTED:")
         for salary, rust_side, python_side in failures:
@@ -71,7 +106,7 @@ def main() -> int:
               "Update both together.")
         return 1
 
-    print(f"OK: NSSF agrees across both engines for {len(salaries)} salaries.")
+    print(f"OK: NSSF agrees across both engines for {len(salaries)} salaries; SHIF (with KES 300 minimum) and housing levy agree for 6 more.")
     return 0
 
 
