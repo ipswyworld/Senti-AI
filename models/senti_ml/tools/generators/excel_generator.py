@@ -1,7 +1,9 @@
 """
 Senti AI Document & Report Generator Worker + Auxiliary Mock Workers
 Port 8301 /gen/*
-Starts ports 8300, 8302-8307 on startup threads for fully working end-to-end tool flow.
+OPTIONAL dev-only mock workers on ports 8300, 8302-8307: OFF by default. They return canned, fabricated results
+(e.g. aml_status 'clear', stress_test_result 'compliant'), so they start only when SENTI_ENABLE_MOCK_WORKERS=1 AND
+APP_ENV is development or testing, and every canned response carries "_mock": true.
 """
 from fastapi import FastAPI, APIRouter
 from pydantic import BaseModel, Field
@@ -272,13 +274,22 @@ async def csv_export(req: BaseGeneratorRequest):
 
 aux_apps = {}
 
-def create_aux_app(name: str, responder):
+MOCK_NOTICE = "canned response from a mock worker; this is NOT real data"
+
+
+def create_aux_app(name: str, responder, real_paths=()):
+    """Mock worker app. Every response is labelled "_mock": true unless the path is in `real_paths`
+    (the one branch that runs a genuine calculation), so a consumer can never mistake canned output
+    for a real result."""
     app_instance = FastAPI(title=f"Senti Mock {name} Worker")
-    
+
     @app_instance.post("/{path:path}")
-    async def catch_all(path: str, req: Dict[str, Any] = {}):
-        return responder(path, req)
-        
+    async def catch_all(path: str, req: Optional[Dict[str, Any]] = None):
+        result = responder(path, req or {})
+        if path in real_paths or not isinstance(result, dict):
+            return result
+        return {**result, "_mock": True, "_mock_notice": MOCK_NOTICE}
+
     return app_instance
 
 # 1. Analytics App (8300)
@@ -303,7 +314,7 @@ def respond_analytics(path: str, req: Dict[str, Any]):
         "variance": 0.04,
         "ratios": {"profitability": 0.22, "roe": 0.16}
     }
-aux_apps[8300] = create_aux_app("Analytics", respond_analytics)
+aux_apps[8300] = create_aux_app("Analytics", respond_analytics, real_paths=("analytics/formula", "formula/run"))
 
 # 2. Knowledge App (8302)
 def respond_knowledge(path: str, req: Dict[str, Any]):
@@ -390,8 +401,17 @@ def start_aux_server(port: int, app_instance: FastAPI):
     t.start()
     print(f"Background Mock Server running on port {port}")
 
+def mock_workers_enabled() -> bool:
+    """Explicit opt-in, dev/test only. Port 8300 is the REAL fee engine's port, and the canned
+    compliance/financial answers must never be reachable by accident."""
+    return os.getenv("SENTI_ENABLE_MOCK_WORKERS") == "1" and os.getenv("APP_ENV", "development") in ("development", "testing")
+
+
 @app.on_event("startup")
 async def startup_event():
+    if not mock_workers_enabled():
+        print("Mock auxiliary workers are OFF (set SENTI_ENABLE_MOCK_WORKERS=1 in development/testing to enable them).")
+        return
     # Spin up auxiliary servers in daemon threads
     for port, app_inst in aux_apps.items():
         start_aux_server(port, app_inst)
