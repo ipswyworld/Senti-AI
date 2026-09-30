@@ -163,6 +163,89 @@ pub async fn create_tool_approval(
     row.try_get("request_id")
 }
 
+/// Sets up one governed run: refuses an exhausted daily budget (429) BEFORE any model call, then returns the
+/// governance (step limit, token cap = what is left today, permission gate, audit sink) and the tenant key the run
+/// is filed under. Shared by platform-agent and studio-agent invocation so both behave identically.
+pub async fn begin_governed_run(
+    state: &AppState,
+    claims: &Claims,
+    agent_key: &str,
+    agent_requires_approval: bool,
+) -> Result<(std::sync::Arc<senti_agent_base::execution::Governance>, String), AppError> {
+    let tenant = tenant_key(claims);
+    let token_budget = run_token_budget(&state.pg, &tenant).await
+        .map_err(|e| AppError::Internal(format!("could not read the agent token budget: {}", e)))?;
+    if token_budget == 0 {
+        return Err(AppError::RateLimited("The daily AI usage budget for this account is used up; it resets tomorrow.".to_string()));
+    }
+    let governance = std::sync::Arc::new(senti_agent_base::execution::Governance {
+        limits: senti_agent_base::execution::RunLimits {
+            max_steps: senti_agent_base::execution::DEFAULT_MAX_STEPS,
+            max_tokens: token_budget,
+        },
+        gate: std::sync::Arc::new(PermissionToolGate { agent_requires_approval }),
+        audit: std::sync::Arc::new(PgAuditSink::new(state.pg.clone(), tenant.clone(), agent_key.to_string())),
+    });
+    Ok((governance, tenant))
+}
+
+/// Finishes a governed run: records the usage, turns a held tool call into an approval request a DIFFERENT person
+/// must approve (nothing has executed), and builds the HTTP response (202 when an approval is pending).
+pub async fn finish_governed_run(
+    state: &AppState,
+    claims: &Claims,
+    agent_key: &str,
+    tenant: &str,
+    output: &senti_agent_base::execution::AgentOutput,
+) -> Result<(axum::http::StatusCode, Json<Value>), AppError> {
+    record_usage(&state.pg, tenant, output.est_tokens).await;
+
+    let mut status = axum::http::StatusCode::OK;
+    let mut pending = Value::Null;
+    if let Some(p) = &output.pending_approval {
+        let request_id = create_tool_approval(&state.pg, tenant, &claims.sub, agent_key, &output.run_id, p)
+            .await
+            .map_err(|e| AppError::Internal(format!("could not create the approval request: {}", e)))?;
+        status = axum::http::StatusCode::ACCEPTED;
+        pending = json!({
+            "request_id": request_id, "tool_key": p.tool_key, "reason": p.reason,
+            "next": "Ask an approver in your workspace to approve this request, then POST /api/v2/agents/approvals/{request_id}/execute",
+        });
+    }
+    Ok((status, Json(json!({
+        "agent_key": agent_key,
+        "run_id": output.run_id,
+        "response": output.response,
+        "stop_reason": output.stop_reason.as_str(),
+        "tools_invoked": output.tools_invoked.iter().map(|t| json!({ "tool_key": t.tool_key, "success": t.success })).collect::<Vec<_>>(),
+        "unresolved_tool_request": output.unresolved_tool_request,
+        "pending_approval": pending,
+        "usage": {
+            "steps": output.steps, "llm_calls": output.llm_calls,
+            "est_tokens": output.est_tokens, "duration_ms": output.duration_ms,
+        },
+    }))))
+}
+
+/// Why a tenant-authored (studio) agent may NOT be given this tool, or None if it may. A studio agent's tool list is
+/// free text written by a tenant user, and the tool executor does not check tiers itself, so without this a studio
+/// agent could be handed internal `team.*` / `platform.*` tools or tools reserved for a higher tier than the caller.
+pub fn studio_tool_problem(tool_key: &str, caller_tier: &str) -> Option<String> {
+    use senti_core::tools::schema::UserTierRequired;
+    let Some(def) = senti_core::tools::registry::TOOL_REGISTRY.get(tool_key) else {
+        return Some(format!("'{tool_key}' is not a known tool"));
+    };
+    if tool_key.starts_with("team.") || tool_key.starts_with("platform.") {
+        return Some(format!("'{tool_key}' is an internal Senti tool and cannot be given to a tenant agent"));
+    }
+    let ok = match def.schema.requires_tier {
+        UserTierRequired::Any => true,
+        UserTierRequired::Business => matches!(caller_tier, "business" | "institutional" | "staff"),
+        UserTierRequired::Institutional => matches!(caller_tier, "institutional" | "staff"),
+    };
+    if ok { None } else { Some(format!("'{tool_key}' needs a higher account tier than yours")) }
+}
+
 /// Consumes an approved agent-tool request with ONE atomic UPDATE. Returns its stored data and the approver, or
 /// None if it is not approved, not this requester's, not in this tenant, expired, or already consumed. Because
 /// the status flip and the check are the same statement, concurrent callers cannot both get Some.
@@ -412,7 +495,9 @@ mod tests {
             .route("/api/v2/agents/:key", get(h))
             .route("/api/v2/agents/:key/invoke", post(h))
             .route("/api/v2/agents/:key/lifecycle", get(h))
-            .route("/api/v2/agents/approvals/:request_id/execute", post(h));
+            .route("/api/v2/agents/approvals/:request_id/execute", post(h))
+            .route("/api/v2/agents/route", post(h))
+            .route("/api/v2/studio/agents/:id/invoke", post(h));
     }
 
     #[test]
@@ -426,5 +511,20 @@ mod tests {
         assert_eq!(tenant_key(&claims(Value::Null)), "personal:user-1");
         assert_eq!(tenant_key(&claims(json!(""))), "personal:user-1", "an empty tenant is not a tenant");
         assert_eq!(tenant_key(&claims(json!("acme"))), "acme");
+    }
+
+    #[test]
+    fn studio_agents_cannot_be_given_internal_or_higher_tier_tools() {
+        // internal namespaces are refused at every tier, even staff-adjacent customer tiers
+        assert!(studio_tool_problem("team.dataset_stats", "institutional").is_some());
+        assert!(studio_tool_problem("platform.tool_catalog", "institutional").is_some());
+        // unknown tools are refused
+        assert!(studio_tool_problem("fee.no_such_tool", "business").is_some());
+        // an ordinary calculator is fine for everyone
+        assert!(studio_tool_problem("fee.vat", "personal").is_none());
+        // agent.* chains are registered as Business-tier: refused to a personal caller, allowed to business and above
+        assert!(studio_tool_problem("agent.tax_filing", "personal").is_some());
+        assert!(studio_tool_problem("agent.tax_filing", "business").is_none());
+        assert!(studio_tool_problem("agent.tax_filing", "institutional").is_none());
     }
 }

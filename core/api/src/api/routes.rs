@@ -426,6 +426,7 @@ pub fn build(state: AppState) -> Router {
         // definitions' first live, reachable invocation path.
         .route("/api/v2/agents/:key",                      get(agent_invocation::get_agent_definition))
         .route("/api/v2/agents/:key/invoke",                post(agent_invocation::invoke_agent))
+        .route("/api/v2/agents/route",                      post(agent_invocation::route_agents))
         .route("/api/v2/agents/approvals/:request_id/execute", post(crate::agent_governance::execute_approved_tool))
         // Task #161: SentiAgentSystem::boot() + a real caller for
         // agents/lifecycle/monitoring/security (see agent_ops.rs).
@@ -546,6 +547,7 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/studio/agents",                 post(ai_studio::create_agent).get(ai_studio::list_agents))
         .route("/api/v2/studio/agents/:id",              get(ai_studio::get_agent).patch(ai_studio::update_agent).delete(ai_studio::deactivate_agent))
         .route("/api/v2/studio/agents/:id/test",         post(ai_studio::test_agent))
+        .route("/api/v2/studio/agents/:id/invoke",       post(ai_studio::invoke_studio_agent))
         // Wave 5 — AI-native Collaboration (presence first slice)
         .route("/api/v2/collaboration/:artifact_ref/presence", post(collaboration::update_presence).get(collaboration::get_presence))
         .route("/api/v2/collaboration/:artifact_ref/edits",    post(collaboration::add_edit_log_entry).get(collaboration::list_edit_log))

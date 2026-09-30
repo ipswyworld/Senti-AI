@@ -222,27 +222,10 @@ pub async fn invoke_agent(
     agent.initialize().await
         .map_err(|e| AppError::Internal(format!("agent '{}' failed to initialize: {:?}", agent_key, e)))?;
 
-    // W22: today's token budget for this tenant (or personal user). An exhausted budget is refused HERE, before
-    // any model call. Otherwise it becomes the run's own cap, so a run can never spend past what is left.
-    let tenant_key = crate::agent_governance::tenant_key(&claims);
-    let token_budget = crate::agent_governance::run_token_budget(&state.pg, &tenant_key).await
-        .map_err(|e| AppError::Internal(format!("could not read the agent token budget: {}", e)))?;
-    if token_budget == 0 {
-        return Err(AppError::RateLimited("The daily AI usage budget for this account is used up; it resets tomorrow.".to_string()));
-    }
-
-    // W2/W5/W6: bounded multi-step loop, a tool gate driven by the agent's permissions (money tools are always
-    // held for a second person), and an audit row written before every tool runs.
-    let governance = Arc::new(senti_agent_base::execution::Governance {
-        limits: senti_agent_base::execution::RunLimits {
-            max_steps: senti_agent_base::execution::DEFAULT_MAX_STEPS,
-            max_tokens: token_budget,
-        },
-        gate: Arc::new(crate::agent_governance::PermissionToolGate {
-            agent_requires_approval: def.permissions.requires_approval,
-        }),
-        audit: Arc::new(crate::agent_governance::PgAuditSink::new(state.pg.clone(), tenant_key.clone(), agent_key.clone())),
-    });
+    // W22 + W2/W5/W6: budget refusal before any model call, bounded steps, permission gate, audit trail.
+    let (governance, tenant_key) = crate::agent_governance::begin_governed_run(
+        &state, &claims, &agent_key, def.permissions.requires_approval,
+    ).await?;
 
     let task = AgentTask {
         input: payload.input, tenant_id, mission_id: None,
@@ -251,37 +234,77 @@ pub async fn invoke_agent(
     let output = agent.execute(task).await
         .map_err(|e| AppError::Internal(format!("agent '{}' execution failed: {:?}", agent_key, e)))?;
 
-    crate::agent_governance::record_usage(&state.pg, &tenant_key, output.est_tokens).await;
+    crate::agent_governance::finish_governed_run(&state, &claims, &agent_key, &tenant_key, &output).await
+}
 
-    // A held tool call becomes an approval request a DIFFERENT person must approve; nothing has been executed.
-    let mut status = axum::http::StatusCode::OK;
-    let mut pending = serde_json::Value::Null;
-    if let Some(p) = &output.pending_approval {
-        let request_id = crate::agent_governance::create_tool_approval(
-            &state.pg, &tenant_key, &claims.sub, &agent_key, &output.run_id, p,
-        ).await.map_err(|e| AppError::Internal(format!("could not create the approval request: {}", e)))?;
-        status = axum::http::StatusCode::ACCEPTED;
-        pending = json!({
-            "request_id": request_id, "tool_key": p.tool_key, "reason": p.reason,
-            "next": "Ask an approver in your workspace to approve this request, then POST /api/v2/agents/approvals/{request_id}/execute",
-        });
+#[derive(Debug, Deserialize)]
+pub struct RoutePayload {
+    pub input: String,
+    /// How many candidates to return (default 5, at most 20).
+    pub limit: Option<usize>,
+}
+
+/// POST /api/v2/agents/route (W13): which agent should handle this request? Ranked candidates the caller may
+/// actually invoke, from the platform catalog AND this tenant's own studio agents (matched on their trigger
+/// keywords). An empty list is an honest "no agent for this". Nothing is invoked here.
+pub async fn route_agents(
+    State(state): State<AppState>,
+    claims: Claims,
+    Json(payload): Json<RoutePayload>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let input = payload.input.trim();
+    if input.is_empty() {
+        return Err(AppError::Validation("input is required".to_string()));
+    }
+    let limit = payload.limit.unwrap_or(5).clamp(1, 20);
+
+    let router = senti_agent_registry::routing::RegistryRouter::new(&senti_core::tools::platform_state::AGENT_REGISTRY);
+    let mut candidates: Vec<(f32, serde_json::Value)> = router.rank(input, &claims.tier, limit)
+        .into_iter()
+        .map(|c| (c.score, json!({
+            "kind": "platform", "key": c.key, "display_name": c.display_name, "score": c.score, "matched": c.matched,
+            "invoke": format!("POST /api/v2/agents/{}/invoke", c.key),
+        })))
+        .collect();
+
+    // Studio agents need a real workspace: tenant-less callers share the literal tenant "personal" in the studio
+    // tables, so routing to "their" agents would expose other users' agents. Fail closed.
+    if let Some(tenant) = claims.tenant_id.as_deref().filter(|t| !t.is_empty()) {
+        let query = senti_agent_registry::routing::route_tokens(input);
+        let rows = sqlx::query(
+            "SELECT agent_id, agent_key, display_name, trigger_keywords FROM studio_agents WHERE tenant_id = $1 AND is_active = TRUE",
+        )
+        .bind(tenant)
+        .fetch_all(&state.pg)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+        for row in rows {
+            use sqlx::Row;
+            let keywords: Vec<String> = row.try_get("trigger_keywords").unwrap_or_default();
+            // a keyword (or phrase) matches when every one of its words is in the request
+            let matched: Vec<String> = keywords.into_iter().filter(|kw| {
+                let toks = senti_agent_registry::routing::route_tokens(kw);
+                !toks.is_empty() && toks.iter().all(|t| query.contains(t))
+            }).collect();
+            if matched.is_empty() {
+                continue;
+            }
+            let agent_id: uuid::Uuid = row.try_get("agent_id").map_err(|e| AppError::Internal(e.to_string()))?;
+            let key: String = row.try_get("agent_key").unwrap_or_default();
+            let name: String = row.try_get("display_name").unwrap_or_default();
+            // the tenant wrote these keywords to claim exactly this kind of request, so an explicit match outranks
+            // the catalog's text-similarity scores
+            let score = 100.0 + 10.0 * matched.len() as f32;
+            candidates.push((score, json!({
+                "kind": "studio", "key": key, "display_name": name, "score": score, "matched": matched,
+                "agent_id": agent_id, "invoke": format!("POST /api/v2/studio/agents/{}/invoke", agent_id),
+            })));
+        }
     }
 
-    Ok((status, Json(json!({
-        "agent_key": agent_key,
-        "run_id": output.run_id,
-        "response": output.response,
-        "stop_reason": output.stop_reason.as_str(),
-        "tools_invoked": output.tools_invoked.iter().map(|t| json!({
-            "tool_key": t.tool_key, "success": t.success,
-        })).collect::<Vec<_>>(),
-        "unresolved_tool_request": output.unresolved_tool_request,
-        "pending_approval": pending,
-        "usage": {
-            "steps": output.steps, "llm_calls": output.llm_calls,
-            "est_tokens": output.est_tokens, "duration_ms": output.duration_ms,
-        },
-    }))))
+    candidates.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+    candidates.truncate(limit);
+    Ok(Json(json!({ "input": input, "candidates": candidates.into_iter().map(|c| c.1).collect::<Vec<_>>() })))
 }
 
 /// GET /api/v2/agents/:key — real detail lookup, useful for a caller to

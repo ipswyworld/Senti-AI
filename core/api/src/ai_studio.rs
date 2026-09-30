@@ -36,6 +36,9 @@ pub async fn create_agent(
     if !unknown.is_empty() {
         return Err(AppError::Validation(format!("Unknown tool name(s): {:?}", unknown)));
     }
+    if let Some(problem) = payload.allowed_tools.iter().find_map(|t| crate::agent_governance::studio_tool_problem(t, &claims.tier)) {
+        return Err(AppError::Forbidden(problem));
+    }
 
     sqlx::query!(
         r#"INSERT INTO studio_agents (agent_id, tenant_id, agent_key, display_name, description, system_prompt, allowed_tools, trigger_keywords, created_by)
@@ -129,6 +132,9 @@ pub async fn update_agent(
         if !unknown.is_empty() {
             return Err(AppError::Validation(format!("Unknown tool name(s): {:?}", unknown)));
         }
+        if let Some(problem) = tools.iter().find_map(|t| crate::agent_governance::studio_tool_problem(t, &claims.tier)) {
+            return Err(AppError::Forbidden(problem));
+        }
     }
 
     sqlx::query!(
@@ -193,4 +199,68 @@ pub async fn test_agent(
             "This input does not match any of the agent's trigger keywords, so it would not activate as-is."
         },
     })))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct InvokeStudioAgentPayload {
+    pub input: String,
+}
+
+/// POST /api/v2/studio/agents/:id/invoke: run a tenant-authored agent (they were previously reachable only for a
+/// keyword preview). It goes through the SAME governed loop as platform agents: daily token budget, bounded steps,
+/// approval gate (money tools are always held), audit trail. Needs a real workspace; tools are re-checked against the
+/// CALLER's tier at invocation, because the agent may have been authored by someone with a higher one.
+pub async fn invoke_studio_agent(
+    State(state): State<AppState>,
+    claims: Claims,
+    Path(agent_id): Path<Uuid>,
+    Json(payload): Json<InvokeStudioAgentPayload>,
+) -> Result<(axum::http::StatusCode, Json<serde_json::Value>), AppError> {
+    use senti_agent_base::execution::{run_agent_turn, AgentTask};
+    let tenant_id = claims.tenant_id.clone().filter(|t| !t.is_empty())
+        .ok_or_else(|| AppError::Forbidden("Studio agents need a business or institutional workspace".to_string()))?;
+    if payload.input.trim().is_empty() {
+        return Err(AppError::Validation("input is required".to_string()));
+    }
+
+    let row = sqlx::query!(
+        "SELECT agent_key, display_name, description, system_prompt, allowed_tools FROM studio_agents WHERE agent_id = $1 AND tenant_id = $2 AND is_active = TRUE",
+        agent_id, tenant_id,
+    )
+    .fetch_optional(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?
+    .ok_or_else(|| AppError::NotFound(format!("active studio agent {} not found", agent_id)))?;
+
+    let (bound, withheld): (Vec<String>, Vec<String>) = row.allowed_tools.iter().cloned()
+        .partition(|t| crate::agent_governance::studio_tool_problem(t, &claims.tier).is_none());
+
+    let mut prompt = row.system_prompt.clone().unwrap_or_else(|| format!(
+        "You are {}, an assistant created by this workspace.{}",
+        row.display_name, row.description.as_deref().map(|d| format!(" {d}")).unwrap_or_default()
+    ));
+    if bound.is_empty() {
+        prompt.push_str("\n\nYou have no tools: answer directly from the information you were given.");
+    } else {
+        prompt.push_str(&format!(
+            "\n\nYou have access to these real tools: {}. To use one, respond with exactly one line in the form:\nTOOL_CALL: <tool_key> <json_params>\nYou will be given the real result and can then answer or call another tool. Never invent a tool result.",
+            bound.join(", ")
+        ));
+    }
+    prompt.push_str("\n\nNever invent numbers, dates, or facts you were not given. If you don't know something, say so plainly.");
+
+    let label = format!("studio:{}", row.agent_key);
+    let (governance, tenant_key) = crate::agent_governance::begin_governed_run(&state, &claims, &label, false).await?;
+    let llm = crate::agent_bridge::InferenceLlmPort::new(state.inference.clone());
+    let tools = crate::agent_bridge::ExecutorToolPort::new(state.pg.clone(), claims.sub.clone());
+    let task = AgentTask {
+        input: payload.input, tenant_id: Some(tenant_id), mission_id: None,
+        actor: Some(claims.sub.clone()), governance: Some(governance),
+    };
+    let output = run_agent_turn(&prompt, &task, &bound, &llm, &tools).await
+        .map_err(|e| AppError::Internal(format!("studio agent failed: {:?}", e)))?;
+
+    let (status, Json(mut body)) = crate::agent_governance::finish_governed_run(&state, &claims, &label, &tenant_key, &output).await?;
+    body["tools_withheld"] = serde_json::json!(withheld);
+    Ok((status, Json(body)))
 }
