@@ -34,7 +34,13 @@ impl AnomalyDetector {
             let mean = entry.iter().sum::<f64>() / entry.len() as f64;
             let variance = entry.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / entry.len() as f64;
             let stddev = variance.sqrt();
-            stddev > 0.0 && (value - mean).abs() > stddev * STDDEV_MULTIPLIER
+            // A perfectly flat baseline has zero spread; the old `stddev > 0.0` guard meant a huge jump after it
+            // was never flagged. With no spread, any real deviation from the mean is the anomaly.
+            if stddev > 0.0 {
+                (value - mean).abs() > stddev * STDDEV_MULTIPLIER
+            } else {
+                (value - mean).abs() > f64::EPSILON * mean.abs().max(1.0)
+            }
         } else {
             false
         };
@@ -57,6 +63,13 @@ mod tests {
         let detector = AnomalyDetector::new();
         for _ in 0..5 { detector.record_and_check("a1", 10.0); }
         assert!(detector.record_and_check("a1", 500.0));
+    }
+
+    #[test]
+    fn a_flat_baseline_does_not_flag_an_identical_value() {
+        let detector = AnomalyDetector::new();
+        for _ in 0..5 { detector.record_and_check("a1", 10.0); }
+        assert!(!detector.record_and_check("a1", 10.0));
     }
 
     #[test]
