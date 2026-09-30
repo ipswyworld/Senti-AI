@@ -49,6 +49,26 @@ impl<'a> AgentValidation<'a> {
 
         Ok(())
     }
+
+    /// The check to run AFTER `AgentInitializer::initialize`, which already drives the agent through
+    /// Registered -> Validated. `validate` only accepts Registered, so `onboard` calling it after
+    /// initialization always failed; this confirms the agent really reached Validated, with events to prove it.
+    pub fn confirm_validated(&self, agent_id: &str) -> Result<(), ValidationFailure> {
+        let Some(record) = self.store.get(agent_id) else {
+            return Err(ValidationFailure { reason: format!("agent '{}' has no lifecycle record at all", agent_id) });
+        };
+        if record.state != AgentState::Validated {
+            return Err(ValidationFailure {
+                reason: format!("agent '{}' is in state {:?}, not Validated", agent_id, record.state),
+            });
+        }
+        if record.history.is_empty() {
+            return Err(ValidationFailure {
+                reason: format!("agent '{}' is Validated with zero recorded lifecycle events", agent_id),
+            });
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]

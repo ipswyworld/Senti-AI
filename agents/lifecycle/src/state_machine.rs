@@ -32,6 +32,9 @@ impl LifecycleManager {
             (AgentState::Suspended, AgentState::Recovering) => Ok(()),
             (AgentState::Recovering, AgentState::Executing) => Ok(()),
             (AgentState::Executing, AgentState::Retired) => Ok(()),
+            // governance.can_retire allows retiring an idle Available agent outright; without this edge that
+            // allowed decision always failed with InvalidTransition.
+            (AgentState::Available, AgentState::Retired) => Ok(()),
             (AgentState::Retired, AgentState::Archived) => Ok(()),
             // Layer 10: Upgrading/RollingBack were real AgentState enum
             // variants (types.rs) with ZERO reachable transitions in

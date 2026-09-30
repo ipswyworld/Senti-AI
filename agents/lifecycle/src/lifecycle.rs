@@ -53,7 +53,7 @@ impl LifecycleEngine {
         initializer.initialize(agent_id)?;
 
         let validation = AgentValidation::new(&self.store);
-        validation.validate(agent_id).map_err(|_| LifecycleError::ValidationFailed)?;
+        validation.confirm_validated(agent_id).map_err(|_| LifecycleError::ValidationFailed)?;
 
         let activator = AgentActivator::new(&self.manager, &self.store);
         activator.make_available(agent_id)?;
