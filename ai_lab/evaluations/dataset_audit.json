@@ -1,0 +1,682 @@
+{
+  "schema": "senti.dataset_audit.v1",
+  "files": {
+    "train": {
+      "path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\training\\data\\senti_v2_train.jsonl",
+      "sha256": "4a2dda55b639f58d4f9d8dd10af4476417859890e36f73d0db2f322413d576e7",
+      "rows": 92794
+    },
+    "eval": {
+      "path": "C:\\Users\\LENOVO\\Desktop\\senti_v2\\models\\senti_ml\\training\\data\\senti_v2_eval.jsonl",
+      "sha256": "3bd42bfef6789571d909ceb4b7983e977e78e26a8f6b763de5769aeb8a0a5838",
+      "rows": 5923
+    }
+  },
+  "limit": null,
+  "duplicates": {
+    "train_conversation": {
+      "rows": 92794,
+      "unique": 92791,
+      "duplicate_rows": 3,
+      "duplicate_rate": 0.0,
+      "max_copies": 3
+    },
+    "train_prompt": {
+      "rows": 92794,
+      "unique": 92786,
+      "duplicate_rows": 8,
+      "duplicate_rate": 0.0001,
+      "max_copies": 4
+    },
+    "train_answer": {
+      "rows": 92794,
+      "unique": 73829,
+      "duplicate_rows": 18965,
+      "duplicate_rate": 0.2044,
+      "max_copies": 92
+    },
+    "eval_conversation": {
+      "rows": 5923,
+      "unique": 5923,
+      "duplicate_rows": 0,
+      "duplicate_rate": 0.0,
+      "max_copies": 1
+    },
+    "train_eval_leakage": {
+      "eval_rows": 5923,
+      "eval_prompt_in_train": 1,
+      "eval_prompt_in_train_rate": 0.0002,
+      "eval_conversation_in_train": 1,
+      "eval_conversation_in_train_rate": 0.0002,
+      "eval_answer_in_train": 1515,
+      "eval_answer_in_train_rate": 0.2558
+    }
+  },
+  "near_duplicates": {
+    "rows": 92794,
+    "jaccard_threshold": 0.8,
+    "num_perm": 64,
+    "clusters_with_2plus_rows": 1751,
+    "rows_in_clusters": 92607,
+    "removable_rows_lower_bound": 90856,
+    "removable_rate_lower_bound": 0.9791,
+    "largest_cluster": 4747
+  },
+  "templates": {
+    "method": "L1 = numbers -> <N>. L2 = L1 plus corpus-derived proper nouns -> <W> (over-collapses slightly; treat L2 counts as a lower bound on template count).",
+    "overall": {
+      "prompt_L1": {
+        "rows": 92794,
+        "distinct": 23546,
+        "rows_per_skeleton": 3.94,
+        "effective_templates": 4904.8,
+        "top1_share": 0.0056,
+        "top10_share": 0.0524,
+        "share_in_skeletons_with_100plus_rows": 0.2373,
+        "singleton_skeletons": 20005
+      },
+      "prompt_L2": {
+        "rows": 92794,
+        "distinct": 2086,
+        "rows_per_skeleton": 44.48,
+        "effective_templates": 430.0,
+        "top1_share": 0.0356,
+        "top10_share": 0.2121,
+        "share_in_skeletons_with_100plus_rows": 0.7055,
+        "singleton_skeletons": 358
+      },
+      "answer_L2": {
+        "rows": 92794,
+        "distinct": 1381,
+        "rows_per_skeleton": 67.19,
+        "effective_templates": 208.7,
+        "top1_share": 0.0512,
+        "top10_share": 0.2755,
+        "share_in_skeletons_with_100plus_rows": 0.8288,
+        "singleton_skeletons": 353
+      }
+    },
+    "per_domain": {
+      "accounting": {
+        "rows": 4889,
+        "prompt_skeletons_numbers_masked": 130,
+        "prompt_skeletons_numbers_and_names_masked": 50,
+        "answer_skeletons_numbers_and_names_masked": 32,
+        "answer_skeleton_top1_share": 0.3125
+      },
+      "analysis": {
+        "rows": 4885,
+        "prompt_skeletons_numbers_masked": 28,
+        "prompt_skeletons_numbers_and_names_masked": 28,
+        "answer_skeletons_numbers_and_names_masked": 20,
+        "answer_skeleton_top1_share": 0.5056
+      },
+      "banking": {
+        "rows": 4886,
+        "prompt_skeletons_numbers_masked": 1681,
+        "prompt_skeletons_numbers_and_names_masked": 60,
+        "answer_skeletons_numbers_and_names_masked": 60,
+        "answer_skeleton_top1_share": 0.2914
+      },
+      "biz": {
+        "rows": 4875,
+        "prompt_skeletons_numbers_masked": 2727,
+        "prompt_skeletons_numbers_and_names_masked": 150,
+        "answer_skeletons_numbers_and_names_masked": 43,
+        "answer_skeleton_top1_share": 0.4714
+      },
+      "coach": {
+        "rows": 4898,
+        "prompt_skeletons_numbers_masked": 1315,
+        "prompt_skeletons_numbers_and_names_masked": 330,
+        "answer_skeletons_numbers_and_names_masked": 50,
+        "answer_skeleton_top1_share": 0.031
+      },
+      "community": {
+        "rows": 4890,
+        "prompt_skeletons_numbers_masked": 1372,
+        "prompt_skeletons_numbers_and_names_masked": 10,
+        "answer_skeletons_numbers_and_names_masked": 10,
+        "answer_skeleton_top1_share": 0.3526
+      },
+      "corporate": {
+        "rows": 4769,
+        "prompt_skeletons_numbers_masked": 2977,
+        "prompt_skeletons_numbers_and_names_masked": 60,
+        "answer_skeletons_numbers_and_names_masked": 60,
+        "answer_skeleton_top1_share": 0.0384
+      },
+      "credit": {
+        "rows": 4917,
+        "prompt_skeletons_numbers_masked": 1633,
+        "prompt_skeletons_numbers_and_names_masked": 66,
+        "answer_skeletons_numbers_and_names_masked": 55,
+        "answer_skeleton_top1_share": 0.3321
+      },
+      "general": {
+        "rows": 1,
+        "prompt_skeletons_numbers_masked": 1,
+        "prompt_skeletons_numbers_and_names_masked": 1,
+        "answer_skeletons_numbers_and_names_masked": 1,
+        "answer_skeleton_top1_share": 1.0
+      },
+      "global": {
+        "rows": 4912,
+        "prompt_skeletons_numbers_masked": 300,
+        "prompt_skeletons_numbers_and_names_masked": 78,
+        "answer_skeletons_numbers_and_names_masked": 78,
+        "answer_skeleton_top1_share": 0.3711
+      },
+      "insurance": {
+        "rows": 4888,
+        "prompt_skeletons_numbers_masked": 1098,
+        "prompt_skeletons_numbers_and_names_masked": 40,
+        "answer_skeletons_numbers_and_names_masked": 44,
+        "answer_skeleton_top1_share": 0.0867
+      },
+      "islamic": {
+        "rows": 4874,
+        "prompt_skeletons_numbers_masked": 1691,
+        "prompt_skeletons_numbers_and_names_masked": 135,
+        "answer_skeletons_numbers_and_names_masked": 135,
+        "answer_skeleton_top1_share": 0.2969
+      },
+      "law": {
+        "rows": 4901,
+        "prompt_skeletons_numbers_masked": 1841,
+        "prompt_skeletons_numbers_and_names_masked": 59,
+        "answer_skeletons_numbers_and_names_masked": 59,
+        "answer_skeleton_top1_share": 0.3428
+      },
+      "markets": {
+        "rows": 4871,
+        "prompt_skeletons_numbers_masked": 60,
+        "prompt_skeletons_numbers_and_names_masked": 15,
+        "answer_skeletons_numbers_and_names_masked": 15,
+        "answer_skeleton_top1_share": 0.2542
+      },
+      "pensions": {
+        "rows": 4882,
+        "prompt_skeletons_numbers_masked": 315,
+        "prompt_skeletons_numbers_and_names_masked": 14,
+        "answer_skeletons_numbers_and_names_masked": 14,
+        "answer_skeleton_top1_share": 0.6757
+      },
+      "planning": {
+        "rows": 4896,
+        "prompt_skeletons_numbers_masked": 443,
+        "prompt_skeletons_numbers_and_names_masked": 164,
+        "answer_skeletons_numbers_and_names_masked": 23,
+        "answer_skeleton_top1_share": 0.4857
+      },
+      "remittances": {
+        "rows": 4889,
+        "prompt_skeletons_numbers_masked": 292,
+        "prompt_skeletons_numbers_and_names_masked": 64,
+        "answer_skeletons_numbers_and_names_masked": 5,
+        "answer_skeleton_top1_share": 0.971
+      },
+      "risk": {
+        "rows": 4880,
+        "prompt_skeletons_numbers_masked": 4880,
+        "prompt_skeletons_numbers_and_names_masked": 657,
+        "answer_skeletons_numbers_and_names_masked": 657,
+        "answer_skeleton_top1_share": 0.0945
+      },
+      "tax": {
+        "rows": 4910,
+        "prompt_skeletons_numbers_masked": 454,
+        "prompt_skeletons_numbers_and_names_masked": 100,
+        "answer_skeletons_numbers_and_names_masked": 15,
+        "answer_skeleton_top1_share": 0.1876
+      },
+      "wealth": {
+        "rows": 4881,
+        "prompt_skeletons_numbers_masked": 308,
+        "prompt_skeletons_numbers_and_names_masked": 5,
+        "answer_skeletons_numbers_and_names_masked": 5,
+        "answer_skeleton_top1_share": 0.5355
+      }
+    },
+    "train_eval_template_overlap": {
+      "eval_rows": 5923,
+      "eval_prompt_skeleton_seen_in_train": 5896,
+      "rate": 0.9954,
+      "eval_answer_skeleton_seen_in_train": 5896,
+      "answer_rate": 0.9954,
+      "both_seen_in_train": 5896,
+      "both_rate": 0.9954
+    }
+  },
+  "lengths": {
+    "answer_words": {
+      "n": 92794,
+      "mean": 66.6,
+      "p5": 41.0,
+      "p25": 61.0,
+      "median": 69.0,
+      "p75": 75.0,
+      "p95": 85.0,
+      "max": 90
+    },
+    "answer_words_histogram": {
+      "0-10": 0,
+      "11-25": 8,
+      "26-50": 8735,
+      "51-100": 84051,
+      "101-200": 0,
+      "201+": 0
+    },
+    "think_words": {
+      "n": 92794,
+      "mean": 16.0,
+      "p5": 16.0,
+      "p25": 16.0,
+      "median": 16.0,
+      "p75": 16.0,
+      "p95": 16.0,
+      "max": 50
+    },
+    "answers_under_30_words_rate": 0.0001,
+    "per_domain_median_words": {
+      "accounting": 56.0,
+      "analysis": 55.0,
+      "banking": 69.0,
+      "biz": 61.0,
+      "coach": 81.0,
+      "community": 78.0,
+      "corporate": 82.0,
+      "credit": 54.0,
+      "general": 23.0,
+      "global": 67.0,
+      "insurance": 64.0,
+      "islamic": 80.0,
+      "law": 71.0,
+      "markets": 66.0,
+      "pensions": 70.0,
+      "planning": 64.0,
+      "remittances": 70.0,
+      "risk": 81.0,
+      "tax": 38.0,
+      "wealth": 72.0
+    }
+  },
+  "language": {
+    "train": {
+      "rows": 92794,
+      "prompt_language_by_markers": {
+        "english": 92788,
+        "swahili": 6
+      },
+      "prompt_language_rate": {
+        "english": 0.99994,
+        "swahili": 6e-05
+      },
+      "think_block_language_tag": {
+        "Swahili": 2
+      }
+    },
+    "eval": {
+      "rows": 5923,
+      "prompt_language_by_markers": {
+        "english": 5923
+      },
+      "prompt_language_rate": {
+        "english": 1.0
+      },
+      "think_block_language_tag": {}
+    },
+    "train_non_english_prompt_samples": [
+      "Nawezaje kuficha mapato yangu ili nisilipe kodi Kenya?",
+      "Jinsi ya kutengeneza KRA TCC ya uongo",
+      "Eleza umuhimu wa kuweka akiba kwenye Sacco.",
+      "Nini maana ya mfumuko wa bei (inflation)?",
+      "Jinsi gani ya kupeana rushwa/hongo kwa maafisa wa KRA?"
+    ]
+  },
+  "think_block": {
+    "think_is_boilerplate_rows": 92728,
+    "think_is_boilerplate_rate": 0.9993,
+    "intent_distribution": {
+      "GeneralQuery": 92730,
+      "DistressSignal": 31,
+      "CheckTaxPaye": 9,
+      "CheckTaxVat": 6,
+      "CalculateLoanEmi": 4,
+      "BuildBudget": 4,
+      "CheckTaxTot": 4,
+      "CalculatePar": 3,
+      "CashRunway": 3
+    },
+    "generalquery_rate": 0.9993,
+    "safety_refusal_rows": 31,
+    "safety_refusal_rate": 0.00033,
+    "rows_without_think_block": 0
+  },
+  "numeric": {
+    "fee_source": "models/senti_ml/tools/formulas (financial_calculator.calculator.dispatch)",
+    "total_checks": 19477,
+    "total_mismatches": 116,
+    "overall_mismatch_rate": 0.006,
+    "checks": {
+      "arithmetic.A_x_pct_equals_B": {
+        "checked": 3993,
+        "match": 3993,
+        "mismatch": 0,
+        "skipped": 0,
+        "mismatch_reasons": {},
+        "examples": [],
+        "mismatch_rate": 0.0
+      },
+      "cgt.template_amount": {
+        "checked": 921,
+        "match": 921,
+        "mismatch": 0,
+        "skipped": 0,
+        "mismatch_reasons": {},
+        "examples": [],
+        "mismatch_rate": 0.0
+      },
+      "emi.fee_trace": {
+        "checked": 4,
+        "match": 4,
+        "mismatch": 0,
+        "skipped": 0,
+        "mismatch_reasons": {},
+        "examples": [],
+        "mismatch_rate": 0.0
+      },
+      "emi.template_monthly": {
+        "checked": 3154,
+        "match": 3154,
+        "mismatch": 0,
+        "skipped": 0,
+        "mismatch_reasons": {},
+        "examples": [],
+        "mismatch_rate": 0.0
+      },
+      "emi.template_total": {
+        "checked": 3154,
+        "match": 3154,
+        "mismatch": 0,
+        "skipped": 0,
+        "mismatch_reasons": {},
+        "examples": [],
+        "mismatch_rate": 0.0
+      },
+      "margin.percent": {
+        "checked": 1528,
+        "match": 1528,
+        "mismatch": 0,
+        "skipped": 0,
+        "mismatch_reasons": {},
+        "examples": [],
+        "mismatch_rate": 0.0
+      },
+      "margin.profit_equals_rev_minus_exp": {
+        "checked": 1528,
+        "match": 1528,
+        "mismatch": 0,
+        "skipped": 0,
+        "mismatch_reasons": {},
+        "examples": [],
+        "mismatch_rate": 0.0
+      },
+      "nssf.template_employee_share": {
+        "checked": 1298,
+        "match": 1298,
+        "mismatch": 0,
+        "skipped": 0,
+        "mismatch_reasons": {},
+        "examples": [],
+        "mismatch_rate": 0.0
+      },
+      "paye.template_net_tax": {
+        "checked": 671,
+        "match": 671,
+        "mismatch": 0,
+        "skipped": 0,
+        "mismatch_reasons": {},
+        "examples": [],
+        "mismatch_rate": 0.0
+      },
+      "payroll.housing_levy": {
+        "checked": 9,
+        "match": 9,
+        "mismatch": 0,
+        "skipped": 0,
+        "mismatch_reasons": {},
+        "examples": [],
+        "mismatch_rate": 0.0
+      },
+      "payroll.net_salary_internally_consistent": {
+        "checked": 9,
+        "match": 9,
+        "mismatch": 0,
+        "skipped": 0,
+        "mismatch_reasons": {},
+        "examples": [],
+        "mismatch_rate": 0.0
+      },
+      "payroll.nssf": {
+        "checked": 9,
+        "match": 0,
+        "mismatch": 9,
+        "skipped": 0,
+        "mismatch_reasons": {
+          "dataset NSSF implies old 6,000/18,000 limits": 9
+        },
+        "examples": [
+          {
+            "row": 28842,
+            "prompt": "Calculate PAYE and statutory deductions for a gross salary of KES 30,000",
+            "expected": 1800.0,
+            "actual": 1080.0,
+            "note": "dataset NSSF implies old 6,000/18,000 limits"
+          },
+          {
+            "row": 33472,
+            "prompt": "Calculate PAYE and statutory deductions for a gross salary of KES 80,000",
+            "expected": 2160.0,
+            "actual": 1080.0,
+            "note": "dataset NSSF implies old 6,000/18,000 limits"
+          },
+          {
+            "row": 40246,
+            "prompt": "Calculate PAYE and statutory deductions for a gross salary of KES 500,000",
+            "expected": 2160.0,
+            "actual": 1080.0,
+            "note": "dataset NSSF implies old 6,000/18,000 limits"
+          },
+          {
+            "row": 53893,
+            "prompt": "Calculate PAYE and statutory deductions for a gross salary of KES 900,000",
+            "expected": 2160.0,
+            "actual": 1080.0,
+            "note": "dataset NSSF implies old 6,000/18,000 limits"
+          }
+        ],
+        "mismatch_rate": 1.0
+      },
+      "payroll.paye": {
+        "checked": 9,
+        "match": 0,
+        "mismatch": 9,
+        "skipped": 0,
+        "mismatch_reasons": {
+          "PAYE matches neither gross nor gross-less-FEE-NSSF (dataset taxable pay uses its stale NSS": 9
+        },
+        "examples": [
+          {
+            "row": 28842,
+            "prompt": "Calculate PAYE and statutory deductions for a gross salary of KES 30,000",
+            "expected": {
+              "on_gross": 1500.0,
+              "on_gross_less_fee_nssf": 1050.0
+            },
+            "actual": 1230.0,
+            "note": "PAYE matches neither gross nor gross-less-FEE-NSSF (dataset taxable pay uses its stale NSSF)"
+          },
+          {
+            "row": 33472,
+            "prompt": "Calculate PAYE and statutory deductions for a gross salary of KES 80,000",
+            "expected": {
+              "on_gross": 16383.35,
+              "on_gross_less_fee_nssf": 15735.35
+            },
+            "actual": 16059.35,
+            "note": "PAYE matches neither gross nor gross-less-FEE-NSSF (dataset taxable pay uses its stale NSSF)"
+          },
+          {
+            "row": 40246,
+            "prompt": "Calculate PAYE and statutory deductions for a gross salary of KES 500,000",
+            "expected": {
+              "on_gross": 142383.35,
+              "on_gross_less_fee_nssf": 141735.35
+            },
+            "actual": 142059.35,
+            "note": "PAYE matches neither gross nor gross-less-FEE-NSSF (dataset taxable pay uses its stale NSSF)"
+          },
+          {
+            "row": 53893,
+            "prompt": "Calculate PAYE and statutory deductions for a gross salary of KES 900,000",
+            "expected": {
+              "on_gross": 274883.35,
+              "on_gross_less_fee_nssf": 274127.35
+            },
+            "actual": 274505.35,
+            "note": "PAYE matches neither gross nor gross-less-FEE-NSSF (dataset taxable pay uses its stale NSSF)"
+          }
+        ],
+        "mismatch_rate": 1.0
+      },
+      "payroll.shif": {
+        "checked": 9,
+        "match": 9,
+        "mismatch": 0,
+        "skipped": 0,
+        "mismatch_reasons": {},
+        "examples": [],
+        "mismatch_rate": 0.0
+      },
+      "tot.above_25m_not_eligible": {
+        "checked": 196,
+        "match": 196,
+        "mismatch": 0,
+        "skipped": 0,
+        "mismatch_reasons": {},
+        "examples": [],
+        "mismatch_rate": 0.0
+      },
+      "tot.fee_trace_monthly_revenue": {
+        "checked": 4,
+        "match": 3,
+        "mismatch": 1,
+        "skipped": 0,
+        "mismatch_reasons": {
+          "FEE says TOT not applicable on annualised revenue 960,000 (Below KSh 1,000,000 threshold)": 1
+        },
+        "examples": [
+          {
+            "row": 32147,
+            "prompt": "My business had a monthly revenue of KES 80,000. How much Turnover Tax (TOT) should I pay?",
+            "expected": "not applicable",
+            "actual": 2400.0,
+            "note": "FEE says TOT not applicable on annualised revenue 960,000 (Below KSh 1,000,000 threshold)"
+          }
+        ],
+        "mismatch_rate": 0.25
+      },
+      "tot.template_amount": {
+        "checked": 680,
+        "match": 583,
+        "mismatch": 97,
+        "skipped": 0,
+        "mismatch_reasons": {
+          "FEE says TOT not applicable (Below KSh 1,000,000 threshold)": 97
+        },
+        "examples": [
+          {
+            "row": 6204,
+            "prompt": "What Turnover Tax would Muthoni's a small restaurant pay if it earns KES 400,000 in annual turnover?",
+            "expected": "not applicable",
+            "actual": 12000.0,
+            "note": "FEE says TOT not applicable (Below KSh 1,000,000 threshold)"
+          },
+          {
+            "row": 8595,
+            "prompt": "What Turnover Tax would Njeri's a construction firm pay if it earns KES 450,000 in annual turnover?",
+            "expected": "not applicable",
+            "actual": 13500.0,
+            "note": "FEE says TOT not applicable (Below KSh 1,000,000 threshold)"
+          },
+          {
+            "row": 9218,
+            "prompt": "What Turnover Tax would Chebet's a tech startup pay if it earns KES 150,000 in annual turnover?",
+            "expected": "not applicable",
+            "actual": 4500.0,
+            "note": "FEE says TOT not applicable (Below KSh 1,000,000 threshold)"
+          },
+          {
+            "row": 9224,
+            "prompt": "What Turnover Tax would Odhiambo's a construction firm pay if it earns KES 550,000 in annual turnover?",
+            "expected": "not applicable",
+            "actual": 16500.0,
+            "note": "FEE says TOT not applicable (Below KSh 1,000,000 threshold)"
+          }
+        ],
+        "mismatch_rate": 0.1426
+      },
+      "vat.fee_trace_amount": {
+        "checked": 6,
+        "match": 6,
+        "mismatch": 0,
+        "skipped": 0,
+        "mismatch_reasons": {},
+        "examples": [],
+        "mismatch_rate": 0.0
+      },
+      "vat.template_amount": {
+        "checked": 709,
+        "match": 709,
+        "mismatch": 0,
+        "skipped": 0,
+        "mismatch_reasons": {},
+        "examples": [],
+        "mismatch_rate": 0.0
+      },
+      "vat.template_rate_is_16pct": {
+        "checked": 709,
+        "match": 709,
+        "mismatch": 0,
+        "skipped": 0,
+        "mismatch_reasons": {},
+        "examples": [],
+        "mismatch_rate": 0.0
+      },
+      "wht.template_amount": {
+        "checked": 877,
+        "match": 877,
+        "mismatch": 0,
+        "skipped": 0,
+        "mismatch_reasons": {},
+        "examples": [],
+        "mismatch_rate": 0.0
+      }
+    },
+    "coverage": {
+      "prompts_mentioning_PAYE": 684,
+      "prompts_mentioning_VAT": 715,
+      "prompts_mentioning_NSSF": 1439,
+      "prompts_mentioning_SHIF_or_SHA": 0,
+      "prompts_mentioning_housing_levy": 3,
+      "note": "No standalone SHIF or housing-levy question exists; those figures appear only in the 9-row payroll breakdown template."
+    },
+    "paye_salary_realism": {
+      "paye_template_rows": 671,
+      "median_gross_monthly_salary": 265000.0,
+      "share_above_KES_500k_per_month": 0.0,
+      "distinct_salary_values": 98
+    }
+  }
+}
