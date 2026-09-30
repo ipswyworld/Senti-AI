@@ -88,6 +88,108 @@ def _re_irr(cash_flows):
     return res
 
 
+import math as _math
+
+# --- Options Greeks (previously echo stubs: option_delta returned its own input) ---
+# Units follow tools/formulas/derivatives_options.py: vega per 1 vol point (1%),
+# theta per calendar day, rho per 1% rate move. A Greek is undefined at expiry, so t <= 0 raises.
+def _greek_args(s, k, t, r, iv, option_type=None):
+    if s <= 0 or k <= 0 or iv <= 0:
+        raise ValueError("s, k and iv must be positive")
+    if t <= 0:
+        raise ValueError("t must be positive (Greeks are undefined at expiry)")
+    if option_type is None:
+        return None
+    kind = str(option_type).lower()
+    if kind not in ("call", "put"):
+        raise ValueError("option_type must be 'call' or 'put'")
+    return kind
+
+def _mkt_option_delta(s, k, t, r, iv, option_type="call"):
+    kind = _greek_args(s, k, t, r, iv, option_type)
+    return {"delta": _impl("derivatives_options", f"option_delta_{kind}")(s, k, t, r, iv)[f"delta_{kind}"]}
+
+def _mkt_option_gamma(s, k, t, r, iv):
+    _greek_args(s, k, t, r, iv)
+    return {"gamma": _impl("derivatives_options", "option_gamma")(s, k, t, r, iv)["gamma"]}
+
+def _mkt_option_vega(s, k, t, r, iv):
+    _greek_args(s, k, t, r, iv)
+    return {"vega": _impl("derivatives_options", "option_vega")(s, k, t, r, iv)["vega"]}
+
+def _mkt_option_theta(s, k, t, r, iv, option_type="call"):
+    kind = _greek_args(s, k, t, r, iv, option_type)
+    return {"theta": _impl("derivatives_options", f"option_theta_{kind}")(s, k, t, r, iv)[f"theta_{kind}"]}
+
+def _mkt_option_rho(s, k, t, r, iv, option_type="call"):
+    kind = _greek_args(s, k, t, r, iv, option_type)
+    return {"rho": _impl("derivatives_options", f"option_rho_{kind}")(s, k, t, r, iv)[f"rho_{kind}"]}
+
+# --- "Real but incomplete" Markets formulas: extended, old call shapes still work ---
+def _mkt_stochastic(close, low_14, high_14, k_history=None):
+    """%K as before. Pass the two previous %K values as k_history to also get %D
+    (the 3-period SMA of %K, the other half of the standard indicator)."""
+    if high_14 < low_14:
+        raise ValueError("high_14 must be >= low_14")
+    k = (close - low_14) / (high_14 - low_14) * 100 if high_14 > low_14 else 0
+    out = {"k": k}
+    if k_history is not None:
+        prev = list(k_history)
+        if len(prev) < 2:
+            raise ValueError("k_history needs the two previous %K values to compute %D")
+        out["d"] = (prev[-2] + prev[-1] + k) / 3
+    return out
+
+def _mkt_fibonacci(high, low):
+    """Standard retracement set. 23.6% and 38.2% keep their old values."""
+    if high < low:
+        raise ValueError("high must be >= low")
+    span = high - low
+    levels = {"0%": 0.0, "23.6%": 0.236, "38.2%": 0.382, "50%": 0.5, "61.8%": 0.618, "78.6%": 0.786, "100%": 1.0}
+    return {label: high - span * ratio for label, ratio in levels.items()}
+
+def _mkt_pivot_points(high, low, close):
+    """Classic floor-trader pivots: the pivot plus the support/resistance levels that are the point of using them."""
+    if high < low:
+        raise ValueError("high must be >= low")
+    p = (high + low + close) / 3
+    rng = high - low
+    return {"pivot": p, "r1": 2 * p - low, "s1": 2 * p - high, "r2": p + rng, "s2": p - rng,
+            "r3": high + 2 * (p - low), "s3": low - 2 * (high - p)}
+
+def _mkt_atr(high, low, prev_close, period=14):
+    """Scalars: one bar's True Range (old behaviour, key 'tr'). Lists (highs, lows, closes):
+    the Average True Range over `period` bars, which is what the name promises."""
+    if isinstance(high, (list, tuple)):
+        r = _checked(_impl("advanced_quant", "calc_average_true_range")(list(high), list(low), list(prev_close), period))
+        return {"atr": r["atr"], "period": period}
+    if high < low:
+        raise ValueError("high must be >= low")
+    return {"tr": max(high - low, abs(high - prev_close), abs(low - prev_close))}
+
+def _mkt_put_call_parity(call, k, r, t, put, s=None):
+    """implied spot = C + K*e^(-rT) - P. Pass the actual spot `s` to get parity_gap (0 when parity holds).
+    Uses math.exp, not the old hardcoded 2.718."""
+    implied_spot = call + k * _math.exp(-r * t) - put
+    out = {"parity": implied_spot}
+    if s is not None:
+        out["parity_gap"] = implied_spot - s
+    return out
+
+def _mkt_duration_macaulay(pv_cf, t, p=None):
+    """Lists of present values and times: the full Macaulay duration sum(pv*t)/price
+    (price defaults to sum(pv)). Scalars: a single cash flow (exact for a zero-coupon bond)."""
+    if isinstance(pv_cf, (list, tuple)):
+        if not isinstance(t, (list, tuple)) or len(pv_cf) != len(t) or not pv_cf:
+            raise ValueError("pv_cf and t must be equal-length, non-empty lists")
+        price = sum(pv_cf) if p is None else p
+        if price <= 0:
+            raise ValueError("bond price must be positive")
+        return {"duration": sum(pv * tt for pv, tt in zip(pv_cf, t)) / price}
+    if p is None or p <= 0:
+        raise ValueError("p (bond price) must be positive")
+    return {"duration": pv_cf * t / p}
+
 class CombinedFormulaRegistry:
     def __init__(self):
         self.formulas = {}
@@ -261,27 +363,27 @@ class CombinedFormulaRegistry:
             "earnings_per_share": ("Markets", lambda net, shares: {"eps": net / shares if shares > 0 else 0}),
             "dividend_payout_ratio": ("Markets", lambda div, net: {"payout": div / net if net > 0 else 0}),
             "relative_strength_index": ("Markets", _mkt_rsi),
-            "stochastic_oscillator": ("Markets", lambda close, low_14, high_14: {"k": (close - low_14) / (high_14 - low_14) * 100 if high_14 > low_14 else 0}),
+            "stochastic_oscillator": ("Markets", _mkt_stochastic),
             "moving_average_crossover": ("Markets", lambda fast, slow: {"crossover": fast > slow}),
-            "fibonacci_retracement_levels": ("Markets", lambda high, low: {"23.6%": high - (high-low)*0.236, "38.2%": high - (high-low)*0.382}),
-            "pivot_points": ("Markets", lambda high, low, close: {"pivot": (high + low + close) / 3}),
-            "average_true_range": ("Markets", lambda high, low, prev_close: {"tr": max(high-low, abs(high-prev_close), abs(low-prev_close))}),
+            "fibonacci_retracement_levels": ("Markets", _mkt_fibonacci),
+            "pivot_points": ("Markets", _mkt_pivot_points),
+            "average_true_range": ("Markets", _mkt_atr),
             "commodity_channel_index": ("Markets", lambda tp, sma, md: {"cci": (tp - sma) / (0.015 * md) if md > 0 else 0}),
             "on_balance_volume": ("Markets", lambda prev_obv, close, prev_close, volume: {"obv": prev_obv + (volume if close > prev_close else -volume)}),
             "accumulation_distribution_line": ("Markets", lambda high, low, close, volume: {"ad": ((close - low) - (high - close)) / (high - low) * volume if high > low else 0}),
             "volume_weighted_average_price": ("Markets", lambda pv, v: {"vwap": pv / v if v > 0 else 0}),
             "implied_volatility": ("Markets", _mkt_implied_vol),
             "historical_volatility": ("Markets", lambda returns_std: {"hv": returns_std * (252**0.5)}),
-            "option_delta": ("Markets", lambda d1: {"delta": d1}),
-            "option_gamma": ("Markets", lambda gamma: {"gamma": gamma}),
-            "option_theta": ("Markets", lambda theta: {"theta": theta}),
-            "option_vega": ("Markets", lambda vega: {"vega": vega}),
-            "option_rho": ("Markets", lambda rho: {"rho": rho}),
-            "put_call_parity": ("Markets", lambda call, k, r, t, put: {"parity": call + k * (2.718**(-r*t)) - put}),
+            "option_delta": ("Markets", _mkt_option_delta),
+            "option_gamma": ("Markets", _mkt_option_gamma),
+            "option_theta": ("Markets", _mkt_option_theta),
+            "option_vega": ("Markets", _mkt_option_vega),
+            "option_rho": ("Markets", _mkt_option_rho),
+            "put_call_parity": ("Markets", _mkt_put_call_parity),
             "black_scholes_call": ("Markets", lambda s, k, t, r, iv: _mkt_black_scholes("call", s, k, t, r, iv)),
             "black_scholes_put": ("Markets", lambda s, k, t, r, iv: _mkt_black_scholes("put", s, k, t, r, iv)),
             "yield_to_maturity_approx": ("Markets", lambda c, f, p, n: {"ytm": (c + (f-p)/n) / ((f+p)/2)}),
-            "duration_macaulay": ("Markets", lambda pv_cf, t, p: {"duration": pv_cf * t / p if p > 0 else 0}),
+            "duration_macaulay": ("Markets", _mkt_duration_macaulay),
             "duration_modified": ("Markets", lambda mac_dur, ytm: {"mod_duration": mac_dur / (1 + ytm)}),
 
             # 7. Accounting (30)

@@ -105,6 +105,20 @@ def option_theta_put(S: float, K: float, T: float, r: float, sigma: float) -> di
     theta = (term1 + term2) / 365
     return {"theta_put": round(theta, 4), "formatted": f" Put Theta (Daily): {theta:.4f}"}
 
+def option_rho_call(S: float, K: float, T: float, r: float, sigma: float) -> dict:
+    """Call rho per 1% (0.01) change in the risk-free rate, the same per-1% convention
+    option_vega uses. Was missing: the registry's option_rho was a fake echo stub."""
+    if T <= 0: return {"rho_call": 0}
+    _, d2 = _d1_d2(S, K, T, r, sigma)
+    rho = K * T * math.exp(-r * T) * norm.cdf(d2) * 0.01
+    return {"rho_call": round(rho, 4), "formatted": f" Call Rho (per 1%): {rho:.4f}"}
+
+def option_rho_put(S: float, K: float, T: float, r: float, sigma: float) -> dict:
+    if T <= 0: return {"rho_put": 0}
+    _, d2 = _d1_d2(S, K, T, r, sigma)
+    rho = -K * T * math.exp(-r * T) * norm.cdf(-d2) * 0.01
+    return {"rho_put": round(rho, 4), "formatted": f" Put Rho (per 1%): {rho:.4f}"}
+
 def put_call_parity_put_price(call_price: float, S: float, K: float, r: float, T: float) -> dict:
     put_price = call_price + K * math.exp(-r * T) - S
     return {"implied_put_price": round(put_price, 4), "formatted": f" Implied Put Price: {put_price:.4f}"}
