@@ -62,6 +62,7 @@ mod graphql;
 // Layer 10: real agent execution — the 404 real agent definitions
 // finally have a live, reachable invocation path.
 mod agent_bridge;
+mod agent_governance;
 mod agent_invocation;
 // Task #161: SentiAgentSystem::boot() + a real caller for
 // agents/lifecycle/monitoring/security — see agent_ops.rs's own header.

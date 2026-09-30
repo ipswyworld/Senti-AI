@@ -426,6 +426,7 @@ pub fn build(state: AppState) -> Router {
         // definitions' first live, reachable invocation path.
         .route("/api/v2/agents/:key",                      get(agent_invocation::get_agent_definition))
         .route("/api/v2/agents/:key/invoke",                post(agent_invocation::invoke_agent))
+        .route("/api/v2/agents/approvals/:request_id/execute", post(crate::agent_governance::execute_approved_tool))
         // Task #161: SentiAgentSystem::boot() + a real caller for
         // agents/lifecycle/monitoring/security (see agent_ops.rs).
         .route("/api/v2/agents/system/status",              get(agent_ops::system_status))

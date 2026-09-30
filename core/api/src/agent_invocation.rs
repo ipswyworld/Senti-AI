@@ -168,7 +168,7 @@ pub async fn invoke_agent(
     claims: Claims,
     Path(agent_key): Path<String>,
     Json(payload): Json<InvokeAgentPayload>,
-) -> Result<Json<serde_json::Value>, AppError> {
+) -> Result<(axum::http::StatusCode, Json<serde_json::Value>), AppError> {
     let def = senti_core::tools::platform_state::AGENT_REGISTRY.get(&agent_key)
         .ok_or_else(|| AppError::NotFound(format!("agent '{}' not found in the real agent registry", agent_key)))?;
 
@@ -222,18 +222,66 @@ pub async fn invoke_agent(
     agent.initialize().await
         .map_err(|e| AppError::Internal(format!("agent '{}' failed to initialize: {:?}", agent_key, e)))?;
 
-    let task = AgentTask { input: payload.input, tenant_id, mission_id: None };
+    // W22: today's token budget for this tenant (or personal user). An exhausted budget is refused HERE, before
+    // any model call. Otherwise it becomes the run's own cap, so a run can never spend past what is left.
+    let tenant_key = crate::agent_governance::tenant_key(&claims);
+    let token_budget = crate::agent_governance::run_token_budget(&state.pg, &tenant_key).await
+        .map_err(|e| AppError::Internal(format!("could not read the agent token budget: {}", e)))?;
+    if token_budget == 0 {
+        return Err(AppError::RateLimited("The daily AI usage budget for this account is used up; it resets tomorrow.".to_string()));
+    }
+
+    // W2/W5/W6: bounded multi-step loop, a tool gate driven by the agent's permissions (money tools are always
+    // held for a second person), and an audit row written before every tool runs.
+    let governance = Arc::new(senti_agent_base::execution::Governance {
+        limits: senti_agent_base::execution::RunLimits {
+            max_steps: senti_agent_base::execution::DEFAULT_MAX_STEPS,
+            max_tokens: token_budget,
+        },
+        gate: Arc::new(crate::agent_governance::PermissionToolGate {
+            agent_requires_approval: def.permissions.requires_approval,
+        }),
+        audit: Arc::new(crate::agent_governance::PgAuditSink::new(state.pg.clone(), tenant_key.clone(), agent_key.clone())),
+    });
+
+    let task = AgentTask {
+        input: payload.input, tenant_id, mission_id: None,
+        actor: Some(claims.sub.clone()), governance: Some(governance),
+    };
     let output = agent.execute(task).await
         .map_err(|e| AppError::Internal(format!("agent '{}' execution failed: {:?}", agent_key, e)))?;
 
-    Ok(Json(json!({
+    crate::agent_governance::record_usage(&state.pg, &tenant_key, output.est_tokens).await;
+
+    // A held tool call becomes an approval request a DIFFERENT person must approve; nothing has been executed.
+    let mut status = axum::http::StatusCode::OK;
+    let mut pending = serde_json::Value::Null;
+    if let Some(p) = &output.pending_approval {
+        let request_id = crate::agent_governance::create_tool_approval(
+            &state.pg, &tenant_key, &claims.sub, &agent_key, &output.run_id, p,
+        ).await.map_err(|e| AppError::Internal(format!("could not create the approval request: {}", e)))?;
+        status = axum::http::StatusCode::ACCEPTED;
+        pending = json!({
+            "request_id": request_id, "tool_key": p.tool_key, "reason": p.reason,
+            "next": "Ask an approver in your workspace to approve this request, then POST /api/v2/agents/approvals/{request_id}/execute",
+        });
+    }
+
+    Ok((status, Json(json!({
         "agent_key": agent_key,
+        "run_id": output.run_id,
         "response": output.response,
+        "stop_reason": output.stop_reason.as_str(),
         "tools_invoked": output.tools_invoked.iter().map(|t| json!({
             "tool_key": t.tool_key, "success": t.success,
         })).collect::<Vec<_>>(),
         "unresolved_tool_request": output.unresolved_tool_request,
-    })))
+        "pending_approval": pending,
+        "usage": {
+            "steps": output.steps, "llm_calls": output.llm_calls,
+            "est_tokens": output.est_tokens, "duration_ms": output.duration_ms,
+        },
+    }))))
 }
 
 /// GET /api/v2/agents/:key — real detail lookup, useful for a caller to
