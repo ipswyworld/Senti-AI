@@ -11,12 +11,37 @@
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 class ApiError extends Error {
-  constructor(message, status) {
+  constructor(message, status, { retryAfter } = {}) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    // Seconds the server asked us to wait (429/503 Retry-After), when it sent one.
+    this.retryAfter = retryAfter ?? null;
   }
 }
+
+// Status-specific wording for responses whose body carries no message of
+// its own (rate limiters and gateways commonly answer with an empty body),
+// so the user never sees a bare "Request failed" for these.
+const STATUS_FALLBACKS = {
+  403: "You don't have permission to do that.",
+  409: 'That conflicts with the current state - refresh and try again.',
+  429: 'Too many requests - please wait a moment and try again.',
+};
+
+// Turns a non-2xx response into an ApiError. `error` may be a string or an
+// { message } object depending on which handler produced it.
+const toApiError = async (resp, fallback = 'Request failed') => {
+  const body = await resp.json().catch(() => ({}));
+  const raw = body?.error ?? body?.message;
+  const fromBody = typeof raw === 'string' ? raw : raw?.message;
+  const retryAfter = Number(resp.headers?.get?.('Retry-After'));
+  return new ApiError(
+    fromBody || STATUS_FALLBACKS[resp.status] || fallback,
+    resp.status,
+    { retryAfter: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined },
+  );
+};
 
 const PUBLIC_PATHS = ['/api/v2/auth/login', '/api/v2/auth/register'];
 
@@ -48,12 +73,16 @@ const sentiFetch = async (path, options = {}) => {
     throw new ApiError('Session expired, please sign in again', 401);
   }
 
-  if (!resp.ok) {
-    const body = await resp.json().catch(() => ({ error: resp.statusText }));
-    throw new ApiError(body.error || body.message || 'Request failed', resp.status);
-  }
+  if (!resp.ok) throw await toApiError(resp);
 
-  return resp.status === 204 ? null : resp.json();
+  if (resp.status === 204) return null;
+  // A 2xx with a non-JSON body (proxy error page, truncated response) is a
+  // failed request, not a raw SyntaxError leaking to the UI.
+  try {
+    return await resp.json();
+  } catch {
+    throw new ApiError('Unexpected response from the server', resp.status);
+  }
 };
 
 // ── STRUCTURED CONTENT BLOCKS (Track A) ─────────────────────
@@ -136,10 +165,14 @@ export const uploadDocument = async (file, tenantId, documentType = 'receipt') =
     throw new ApiError('Network error - check your connection', 0);
   }
 
-  if (!resp.ok) {
-    const body = await resp.json().catch(() => ({ error: resp.statusText }));
-    throw new ApiError(body.error || 'Upload failed', resp.status);
+  // Same session handling as sentiFetch: an expired token on upload must
+  // not leave the user stuck with a dead session and a generic failure.
+  if (resp.status === 401) {
+    localStorage.removeItem('senti_token');
+    window.location.href = '/login';
+    throw new ApiError('Session expired, please sign in again', 401);
   }
+  if (!resp.ok) throw await toApiError(resp, 'Upload failed');
   return resp.json();
 };
 
