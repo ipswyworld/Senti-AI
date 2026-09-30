@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { colors, radii, spacing, typography } from '../theme/colors';
-import { BudgetCategory, formatKES } from '../data/mockData';
+import { BudgetCategory, formatKES } from '../data/staticContent';
 
 interface CategoryBarProps {
   category: BudgetCategory;

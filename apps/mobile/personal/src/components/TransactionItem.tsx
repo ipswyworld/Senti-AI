@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { colors, radii, spacing, typography } from '../theme/colors';
-import { Transaction, formatKES, formatRelativeDate } from '../data/mockData';
+import { Transaction, formatKES, formatRelativeDate } from '../data/staticContent';
 
 interface TransactionItemProps {
   transaction: Transaction;

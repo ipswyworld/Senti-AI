@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../theme/colors';
-import { ReportSection } from '../data/mockData';
+import { ReportSection } from '../data/staticContent';
 
 interface ReportSummaryProps {
   summaryCards: { label: string; value: string; color: string }[];

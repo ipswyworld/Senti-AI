@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Colors } from '../theme/colors';
-import { ActivityEvent } from '../data/mockData';
+import { ActivityEvent } from '../data/staticContent';
 
 interface ActivityItemProps {
   event: ActivityEvent;

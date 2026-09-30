@@ -20,7 +20,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { colors, radii, spacing, typography } from '../theme/colors';
-import { quickActions, formatKES, getTimeGreeting, Transaction } from '../data/mockData';
+import { quickActions, formatKES, getTimeGreeting, Transaction } from '../data/staticContent';
 import { authApi, transactionsApi } from '../lib/api';
 import { subscribeToNotifications } from '../lib/notificationSocket';
 import GradientCard from '../components/GradientCard';

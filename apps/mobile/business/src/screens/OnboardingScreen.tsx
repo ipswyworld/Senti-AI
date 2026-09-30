@@ -13,7 +13,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import LinearGradient from 'react-native-linear-gradient';
 import { Colors } from '../theme/colors';
 import { useStore } from '../store/useStore';
-import { onboardingSlides } from '../data/mockData';
+import { onboardingSlides } from '../data/staticContent';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 

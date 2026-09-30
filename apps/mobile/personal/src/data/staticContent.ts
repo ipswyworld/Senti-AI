@@ -1,4 +1,6 @@
-// apps/mobile/personal/src/data/mockData.ts
+// Renamed from mockData.ts (audit A-17): this file holds types, formatKES and static UI copy, NOT fabricated
+// data. The old name invited someone to "just add one more field" of fake data. CI now fails on mock*-named files.
+// apps/mobile/personal/src/data/staticContent.ts
 //
 // Real, reusable pieces only. The fabricated financial data this file
 // used to export (mockUser, mockTransactions, mockBudgetCategories,

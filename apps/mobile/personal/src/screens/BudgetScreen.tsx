@@ -25,7 +25,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { colors, radii, spacing, typography } from '../theme/colors';
-import { formatKES, Transaction } from '../data/mockData';
+import { formatKES, Transaction } from '../data/staticContent';
 import { transactionsApi } from '../lib/api';
 import TransactionItem from '../components/TransactionItem';
 

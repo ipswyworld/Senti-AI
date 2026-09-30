@@ -11,7 +11,7 @@ import {
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../theme/colors';
 import { useStore } from '../store/useStore';
-import { settingsMenuItems, companyInfo } from '../data/mockData';
+import { settingsMenuItems, companyInfo } from '../data/staticContent';
 
 const iconMap: Record<string, keyof typeof Ionicons.glyphMap> = {
   building: 'business-outline',

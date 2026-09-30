@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { colors, gradients, radii, spacing, typography } from '../theme/colors';
-import { onboardingSlides } from '../data/mockData';
+import { onboardingSlides } from '../data/staticContent';
 import { useStore } from '../store/useStore';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
