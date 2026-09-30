@@ -114,7 +114,7 @@ under Closed so they are not re-litigated.
 | A-04 | Upgrade Jinja2 / python-dotenv / weasyprint; check starlette | DONE except torch (= P0-6) |
 | A-03b | **Rust manifest upgrades, need a running Postgres to compile-check `backend`:** `sqlx` 0.7->0.8 (RUSTSEC-2024-0363); `oauth2` 4->5 (moves off reqwest 0.11 / rustls 0.21 / webpki 0.101); `clickhouse` 0.11->0.13+ and `tonic`/`tonic-build` 0.11->0.12 (drop hyper 0.14 / h2 0.3); `prometheus` 0.13->0.14 (protobuf 3). Docker Desktop did not start in this session; start it (or any Postgres with migrations) and run `cargo check -p backend` first | OPEN (blocked on a database) |
 | A-04b | **torch 2.3.0 -> 2.11+ (20 advisories; 2.13.0 clears the last)** and re-test `sentence-transformers` and the GPU/CUDA image build together; also visually spot-check an invoice PDF from the docgen image on weasyprint 70 | OPEN (needs the ML/GPU image) |
-| A-05 | Make `pip-audit` and `cargo-audit` blocking; add Dependabot | PARTIAL: the dependency gate now blocks on new advisories (see P0-7). Dependabot not added yet |
+| A-05 | Make `pip-audit` and `cargo-audit` blocking; add Dependabot | PARTIAL: the dependency gate now blocks on new advisories (see P0-7). **Dependabot added** (`.github/dependabot.yml`: actions, cargo, npm, three pip dirs; torch excluded until A-04b) |
 | A-06 | Secrets: boot from vault, not `.env` (note: `.env` was never committed) | OPEN |
 | A-07 | Triage 55 request-path `unwrap()`s | OPEN |
 | A-08 | DAST (ZAP) against staging; permanent IDOR regression suite | OPEN |
@@ -124,12 +124,12 @@ under Closed so they are not re-litigated.
 | ID | Item | Status |
 |---|---|---|
 | A-10 | `deploy.yml` filled in | PARTIAL (see CD stream, uncommitted) |
-| A-11 | `release.yml`, `backend-ci.yml`, `frontend-ci.yml`, `mobile-ci.yml`, `docs.yml` still 0 bytes | OPEN |
+| A-11 | **DONE:** the 5 zero-byte workflow files (`backend-ci`, `frontend-ci`, `mobile-ci`, `docs`, `release`) were deleted; they implied CI coverage that did not exist. Real CI is `ci.yml`, `security-scan.yml`, `services-smoke.yml`, `deploy.yml`. `release.yml` returns with C-4 | DONE |
 | A-12 | Fix JS scan path + remove `\|\| true` | DONE (= P0-7) |
 | A-05b | **35 gated npm advisories in the baseline** (high/critical across vite, sharp, js-yaml, joi, postcss, nanoid, image-size, @xmldom/xmldom and others; 34 findings at the workspace root). Run `npm audit fix`, regression-test the 6 web apps and 2 mobile apps, then shrink the baseline | OPEN |
 | A-04c | `orjson 3.10.3` and `datasets 2.19.0` in `models/senti_ml/training/requirements_training.txt` (never scanned before the new gate). Also `knowledge/ingestion/data_pipeline/requirements.txt` uses ranges, so it cannot be audited until pinned | OPEN |
 | A-11b | `scripts/security/ssdf/security_gate.py`, run by the **production release job** in `ci.yml`, has stale paths: it builds `backend/Cargo.toml` (real crate: `core/api`) and type-checks `senti_ml/` (real: `models/senti_ml`). Its blocking `cargo build --release` with `-D warnings` cannot pass with 205 warnings, or without a database for sqlx. That job has probably never passed | OPEN |
-| A-13 | Pin third-party actions to SHAs | OPEN |
+| A-13 | **DONE:** all 23 `uses:` lines (12 distinct actions, incl. `trivy-action@master`, a moving branch inside the security gate) are pinned to commit SHAs with the ref kept as a comment. `dtolnay/rust-toolchain` reads its toolchain from its ref, so `toolchain: stable` was added explicitly. Diff verified to touch only `uses:` lines | DONE |
 | A-14 | Backend coverage gate | OPEN |
 
 ### Frontend / mobile
