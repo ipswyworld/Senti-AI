@@ -649,6 +649,72 @@ async fn log_dsr_request(
 // document. Confirmed no export endpoint existed anywhere in compliance/
 // or elsewhere before this.
 
+/// Tables holding the caller's own content, keyed by `user_hash`, included in the data export. This list is an
+/// ALLOWLIST and the names are interpolated into SQL, so it must only ever contain literals (never request data).
+///
+/// Deliberately NOT here: credentials and secrets (`passkey_credentials`, `passkey_challenges`, `api_keys`,
+/// `webhook_endpoints`, `user_security_attributes`, `stepup_events`), and `canonical_customers` (a business's own
+/// customer records, not the account holder's data). Partitioned tables are read through their parent, which
+/// covers every partition. `scripts/ci/check_dsr_coverage.py` fails CI when a new `user_hash` table is in neither
+/// this list nor its documented exclusions, so a new table cannot silently fall out of "download my data".
+const EXPORT_USER_TABLES: &[&str] = &[
+    "user_profiles", "user_time_profiles", "user_memory", "user_feedback", "issue_reports",
+    "tasks", "reminders", "notification_log", "notification_prefs",
+    "market_portfolios", "market_watchlists", "market_alerts", "market_strategies", "trade_journal", "watchlist_entries",
+    "documents", "evidence_vault", "business_unit_members", "user_roles", "user_portal_assignments", "tenant_members",
+    "subscriptions", "senti_subscriptions", "item_activations", "item_reviews", "item_usage_events",
+    "decision_records", "fee_calculation_log", "ai_tool_calls", "search_query_log", "api_usage_log", "ab_results",
+    "backtests", "omni_events", "channel_identities", "mcp_connections", "artifact_edit_log", "sandbox_sessions",
+    "privacy_dsr_requests", "audit_log", "session_audit", "review_queue",
+];
+
+/// `user_hash` tables the generic export intentionally does NOT include, each with the reason. `users`, `threads`
+/// (and their messages) and `personal_transactions` are exported by the hand-written sections above. The
+/// coverage test below requires every `user_hash` table to appear in exactly one of these three places.
+const EXPORT_HANDLED_ELSEWHERE: &[&str] = &["users", "threads", "personal_transactions"];
+const EXPORT_EXCLUDED: &[(&str, &str)] = &[
+    ("api_keys", "credential material (hashed keys); the user can list keys through the API"),
+    ("passkey_credentials", "credential material"),
+    ("passkey_challenges", "ephemeral authentication state"),
+    ("user_security_attributes", "security controls; disclosing them would weaken them"),
+    ("stepup_events", "authentication telemetry, overlaps session_audit"),
+    ("webhook_endpoints", "contains signing secrets"),
+    ("canonical_customers", "a business's own customer records, not the account holder's personal data"),
+    ("artifact_presence", "ephemeral presence state, not retained"),
+];
+
+/// Rows per table included in the export; a table that hits it is flagged `truncated` rather than silently cut.
+const EXPORT_ROWS_PER_TABLE: i64 = 5000;
+
+/// Reads the caller's rows from every allowlisted table. Each table is read independently: a table that does not
+/// exist in this deployment, or that errors, is reported under `errors` and never fails or silently shrinks the rest.
+async fn export_user_tables(pg: &sqlx::PgPool, user_hash: &str) -> serde_json::Value {
+    let mut data = serde_json::Map::new();
+    let mut errors = serde_json::Map::new();
+    let mut seen = std::collections::HashSet::new();
+    for table in EXPORT_USER_TABLES {
+        if !seen.insert(*table) {
+            continue;
+        }
+        let sql = format!("SELECT to_jsonb(t) AS row FROM {table} t WHERE t.user_hash = $1 LIMIT {}", EXPORT_ROWS_PER_TABLE + 1);
+        match sqlx::query(&sql).bind(user_hash).fetch_all(pg).await {
+            Ok(rows) => {
+                let truncated = rows.len() as i64 > EXPORT_ROWS_PER_TABLE;
+                let items: Vec<serde_json::Value> = rows.into_iter().take(EXPORT_ROWS_PER_TABLE as usize)
+                    .filter_map(|r| r.try_get::<serde_json::Value, _>("row").ok()).collect();
+                if !items.is_empty() || truncated {
+                    data.insert((*table).to_string(), json!({ "rows": items, "truncated": truncated }));
+                }
+            }
+            Err(e) => {
+                tracing::warn!(table = *table, error = %e, "data export: table could not be read");
+                errors.insert((*table).to_string(), json!("could not be read"));
+            }
+        }
+    }
+    json!({ "tables": data, "errors": errors })
+}
+
 pub async fn export_my_data(
     State(state): State<AppState>,
     auth:         AuthUser,
@@ -725,6 +791,7 @@ pub async fn export_my_data(
     }
 
     let transaction_count = all_transactions.len();
+    let other_data = export_user_tables(&state.pg, &auth.user_hash).await;
     let dsr = log_dsr_request(&state.pg, &auth.user_hash, auth.tenant_id.as_deref(), "export").await;
 
     Ok(Json(json!({
@@ -734,6 +801,7 @@ pub async fn export_my_data(
         "sessions": sessions.0,
         "transactions": all_transactions,
         "transaction_count": transaction_count,
+        "other_data": other_data,
         "privacy_jurisdiction": dsr.jurisdiction_code,
         "response_due_by": dsr.due_by,
     })))
@@ -879,4 +947,49 @@ pub async fn delete_my_account(
         .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
     Ok(Json(DeleteAccountResponse { deleted: true, user_hash, deleted_at: now }))
+}
+
+#[cfg(test)]
+mod dsr_coverage_tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+    use sqlx::Row;
+
+    /// Every table with a `user_hash` column must be accounted for by the data export: exported by a hand-written
+    /// section, in the generic allowlist, or explicitly excluded with a reason. A new table that is in none of them
+    /// fails this test, so "download my data" cannot silently stop being complete. Reads the real catalog; skipped
+    /// when no database is reachable.
+    #[tokio::test]
+    async fn every_user_hash_table_is_exported_or_explicitly_excluded() {
+        let Ok(url) = std::env::var("DATABASE_URL") else { return };
+        let Ok(pg) = sqlx::PgPool::connect(&url).await else { return };
+        let rows = sqlx::query(
+            "SELECT DISTINCT c.table_name FROM information_schema.columns c \
+             JOIN pg_class k ON k.relname = c.table_name AND k.relnamespace = 'public'::regnamespace \
+             WHERE c.column_name = 'user_hash' AND c.table_schema = 'public' \
+               AND k.relkind IN ('r', 'p') AND NOT k.relispartition AND c.table_name NOT LIKE '%pre_partition_backup'",
+        )
+        .fetch_all(&pg)
+        .await
+        .unwrap();
+        let accounted: std::collections::HashSet<&str> = EXPORT_USER_TABLES.iter().copied()
+            .chain(EXPORT_HANDLED_ELSEWHERE.iter().copied())
+            .chain(EXPORT_EXCLUDED.iter().map(|(t, _)| *t))
+            .collect();
+        let missing: Vec<String> = rows.iter().map(|r| r.get::<String, _>("table_name"))
+            .filter(|t| !accounted.contains(t.as_str())).collect();
+        assert!(missing.is_empty(), "user_hash tables missing from the data export (add to EXPORT_USER_TABLES or EXPORT_EXCLUDED with a reason): {missing:?}");
+    }
+
+    #[test]
+    fn exclusions_carry_a_reason_and_do_not_overlap_the_export() {
+        for (t, why) in EXPORT_EXCLUDED {
+            assert!(!why.is_empty(), "{t} needs a reason");
+            assert!(!EXPORT_USER_TABLES.contains(t), "{t} is both exported and excluded");
+        }
+        // names are interpolated into SQL: they must be plain identifiers
+        for t in EXPORT_USER_TABLES {
+            assert!(t.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_'), "unsafe table name {t}");
+        }
+    }
 }
