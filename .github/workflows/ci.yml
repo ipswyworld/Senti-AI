@@ -29,20 +29,18 @@ jobs:
       - name: Secret scan
         run: python scripts/security/ssdf/secret_scan.py .
 
-      - name: Dependency scan — Rust
+      - name: Install dependency scanners
         run: |
-          cargo install cargo-audit --quiet
-          cargo audit --file core/api/Cargo.toml --json > /tmp/rust-audit.json
-          python scripts/security/ssdf/dependency_scan.py
-
-      - name: Dependency scan — Python
-        run: |
+          cargo install cargo-audit --locked --quiet
           pip install pip-audit --quiet
-          pip-audit -r models/senti_ml/requirements.txt --format json > /tmp/pip-audit.json
 
-      - name: Dependency scan — Node
-        run: |
-          cd frontend && npm audit --json > /tmp/npm-audit.json || true
+      # Audit P0-7 / A-05. Replaces three steps that could never fail: `cargo audit --file
+      # core/api/Cargo.toml` (that flag takes a lockfile), `pip-audit` output that nothing read, and
+      # `cd frontend && npm audit ... || true` (there is no frontend/ directory). The gate scans the
+      # root Cargo.lock, the pinned requirements files and the npm workspace lock, fails if a scanner
+      # cannot run, and fails on any advisory that is not in the time-boxed advisory_baseline.json.
+      - name: Dependency gate (Rust, Python, Node)
+        run: python scripts/security/ssdf/dependency_scan.py
 
       - name: SAST — Semgrep
         uses: returntocorp/semgrep-action@v1
