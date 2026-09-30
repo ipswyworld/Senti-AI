@@ -53,6 +53,13 @@ jobs:
       - name: Fee-image import check
         run: python scripts/ci/check_fee_image_imports.py
 
+      # C-6: base manifests still say `:latest`; the overlays must pin every image (placeholder tag until
+      # deploy.yml bumps it). Renders both overlays (kubectl kustomize) and fails on :latest/untagged.
+      - name: Kustomize image-pinning check
+        run: |
+          pip install pyyaml --quiet
+          python scripts/ci/check_no_latest_images.py
+
       - name: Install dependency scanners
         run: |
           cargo install cargo-audit --locked --quiet
@@ -287,6 +294,70 @@ jobs:
           sleep 20
           python scripts/deploy/smoke_tests.py --port 8000
           docker compose down
+
+  # ── BACKEND COVERAGE GATE (audit A-14) ─────────────────────────
+  # Line coverage of the `backend` crate (core/api, the same scope the Tests job's `cargo test` covers),
+  # compared with the floor in scripts/ci/coverage_floor.txt. The floor starts at 0 because no Rust
+  # coverage number has ever been measured: the FIRST run of this job must be used to record the real
+  # figure (see the comment in coverage_floor.txt), after which the gate is live. Never run on a real
+  # runner when written; if the toolchain step fails, fix it here rather than removing the gate.
+  coverage:
+    name: Backend coverage gate
+    needs: security
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: senti_test
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_pass
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+        with:
+          toolchain: stable
+          components: llvm-tools-preview
+
+      - name: Install cargo-llvm-cov
+        run: cargo install cargo-llvm-cov --locked --quiet
+
+      - name: Measure line coverage (backend)
+        run: |
+          DATABASE_URL=postgresql://test_user:test_pass@localhost/senti_test \
+          cargo llvm-cov -p backend --all-features --json --summary-only --output-path coverage-summary.json
+
+      - name: Coverage floor (ratchet)
+        shell: bash  # explicit bash enables pipefail, so a failing check is not masked by `| tee`
+        run: |
+          python scripts/ci/coverage_ratchet.py check --llvm-cov-json coverage-summary.json | tee coverage-result.txt
+          {
+            echo "## Backend line coverage"
+            echo '```'
+            cat coverage-result.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage summary
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: coverage-summary
+          path: coverage-summary.json
+          if-no-files-found: ignore
 
   # ── DEPLOY — STAGING ───────────────────────────────────────────
   deploy-staging:

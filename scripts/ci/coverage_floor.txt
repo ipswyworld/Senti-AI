@@ -1,0 +1,10 @@
+# Minimum backend (core/api, package `backend`) line coverage, in percent. Read by scripts/ci/coverage_ratchet.py.
+#
+# INITIAL VALUE 0 IS A PLACEHOLDER, NOT A MEASUREMENT. Rust coverage has never been measured for this
+# repo (cargo was not run when this gate was written). The first run of the `coverage` job in
+# .github/workflows/ci.yml prints "measured line coverage: NN.NN%" and uploads coverage-summary.json.
+# Record that real number by running:
+#     python scripts/ci/coverage_ratchet.py ratchet --measured NN.NN --write
+# and commit the result. After that the gate fails any change that drops coverage below the floor.
+# The floor only moves up automatically; lowering it is a deliberate, reviewed edit.
+0
