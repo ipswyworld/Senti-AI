@@ -306,6 +306,18 @@ Overlaps to reconcile, not duplicate: O-3/O-4 feed SRE (Stream 5), whose Financi
 
 ---
 
+## Deploy blockers introduced by Phase 1 fixes
+
+Do not deploy commit `6c2c9609` or later to staging/production until these are done:
+
+| ID | Blocker | Needs |
+|---|---|---|
+| **DB-1** | P0-4 CORS now denies all origins outside development/testing when `CORS_ALLOWED_ORIGINS` is unset. `configs/staging/app.env` and `configs/production/app.env` do not set it, so browser frontends would be blocked after deploy. | **Owner:** the real frontend origins for staging and production (only `api.senti.ai` is known, and that is the API, not a frontend) |
+| **DB-2** | P0-2 makes staging/production refuse to boot unless `USE_ML_WORKERS=true`. Both configs already set it (verified), but the LLM worker must actually be reachable at `LLM_WORKER_URL` or every chat answer fails instead of returning a stub. | Confirm the LLM worker is deployed in each environment |
+| **DB-3** | Neither Phase 1A change has been compiled (sqlx needs Postgres). | Run `cargo check -p backend` with the DB up before deploying |
+
+---
+
 ## Owner decisions needed (blocking, not engineering)
 
 1. **W23:** stop booting 207 resident no-op agents, or keep them for a mission API?

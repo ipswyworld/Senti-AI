@@ -260,7 +260,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         // config::require_secret_in_prod: it is only acceptable in
         // development; anywhere else, refuse to boot rather than ship a
         // placeholder to real users.
-        if config.env != "development" {
+        // "testing" (configs/testing/app.env sets USE_ML_WORKERS=false) legitimately
+        // runs on the stub, so it is exempt alongside development.
+        if !matches!(config.env.as_str(), "development" | "testing") {
             panic!(
                 "USE_ML_WORKERS is not 'true' while APP_ENV='{}': refusing to start with the \
                  stub inference client, which returns placeholder text to users. Set \

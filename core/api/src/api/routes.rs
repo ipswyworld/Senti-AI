@@ -1068,7 +1068,7 @@ fn build_cors_layer() -> tower_http::cors::CorsLayer {
             // cross-origin calls until CORS_ALLOWED_ORIGINS is set. Same
             // APP_ENV convention as config.rs (unset means development).
             let app_env = std::env::var("APP_ENV").unwrap_or_else(|_| "development".to_string());
-            if app_env == "development" {
+            if matches!(app_env.as_str(), "development" | "testing") {
                 CorsLayer::new()
                     .allow_origin(Any)
                     .allow_methods(Any)
