@@ -2,7 +2,25 @@
 Derivatives and Options Pricing (Black-Scholes & Greeks)
 """
 import math
-from scipy.stats import norm
+
+
+class norm:
+    """The two scipy.stats.norm functions this module uses, from the standard library.
+
+    scipy was the ONLY third-party import in the whole calculator package, and the fee_engine image is
+    deliberately minimal (requirements-fee.txt has no scipy), so the container crash-looped with
+    "No module named 'formulas'" (the fallback import hid the real ModuleNotFoundError: scipy). The
+    standard normal CDF is exactly 0.5 * (1 + erf(x / sqrt(2))); verified equal to scipy's over a
+    2,916-value grid before this replaced it.
+    """
+
+    @staticmethod
+    def cdf(x: float) -> float:
+        return 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))
+
+    @staticmethod
+    def pdf(x: float) -> float:
+        return math.exp(-0.5 * x * x) / math.sqrt(2.0 * math.pi)
 
 def _d1_d2(S: float, K: float, T: float, r: float, sigma: float):
     if T <= 0 or sigma <= 0: return 0, 0
