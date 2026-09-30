@@ -5,8 +5,10 @@ use axum::{extract::{Path, Query, State}, http::StatusCode, Json};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use sqlx::Row;
 use uuid::Uuid;
 use crate::AppState;
+use crate::auth::Claims;
 
 
 #[derive(Deserialize)]
@@ -318,66 +320,97 @@ pub async fn request_jit_access(
 
 pub async fn approve_jit(
     State(state):  State<AppState>,
-    Path(jit_id): Path<Uuid>,
-    Json(body): Json<Value>,
+    claims:        Claims,
+    Path(jit_id):  Path<Uuid>,
 ) -> impl axum::response::IntoResponse {
     let db = &state.pg;
-    let approved_by = body["approved_by"].as_str().unwrap_or("");
-
-    let jit = sqlx::query!(
-        "SELECT * FROM jit_access_requests WHERE jit_id = $1 AND status = 'pending'",
-        jit_id,
-    )
-    .fetch_optional(db)
-    .await
-    .unwrap_or(None);
-
-    let jit = match jit {
-        Some(j) => j,
-        None    => return (StatusCode::NOT_FOUND, Json(json!({"error":"jit_not_found_or_actioned"}))).into_response(),
+    // The approver is the authenticated caller. It used to be read from the request body, so the self-approval
+    // block below could be bypassed by sending any other id.
+    let Ok(approver) = Uuid::parse_str(&claims.sub) else {
+        return (StatusCode::FORBIDDEN, Json(json!({"error":"invalid_approver_identity"}))).into_response();
     };
 
-    // Self-approval blocked
-    if jit.requester_id.to_string() == approved_by {
-        return (StatusCode::FORBIDDEN, Json(json!({"error":"self_approval_forbidden"}))).into_response();
-    }
+    let mut tx = match db.begin().await {
+        Ok(tx) => tx,
+        Err(e) => {
+            tracing::error!("{:?}", e);
+            return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error":"jit_approve_failed"}))).into_response();
+        }
+    };
 
-    let expires_at = senti_chronos::Chronos.utc_now() + chrono::Duration::hours(jit.duration_hrs as i64);
-
-    // Create role assignment
-    let assignment = sqlx::query!(
-        r#"INSERT INTO team_role_assignments
-           (user_id, role_id, tenant_scope, env_scope, granted_by, expires_at, is_jit, jit_reason)
-           VALUES ($1, $2, $3, $4, $5, $6, TRUE, $7)
-           RETURNING assignment_id"#,
-        jit.requester_id, jit.role_id,
-        jit.tenant_scope, jit.env_scope,
-        Uuid::parse_str(approved_by).ok(),
-        expires_at,
-        jit.reason,
+    // Claim the request atomically: only ONE caller can flip pending -> approved, so two concurrent approvals
+    // can no longer each create a role assignment. `requester_id <> approver` enforces no self-approval in the
+    // same statement.
+    let claimed = sqlx::query(
+        "UPDATE jit_access_requests SET status = 'approved', approved_by = $2, approved_at = NOW()          WHERE jit_id = $1 AND status = 'pending' AND requester_id <> $2          RETURNING requester_id, role_id, tenant_scope, env_scope, reason, duration_hrs",
     )
-    .fetch_one(db)
+    .bind(jit_id)
+    .bind(approver)
+    .fetch_optional(&mut *tx)
     .await;
 
-    if let Ok(a) = assignment {
-        sqlx::query!(
-            "UPDATE jit_access_requests SET status = 'approved', approved_by = $1, approved_at = NOW(), assignment_id = $2, expires_at = $3 WHERE jit_id = $4",
-            Uuid::parse_str(approved_by).ok(),
-            a.assignment_id, expires_at, jit_id,
-        )
-        .execute(db)
-        .await
-        .ok();
+    let jit = match claimed {
+        Ok(Some(row)) => row,
+        Ok(None) => {
+            // Distinguish "not there / already actioned" from "you are the requester" for a useful answer.
+            let own = sqlx::query("SELECT 1 FROM jit_access_requests WHERE jit_id = $1 AND status = 'pending' AND requester_id = $2")
+                .bind(jit_id).bind(approver).fetch_optional(db).await.ok().flatten();
+            return if own.is_some() {
+                (StatusCode::FORBIDDEN, Json(json!({"error":"self_approval_forbidden"}))).into_response()
+            } else {
+                (StatusCode::NOT_FOUND, Json(json!({"error":"jit_not_found_or_actioned"}))).into_response()
+            };
+        }
+        Err(e) => {
+            tracing::error!("{:?}", e);
+            return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error":"jit_approve_failed"}))).into_response();
+        }
+    };
 
-        return (StatusCode::OK, Json(json!({
-            "jit_id":        jit_id,
-            "assignment_id": a.assignment_id,
-            "expires_at":    expires_at,
-            "status":        "approved",
-        }))).into_response();
+    let requester_id: Uuid = jit.get("requester_id");
+    let role_id: Uuid = jit.get("role_id");
+    let tenant_scope: Option<String> = jit.get("tenant_scope");
+    let env_scope: Option<String> = jit.get("env_scope");
+    let reason: String = jit.get("reason");
+    let duration_hrs: i32 = jit.get("duration_hrs");
+    let expires_at = senti_chronos::Chronos.utc_now() + chrono::Duration::hours(duration_hrs as i64);
+
+    let assignment = sqlx::query(
+        "INSERT INTO team_role_assignments (user_id, role_id, tenant_scope, env_scope, granted_by, expires_at, is_jit, jit_reason)          VALUES ($1, $2, $3, $4, $5, $6, TRUE, $7) RETURNING assignment_id",
+    )
+    .bind(requester_id).bind(role_id).bind(&tenant_scope).bind(&env_scope)
+    .bind(approver).bind(expires_at).bind(&reason)
+    .fetch_one(&mut *tx)
+    .await;
+
+    let assignment_id: Uuid = match assignment {
+        Ok(r) => r.get("assignment_id"),
+        Err(e) => {
+            // Dropping the transaction rolls the claim back, so the request is still pending and can be retried.
+            tracing::error!("{:?}", e);
+            return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error":"assignment_failed"}))).into_response();
+        }
+    };
+
+    let linked = sqlx::query("UPDATE jit_access_requests SET assignment_id = $1, expires_at = $2 WHERE jit_id = $3")
+        .bind(assignment_id).bind(expires_at).bind(jit_id)
+        .execute(&mut *tx)
+        .await;
+    if let Err(e) = linked {
+        tracing::error!("{:?}", e);
+        return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error":"assignment_failed"}))).into_response();
+    }
+    if let Err(e) = tx.commit().await {
+        tracing::error!("{:?}", e);
+        return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error":"assignment_failed"}))).into_response();
     }
 
-    (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error":"assignment_failed"}))).into_response()
+    (StatusCode::OK, Json(json!({
+        "jit_id":        jit_id,
+        "assignment_id": assignment_id,
+        "expires_at":    expires_at,
+        "status":        "approved",
+    }))).into_response()
 }
 
 pub async fn list_roles(State(state): State<AppState>) -> impl axum::response::IntoResponse {

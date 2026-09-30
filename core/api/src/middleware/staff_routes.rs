@@ -65,6 +65,16 @@ const STAFF_ONLY_ROUTES: &[(&str, &str)] = &[
     ("GET", "/api/v2/search/zero-results"),
     // a compliance officer's decision on a KYC onboarding (customers only start it and submit documents)
     ("POST", "/api/v2/onboarding/:id/decide"),
+    // team management: Senti's own staff roles (platform_roles: superadmin, ceo, ...) and just-in-time grants.
+    // None of these took a `Claims`, so any logged-in customer could invite members, assign or revoke staff roles,
+    // and request-then-approve their own privileged access. Only the staff Control Centre calls them.
+    ("POST", "/api/v2/team/members"),
+    ("GET", "/api/v2/team/members"),
+    ("POST", "/api/v2/team/members/:id/roles"),
+    ("DELETE", "/api/v2/team/members/:id/roles/:key"),
+    ("GET", "/api/v2/team/roles"),
+    ("POST", "/api/v2/team/jit-requests"),
+    ("POST", "/api/v2/team/jit-requests/:id/approve"),
 ];
 
 fn matches_pattern(pattern: &str, path: &str) -> bool {
@@ -164,5 +174,14 @@ mod tests {
         assert!(!is_staff_only("POST", "/api/v2/runtime/quota/a/b"), "extra segment is not a match");
         assert!(!is_staff_only("POST", "/api/v2/runtime/quota"), "missing segment is not a match");
         assert!(!is_staff_only("POST", "/api/v2/onboarding/abc/decide/extra"));
+    }
+
+    #[test]
+    fn team_management_is_staff_only() {
+        assert!(is_staff_only("POST", "/api/v2/team/members/abc/roles"));
+        assert!(is_staff_only("DELETE", "/api/v2/team/members/abc/roles/cfo"));
+        assert!(is_staff_only("POST", "/api/v2/team/jit-requests/abc/approve"));
+        assert!(is_staff_only("GET", "/api/v2/team/roles"));
+        assert!(is_staff_only("POST", "/api/v2/team/jit-requests"));
     }
 }
