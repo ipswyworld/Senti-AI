@@ -55,21 +55,21 @@ function LoginScreen({ onAuthed }) {
         {mode === 'register' && (
           <>
             <div>
-              <label className="text-xs text-textMuted block mb-1">Institution name</label>
-              <input value={orgName} onChange={(e) => setOrgName(e.target.value)} required
+              <label htmlFor="inst-org-name" className="text-xs text-textMuted block mb-1">Institution name</label>
+              <input id="inst-org-name" value={orgName} onChange={(e) => setOrgName(e.target.value)} required
                 className="w-full bg-sidebar border border-border-strong/30 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-gold" />
             </div>
             <div>
-              <label className="text-xs text-textMuted block mb-1">Your name</label>
-              <input value={name} onChange={(e) => setName(e.target.value)} required
+              <label htmlFor="inst-name" className="text-xs text-textMuted block mb-1">Your name</label>
+              <input id="inst-name" value={name} onChange={(e) => setName(e.target.value)} required
                 className="w-full bg-sidebar border border-border-strong/30 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-gold" />
             </div>
           </>
         )}
 
         <div>
-          <label className="text-xs text-textMuted block mb-1">Email</label>
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required
+          <label htmlFor="inst-email" className="text-xs text-textMuted block mb-1">Email</label>
+          <input id="inst-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required
             className="w-full bg-sidebar border border-border-strong/30 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-gold" />
         </div>
 
@@ -627,5 +627,13 @@ export default function App() {
 
   if (!authed) return <LoginScreen onAuthed={() => setAuthed(true)} />;
 
-  return <AppShell onLogout={() => { api.clearToken(); setAuthed(false); }} />;
+  // Revoke the server-side session too (authLogout never rejects); clearing the
+  // local token alone left the JWT valid until it expired.
+  const logout = () => {
+    api.authLogout();
+    api.clearToken();
+    setAuthed(false);
+  };
+
+  return <AppShell onLogout={logout} />;
 }

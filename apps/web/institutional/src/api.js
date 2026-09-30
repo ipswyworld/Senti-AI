@@ -18,12 +18,33 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 const TOKEN_KEY = 'senti_institutional_token';
 
 class ApiError extends Error {
-  constructor(message, status) {
+  constructor(message, status, { retryAfter } = {}) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.retryAfter = retryAfter ?? null;
   }
 }
+
+// Wording for responses whose body has no message of its own (rate limiters
+// and gateways often answer with an empty body).
+const STATUS_FALLBACKS = {
+  403: "You don't have permission to do that.",
+  409: 'That conflicts with the current state - refresh and try again.',
+  429: 'Too many requests - please wait a moment and try again.',
+};
+
+const toApiError = async (resp) => {
+  const body = await resp.json().catch(() => ({}));
+  const raw = body?.error ?? body?.message;
+  const fromBody = typeof raw === 'string' ? raw : raw?.message;
+  const retryAfter = Number(resp.headers?.get?.('Retry-After'));
+  return new ApiError(
+    fromBody || STATUS_FALLBACKS[resp.status] || 'Request failed',
+    resp.status,
+    { retryAfter: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined },
+  );
+};
 
 const PUBLIC_PATHS = [
   '/api/v2/auth/institutional/register',
@@ -48,6 +69,7 @@ const sentiFetch = async (path, options = {}) => {
       },
     });
   } catch (err) {
+    if (err?.name === 'AbortError') throw err;
     throw new ApiError('Network error - check your connection', 0);
   }
 
@@ -59,12 +81,14 @@ const sentiFetch = async (path, options = {}) => {
     throw new ApiError('Session expired, please sign in again', 401);
   }
 
-  if (!resp.ok) {
-    const body = await resp.json().catch(() => ({ error: resp.statusText }));
-    throw new ApiError(body.error || body.message || 'Request failed', resp.status);
-  }
+  if (!resp.ok) throw await toApiError(resp);
 
-  return resp.status === 204 ? null : resp.json();
+  if (resp.status === 204) return null;
+  try {
+    return await resp.json();
+  } catch {
+    throw new ApiError('Unexpected response from the server', resp.status);
+  }
 };
 
 // ── AUTH (institutional tier) ───────────────────────────────
@@ -199,4 +223,4 @@ export const decideLoanApplication = (applicationId, decision, approvedAmount, r
     body: JSON.stringify({ decision, approved_amount: approvedAmount ?? null, decision_reason: reason ?? null }),
   });
 
-export { ApiError };
+export { ApiError, sentiFetch, API_URL };
