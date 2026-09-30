@@ -173,8 +173,10 @@ DECLARE
 BEGIN
     IF NEW.template_kind = 'business' THEN
         SELECT EXISTS (SELECT 1 FROM business_template_catalog WHERE template_key = NEW.template_key) INTO found;
-    ELSE
+    ELSIF NEW.template_kind = 'institutional' THEN
         SELECT EXISTS (SELECT 1 FROM institutional_template_catalog WHERE template_key = NEW.template_key) INTO found;
+    ELSE
+        RAISE EXCEPTION 'invalid template_kind %', NEW.template_kind USING ERRCODE = '23514';
     END IF;
     IF NOT found THEN
         RAISE EXCEPTION 'unknown % template %', NEW.template_kind, NEW.template_key USING ERRCODE = '23503';
