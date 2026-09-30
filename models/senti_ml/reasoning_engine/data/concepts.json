@@ -1,0 +1,2062 @@
+{
+  "schema_version": 1,
+  "concepts": [
+    {
+      "id": "AnnualRatePct",
+      "category": "Loan",
+      "unit": "pct",
+      "gloss": "Annual interest rate expressed as a percentage number (14 means 14%).",
+      "synonyms": [
+        "annual interest rate",
+        "annual rate",
+        "interest rate",
+        "rate per annum",
+        "interest rate per year",
+        "apr"
+      ],
+      "cue_words": [
+        "rate",
+        "interest",
+        "percent",
+        "annum",
+        "annual"
+      ]
+    },
+    {
+      "id": "CashKES",
+      "category": "FinancialState",
+      "unit": "KES",
+      "gloss": "Cash on hand at the end of the period, in Kenya shillings.",
+      "synonyms": [
+        "cash",
+        "cash on hand",
+        "cash balance",
+        "cash at bank",
+        "cash in hand",
+        "bank balance"
+      ],
+      "cue_words": [
+        "cash",
+        "bank",
+        "balance",
+        "liquid",
+        "savings"
+      ]
+    },
+    {
+      "id": "DebtKES",
+      "category": "FinancialState",
+      "unit": "KES",
+      "gloss": "Outstanding debt balance at the end of the period, in Kenya shillings.",
+      "synonyms": [
+        "debt",
+        "total debt",
+        "outstanding debt",
+        "debt balance",
+        "total borrowings",
+        "liabilities"
+      ],
+      "cue_words": [
+        "debt",
+        "owe",
+        "owed",
+        "liabilities",
+        "borrowings",
+        "outstanding"
+      ]
+    },
+    {
+      "id": "GrossSalaryKES",
+      "category": "Payroll",
+      "unit": "KES",
+      "gloss": "Gross salary in Kenya shillings, before tax and statutory deductions. Also the pilot alias for total payroll outlay.",
+      "synonyms": [
+        "gross salary",
+        "gross pay",
+        "gross income",
+        "monthly gross",
+        "gross wage",
+        "salary"
+      ],
+      "cue_words": [
+        "salary",
+        "gross",
+        "wage",
+        "earn",
+        "earned",
+        "payslip",
+        "paye",
+        "pay"
+      ]
+    },
+    {
+      "id": "LoanPrincipalKES",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Amount borrowed under a loan (the principal), in Kenya shillings.",
+      "synonyms": [
+        "loan principal",
+        "principal",
+        "loan amount",
+        "amount borrowed",
+        "borrowed amount",
+        "loan"
+      ],
+      "cue_words": [
+        "loan",
+        "borrow",
+        "borrowed",
+        "borrowing",
+        "principal",
+        "lend"
+      ]
+    },
+    {
+      "id": "LoanTermMonths",
+      "category": "Loan",
+      "unit": "months",
+      "gloss": "Length of a loan repayment term in months.",
+      "synonyms": [
+        "loan term",
+        "term in months",
+        "tenure",
+        "loan tenure",
+        "repayment period",
+        "number of months",
+        "loan period",
+        "months"
+      ],
+      "cue_words": [
+        "months",
+        "term",
+        "tenure",
+        "period",
+        "repay",
+        "repayment",
+        "duration"
+      ]
+    },
+    {
+      "id": "MonthlyEMIKES",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Equated monthly instalment on an amortising loan, in Kenya shillings.",
+      "synonyms": [
+        "emi",
+        "monthly emi",
+        "equated monthly instalment",
+        "monthly instalment",
+        "monthly installment",
+        "monthly repayment",
+        "monthly payment"
+      ],
+      "cue_words": [
+        "emi",
+        "instalment",
+        "installment",
+        "repayment",
+        "monthly"
+      ]
+    },
+    {
+      "id": "NetPayKES",
+      "category": "Payroll",
+      "unit": "KES",
+      "gloss": "Take-home pay: gross salary minus tax, in Kenya shillings.",
+      "synonyms": [
+        "net pay",
+        "net salary",
+        "take home pay",
+        "take home",
+        "net wage",
+        "net income"
+      ],
+      "cue_words": [
+        "net",
+        "take",
+        "home",
+        "after",
+        "pay"
+      ]
+    },
+    {
+      "id": "PayrollKES",
+      "category": "FinancialState",
+      "unit": "KES",
+      "gloss": "Total payroll expense during the period, in Kenya shillings.",
+      "synonyms": [
+        "payroll",
+        "payroll cost",
+        "payroll expense",
+        "total payroll",
+        "wage bill",
+        "salary bill"
+      ],
+      "cue_words": [
+        "payroll",
+        "wage",
+        "salaries",
+        "staff",
+        "employees"
+      ]
+    },
+    {
+      "id": "RevenueKES",
+      "category": "FinancialState",
+      "unit": "KES",
+      "gloss": "Revenue recognised during the period, in Kenya shillings.",
+      "synonyms": [
+        "revenue",
+        "total revenue",
+        "annual revenue",
+        "turnover",
+        "sales",
+        "total sales"
+      ],
+      "cue_words": [
+        "revenue",
+        "sales",
+        "turnover",
+        "earned"
+      ]
+    },
+    {
+      "id": "TaxAmountKES",
+      "category": "Payroll",
+      "unit": "KES",
+      "gloss": "Income tax (PAYE) payable on a gross salary, in Kenya shillings.",
+      "synonyms": [
+        "tax amount",
+        "tax payable",
+        "paye",
+        "paye amount",
+        "income tax",
+        "tax due"
+      ],
+      "cue_words": [
+        "tax",
+        "paye",
+        "deducted",
+        "deduction",
+        "payable"
+      ]
+    },
+    {
+      "id": "adjustable_rate_mortgage.arm_rate",
+      "category": "Loan",
+      "unit": "fraction",
+      "gloss": "Resulting adjustable-rate mortgage rate, as a fraction.",
+      "synonyms": [
+        "arm rate",
+        "adjustable mortgage rate",
+        "adjustable rate"
+      ],
+      "cue_words": [
+        "adjustable",
+        "arm",
+        "mortgage",
+        "rate"
+      ]
+    },
+    {
+      "id": "adjustable_rate_mortgage.base",
+      "category": "Loan",
+      "unit": "fraction",
+      "gloss": "Base (index) rate of an adjustable-rate mortgage, as a fraction.",
+      "synonyms": [
+        "arm base rate",
+        "base rate for adjustable mortgage",
+        "base rate"
+      ],
+      "cue_words": [
+        "adjustable",
+        "arm",
+        "mortgage",
+        "base",
+        "index"
+      ]
+    },
+    {
+      "id": "adjustable_rate_mortgage.margin",
+      "category": "Loan",
+      "unit": "fraction",
+      "gloss": "Lender margin added to the base rate, as a fraction.",
+      "synonyms": [
+        "arm margin",
+        "mortgage margin",
+        "lender margin"
+      ],
+      "cue_words": [
+        "adjustable",
+        "arm",
+        "mortgage",
+        "margin"
+      ]
+    },
+    {
+      "id": "advance_tax.advance_tax",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Advance tax payable on the given capacity.",
+      "synonyms": [
+        "advance tax"
+      ],
+      "cue_words": [
+        "advance",
+        "payable"
+      ]
+    },
+    {
+      "id": "advance_tax.capacity",
+      "category": "Tax",
+      "unit": "units",
+      "gloss": "Capacity (e.g. vehicle carrying capacity) that advance tax is charged on.",
+      "synonyms": [
+        "advance tax capacity",
+        "capacity for advance tax"
+      ],
+      "cue_words": [
+        "advance",
+        "capacity",
+        "vehicle"
+      ]
+    },
+    {
+      "id": "balloon_payment_loan.balloon",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Final lump-sum balloon payment due at the end of the loan.",
+      "synonyms": [
+        "balloon payment",
+        "balloon amount",
+        "final balloon payment"
+      ],
+      "cue_words": [
+        "balloon",
+        "lump",
+        "final"
+      ]
+    },
+    {
+      "id": "balloon_payment_loan.emi",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Instalment on a balloon loan.",
+      "synonyms": [
+        "balloon loan emi",
+        "balloon loan instalment",
+        "balloon loan payment"
+      ],
+      "cue_words": [
+        "balloon",
+        "instalment",
+        "emi"
+      ]
+    },
+    {
+      "id": "balloon_payment_loan.n",
+      "category": "Loan",
+      "unit": "periods",
+      "gloss": "Number of instalment periods of a balloon loan.",
+      "synonyms": [
+        "balloon loan periods",
+        "number of periods for balloon loan"
+      ],
+      "cue_words": [
+        "balloon",
+        "periods"
+      ]
+    },
+    {
+      "id": "balloon_payment_loan.p",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Principal of a balloon loan.",
+      "synonyms": [
+        "balloon loan principal",
+        "principal of a balloon loan"
+      ],
+      "cue_words": [
+        "balloon",
+        "principal"
+      ]
+    },
+    {
+      "id": "balloon_payment_loan.r",
+      "category": "Loan",
+      "unit": "fraction",
+      "gloss": "Periodic (per-instalment) interest rate of a balloon loan, as a fraction.",
+      "synonyms": [
+        "balloon loan periodic rate",
+        "periodic rate for balloon loan"
+      ],
+      "cue_words": [
+        "balloon",
+        "periodic"
+      ]
+    },
+    {
+      "id": "biweekly_loan_payment.biweekly",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Biweekly loan payment (half the monthly instalment).",
+      "synonyms": [
+        "biweekly payment",
+        "biweekly loan payment",
+        "fortnightly payment"
+      ],
+      "cue_words": [
+        "biweekly",
+        "fortnightly",
+        "payment"
+      ]
+    },
+    {
+      "id": "biweekly_loan_payment.emi",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Monthly instalment that is split into a biweekly payment.",
+      "synonyms": [
+        "emi to split biweekly",
+        "monthly emi for biweekly payment"
+      ],
+      "cue_words": [
+        "biweekly",
+        "fortnightly",
+        "emi"
+      ]
+    },
+    {
+      "id": "bridge_loan_interest.apr",
+      "category": "Loan",
+      "unit": "fraction",
+      "gloss": "Annual rate on a bridge loan, as a fraction.",
+      "synonyms": [
+        "bridge loan apr",
+        "bridge loan rate"
+      ],
+      "cue_words": [
+        "bridge",
+        "apr",
+        "rate"
+      ]
+    },
+    {
+      "id": "bridge_loan_interest.interest",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Interest payable on a bridge loan.",
+      "synonyms": [
+        "bridge loan interest"
+      ],
+      "cue_words": [
+        "bridge",
+        "interest"
+      ]
+    },
+    {
+      "id": "bridge_loan_interest.months",
+      "category": "Loan",
+      "unit": "months",
+      "gloss": "Term of a bridge loan in months.",
+      "synonyms": [
+        "bridge loan months",
+        "bridge loan term"
+      ],
+      "cue_words": [
+        "bridge",
+        "months"
+      ]
+    },
+    {
+      "id": "bridge_loan_interest.p",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Principal of a bridge loan.",
+      "synonyms": [
+        "bridge loan principal",
+        "bridge loan amount"
+      ],
+      "cue_words": [
+        "bridge",
+        "principal"
+      ]
+    },
+    {
+      "id": "capital_gains_tax.cgt",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Capital gains tax payable.",
+      "synonyms": [
+        "capital gains tax",
+        "cgt"
+      ],
+      "cue_words": [
+        "gain",
+        "capital",
+        "payable"
+      ]
+    },
+    {
+      "id": "capital_gains_tax.gain",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Capital gain realised on a disposal.",
+      "synonyms": [
+        "capital gain",
+        "gain on sale",
+        "gain on disposal"
+      ],
+      "cue_words": [
+        "gain",
+        "capital",
+        "disposal",
+        "sale",
+        "sold"
+      ]
+    },
+    {
+      "id": "carbon_tax.carbon_tax",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Carbon tax payable.",
+      "synonyms": [
+        "carbon tax"
+      ],
+      "cue_words": [
+        "carbon",
+        "co2",
+        "emissions",
+        "payable"
+      ]
+    },
+    {
+      "id": "carbon_tax.tons",
+      "category": "Tax",
+      "unit": "tons",
+      "gloss": "Tonnes of carbon emissions that carbon tax is charged on.",
+      "synonyms": [
+        "tons of carbon",
+        "tonnes of carbon",
+        "tons of co2",
+        "tonnes of co2",
+        "carbon emissions"
+      ],
+      "cue_words": [
+        "carbon",
+        "co2",
+        "emissions",
+        "tons",
+        "tonnes"
+      ]
+    },
+    {
+      "id": "corporate_tax.corporate_tax",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Corporate income tax payable.",
+      "synonyms": [
+        "corporate tax",
+        "company tax",
+        "corporation tax"
+      ],
+      "cue_words": [
+        "corporate",
+        "company",
+        "payable"
+      ]
+    },
+    {
+      "id": "corporate_tax.profit",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Taxable company profit that corporate tax is charged on.",
+      "synonyms": [
+        "taxable profit",
+        "company profit",
+        "corporate profit",
+        "profit before corporate tax"
+      ],
+      "cue_words": [
+        "corporate",
+        "company",
+        "profit"
+      ]
+    },
+    {
+      "id": "customs_duty.cif",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "CIF (cost, insurance and freight) value of imported goods.",
+      "synonyms": [
+        "cif value",
+        "import value",
+        "cost insurance and freight"
+      ],
+      "cue_words": [
+        "customs",
+        "import",
+        "imported",
+        "cif",
+        "freight",
+        "insurance"
+      ]
+    },
+    {
+      "id": "customs_duty.customs_duty",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Customs (import) duty payable.",
+      "synonyms": [
+        "customs duty",
+        "import duty"
+      ],
+      "cue_words": [
+        "customs",
+        "import",
+        "imported",
+        "payable",
+        "duty"
+      ]
+    },
+    {
+      "id": "debt_consolidation_calculator.new_apr",
+      "category": "Loan",
+      "unit": "fraction",
+      "gloss": "Annual rate on the consolidation loan, as a fraction.",
+      "synonyms": [
+        "consolidation apr",
+        "consolidation rate",
+        "new consolidated rate"
+      ],
+      "cue_words": [
+        "consolidation",
+        "consolidated",
+        "consolidate",
+        "apr",
+        "rate"
+      ]
+    },
+    {
+      "id": "debt_consolidation_calculator.new_emi",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Interest-only monthly payment on the consolidated debt.",
+      "synonyms": [
+        "consolidated payment",
+        "consolidation payment",
+        "new consolidated emi"
+      ],
+      "cue_words": [
+        "consolidation",
+        "consolidated",
+        "consolidate",
+        "payment"
+      ]
+    },
+    {
+      "id": "debt_consolidation_calculator.total_debt",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Total debt being consolidated into one loan.",
+      "synonyms": [
+        "debt to consolidate",
+        "total debt to consolidate",
+        "consolidated debt"
+      ],
+      "cue_words": [
+        "consolidation",
+        "consolidated",
+        "consolidate",
+        "debt"
+      ]
+    },
+    {
+      "id": "debt_service_coverage_ratio.ds",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Debt service (total loan payments) over the period.",
+      "synonyms": [
+        "debt service",
+        "annual debt service"
+      ],
+      "cue_words": [
+        "dscr",
+        "coverage",
+        "service"
+      ]
+    },
+    {
+      "id": "debt_service_coverage_ratio.dscr",
+      "category": "Loan",
+      "unit": "ratio",
+      "gloss": "Debt service coverage ratio (NOI divided by debt service).",
+      "synonyms": [
+        "dscr",
+        "debt service coverage ratio",
+        "debt service coverage"
+      ],
+      "cue_words": [
+        "dscr",
+        "coverage",
+        "ratio"
+      ]
+    },
+    {
+      "id": "debt_service_coverage_ratio.noi",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Net operating income.",
+      "synonyms": [
+        "net operating income",
+        "noi"
+      ],
+      "cue_words": [
+        "dscr",
+        "coverage",
+        "operating"
+      ]
+    },
+    {
+      "id": "digital_service_tax.dst",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Digital service tax payable.",
+      "synonyms": [
+        "digital service tax",
+        "dst"
+      ],
+      "cue_words": [
+        "digital",
+        "online",
+        "payable"
+      ]
+    },
+    {
+      "id": "digital_service_tax.rev",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Revenue from digital services that digital service tax is charged on.",
+      "synonyms": [
+        "digital revenue",
+        "digital service revenue",
+        "revenue from digital services"
+      ],
+      "cue_words": [
+        "digital",
+        "online",
+        "revenue",
+        "platform"
+      ]
+    },
+    {
+      "id": "dividend_tax.dividend",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Dividend paid that dividend tax is charged on.",
+      "synonyms": [
+        "dividend",
+        "dividend paid",
+        "dividend income"
+      ],
+      "cue_words": [
+        "dividend",
+        "shareholder",
+        "paid"
+      ]
+    },
+    {
+      "id": "dividend_tax.dividend_tax",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Dividend tax payable.",
+      "synonyms": [
+        "dividend tax",
+        "tax on dividends"
+      ],
+      "cue_words": [
+        "dividend",
+        "shareholder",
+        "payable"
+      ]
+    },
+    {
+      "id": "double_taxation_relief.credit",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Double taxation relief credit allowed.",
+      "synonyms": [
+        "double taxation relief",
+        "foreign tax credit",
+        "dtr"
+      ],
+      "cue_words": [
+        "foreign",
+        "abroad",
+        "overseas",
+        "treaty",
+        "relief",
+        "credit"
+      ]
+    },
+    {
+      "id": "double_taxation_relief.foreign_tax",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Tax already paid in a foreign country.",
+      "synonyms": [
+        "foreign tax",
+        "foreign tax paid",
+        "tax paid abroad"
+      ],
+      "cue_words": [
+        "foreign",
+        "abroad",
+        "overseas",
+        "treaty",
+        "relief",
+        "paid"
+      ]
+    },
+    {
+      "id": "double_taxation_relief.limit",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Upper limit on the double taxation credit (tax due locally on the foreign income).",
+      "synonyms": [
+        "relief limit",
+        "credit limit for foreign tax",
+        "local tax on foreign income"
+      ],
+      "cue_words": [
+        "foreign",
+        "abroad",
+        "overseas",
+        "treaty",
+        "relief",
+        "limit"
+      ]
+    },
+    {
+      "id": "excise_duty.excise_duty",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Excise duty payable at the generic flat rate.",
+      "synonyms": [
+        "excise duty",
+        "excise tax"
+      ],
+      "cue_words": [
+        "excise",
+        "excisable",
+        "duty",
+        "payable"
+      ]
+    },
+    {
+      "id": "excise_duty.price",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Price of the excisable goods the generic flat excise rate is applied to.",
+      "synonyms": [
+        "price of excisable goods",
+        "excisable goods price"
+      ],
+      "cue_words": [
+        "excise",
+        "excisable",
+        "price",
+        "goods"
+      ]
+    },
+    {
+      "id": "excise_duty_beer.excise",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Excise duty payable on beer.",
+      "synonyms": [
+        "beer excise duty",
+        "excise duty on beer",
+        "beer excise"
+      ],
+      "cue_words": [
+        "beer",
+        "excise",
+        "duty"
+      ]
+    },
+    {
+      "id": "excise_duty_beer.litres",
+      "category": "Tax",
+      "unit": "litres",
+      "gloss": "Litres of beer that excise duty is charged on.",
+      "synonyms": [
+        "litres of beer",
+        "beer litres"
+      ],
+      "cue_words": [
+        "beer",
+        "excise",
+        "litres"
+      ]
+    },
+    {
+      "id": "excise_duty_cigarettes.excise",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Excise duty payable on cigarettes.",
+      "synonyms": [
+        "cigarette excise duty",
+        "excise duty on cigarettes",
+        "cigarettes excise"
+      ],
+      "cue_words": [
+        "cigarettes",
+        "tobacco",
+        "excise",
+        "duty"
+      ]
+    },
+    {
+      "id": "excise_duty_cigarettes.mille",
+      "category": "Tax",
+      "unit": "mille",
+      "gloss": "Thousands of cigarettes (mille) that excise duty is charged on.",
+      "synonyms": [
+        "mille of cigarettes",
+        "thousand cigarettes",
+        "cigarettes per mille"
+      ],
+      "cue_words": [
+        "cigarettes",
+        "tobacco",
+        "excise",
+        "mille",
+        "thousand"
+      ]
+    },
+    {
+      "id": "excise_duty_spirits.excise",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Excise duty payable on spirits.",
+      "synonyms": [
+        "spirits excise duty",
+        "excise duty on spirits",
+        "spirits excise"
+      ],
+      "cue_words": [
+        "spirits",
+        "excise",
+        "duty"
+      ]
+    },
+    {
+      "id": "excise_duty_spirits.litres",
+      "category": "Tax",
+      "unit": "litres",
+      "gloss": "Litres of spirits that excise duty is charged on.",
+      "synonyms": [
+        "litres of spirits",
+        "spirits litres"
+      ],
+      "cue_words": [
+        "spirits",
+        "excise",
+        "litres"
+      ]
+    },
+    {
+      "id": "export_levy.export_levy",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Export levy payable.",
+      "synonyms": [
+        "export levy",
+        "export tax"
+      ],
+      "cue_words": [
+        "export",
+        "exported",
+        "payable"
+      ]
+    },
+    {
+      "id": "export_levy.value",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Value of exported goods that the export levy is charged on.",
+      "synonyms": [
+        "export value",
+        "value of exports",
+        "exported goods value"
+      ],
+      "cue_words": [
+        "export",
+        "exported",
+        "value"
+      ]
+    },
+    {
+      "id": "fringe_benefit_tax.benefit",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Value of a fringe benefit that fringe benefit tax is charged on.",
+      "synonyms": [
+        "fringe benefit",
+        "fringe benefit value",
+        "value of the benefit"
+      ],
+      "cue_words": [
+        "fringe",
+        "benefit",
+        "value"
+      ]
+    },
+    {
+      "id": "fringe_benefit_tax.fbt",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Fringe benefit tax payable.",
+      "synonyms": [
+        "fringe benefit tax",
+        "fbt"
+      ],
+      "cue_words": [
+        "fringe",
+        "benefit",
+        "payable"
+      ]
+    },
+    {
+      "id": "gaming_tax.gaming_tax",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Gaming (betting) tax payable.",
+      "synonyms": [
+        "gaming tax",
+        "betting tax",
+        "gambling tax"
+      ],
+      "cue_words": [
+        "gaming",
+        "betting",
+        "gambling",
+        "bet",
+        "won",
+        "payable"
+      ]
+    },
+    {
+      "id": "gaming_tax.winnings",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Gambling or betting winnings that gaming tax is charged on.",
+      "synonyms": [
+        "winnings",
+        "gambling winnings",
+        "betting winnings"
+      ],
+      "cue_words": [
+        "gaming",
+        "betting",
+        "gambling",
+        "bet",
+        "won",
+        "winnings"
+      ]
+    },
+    {
+      "id": "gift_tax.gift_tax",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Gift tax payable.",
+      "synonyms": [
+        "gift tax"
+      ],
+      "cue_words": [
+        "gift",
+        "gifted",
+        "payable"
+      ]
+    },
+    {
+      "id": "gift_tax.value",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Value of a gift that gift tax is charged on.",
+      "synonyms": [
+        "gift value",
+        "value of the gift",
+        "value of a gift"
+      ],
+      "cue_words": [
+        "gift",
+        "gifted",
+        "value"
+      ]
+    },
+    {
+      "id": "grace_period_interest.apr",
+      "category": "Loan",
+      "unit": "fraction",
+      "gloss": "Annual percentage rate during a grace period, as a fraction.",
+      "synonyms": [
+        "grace period apr",
+        "grace period rate"
+      ],
+      "cue_words": [
+        "grace",
+        "apr"
+      ]
+    },
+    {
+      "id": "grace_period_interest.balance",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Loan balance during a grace period.",
+      "synonyms": [
+        "grace period balance",
+        "balance during grace period"
+      ],
+      "cue_words": [
+        "grace",
+        "balance"
+      ]
+    },
+    {
+      "id": "grace_period_interest.days",
+      "category": "Loan",
+      "unit": "days",
+      "gloss": "Number of days in the grace period.",
+      "synonyms": [
+        "grace period days",
+        "days of grace period"
+      ],
+      "cue_words": [
+        "grace",
+        "days"
+      ]
+    },
+    {
+      "id": "grace_period_interest.interest",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Interest accrued over a grace period.",
+      "synonyms": [
+        "grace period interest"
+      ],
+      "cue_words": [
+        "grace",
+        "accrued",
+        "interest"
+      ]
+    },
+    {
+      "id": "heloc_minimum_payment.apr",
+      "category": "Loan",
+      "unit": "fraction",
+      "gloss": "Annual rate on a HELOC, as a fraction.",
+      "synonyms": [
+        "heloc apr",
+        "heloc rate"
+      ],
+      "cue_words": [
+        "heloc",
+        "equity",
+        "apr",
+        "rate"
+      ]
+    },
+    {
+      "id": "heloc_minimum_payment.balance",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Drawn balance on a home equity line of credit.",
+      "synonyms": [
+        "heloc balance",
+        "home equity line balance"
+      ],
+      "cue_words": [
+        "heloc",
+        "equity",
+        "balance"
+      ]
+    },
+    {
+      "id": "heloc_minimum_payment.min_payment",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Minimum monthly HELOC payment.",
+      "synonyms": [
+        "heloc minimum payment",
+        "heloc minimum"
+      ],
+      "cue_words": [
+        "heloc",
+        "equity",
+        "minimum"
+      ]
+    },
+    {
+      "id": "hotel_levy.bill",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Hotel or accommodation bill that the hotel levy is charged on.",
+      "synonyms": [
+        "hotel bill",
+        "accommodation bill"
+      ],
+      "cue_words": [
+        "hotel",
+        "accommodation",
+        "lodging",
+        "bill"
+      ]
+    },
+    {
+      "id": "hotel_levy.hotel_levy",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Hotel (tourism) levy payable.",
+      "synonyms": [
+        "hotel levy",
+        "tourism levy"
+      ],
+      "cue_words": [
+        "hotel",
+        "accommodation",
+        "lodging",
+        "payable"
+      ]
+    },
+    {
+      "id": "inheritance_tax.inheritance_tax",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Inheritance tax payable.",
+      "synonyms": [
+        "inheritance tax",
+        "estate tax"
+      ],
+      "cue_words": [
+        "inheritance",
+        "inherited",
+        "estate",
+        "bequest",
+        "payable"
+      ]
+    },
+    {
+      "id": "inheritance_tax.value",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Value of an inheritance or estate that inheritance tax is charged on.",
+      "synonyms": [
+        "inheritance value",
+        "value of the inheritance",
+        "estate value",
+        "value of the estate"
+      ],
+      "cue_words": [
+        "inheritance",
+        "inherited",
+        "estate",
+        "bequest",
+        "value"
+      ]
+    },
+    {
+      "id": "interest_only_loan.apr",
+      "category": "Loan",
+      "unit": "fraction",
+      "gloss": "Annual rate of an interest-only loan, as a fraction.",
+      "synonyms": [
+        "interest only loan apr",
+        "interest only loan rate"
+      ],
+      "cue_words": [
+        "only",
+        "apr",
+        "rate"
+      ]
+    },
+    {
+      "id": "interest_only_loan.monthly_interest",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Monthly interest-only payment.",
+      "synonyms": [
+        "interest only payment",
+        "monthly interest on interest only loan"
+      ],
+      "cue_words": [
+        "only",
+        "monthly",
+        "interest"
+      ]
+    },
+    {
+      "id": "interest_only_loan.p",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Principal of an interest-only loan.",
+      "synonyms": [
+        "interest only loan principal",
+        "principal of an interest only loan"
+      ],
+      "cue_words": [
+        "only",
+        "principal"
+      ]
+    },
+    {
+      "id": "loan_extension_cost.p",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Loan balance that is being extended.",
+      "synonyms": [
+        "loan to extend",
+        "loan balance to extend"
+      ],
+      "cue_words": [
+        "extension",
+        "extend",
+        "extending",
+        "balance"
+      ]
+    },
+    {
+      "id": "loan_extension_cost.total_cost",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Total cost of extending a loan (balance plus extension fee).",
+      "synonyms": [
+        "loan extension cost",
+        "extension cost",
+        "cost of extending the loan"
+      ],
+      "cue_words": [
+        "extension",
+        "extend",
+        "extending",
+        "cost"
+      ]
+    },
+    {
+      "id": "loan_origination_fee.fee",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Loan origination (processing) fee.",
+      "synonyms": [
+        "loan origination fee",
+        "origination fee",
+        "processing fee"
+      ],
+      "cue_words": [
+        "origination",
+        "fee",
+        "processing"
+      ]
+    },
+    {
+      "id": "loan_origination_fee.p",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Loan amount an origination fee is charged on.",
+      "synonyms": [
+        "loan amount for origination fee",
+        "origination fee base"
+      ],
+      "cue_words": [
+        "origination",
+        "fee",
+        "processing",
+        "loan"
+      ]
+    },
+    {
+      "id": "loan_to_income_ratio.income",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Borrower income in a loan-to-income calculation.",
+      "synonyms": [
+        "borrower income",
+        "income of the borrower",
+        "income for lti"
+      ],
+      "cue_words": [
+        "lti",
+        "income",
+        "borrower"
+      ]
+    },
+    {
+      "id": "loan_to_income_ratio.loan",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Loan amount in a loan-to-income calculation.",
+      "synonyms": [
+        "lti loan amount",
+        "loan amount for lti"
+      ],
+      "cue_words": [
+        "lti",
+        "loan"
+      ]
+    },
+    {
+      "id": "loan_to_income_ratio.lti",
+      "category": "Loan",
+      "unit": "ratio",
+      "gloss": "Loan-to-income ratio.",
+      "synonyms": [
+        "lti",
+        "loan to income",
+        "loan to income ratio"
+      ],
+      "cue_words": [
+        "lti",
+        "ratio"
+      ]
+    },
+    {
+      "id": "loan_to_value_ratio.loan",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Loan amount in a loan-to-value calculation.",
+      "synonyms": [
+        "ltv loan amount",
+        "loan amount for ltv",
+        "loan secured on collateral"
+      ],
+      "cue_words": [
+        "ltv",
+        "collateral",
+        "secured",
+        "loan"
+      ]
+    },
+    {
+      "id": "loan_to_value_ratio.ltv",
+      "category": "Loan",
+      "unit": "ratio",
+      "gloss": "Loan-to-value ratio.",
+      "synonyms": [
+        "ltv",
+        "loan to value",
+        "loan to value ratio"
+      ],
+      "cue_words": [
+        "ltv",
+        "collateral",
+        "secured",
+        "ratio"
+      ]
+    },
+    {
+      "id": "loan_to_value_ratio.value",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Appraised value of the collateral securing a loan.",
+      "synonyms": [
+        "collateral value",
+        "appraised value",
+        "value of the collateral",
+        "value of the asset securing the loan"
+      ],
+      "cue_words": [
+        "ltv",
+        "collateral",
+        "secured",
+        "value",
+        "appraised"
+      ]
+    },
+    {
+      "id": "luxury_tax.luxury_tax",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Luxury tax payable.",
+      "synonyms": [
+        "luxury tax"
+      ],
+      "cue_words": [
+        "luxury",
+        "payable"
+      ]
+    },
+    {
+      "id": "luxury_tax.value",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Value of a luxury item that luxury tax is charged on.",
+      "synonyms": [
+        "luxury item value",
+        "value of the luxury item",
+        "luxury goods value"
+      ],
+      "cue_words": [
+        "luxury",
+        "value"
+      ]
+    },
+    {
+      "id": "motor_vehicle_tax.motor_vehicle_tax",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Motor vehicle tax payable.",
+      "synonyms": [
+        "motor vehicle tax",
+        "vehicle tax"
+      ],
+      "cue_words": [
+        "vehicle",
+        "motor",
+        "car",
+        "payable"
+      ]
+    },
+    {
+      "id": "motor_vehicle_tax.value",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Value of a motor vehicle that motor vehicle tax is charged on.",
+      "synonyms": [
+        "vehicle value",
+        "value of the vehicle",
+        "motor vehicle value"
+      ],
+      "cue_words": [
+        "vehicle",
+        "motor",
+        "car",
+        "value"
+      ]
+    },
+    {
+      "id": "pawn_loan_calculator.loan_amount",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Loan amount advanced against a pawned item.",
+      "synonyms": [
+        "pawn loan amount",
+        "pawn loan",
+        "loan against pawned item"
+      ],
+      "cue_words": [
+        "pawn",
+        "pawned",
+        "pawnshop",
+        "loan"
+      ]
+    },
+    {
+      "id": "pawn_loan_calculator.value",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Appraised value of a pawned item.",
+      "synonyms": [
+        "pawned item value",
+        "value of the pawned item",
+        "pawn value"
+      ],
+      "cue_words": [
+        "pawn",
+        "pawned",
+        "pawnshop",
+        "value"
+      ]
+    },
+    {
+      "id": "petroleum_levy.litres",
+      "category": "Tax",
+      "unit": "litres",
+      "gloss": "Litres of petroleum product that the levy is charged on.",
+      "synonyms": [
+        "litres of fuel",
+        "fuel litres",
+        "litres of petroleum"
+      ],
+      "cue_words": [
+        "petroleum",
+        "fuel",
+        "petrol",
+        "diesel",
+        "litres"
+      ]
+    },
+    {
+      "id": "petroleum_levy.petroleum_levy",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Petroleum levy payable.",
+      "synonyms": [
+        "petroleum levy",
+        "fuel levy"
+      ],
+      "cue_words": [
+        "petroleum",
+        "fuel",
+        "petrol",
+        "diesel",
+        "payable"
+      ]
+    },
+    {
+      "id": "property_tax.property_tax",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Property tax payable.",
+      "synonyms": [
+        "property tax",
+        "land rates",
+        "property rates"
+      ],
+      "cue_words": [
+        "property",
+        "rates",
+        "rateable",
+        "payable"
+      ]
+    },
+    {
+      "id": "property_tax.value",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Assessed value of a property that property tax is charged on.",
+      "synonyms": [
+        "assessed value",
+        "rateable value",
+        "assessed property value"
+      ],
+      "cue_words": [
+        "property",
+        "rates",
+        "rateable",
+        "value",
+        "assessed"
+      ]
+    },
+    {
+      "id": "railway_development_levy.rdl",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Railway development levy payable.",
+      "synonyms": [
+        "railway development levy",
+        "rdl"
+      ],
+      "cue_words": [
+        "railway",
+        "rdl",
+        "payable"
+      ]
+    },
+    {
+      "id": "railway_development_levy.value",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Value of imported goods that the railway development levy is charged on.",
+      "synonyms": [
+        "imported goods value",
+        "value of imports",
+        "rdl base value"
+      ],
+      "cue_words": [
+        "railway",
+        "rdl",
+        "import"
+      ]
+    },
+    {
+      "id": "refinancing_savings.new_emi",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "New monthly instalment after refinancing.",
+      "synonyms": [
+        "new emi",
+        "refinanced emi",
+        "new monthly instalment"
+      ],
+      "cue_words": [
+        "refinance",
+        "refinancing",
+        "refinanced",
+        "new"
+      ]
+    },
+    {
+      "id": "refinancing_savings.old_emi",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Current (old) monthly instalment before refinancing.",
+      "synonyms": [
+        "old emi",
+        "current emi",
+        "existing emi",
+        "old monthly instalment"
+      ],
+      "cue_words": [
+        "refinance",
+        "refinancing",
+        "refinanced",
+        "old",
+        "current",
+        "existing"
+      ]
+    },
+    {
+      "id": "refinancing_savings.savings",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Total savings from refinancing.",
+      "synonyms": [
+        "refinancing savings",
+        "refinance savings"
+      ],
+      "cue_words": [
+        "refinance",
+        "refinancing",
+        "refinanced",
+        "savings",
+        "saved"
+      ]
+    },
+    {
+      "id": "refinancing_savings.term",
+      "category": "Loan",
+      "unit": "months",
+      "gloss": "Remaining loan term in months over which refinancing savings accrue.",
+      "synonyms": [
+        "remaining months",
+        "remaining term",
+        "months remaining"
+      ],
+      "cue_words": [
+        "refinance",
+        "refinancing",
+        "refinanced",
+        "remaining"
+      ]
+    },
+    {
+      "id": "reverse_mortgage_calculator.age",
+      "category": "Loan",
+      "unit": "years",
+      "gloss": "Borrower age in years.",
+      "synonyms": [
+        "borrower age",
+        "age of the borrower",
+        "age"
+      ],
+      "cue_words": [
+        "reverse",
+        "home",
+        "age",
+        "aged",
+        "years",
+        "old"
+      ]
+    },
+    {
+      "id": "reverse_mortgage_calculator.max_payout",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Maximum reverse mortgage payout.",
+      "synonyms": [
+        "reverse mortgage payout",
+        "maximum reverse mortgage payout",
+        "reverse mortgage"
+      ],
+      "cue_words": [
+        "reverse",
+        "home",
+        "payout"
+      ]
+    },
+    {
+      "id": "reverse_mortgage_calculator.value",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Value of the home a reverse mortgage is drawn against.",
+      "synonyms": [
+        "home value",
+        "value of the home",
+        "house value"
+      ],
+      "cue_words": [
+        "reverse",
+        "home",
+        "value",
+        "house"
+      ]
+    },
+    {
+      "id": "revolving_credit_limit.income",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Income a revolving credit limit is sized from.",
+      "synonyms": [
+        "income for credit limit",
+        "income for revolving credit limit"
+      ],
+      "cue_words": [
+        "revolving",
+        "credit",
+        "income"
+      ]
+    },
+    {
+      "id": "revolving_credit_limit.limit",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Revolving credit limit granted.",
+      "synonyms": [
+        "revolving credit limit",
+        "credit limit"
+      ],
+      "cue_words": [
+        "revolving",
+        "credit",
+        "limit"
+      ]
+    },
+    {
+      "id": "stamp_duty.stamp_duty",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Stamp duty payable.",
+      "synonyms": [
+        "stamp duty"
+      ],
+      "cue_words": [
+        "stamp",
+        "conveyance",
+        "payable"
+      ]
+    },
+    {
+      "id": "stamp_duty.value",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Dutiable value of a transfer or conveyance that stamp duty is charged on.",
+      "synonyms": [
+        "dutiable value",
+        "value for stamp duty",
+        "property transfer value"
+      ],
+      "cue_words": [
+        "stamp",
+        "conveyance",
+        "transfer",
+        "property",
+        "dutiable"
+      ]
+    },
+    {
+      "id": "student_loan_income_driven.income",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Borrower income used for an income-driven student loan payment.",
+      "synonyms": [
+        "income for student loan",
+        "student loan income"
+      ],
+      "cue_words": [
+        "student",
+        "income"
+      ]
+    },
+    {
+      "id": "student_loan_income_driven.payment",
+      "category": "Loan",
+      "unit": "KES",
+      "gloss": "Income-driven student loan payment.",
+      "synonyms": [
+        "student loan payment",
+        "income driven payment"
+      ],
+      "cue_words": [
+        "student",
+        "payment"
+      ]
+    },
+    {
+      "id": "tax_free_allowance.salary",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Salary before a tax-free allowance is deducted.",
+      "synonyms": [
+        "salary before tax free allowance"
+      ],
+      "cue_words": [
+        "allowance",
+        "exempt"
+      ]
+    },
+    {
+      "id": "tax_free_allowance.taxable",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Taxable amount left after the tax-free allowance.",
+      "synonyms": [
+        "taxable salary",
+        "taxable income",
+        "taxable pay"
+      ],
+      "cue_words": [
+        "allowance",
+        "exempt",
+        "taxable"
+      ]
+    },
+    {
+      "id": "tax_shield_debt.interest",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Deductible interest expense on debt.",
+      "synonyms": [
+        "deductible interest",
+        "interest expense",
+        "interest paid on debt"
+      ],
+      "cue_words": [
+        "shield",
+        "deductible",
+        "interest",
+        "debt"
+      ]
+    },
+    {
+      "id": "tax_shield_debt.shield",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Tax saved by deducting debt interest.",
+      "synonyms": [
+        "tax shield",
+        "interest tax shield",
+        "debt tax shield"
+      ],
+      "cue_words": [
+        "shield",
+        "deductible",
+        "saved"
+      ]
+    },
+    {
+      "id": "turnover_tax_incentive.incentive",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Turnover tax incentive amount.",
+      "synonyms": [
+        "turnover tax incentive",
+        "tax incentive"
+      ],
+      "cue_words": [
+        "turnover",
+        "incentive",
+        "tot"
+      ]
+    },
+    {
+      "id": "turnover_tax_incentive.tax",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Turnover tax paid that an incentive percentage is computed from.",
+      "synonyms": [
+        "turnover tax paid"
+      ],
+      "cue_words": [
+        "turnover",
+        "incentive",
+        "tot",
+        "paid"
+      ]
+    },
+    {
+      "id": "vat_refund.inputs",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Input VAT paid on purchases, in the VAT refund computation.",
+      "synonyms": [
+        "input vat",
+        "vat on purchases",
+        "purchase vat"
+      ],
+      "cue_words": [
+        "vat",
+        "refund",
+        "input",
+        "purchases"
+      ]
+    },
+    {
+      "id": "vat_refund.outputs",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Output VAT charged on sales, in the VAT refund computation.",
+      "synonyms": [
+        "output vat",
+        "vat on sales",
+        "sales vat"
+      ],
+      "cue_words": [
+        "vat",
+        "refund",
+        "output",
+        "sales"
+      ]
+    },
+    {
+      "id": "vat_refund.refund",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "VAT refund due (input VAT above output VAT).",
+      "synonyms": [
+        "vat refund",
+        "vat reclaim"
+      ],
+      "cue_words": [
+        "vat",
+        "refund",
+        "reclaim"
+      ]
+    },
+    {
+      "id": "withholding_tax_non_resident.amount",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Payment to a non-resident that withholding tax is charged on.",
+      "synonyms": [
+        "payment to non resident",
+        "amount paid to non resident",
+        "non resident payment"
+      ],
+      "cue_words": [
+        "withholding",
+        "resident",
+        "nonresident",
+        "payment",
+        "paid"
+      ]
+    },
+    {
+      "id": "withholding_tax_non_resident.wht",
+      "category": "Tax",
+      "unit": "KES",
+      "gloss": "Withholding tax payable on a payment to a non-resident.",
+      "synonyms": [
+        "withholding tax",
+        "wht",
+        "non resident withholding tax"
+      ],
+      "cue_words": [
+        "withholding",
+        "resident",
+        "nonresident",
+        "payable"
+      ]
+    }
+  ]
+}
