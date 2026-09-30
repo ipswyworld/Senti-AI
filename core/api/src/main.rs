@@ -263,12 +263,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         // "testing" (configs/testing/app.env sets USE_ML_WORKERS=false) legitimately
         // runs on the stub, so it is exempt alongside development.
         if !matches!(config.env.as_str(), "development" | "testing") {
-            panic!(
+            // Returned as an error rather than panic!: the workspace denies clippy::panic, and main
+            // already returns a Result, so this exits non-zero with the same message.
+            return Err(format!(
                 "USE_ML_WORKERS is not 'true' while APP_ENV='{}': refusing to start with the \
                  stub inference client, which returns placeholder text to users. Set \
                  USE_ML_WORKERS=true and point LLM_WORKER_URL at a real model server.",
                 config.env
-            );
+            )
+            .into());
         }
         tracing::warn!("USE_ML_WORKERS not set: using StubInferenceClient (development only; replies are placeholders)");
         Arc::new(adapters::StubInferenceClient)
