@@ -81,7 +81,28 @@ def turnover_tax_kenya(annual_revenue: float, currency: str = "KES") -> dict:
       )
     }
 
-def vat_kenya(revenue: float, vat_rate: float = 0.16) -> dict:
+def vat_kenya(revenue: float, vat_rate: float = 0.16, vat_inclusive: bool = True) -> dict:
+    # A-31 (cross-engine parity): the Rust fee/ engine's `vat_kenya` treats its
+    # amount as VAT-EXCLUSIVE (vat = amount * 16%, total = amount + vat), while
+    # this function's audited default treats `revenue` as VAT-INCLUSIVE. Same
+    # name, two conventions. The default is unchanged (callers rely on it);
+    # pass vat_inclusive=False to get the Rust-engine convention.
+    if not vat_inclusive:
+      vat_excl = revenue
+      vat_amt = revenue * vat_rate
+      return {
+        "gross_revenue": round(revenue + vat_amt, 2),
+        "revenue_excl_vat": round(vat_excl, 2),
+        "vat_collected": round(vat_amt, 2),
+        "vat_rate": f"{vat_rate*100:.0f}%",
+        "registration_required": revenue * 12 > 5000000,
+        "formatted": (
+          f" VAT (Kenya)\n"
+          f"Net Revenue:    KES {vat_excl:,.0f}\n"
+          f"VAT Collected:  KES {vat_amt:,.0f}\n"
+          f"Revenue (incl): KES {vat_excl + vat_amt:,.0f}\n"
+        )
+      }
     # AUDIT FIX (audit Part J2): previously computed vat_amount = revenue * rate
     # (exclusive convention) while also computing revenue_excl_vat = revenue /
     # (1+rate) (inclusive convention). The two contradicted, overstating VAT by
