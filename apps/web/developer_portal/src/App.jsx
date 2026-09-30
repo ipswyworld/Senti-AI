@@ -386,6 +386,21 @@ const TERMINAL_LINES = [
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
+// Message for a failed response. The API answers with { error } or { message } (the
+// handlers never send { detail }, which is all this app used to read, so every real
+// server message was replaced by a generic one). Empty-body 403/409/429 get a readable
+// sentence instead of a bare "Request failed".
+const STATUS_FALLBACKS = {
+  403: "You don't have permission to do that.",
+  409: "That conflicts with the current state - refresh and try again.",
+  429: "Too many requests - please wait a moment and try again.",
+};
+export const apiErrorMessage = (body, status, fallback = "Request failed") => {
+  const raw = body?.error ?? body?.message ?? body?.detail;
+  const fromBody = typeof raw === "string" ? raw : raw?.message;
+  return fromBody || STATUS_FALLBACKS[status] || fallback;
+};
+
 export default function DeveloperPortal() {
   const getCookie = (name) => {
     const value = `; ${document.cookie}`;
@@ -414,6 +429,7 @@ export default function DeveloperPortal() {
   const [newKeyName, setNewKeyName]       = useState("");
   const [newKeyEnv, setNewKeyEnv]         = useState("production");
   const [revealedKey, setRevealedKey]     = useState(null);
+  const [loadError, setLoadError]         = useState("");
 
   // Webhooks state
   const [webhooks, setWebhooks]           = useState([]);
@@ -459,6 +475,7 @@ export default function DeveloperPortal() {
   // Load Developer Portal data once authenticated
   useEffect(() => {
     if (token) {
+      setLoadError("");
       fetchKeys();
       fetchWebhooks();
       fetchUsageStats();
@@ -490,9 +507,10 @@ export default function DeveloperPortal() {
         throw new Error("Session expired. Please log in again.");
       }
       const err = await response.json().catch(() => ({}));
-      throw new Error(err.detail || "Request failed");
+      throw new Error(apiErrorMessage(err, response.status));
     }
-    return response.json();
+    // DELETE (revoke key) answers 204 - there is no body to parse.
+    return response.status === 204 ? null : response.json();
   };
 
   const handleLogin = async (e) => {
@@ -508,7 +526,7 @@ export default function DeveloperPortal() {
       });
       if (!response.ok) {
         const err = await response.json().catch(() => ({}));
-        throw new Error(err.detail || "Phone number not registered. Please register.");
+        throw new Error(apiErrorMessage(err, response.status, "Phone number not registered. Please register."));
       }
       const data = await response.json();
       document.cookie = `senti_dev_token=${data.token}; path=/; max-age=86400; Secure; SameSite=Strict`;
@@ -538,7 +556,7 @@ export default function DeveloperPortal() {
       });
       if (!response.ok) {
         const err = await response.json().catch(() => ({}));
-        throw new Error(err.detail || "Registration failed");
+        throw new Error(apiErrorMessage(err, response.status, "Registration failed"));
       }
       const data = await response.json();
       document.cookie = `senti_dev_token=${data.token}; path=/; max-age=86400; Secure; SameSite=Strict`;
@@ -574,6 +592,7 @@ export default function DeveloperPortal() {
       setKeys(data);
     } catch (err) {
       console.error(err);
+      setLoadError(`Couldn't load your API keys: ${err.message}`);
     } finally {
       setKeysLoading(false);
     }
@@ -613,6 +632,7 @@ export default function DeveloperPortal() {
       setWebhooks(data);
     } catch (err) {
       console.error(err);
+      setLoadError(`Couldn't load your webhooks: ${err.message}`);
     } finally {
       setWebhooksLoading(false);
     }
@@ -640,6 +660,7 @@ export default function DeveloperPortal() {
       setUsageStats(data);
     } catch (err) {
       console.error(err);
+      setLoadError(`Couldn't load your usage stats: ${err.message}`);
     }
   };
 
@@ -702,13 +723,13 @@ export default function DeveloperPortal() {
             <form onSubmit={loginTab === "login" ? handleLogin : handleRegister}>
               {loginTab === "register" && (
                 <div className="form-field">
-                  <label className="form-label">Full Name</label>
-                  <input className="form-input" placeholder="Developers backend" value={name} onChange={e => setName(e.target.value)} required />
+                  <label className="form-label" htmlFor="dev-name">Full Name</label>
+                  <input id="dev-name" className="form-input" placeholder="Developers backend" value={name} onChange={e => setName(e.target.value)} required />
                 </div>
               )}
               <div className="form-field">
-                <label className="form-label">Phone Number</label>
-                <input className="form-input" style={{ fontFamily: "JetBrains Mono" }} placeholder="07xxxxxxxx" value={phone} onChange={e => setPhone(e.target.value)} required />
+                <label className="form-label" htmlFor="dev-phone">Phone Number</label>
+                <input id="dev-phone" className="form-input" style={{ fontFamily: "JetBrains Mono" }} placeholder="07xxxxxxxx" value={phone} onChange={e => setPhone(e.target.value)} required />
               </div>
 
               <button className="btn btn-primary" style={{ width: "100%", height: "42px", justifyContent: "center", marginTop: "12px" }} type="submit" disabled={authLoading}>
@@ -748,6 +769,8 @@ export default function DeveloperPortal() {
           <button className="btn btn-primary" onClick={handleSignOut}>Sign out</button>
         </div>
       </nav>
+
+      {loadError && <div role="alert" className="login-error" style={{ margin: "12px 24px" }}>{loadError}</div>}
 
       {/* HERO */}
       <div className="hero">
@@ -961,14 +984,14 @@ export default function DeveloperPortal() {
               <p className="section-sub">Test API calls against the sandbox using your active session.</p>
               <div className="console-layout">
                 <div className="console-form">
-                  <label>Endpoint</label>
-                  <select value={consoleEndpoint} onChange={e => setConsoleEndpoint(e.target.value)}>
+                  <label htmlFor="console-endpoint">Endpoint</label>
+                  <select id="console-endpoint" value={consoleEndpoint} onChange={e => setConsoleEndpoint(e.target.value)}>
                     {ENDPOINTS.map(ep => (
                       <option key={ep.path} value={ep.path}>{ep.method} {ep.path}</option>
                     ))}
                   </select>
-                  <label>Request body (JSON)</label>
-                  <textarea value={consoleBody} onChange={e => setConsoleBody(e.target.value)} />
+                  <label htmlFor="console-body">Request body (JSON)</label>
+                  <textarea id="console-body" value={consoleBody} onChange={e => setConsoleBody(e.target.value)} />
                   <button className="btn btn-primary" onClick={runConsole} disabled={consoleLoading} style={{width:"100%"}}>
                     {consoleLoading ? "Sending..." : "Send request"}
                   </button>
@@ -1178,13 +1201,13 @@ export default function DeveloperPortal() {
             <h3 className="modal-title">Create API key</h3>
             <p className="modal-sub">The secret will be shown once. Store it securely.</p>
             <div className="form-field">
-              <label className="form-label">Key name</label>
-              <input className="form-input" placeholder="Production backend" value={newKeyName}
+              <label className="form-label" htmlFor="dev-key-name">Key name</label>
+              <input id="dev-key-name" className="form-input" placeholder="Production backend" value={newKeyName}
                      onChange={e => setNewKeyName(e.target.value)} />
             </div>
             <div className="form-field">
-              <label className="form-label">Environment</label>
-              <select className="form-input" value={newKeyEnv} onChange={e => setNewKeyEnv(e.target.value)}>
+              <label className="form-label" htmlFor="dev-key-env">Environment</label>
+              <select id="dev-key-env" className="form-input" value={newKeyEnv} onChange={e => setNewKeyEnv(e.target.value)}>
                 <option value="production">Production</option>
                 <option value="sandbox">Sandbox</option>
               </select>
@@ -1204,8 +1227,8 @@ export default function DeveloperPortal() {
             <h3 className="modal-title">Register Webhook</h3>
             <p className="modal-sub">Specify endpoint URL and subscribe to Senti events.</p>
             <div className="form-field">
-              <label className="form-label">Webhook URL</label>
-              <input className="form-input" placeholder="https://api.yourdomain.com/webhooks/senti" value={newWebhookUrl}
+              <label className="form-label" htmlFor="dev-webhook-url">Webhook URL</label>
+              <input id="dev-webhook-url" className="form-input" placeholder="https://api.yourdomain.com/webhooks/senti" value={newWebhookUrl}
                      onChange={e => setNewWebhookUrl(e.target.value)} required />
             </div>
             <div className="form-field">
