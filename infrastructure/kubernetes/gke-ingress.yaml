@@ -55,26 +55,14 @@ spec:
     negativeCaching: true
     serveWhileStale: 86400
 ---
-# Attach the BackendConfig to the existing control-plane-svc via the
-# well-known GKE annotation — this is how Cloud Armor actually gets
-# wired to a specific Service without modifying that Service's own spec.
-apiVersion: v1
-kind: Service
-metadata:
-  name: control-plane-svc
-  namespace: senti
-  annotations:
-    cloud.google.com/backend-config: '{"default": "senti-backend-config"}'
-    cloud.google.com/neg: '{"ingress": true}' # container-native load balancing
-spec:
-  selector:
-    app: control-plane
-  ports:
-    - name: http
-      port: 8000
-      targetPort: 8000
-      protocol: TCP
-  type: ClusterIP
+# The Cloud Armor / container-native-LB annotations for control-plane-svc
+# live on the Service itself now: infrastructure/kubernetes/services/
+# control-plane.yaml. This file used to redeclare the whole Service here
+# too (same name, same namespace) purely to carry those two annotations —
+# a duplicate object that depended on file-processing order under plain
+# `kubectl apply -f <dir>` to not silently clobber one definition with the
+# other. Removed as part of the Argo CD/Kustomize migration, which merges
+# resources strictly and caught the duplicate at build time.
 ---
 # Managed HTTPS certificate — GCP auto-provisions and renews this once
 # DNS for the listed domain(s) points at the resulting Ingress IP.

@@ -1,0 +1,34 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: senti-production
+  namespace: argocd
+  annotations:
+    notifications.argoproj.io/subscribe.on-sync-failed.slack: senti-deploys
+spec:
+  project: senti
+  source:
+    repoURL: https://github.com/ipswyworld/senti_v2.git
+    targetRevision: master
+    path: infrastructure/kubernetes/overlays/production
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: senti
+  syncPolicy:
+    # Deliberately NOT automated: production promotion is a deploy.yml
+    # "deploy-production" job gated behind the GitHub `production`
+    # Environment's required reviewers (audit finding F4/D#"no real
+    # deploy/release automation" / "approval-gated for prod"). The
+    # gated job pushes the image-tag-bump commit; a human approves
+    # the ArgoCD sync itself (or `argocd app sync` in the approved
+    # job) rather than this Application auto-applying every push.
+    syncOptions:
+      - CreateNamespace=false # namespace.yaml is applied as part of this same overlay
+      - PrunePropagationPolicy=foreground
+    retry:
+      limit: 3
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 3m
+  revisionHistoryLimit: 20

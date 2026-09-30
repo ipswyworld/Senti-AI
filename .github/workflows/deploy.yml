@@ -1,0 +1,171 @@
+name: Deploy (GitOps via Argo CD)
+
+# Audit finding (SENTI_V2_MULTI_PERSONA_AUDIT_2026-08-06.md, Part F4 / D#4):
+# deploy.yml was a 0-byte placeholder — deployment was undocumented/manual.
+# This workflow is the CI-side half of a GitOps split with Argo CD
+# (infrastructure/argocd/): it never applies manifests to the cluster
+# directly. Its only job is to bump the image tag(s) for one overlay
+# (infrastructure/kubernetes/overlays/{staging,production}/kustomization.yaml)
+# and push that commit. Argo CD's own controller, running in-cluster,
+# detects the change and reconciles — staging automatically
+# (syncPolicy.automated), production only when synced explicitly (either by
+# a human, or by the deploy-production job below once ARGOCD_AUTH_TOKEN is
+# configured), per the audit's "approval-gated for prod" recommendation.
+#
+# See infrastructure/argocd/README.md for the one-time cluster bootstrap
+# this workflow assumes already happened.
+
+on:
+  workflow_run:
+    workflows: ["Senti CI/CD"]
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Environment to deploy"
+        required: true
+        type: choice
+        options: [staging, production]
+        default: staging
+      image_tag:
+        description: "Image tag to deploy (defaults to the current commit SHA)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  REGISTRY: ghcr.io
+  SERVICES: >-
+    bank-import business-engine control-plane currency-service
+    docgen-service erp-engine fee-engine markets-service ml-worker
+    mpesa-service scheduled-jobs search-service subscriptions
+    validation-service
+
+jobs:
+  deploy-staging:
+    name: Bump staging image tags
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'workflow_dispatch' && inputs.environment == 'staging')
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - name: Install kustomize
+        run: |
+          curl -sfL https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh | bash -s -- 5.4.3
+          sudo mv kustomize /usr/local/bin/
+
+      - name: Resolve image tag
+        id: tag
+        run: |
+          if [ -n "${{ inputs.image_tag }}" ]; then
+            echo "tag=${{ inputs.image_tag }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "workflow_run" ]; then
+            echo "tag=${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Bump image tags in overlays/staging
+        working-directory: infrastructure/kubernetes/overlays/staging
+        run: |
+          for svc in $SERVICES; do
+            kustomize edit set image "gcr.io/senti-prod/${svc}=gcr.io/senti-prod/${svc}:${{ steps.tag.outputs.tag }}"
+          done
+
+      - name: Commit and push
+        run: |
+          git config user.name "senti-deploy-bot"
+          git config user.email "deploy-bot@users.noreply.github.com"
+          git add infrastructure/kubernetes/overlays/staging/kustomization.yaml
+          if git diff --cached --quiet; then
+            echo "No image-tag change; nothing to deploy."
+            exit 0
+          fi
+          git commit -m "deploy(staging): bump images to ${{ steps.tag.outputs.tag }}
+
+          Source: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.html_url || github.server_url }}
+          Triggered by: ${{ github.actor }}"
+          git push origin master
+
+  deploy-production:
+    name: Bump production image tags (approval-gated)
+    if: github.event_name == 'workflow_dispatch' && inputs.environment == 'production'
+    runs-on: ubuntu-latest
+    # GitHub Environment "production" enforces required-reviewer approval
+    # before this job runs — configure reviewers under repo Settings ->
+    # Environments -> production. This is the real approval gate the audit
+    # asked for; it fires whether or not Argo CD credentials below exist.
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - name: Install kustomize
+        run: |
+          curl -sfL https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh | bash -s -- 5.4.3
+          sudo mv kustomize /usr/local/bin/
+
+      - name: Resolve image tag
+        id: tag
+        run: |
+          if [ -n "${{ inputs.image_tag }}" ]; then
+            echo "tag=${{ inputs.image_tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Bump image tags in overlays/production
+        working-directory: infrastructure/kubernetes/overlays/production
+        run: |
+          for svc in $SERVICES; do
+            kustomize edit set image "gcr.io/senti-prod/${svc}=gcr.io/senti-prod/${svc}:${{ steps.tag.outputs.tag }}"
+          done
+
+      - name: Commit and push
+        id: commit
+        run: |
+          git config user.name "senti-deploy-bot"
+          git config user.email "deploy-bot@users.noreply.github.com"
+          git add infrastructure/kubernetes/overlays/production/kustomization.yaml
+          if git diff --cached --quiet; then
+            echo "No image-tag change; nothing to promote."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -m "deploy(production): promote images to ${{ steps.tag.outputs.tag }}
+
+          Approved by: ${{ github.actor }} (via the 'production' Environment's required reviewers)"
+          git push origin master
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger Argo CD sync + watch health
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          ARGOCD_SERVER: ${{ secrets.ARGOCD_SERVER }}
+          ARGOCD_AUTH_TOKEN: ${{ secrets.ARGOCD_AUTH_TOKEN }}
+        run: |
+          if [ -z "$ARGOCD_SERVER" ] || [ -z "$ARGOCD_AUTH_TOKEN" ]; then
+            echo "::warning::ARGOCD_SERVER/ARGOCD_AUTH_TOKEN not configured — the" \
+                 "manifest commit above was pushed, but sync must be triggered" \
+                 "manually: argocd app sync senti-production. See" \
+                 "infrastructure/argocd/README.md to wire this step up fully."
+            exit 0
+          fi
+          curl -sSL -o argocd https://github.com/argoproj/argo-cd/releases/latest/download/argocd-linux-amd64
+          chmod +x argocd && sudo mv argocd /usr/local/bin/
+          argocd app sync senti-production --server "$ARGOCD_SERVER" --auth-token "$ARGOCD_AUTH_TOKEN" --grpc-web
+          if ! argocd app wait senti-production --server "$ARGOCD_SERVER" --auth-token "$ARGOCD_AUTH_TOKEN" --grpc-web --health --timeout 300; then
+            echo "::error::senti-production failed to reach Healthy after sync — rolling back."
+            PREV_ID=$(argocd app history senti-production --server "$ARGOCD_SERVER" --auth-token "$ARGOCD_AUTH_TOKEN" --grpc-web -o json | jq -r '.[-2].id')
+            argocd app rollback senti-production "$PREV_ID" --server "$ARGOCD_SERVER" --auth-token "$ARGOCD_AUTH_TOKEN" --grpc-web
+            exit 1
+          fi

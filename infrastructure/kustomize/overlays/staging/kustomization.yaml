@@ -1,0 +1,43 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Staging overlay: same manifests as production, retargeted to the
+# senti-staging namespace with reduced replica counts (cost — staging
+# doesn't need prod's HA topology). Auto-synced by Argo CD
+# (infrastructure/argocd/applications/senti-staging.yaml); this is where
+# every merge to master lands before a human promotes to production.
+resources:
+  - ../../../kubernetes
+  - namespace-staging.yaml
+
+namespace: senti-staging
+
+replicas:
+  - name: bank-import
+    count: 1
+  - name: business-engine
+    count: 1
+  - name: control-plane
+    count: 1
+  - name: currency-service
+    count: 1
+  - name: docgen-service
+    count: 1
+  - name: erp-engine
+    count: 1
+  - name: fee-engine
+    count: 1
+  - name: markets-service
+    count: 1
+  - name: ml-worker
+    count: 1
+  - name: mpesa-service
+    count: 1
+  - name: scheduled-jobs
+    count: 1
+  - name: search-service
+    count: 1
+  - name: subscriptions
+    count: 1
+  - name: validation-service
+    count: 1

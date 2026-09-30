@@ -1,0 +1,32 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: senti-staging
+  namespace: argocd
+spec:
+  project: senti
+  source:
+    repoURL: https://github.com/ipswyworld/senti_v2.git
+    targetRevision: master
+    path: infrastructure/kubernetes/overlays/staging
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: senti-staging
+  syncPolicy:
+    # Staging deploys automatically on every push to master that CI's
+    # "deploy-staging" job successfully image-tag-bumps — no human gate.
+    # This is deliberately the one environment where GitOps auto-applies,
+    # so staging is always a true preview of what's about to be promoted.
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false # namespace-staging.yaml is applied as part of this same overlay
+      - PrunePropagationPolicy=foreground
+    retry:
+      limit: 3
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 2m
+  revisionHistoryLimit: 10

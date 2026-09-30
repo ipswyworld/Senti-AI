@@ -1,0 +1,66 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Base: every manifest as it already existed before GitOps/Argo CD wiring,
+# EXCEPT the Namespace object itself — each overlay owns its own
+# (infrastructure/kustomize/overlays/production/namespace.yaml,
+# .../staging/namespace-staging.yaml) because kustomize's `namespace:`
+# transformer retargets namespaced resources but does not rename a
+# cluster-scoped Namespace object, and `kubectl kustomize`'s load
+# restrictor forbids either overlay from reaching across to a single
+# shared namespace.yaml file living outside its own directory tree.
+# Everything else differs only via
+# infrastructure/kustomize/overlays/{staging,production}/ (namespace,
+# replica counts, image tags) — this file stays a plain resource list so
+# the pre-existing manifests below didn't need restructuring.
+resources:
+  - configmap.yaml
+  - secrets.yaml
+  - vault.yaml
+  - hpa.yaml
+  - tracing.yaml
+  - gke-ingress.yaml
+  - deployments/bank-import.yaml
+  - deployments/business-engine.yaml
+  - deployments/control-plane.yaml
+  - deployments/currency-service.yaml
+  - deployments/docgen-service.yaml
+  - deployments/erp-engine.yaml
+  - deployments/fee-engine.yaml
+  - deployments/markets-service.yaml
+  - deployments/ml-worker.yaml
+  - deployments/mpesa-service.yaml
+  - deployments/scheduled-jobs.yaml
+  - deployments/search-service.yaml
+  - deployments/subscriptions.yaml
+  - deployments/validation-service.yaml
+  - services/bank-import.yaml
+  - services/business-engine.yaml
+  - services/control-plane.yaml
+  - services/currency-service.yaml
+  - services/docgen-service.yaml
+  - services/erp-engine.yaml
+  - services/fee-engine.yaml
+  - services/markets-service.yaml
+  - services/ml-worker.yaml
+  - services/mpesa-service.yaml
+  - services/scheduled-jobs.yaml
+  - services/search-service.yaml
+  - services/subscriptions.yaml
+  - services/validation-service.yaml
+
+images:
+  - name: gcr.io/senti-prod/bank-import
+  - name: gcr.io/senti-prod/business-engine
+  - name: gcr.io/senti-prod/control-plane
+  - name: gcr.io/senti-prod/currency-service
+  - name: gcr.io/senti-prod/docgen-service
+  - name: gcr.io/senti-prod/erp-engine
+  - name: gcr.io/senti-prod/fee-engine
+  - name: gcr.io/senti-prod/markets-service
+  - name: gcr.io/senti-prod/ml-worker
+  - name: gcr.io/senti-prod/mpesa-service
+  - name: gcr.io/senti-prod/scheduled-jobs
+  - name: gcr.io/senti-prod/search-service
+  - name: gcr.io/senti-prod/subscriptions
+  - name: gcr.io/senti-prod/validation-service

@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: senti
+  namespace: argocd
+spec:
+  description: >-
+    Senti platform — scopes what the senti-staging/senti-production
+    Applications are allowed to sync, so a compromised or misconfigured
+    Application manifest can't reach outside this repo/namespace pair.
+  sourceRepos:
+    - https://github.com/ipswyworld/senti_v2.git
+  destinations:
+    - namespace: senti
+      server: https://kubernetes.default.svc
+    - namespace: senti-staging
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"
+  roles:
+    - name: deployer
+      description: CI can trigger syncs on this project; cannot edit the project itself.
+      policies:
+        - p, proj:senti:deployer, applications, sync, senti/*, allow
+        - p, proj:senti:deployer, applications, get, senti/*, allow
+      groups: []

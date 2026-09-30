@@ -3,6 +3,17 @@ kind: Service
 metadata:
   name: control-plane-svc
   namespace: senti
+  annotations:
+    # Attaches the Cloud Armor policy declared in gke-ingress.yaml's
+    # BackendConfig, and enables container-native load balancing for the
+    # GKE Ingress there. Kept on this Service (not redeclared in
+    # gke-ingress.yaml) after Kustomize's strict resource-merge caught the
+    # two files defining the same Service object — a real, silent
+    # last-file-wins hazard under plain `kubectl apply -f <dir>`, since
+    # whichever of the two files kubectl processed last determined whether
+    # this annotation was actually present on the live Service.
+    cloud.google.com/backend-config: '{"default": "senti-backend-config"}'
+    cloud.google.com/neg: '{"ingress": true}'
 spec:
   selector:
     app: control-plane

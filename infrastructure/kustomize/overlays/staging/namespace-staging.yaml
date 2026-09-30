@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: senti-staging
+  labels:
+    name: senti-staging
+    environment: staging
+    istio-injection: enabled

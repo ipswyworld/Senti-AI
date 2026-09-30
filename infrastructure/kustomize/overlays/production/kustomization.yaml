@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Production overlay: matches the pre-existing manifests as-is (namespace
+# `senti`, full replica counts). Exists mainly so CI's image-tag bump has a
+# real, distinct target from staging's, and so the Argo CD Application
+# (infrastructure/argocd/applications/senti-production.yaml) has a stable
+# path even if production and staging later diverge further (resource
+# limits, HPA thresholds, etc).
+resources:
+  - ../../../kubernetes
+  - namespace.yaml
