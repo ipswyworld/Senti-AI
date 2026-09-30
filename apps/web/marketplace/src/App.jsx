@@ -6,27 +6,67 @@ import { useState, useEffect } from "react";
 
 const API_URL = import.meta.env.VITE_API_URL || window.SENTI_API_URL || 'http://localhost:8000';
 
+// The personal/business/institutional apps store the session under different keys
+// ('senti_token' is the personal one, 'token' the legacy one). EVERY request from this
+// screen must use this lookup: three call sites below used to read only 'token', so a
+// Personal user (who only has 'senti_token') was sent to the API unauthenticated.
+export const getToken = () =>
+  localStorage.getItem('token') || localStorage.getItem('senti_token') || '';
+
+export const authHeaders = (extra = {}) => {
+  const token = getToken();
+  return { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...extra };
+};
+
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+const STATUS_FALLBACKS = {
+  401: 'Your session has expired - please sign in again.',
+  403: "You don't have permission to do that.",
+  409: 'That conflicts with the current state - refresh and try again.',
+  429: 'Too many requests - please wait a moment and try again.',
+};
+
+// Message for a non-2xx response. `error` may be a string or { message }; a body with
+// neither falls back to a status-specific sentence, never a bare "Unknown error".
+export const errorMessage = (body, status, fallback = 'Request failed') => {
+  const raw = body?.error ?? body?.message;
+  const fromBody = typeof raw === 'string' ? raw : raw?.message;
+  return fromBody || STATUS_FALLBACKS[status] || `${fallback} (${status})`;
+};
+
 const sentiFetch = async (path, options = {}) => {
-  const token = localStorage.getItem('token') || localStorage.getItem('senti_token') || '';
-  const resp = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
-      ...(options.headers || {}),
-    },
-  });
+  let resp;
+  try {
+    resp = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders(),
+        ...(options.headers || {}),
+      },
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') throw err;
+    throw new ApiError('Network error - check your connection', 0);
+  }
 
   if (resp.status === 401) {
     localStorage.removeItem('token');
     localStorage.removeItem('senti_token');
     window.location.href = '/login';
-    return null;
+    throw new ApiError(STATUS_FALLBACKS[401], 401);
   }
 
   if (!resp.ok) {
-    const err = await resp.json().catch(() => ({ error: resp.statusText }));
-    throw new Error(err.error || 'Request failed');
+    const body = await resp.json().catch(() => ({}));
+    throw new ApiError(errorMessage(body, resp.status), resp.status);
   }
 
   return resp.status === 204 ? null : resp.json();
@@ -490,7 +530,6 @@ export default function App() {
     setLoading(true);
     setLoadError(null);
     try {
-      const token = localStorage.getItem("token") || "";
       const params = new URLSearchParams();
       if (activeSection !== "all") params.append("section", activeSection);
       if (activeCategory !== "all") params.append("category", activeCategory);
@@ -498,16 +537,14 @@ export default function App() {
       if (searchQuery) params.append("search", searchQuery);
 
       const res = await fetch(`${API_URL}/api/v2/marketplace?${params.toString()}`, {
-        headers: {
-          "Authorization": `Bearer ${token}`
-        }
+        headers: authHeaders()
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.error?.message || body.error || `Marketplace request failed (${res.status})`);
+        throw new Error(errorMessage(body, res.status, 'Marketplace request failed'));
       }
       const data = await res.json();
-      const mapped = data.items.map(item => ({
+      const mapped = (data.items || []).map(item => ({
         slug: item.slug,
         section: item.section_id,
         type: item.item_type,
@@ -553,13 +590,9 @@ export default function App() {
     }
 
     try {
-      const token = localStorage.getItem("token") || "";
       const res = await fetch(`${API_URL}/api/v2/marketplace/activate`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ item_slug: item.slug })
       });
       if (res.ok) {
@@ -567,7 +600,7 @@ export default function App() {
         setItems(prev => prev.map(i => i.slug === item.slug ? { ...i, activated: true } : i));
       } else {
         const err = await res.json().catch(() => ({}));
-        alert(`Activation failed: ${err.error?.message || err.error || "Unknown error"}`);
+        alert(`Activation failed: ${errorMessage(err, res.status, "Unknown error")}`);
       }
     } catch (err) {
       // Real error - a network failure used to silently claim success
@@ -587,13 +620,9 @@ export default function App() {
     }
 
     try {
-      const token = localStorage.getItem("token") || "";
       const res = await fetch(`${API_URL}/api/v2/marketplace/connect-mcp`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           item_slug: mcpConfigItem.slug,
           server_url: mcpUrl,
@@ -606,7 +635,7 @@ export default function App() {
         setMcpConfigItem(null);
       } else {
         const err = await res.json().catch(() => ({}));
-        alert(`MCP connection failed: ${err.error?.message || err.error || "Unknown error"}`);
+        alert(`MCP connection failed: ${errorMessage(err, res.status, "Unknown error")}`);
       }
     } catch (err) {
       // Real error - see handleActivate's comment above for why this no
