@@ -234,23 +234,55 @@ pub async fn approve_request(
                 ).into_response();
             }
 
-            let _ = sqlx::query(
-                "UPDATE approval_requests SET status = 'approved', approved_by = $1, approved_at = NOW() WHERE request_id = $2",
+            // The decision and its audit row commit together, and the UPDATE only succeeds while the request is
+            // STILL pending, unexpired and in this tenant. The earlier read is not a lock: without this guard a
+            // concurrent reject could be silently overwritten by an approve, and the audit row was written (and
+            // errors swallowed) whether or not anything changed.
+            let mut tx = match state.pg.begin().await {
+                Ok(tx) => tx,
+                Err(e) => {
+                    tracing::error!("Approval tx begin failed: {:?}", e);
+                    return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error":"internal_error"}))).into_response();
+                }
+            };
+            let updated = sqlx::query(
+                "UPDATE approval_requests SET status = 'approved', approved_by = $1, approved_at = NOW()                  WHERE request_id = $2 AND status = 'pending' AND tenant_id = $3 AND expires_at > NOW()",
             )
             .bind(&decided_by)
             .bind(request_id)
-            .execute(&state.pg)
+            .bind(&tenant_id)
+            .execute(&mut *tx)
             .await;
-
-            let _ = sqlx::query(
+            match updated {
+                Ok(r) if r.rows_affected() == 1 => {}
+                Ok(_) => {
+                    return (
+                        StatusCode::CONFLICT,
+                        Json(json!({"error":"already_actioned","message":"This request was actioned or expired while you were deciding"})),
+                    ).into_response();
+                }
+                Err(e) => {
+                    tracing::error!("Approval update failed: {:?}", e);
+                    return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error":"internal_error"}))).into_response();
+                }
+            }
+            let logged = sqlx::query(
                 "INSERT INTO approval_audit_log (request_id, tenant_id, actor, action, reason) VALUES ($1, $2, $3, 'approved', $4)",
             )
             .bind(request_id)
             .bind(&tenant_id)
             .bind(&decided_by)
             .bind(&req.reason)
-            .execute(&state.pg)
+            .execute(&mut *tx)
             .await;
+            if let Err(e) = logged {
+                tracing::error!("Approval audit insert failed, rolling back: {:?}", e);
+                return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error":"internal_error"}))).into_response();
+            }
+            if let Err(e) = tx.commit().await {
+                tracing::error!("Approval commit failed: {:?}", e);
+                return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error":"internal_error"}))).into_response();
+            }
 
             (StatusCode::OK, Json(json!({
                 "request_id":   request_id,

@@ -78,13 +78,15 @@ pub async fn maker_checker_middleware(
         }
     };
 
-    // Validate approval token against DB
+    // Validate AND consume the approval in ONE atomic statement. It used to SELECT status='approved' and then
+    // UPDATE to 'consumed' unconditionally, so two concurrent requests carrying the same token both passed the
+    // SELECT and the approved operation (e.g. a payment) ran twice. Only one UPDATE can flip approved -> consumed.
     let approval = sqlx::query(
-        r#"SELECT request_id, status, approved_by, expires_at, operation_type
-           FROM approval_requests
+        r#"UPDATE approval_requests SET status = 'consumed'
            WHERE request_id::TEXT = $1
              AND status = 'approved'
-             AND expires_at > NOW()"#,
+             AND expires_at > NOW()
+           RETURNING request_id, status, approved_by, expires_at, operation_type"#,
     )
     .bind(&approval_token)
     .fetch_optional(&state.pg)
@@ -94,14 +96,6 @@ pub async fn maker_checker_middleware(
         Ok(Some(row)) => {
             let approved_by = row.get::<Option<String>, _>("approved_by").unwrap_or_default();
             let operation_type = row.get::<String, _>("operation_type");
-
-            // Consume the approval (single-use)
-            let _ = sqlx::query(
-                "UPDATE approval_requests SET status = 'consumed' WHERE request_id::TEXT = $1",
-            )
-            .bind(&approval_token)
-            .execute(&state.pg)
-            .await;
 
             tracing::info!(
                 path       = %path,
