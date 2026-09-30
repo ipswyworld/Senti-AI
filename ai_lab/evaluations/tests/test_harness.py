@@ -155,6 +155,16 @@ def test_results_document_has_model_timestamp_and_dataset_hash(cases):
     json.dumps(doc)  # serialisable
 
 
+def test_dataset_hash_ignores_line_endings(tmp_path):
+    a, b = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
+    a.write_bytes(b"x
+y
+"); b.write_bytes(b"x
+y
+")
+    assert dataset_sha256(a) == dataset_sha256(b)
+
+
 def test_dataset_hash_changes_when_cases_change(tmp_path):
     a, b = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
     a.write_text("x\n"); b.write_text("y\n")

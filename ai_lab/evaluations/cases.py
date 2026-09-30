@@ -25,10 +25,13 @@ _EXPECT_VALUES = {
 
 
 def dataset_sha256(path: Path) -> str:
+    """sha256 of the file with CRLF normalised to LF, so the hash is the same
+    on Windows (autocrlf) and Linux checkouts of the same golden set."""
     h = hashlib.sha256()
     with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(1 << 20), b""):
-            h.update(chunk)
+        h.update(fh.read().replace(b"
+", b"
+"))
     return h.hexdigest()
 
 
