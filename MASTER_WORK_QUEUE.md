@@ -177,7 +177,7 @@ under Closed so they are not re-litigated.
 ### Ops hygiene
 | ID | Item | Status |
 |---|---|---|
-| A-41 | Merge `infra/` + `infrastructure/`; split `configs/` by env | OPEN |
+| A-41 | **CLOSED, audit finding was stale.** `infra/` was never a second infrastructure root: git tracks 0 files in it, and it held only empty directories that Docker creates when a bind-mount source is missing (`init.sql/` and `prometheus.yml/` were directories); its content was moved to `data/warehouse/` earlier (MIGRATION_LOG.md). Removed the empty local tree. `configs/` is already split into development, local, production, staging, testing. Verified all 9 current compose bind mounts point at existing host paths | DONE |
 | A-42 | **DONE, not run end to end (Docker is down).** A compose *profile* cannot express "minimal" (unprofiled services always start), and `control_plane` depends on kafka, clamav and jaeger, so the fast path is `scripts/dev/minimal_stack.sh up`: postgres + redis + fee_engine in containers (closure verified self-contained from the resolved compose config), backend run natively. **Found while doing it: compose publishes Postgres on 5432 and Redis on 6379, but `.env` says 54321 and 6380**, so a native backend will not find the compose database until they agree; the script warns about it | DONE (unrun) |
 | A-43 | 205 compiler warnings; sqlx future-incompat | OPEN |
 | A-44 | Live-run Control Centre to confirm 57 pages show real data | OPEN |
