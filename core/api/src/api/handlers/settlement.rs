@@ -117,7 +117,7 @@ pub async fn reconcile_settlement_batch(
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
     let result = sqlx::query!(
         "UPDATE settlement_batches SET status = 'reconciled', reconciled_at = NOW(), reconciled_by = $1 \
-         WHERE batch_id = $2 AND tenant_id = $3",
+         WHERE batch_id = $2 AND tenant_id = $3 AND status <> 'reconciled'",
         claims.sub, batch_id, tenant_id,
     )
     .execute(&state.pg)
@@ -125,7 +125,20 @@ pub async fn reconcile_settlement_batch(
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
     if result.rows_affected() == 0 {
-        return Err(AppError::NotFound("Settlement batch not found in this workspace".to_string()));
+        // Either it is not in this workspace, or it was already reconciled: re-reconciling would overwrite who
+        // reconciled it and when, so that is refused rather than silently repeated.
+        let exists = sqlx::query!(
+            "SELECT 1 AS one FROM settlement_batches WHERE batch_id = $1 AND tenant_id = $2",
+            batch_id, tenant_id,
+        )
+        .fetch_optional(&state.pg)
+        .await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+        return Err(if exists.is_some() {
+            AppError::Conflict("Settlement batch is already reconciled".to_string())
+        } else {
+            AppError::NotFound("Settlement batch not found in this workspace".to_string())
+        });
     }
     Ok(Json(serde_json::json!({ "batch_id": batch_id, "status": "reconciled" })))
 }

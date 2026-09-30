@@ -236,13 +236,22 @@ pub async fn decide_onboarding(
     Json(payload): Json<DecideOnboardingPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let new_status = if payload.approved { "approved" } else { "rejected" };
-    sqlx::query!(
-        r#"UPDATE customer_onboarding SET status = $1, completed_at = NOW() WHERE onboarding_id = $2"#,
+    // A decision is only valid from a state that is awaiting one (see the status list in migration 24). With no
+    // guard a KYC could be approved while still pending_documents (skipping review), or an approved customer
+    // flipped to rejected, or the reverse, by a second call.
+    let decided = sqlx::query!(
+        r#"UPDATE customer_onboarding SET status = $1, completed_at = NOW()
+           WHERE onboarding_id = $2 AND status IN ('under_review', 'escalated_edd')"#,
         new_status, onboarding_id,
     )
     .execute(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    if decided.rows_affected() == 0 {
+        return Err(AppError::Conflict(
+            "Onboarding not found, not yet under review, or already decided".to_string(),
+        ));
+    }
 
     Ok(Json(serde_json::json!({ "onboarding_id": onboarding_id, "status": new_status, "reason": payload.reason })))
 }
