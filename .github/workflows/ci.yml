@@ -29,6 +29,10 @@ jobs:
       - name: Secret scan
         run: python scripts/security/ssdf/secret_scan.py .
 
+      # Audit A-17: fabricated data has crept back into the frontends three times (see CHANGELOG).
+      - name: Mock-data guard
+        run: python scripts/ci/no_mock_data.py
+
       - name: Install dependency scanners
         run: |
           cargo install cargo-audit --locked --quiet

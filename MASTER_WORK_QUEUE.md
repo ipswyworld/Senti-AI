@@ -137,7 +137,7 @@ under Closed so they are not re-litigated.
 |---|---|---|
 | A-15 | Frontend tests: 0 across all apps + Control Centre | OPEN |
 | A-16 | Personal web tier: 29 `.jsx`, 0 TS → migrate to TypeScript | OPEN |
-| A-17 | 5 `mockData` files still present; add anti-mock CI guard | OPEN |
+| A-17 | **DONE.** 3 orphaned web `mockData.js` files deleted (969 lines, web apps still build); 2 mobile `mockData.ts` renamed to `staticContent.ts` (they hold types, `formatKES` and static copy; tsc error counts identical before/after: 66 and 223); `scripts/ci/no_mock_data.py` now fails CI on any mock-named source file or mock import under the frontends (tested: passes clean, fails on a file, fails on an import, ignores a comment) | DONE |
 | A-18 | Personal `API_URL` defaults to `localhost:8000` (wrong port) | CLOSED, not a bug: backend default port is 8000 and all three web apps default to 8000. The audit saw a mismatch only because matatu-mms was squatting on 8000 |
 | A-19 | Business/Institutional web = single-file JS apps; decide build-out vs re-scope | DECISION |
 | A-20 | Mobile: 0 tests, offline data strategy, crash telemetry | OPEN |
