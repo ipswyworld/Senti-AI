@@ -1039,11 +1039,12 @@ pub fn build(state: AppState) -> Router {
 // "network error" that had nothing to do with the frontend code.
 //
 // CORS_ALLOWED_ORIGINS (comma-separated) restricts this to a real
-// allowlist in any environment that sets it. Unset defaults to
-// reflecting/allowing any origin - permissive, but this API's auth is
-// Bearer-token-in-header (see auth/extractor.rs), never cookies, so
-// there is no ambient-credential/CSRF-via-CORS exposure from being
-// permissive here the way there would be for a cookie-authed API.
+// allowlist in any environment that sets it. Unset: permissive only when
+// APP_ENV is development (so local frontends on other ports work); any
+// other environment denies all cross-origin requests until it is set.
+// This API's auth is Bearer-token-in-header (see auth/extractor.rs),
+// never cookies, so even the dev default has no ambient-credential/
+// CSRF-via-CORS exposure, but a production default should still be closed.
 fn build_cors_layer() -> tower_http::cors::CorsLayer {
     use tower_http::cors::{Any, CorsLayer};
     use axum::http::HeaderValue;
@@ -1059,9 +1060,29 @@ fn build_cors_layer() -> tower_http::cors::CorsLayer {
                 .allow_methods(Any)
                 .allow_headers(Any)
         }
-        _ => CorsLayer::new()
-            .allow_origin(Any)
-            .allow_methods(Any)
-            .allow_headers(Any),
+        _ => {
+            // Audit P0-4 / A-02 (Part I5): with no allowlist configured this
+            // used to answer *any* origin, in every environment. Fail closed
+            // outside development: an empty allowlist emits no
+            // Access-Control-Allow-Origin header, so browsers block
+            // cross-origin calls until CORS_ALLOWED_ORIGINS is set. Same
+            // APP_ENV convention as config.rs (unset means development).
+            let app_env = std::env::var("APP_ENV").unwrap_or_else(|_| "development".to_string());
+            if app_env == "development" {
+                CorsLayer::new()
+                    .allow_origin(Any)
+                    .allow_methods(Any)
+                    .allow_headers(Any)
+            } else {
+                tracing::warn!(
+                    "CORS_ALLOWED_ORIGINS is unset with APP_ENV='{}': denying all cross-origin requests",
+                    app_env
+                );
+                CorsLayer::new()
+                    .allow_origin(Vec::<HeaderValue>::new())
+                    .allow_methods(Any)
+                    .allow_headers(Any)
+            }
+        }
     }
 }

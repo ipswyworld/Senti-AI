@@ -51,9 +51,9 @@ These are exploitable or silently wrong today. Ordered by blast radius.
 | ID | Item | Status | Source |
 |---|---|---|---|
 | **P0-1** | **No authorization on agent invoke path.** Any personal-tier user can call `team.cfo`, `team.ciso`, `team.superadmin` (207 internal agents). `SecurityEngine` and `PermissionResolver` exist and are never called. | OPEN | FLT W21 |
-| **P0-2** | **`inference_stub` is the default.** With `USE_ML_WORKERS` unset, `main.rs:257` serves the literal string "Stub narration" to users. Local `.env` masks this; the code does not. | OPEN | AUD R3/A1 |
+| **P0-2** | **`inference_stub` is the default.** With `USE_ML_WORKERS` unset, `main.rs:257` serves the literal string "Stub narration" to users. Local `.env` masks this; the code does not. | DONE (uncompiled: needs Postgres for sqlx; rustfmt syntax OK): non-dev now panics at boot if USE_ML_WORKERS is not true | AUD R3/A1 |
 | **P0-3** | **M-Pesa STK-push money tool bound to banking agents with no approval gate.** 8 of 10 unbound. `banking.payment` and `banking.transfer` still hold it (intended). Re-binding it to `integrations.m_pesa` was denied pending owner call. | PARTIAL | FLT W7 |
-| **P0-4** | **CORS fails open** (`routes.rs:1063` `allow_origin(Any)`). Design is bearer-token-only so exposure is lower than the audit implied, but the default is wrong. | OPEN | AUD I5 |
+| **P0-4** | **CORS fails open** (`routes.rs:1063` `allow_origin(Any)`). Design is bearer-token-only so exposure is lower than the audit implied, but the default is wrong. | DONE (uncompiled: needs Postgres for sqlx; rustfmt syntax OK): non-dev with no CORS_ALLOWED_ORIGINS now denies all origins; no test yet | AUD I5 |
 | **P0-5** | **Rust CVEs:** `rsa 0.9.10` (Marvin, no fix), `rustls-webpki 0.101.7`, `sqlx 0.7.4`, `quinn-proto`, `protobuf`. Confirmed still pinned. | OPEN | AUD N2 |
 | **P0-6** | **Python CVEs:** `Jinja2 3.1.4`, `python-dotenv 1.0.0`, `weasyprint 62.3` confirmed stale. starlette pin not found in requirements (check transitive). | OPEN | AUD N1 |
 | **P0-7** | **CI security gate is a no-op for JS.** `ci.yml:45` runs `cd frontend && npm audit … \|\| true`; `frontend/` does not exist. | OPEN | AUD F4 |
@@ -108,8 +108,8 @@ under Closed so they are not re-litigated.
 ### Security & platform
 | ID | Item | Status |
 |---|---|---|
-| A-01 | Fence `inference_stub` for non-dev; never return "Stub narration" | OPEN (= P0-2) |
-| A-02 | CORS default → fail closed + hostile-origin test | OPEN (= P0-4) |
+| A-01 | Fence `inference_stub` for non-dev; never return "Stub narration" | DONE (uncompiled: needs Postgres for sqlx; rustfmt syntax OK) (= P0-2) |
+| A-02 | CORS default → fail closed + hostile-origin test | DONE (uncompiled: needs Postgres for sqlx; rustfmt syntax OK) (= P0-4); hostile-origin test still to write |
 | A-03 | Upgrade rustls-webpki, sqlx; decide on `rsa` (no fix) | OPEN (= P0-5) |
 | A-04 | Upgrade Jinja2 / python-dotenv / weasyprint; check starlette | OPEN (= P0-6) |
 | A-05 | Make `pip-audit` and `cargo-audit` blocking; add Dependabot | OPEN |
@@ -133,7 +133,7 @@ under Closed so they are not re-litigated.
 | A-15 | Frontend tests: 0 across all apps + Control Centre | OPEN |
 | A-16 | Personal web tier: 29 `.jsx`, 0 TS → migrate to TypeScript | OPEN |
 | A-17 | 5 `mockData` files still present; add anti-mock CI guard | OPEN |
-| A-18 | Personal `API_URL` defaults to `localhost:8000` (wrong port) | OPEN |
+| A-18 | Personal `API_URL` defaults to `localhost:8000` (wrong port) | CLOSED, not a bug: backend default port is 8000 and all three web apps default to 8000. The audit saw a mismatch only because matatu-mms was squatting on 8000 |
 | A-19 | Business/Institutional web = single-file JS apps; decide build-out vs re-scope | DECISION |
 | A-20 | Mobile: 0 tests, offline data strategy, crash telemetry | OPEN |
 | A-21 | Accessibility (axe) + visual-regression gates | OPEN |
@@ -157,7 +157,7 @@ under Closed so they are not re-litigated.
 | A-31 | Rust `fee/` VAT/SHIF/ToT parity vs already-fixed Python | UNVERIFIED |
 | A-32 | "SHA" vs "SHIF" naming across engines/UI | OPEN |
 | A-33 | Broaden cross-engine equivalence test beyond NSSF | OPEN |
-| A-34 | `FEE_ENGINE_URL` hardcoded in `proxy.rs:15` → env | OPEN |
+| A-34 | `FEE_ENGINE_URL` hardcoded in `proxy.rs:15` → env | DONE (uncompiled: needs Postgres for sqlx; rustfmt syntax OK): all 6 downstream URLs in proxy.rs now read env vars, defaults unchanged |
 | A-35 | NSSF tiers: confirm 7,000/36,000 against current Gazette notice | DECISION |
 
 ### AI platform

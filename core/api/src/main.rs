@@ -254,6 +254,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         // the existing Prometheus counters.
         Arc::new(adapters::HttpInferenceClient::from_env_with_pool(Some(pg.clone())))
     } else {
+        // Audit P0-2 / A-01 (SENTI_V2_MULTI_PERSONA_AUDIT Part R3): the stub
+        // answers every conversational query with the literal string
+        // "Stub narration". Same fail-closed pattern as
+        // config::require_secret_in_prod: it is only acceptable in
+        // development; anywhere else, refuse to boot rather than ship a
+        // placeholder to real users.
+        if config.env != "development" {
+            panic!(
+                "USE_ML_WORKERS is not 'true' while APP_ENV='{}': refusing to start with the \
+                 stub inference client, which returns placeholder text to users. Set \
+                 USE_ML_WORKERS=true and point LLM_WORKER_URL at a real model server.",
+                config.env
+            );
+        }
+        tracing::warn!("USE_ML_WORKERS not set: using StubInferenceClient (development only; replies are placeholders)");
         Arc::new(adapters::StubInferenceClient)
     };
 
