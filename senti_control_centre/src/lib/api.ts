@@ -14,6 +14,15 @@ class ApiError extends Error {
   }
 }
 
+// Wording for responses whose body carries no message (rate limiters and gateways often
+// answer with an empty body), so staff never see a bare "Request failed" for these.
+const STATUS_FALLBACKS: Record<number, string> = {
+  401: 'Authentication failed - check your credentials',
+  403: "You don't have permission to do that",
+  409: 'That conflicts with the current state - refresh and try again',
+  429: 'Too many requests - please wait a moment and try again',
+};
+
 // ── OFFLINE MOCK MODE FALLBACK ─────────────────────────────────
 function getMockData<T>(method: string, path: string, body?: any, params?: any): T {
   const TEAM_KEY = 'senti_mock_team_members';
@@ -296,14 +305,19 @@ async function request<T>(
       body: body ? JSON.stringify(body) : undefined,
     });
 
-    if (resp.status === 401) {
+    // A 401 only means "session expired" when we actually SENT a session. Without this
+    // guard a wrong password on the staff login form (no token yet) triggered logout(),
+    // which hard-navigates to /login: the page reloaded and the error was never shown.
+    if (resp.status === 401 && token) {
       useAuthStore.getState().logout();
       throw new ApiError(401, 'Session expired');
     }
 
     if (!resp.ok) {
-      const err = await resp.json().catch(() => ({ error: resp.statusText }));
-      throw new ApiError(resp.status, err.error || err.message || 'Request failed');
+      const err = await resp.json().catch(() => ({}));
+      const raw = err?.error ?? err?.message;
+      const fromBody = typeof raw === 'string' ? raw : raw?.message;
+      throw new ApiError(resp.status, fromBody || STATUS_FALLBACKS[resp.status] || resp.statusText || 'Request failed');
     }
 
     if (resp.status === 204) return undefined as T;

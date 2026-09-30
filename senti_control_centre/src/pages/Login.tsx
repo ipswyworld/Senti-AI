@@ -70,9 +70,9 @@ export default function Login() {
           </h2>
 
           <div style={{marginBottom:14}}>
-            <label style={{display:'block',fontSize:9,fontWeight:700,textTransform:'uppercase',
+            <label htmlFor="staff-email" style={{display:'block',fontSize:9,fontWeight:700,textTransform:'uppercase',
               letterSpacing:'.08em',color:'var(--text-muted)',marginBottom:5}}>Work Email</label>
-            <input type="email" value={email} onChange={e => setEmail(e.target.value)}
+            <input id="staff-email" type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleLogin()}
               placeholder="you@senti.ai"
               style={{width:'100%',background:'var(--bg-primary)',border:'1px solid var(--border-color)',borderRadius:7,
@@ -81,9 +81,9 @@ export default function Login() {
           </div>
 
           <div style={{marginBottom:20}}>
-            <label style={{display:'block',fontSize:9,fontWeight:700,textTransform:'uppercase',
+            <label htmlFor="staff-password" style={{display:'block',fontSize:9,fontWeight:700,textTransform:'uppercase',
               letterSpacing:'.08em',color:'var(--text-muted)',marginBottom:5}}>Password</label>
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)}
+            <input id="staff-password" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleLogin()}
               placeholder="••••••••••••"
               style={{width:'100%',background:'var(--bg-primary)',border:'1px solid var(--border-color)',borderRadius:7,
@@ -92,7 +92,7 @@ export default function Login() {
           </div>
 
           {error && (
-            <div style={{background:'rgba(255,56,88,.1)',border:'1px solid rgba(255,56,88,.2)',
+            <div role="alert" style={{background:'rgba(255,56,88,.1)',border:'1px solid rgba(255,56,88,.2)',
               borderRadius:6,padding:'10px 12px',fontSize:12,color:'var(--accent-red-text)',marginBottom:16}}>
               {error}
             </div>
