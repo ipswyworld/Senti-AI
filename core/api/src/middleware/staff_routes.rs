@@ -80,6 +80,11 @@ const STAFF_ONLY_ROUTES: &[(&str, &str)] = &[
     ("GET", "/api/v2/team/roles"),
     ("POST", "/api/v2/team/jit-requests"),
     ("POST", "/api/v2/team/jit-requests/:id/approve"),
+    // payouts: these SEND money out of the platform's own account to any phone number, took no identity at all, and
+    // nothing in the customer or staff apps calls them. A customer has no business disbursing Senti's float.
+    // (They also still lack a second-person approval: tracked in the queue under A-60.)
+    ("POST", "/api/v2/payments/b2c"),
+    ("POST", "/api/v2/momo/transfer"),
 ];
 
 fn matches_pattern(pattern: &str, path: &str) -> bool {
@@ -190,5 +195,13 @@ mod tests {
         assert!(is_staff_only("POST", "/api/v2/team/jit-requests/abc/approve"));
         assert!(is_staff_only("GET", "/api/v2/team/roles"));
         assert!(is_staff_only("POST", "/api/v2/team/jit-requests"));
+    }
+
+    #[test]
+    fn payout_routes_are_operator_only() {
+        assert!(is_staff_only("POST", "/api/v2/payments/b2c"));
+        assert!(is_staff_only("POST", "/api/v2/momo/transfer"));
+        // their customer-facing neighbours stay open
+        assert!(!is_staff_only("POST", "/api/v2/payments/stk-push"));
     }
 }

@@ -1361,15 +1361,6 @@
    "category": "UNUSED_IDENTITY"
   },
   {
-   "key": "POST /api/v2/momo/transfer | momo::transfer",
-   "method": "POST",
-   "path": "/api/v2/momo/transfer",
-   "handler": "momo::transfer",
-   "file": "core/api/src/api/handlers/momo.rs",
-   "line": 101,
-   "category": "NO_IDENTITY"
-  },
-  {
    "key": "POST /api/v2/onboarding/:id/documents | compliance::mark_documents_submitted",
    "method": "POST",
    "path": "/api/v2/onboarding/:id/documents",
@@ -1386,15 +1377,6 @@
    "file": "core/api/src/api/proxy.rs",
    "line": 315,
    "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/payments/b2c | payments::b2c",
-   "method": "POST",
-   "path": "/api/v2/payments/b2c",
-   "handler": "payments::b2c",
-   "file": "core/api/src/api/handlers/payments.rs",
-   "line": 117,
-   "category": "NO_IDENTITY"
   },
   {
    "key": "POST /api/v2/payroll/run | proxy::proxy_business_payroll",
