@@ -1,0 +1,430 @@
+# Senti v2 — Master Work Queue
+
+One file for all outstanding work. Replaces reading five separate docs to find out
+what is left. **Last reconciled: 2026-09-21.** Status here was checked against the
+code, not copied from the source docs (which had no status of their own).
+
+**Status key:** `DONE` verified · `PARTIAL` some of it landed · `OPEN` not started ·
+`DECISION` blocked on the owner, not on engineering · `UNVERIFIED` claimed, not yet checked
+
+**How to add work:** append to the **INTAKE** section at the bottom (source + one line).
+Triage moves it into a stream with an ID. Do not create new side files.
+
+---
+
+## Sources folded into this queue
+
+| Code | Source file | What it is |
+|---|---|---|
+| **AUD** | `SENTI_V2_MULTI_PERSONA_AUDIT_2026-08-06.md` | Product/engineering audit, 19 parts, prose findings |
+| **NEW** | `docs/architecture/new_additions.md` | 14-phase feature build plan |
+| **FLT** | `AGENT_FLEET_AUDIT_2026-09-14.md` + `AGENT_FLEET_BUILD_SPEC.md` | 24 findings → W1–W24 (detail lives in the spec; do not duplicate it here) |
+| **FML** | `FINANCE_ALGORITHM_CATALOG.md`, `FORMULA_INVENTORY_AND_FIXES.md`, `FORMULA_REFERENCE.md`, `ALGORITHM_RECOMMENDATIONS.md` | Formula stubs + algorithm catalog |
+| **SRE** | `SENTI_REASONING_ENGINE.md` | Reasoning-engine design (mostly unimplemented) |
+| **CD** | this session | Argo CD / GitOps deploy pipeline |
+| **ONT** | "Ideas discussion" chat (no file) | Financial ontology, outcome pricing, plug-in harness |
+| **PLAN** | `~/.claude/plans/nested-swimming-milner.md` | Older capability-gap plan (Phases 0–7), not yet triaged against the above |
+
+---
+
+## Scoreboard
+
+| Stream | Done | Partial | Open / blocked | Notes |
+|---|---|---|---|---|
+| P0 live risks | 0 | 1 | 8 | All 9 are also tracked in a stream below |
+| FLT (agent fleet, W1–W24) | 1 | 1 | 22 | 3 are owner decisions |
+| AUD (product/eng audit) | 12 | 1 | ~33 | 1 unverified |
+| NEW (features, 14 phases) | 2 items | 0 | 12 phases + 3 items | |
+| FML (formulas) | 1 (F-1c, uncommitted) | 0 | 9 | F-1 is P0 |
+| SRE (reasoning engine) | 2 (R-1, R-2, uncommitted) | 1 (R-3) | 8 | |
+| CD (Argo CD) | 0 committed | 1 | 5 | Built, never run on a cluster |
+| ONT (ontology/harness) | 0 | 0 | 11 | Spot-checked, no code |
+
+Nothing below is committed except where marked. The formula fixes and the SRE code (`reasoning_engine/`, `formula_chain_planner/`) were built by a separate chat session and are **uncommitted**. See **Uncommitted work** at the end.
+
+---
+
+## P0 — Live risks (do before anything else)
+
+These are exploitable or silently wrong today. Ordered by blast radius.
+
+| ID | Item | Status | Source |
+|---|---|---|---|
+| **P0-1** | **No authorization on agent invoke path.** Any personal-tier user can call `team.cfo`, `team.ciso`, `team.superadmin` (207 internal agents). `SecurityEngine` and `PermissionResolver` exist and are never called. | OPEN | FLT W21 |
+| **P0-2** | **`inference_stub` is the default.** With `USE_ML_WORKERS` unset, `main.rs:257` serves the literal string "Stub narration" to users. Local `.env` masks this; the code does not. | OPEN | AUD R3/A1 |
+| **P0-3** | **M-Pesa STK-push money tool bound to banking agents with no approval gate.** 8 of 10 unbound. `banking.payment` and `banking.transfer` still hold it (intended). Re-binding it to `integrations.m_pesa` was denied pending owner call. | PARTIAL | FLT W7 |
+| **P0-4** | **CORS fails open** (`routes.rs:1063` `allow_origin(Any)`). Design is bearer-token-only so exposure is lower than the audit implied, but the default is wrong. | OPEN | AUD I5 |
+| **P0-5** | **Rust CVEs:** `rsa 0.9.10` (Marvin, no fix), `rustls-webpki 0.101.7`, `sqlx 0.7.4`, `quinn-proto`, `protobuf`. Confirmed still pinned. | OPEN | AUD N2 |
+| **P0-6** | **Python CVEs:** `Jinja2 3.1.4`, `python-dotenv 1.0.0`, `weasyprint 62.3` confirmed stale. starlette pin not found in requirements (check transitive). | OPEN | AUD N1 |
+| **P0-7** | **CI security gate is a no-op for JS.** `ci.yml:45` runs `cd frontend && npm audit … \|\| true`; `frontend/` does not exist. | OPEN | AUD F4 |
+| **P0-8** | **Money-path races:** 0 uses of `FOR UPDATE` in `core/api/src`, no optimistic-lock `version` columns. Credit-limit checks, approval transitions, POS stock can double-spend under concurrency. | OPEN | AUD O3/O4 |
+| **P0-9** | **8 fake formula stubs return hardcoded constants** (`black_scholes_call` → `10.5` always, `macd`, `bollinger`, `rsi`, `implied_vol`, `altman_z`, `real_estate_irr`). Silent wrong numbers in a "no guessed numbers" product. **Verified still hardcoded** (`black_scholes_call` → `10.5`, `black_scholes_put` → `5.2`, `macd`, `bollinger`, `implied_vol` → `0.25`, `altman_z` echoes input, `real_estate_irr` → `0.12`). The correct math is already written in `FORMULA_INVENTORY_AND_FIXES.md`; it was never applied to source. | OPEN (confirmed) | FML F-1 |
+
+---
+
+## Stream 1 — Agent fleet (FLT)
+
+**Do not re-derive.** Full spec: `AGENT_FLEET_BUILD_SPEC.md` (files, signatures, DDL,
+acceptance criteria). This table is only the status ledger. Read §0 of the spec (dependency
+graph) before touching anything.
+
+**Hard blocks:** W5+W6 before W12 · W23 before W10 and W24 · W2 before W9 and W10 ·
+W8 before W9 · W2 ships with W22.
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| W7 | Unbind money tool from 8 banking agents | PARTIAL | 8 unbound, verified 2 left. Re-bind to `m_pesa` + ghost tool key `mpesa_stk_push_status`→`mpesa_status` awaiting owner OK |
+| W3 | Enforce `is_active` on invoke | DONE* | `agent_invocation.rs:175`. *`cargo check -p backend` could not verify it: sqlx compile-time query checks need a live Postgres (127.0.0.1:54321, Docker Desktop not running) and there is no `.sqlx/` offline cache. No errors point at `agent_invocation.rs`. Unconfirmed; re-run with the DB up. No test written yet |
+| W21 | Tier + scope gate on invoke | OPEN | = **P0-1**. Needs owner decision: separate internal-only route for the 207 internal agents (spec recommends yes) |
+| W1 | Wire `ToolSequencer` to a route | OPEN | Engine exists, 0 callers, 8 `agent.*` chain tools hard-fail |
+| W2 | Bounded ReAct loop | OPEN | Engine capped at 1 tool call/turn |
+| W22 | Observability + token/cost budget | OPEN | Ship with W2 |
+| W5 | Enforce `requires_approval` | OPEN | Blocks W12 |
+| W6 | Audit-log every invocation | OPEN | Blocks W12 |
+| W8 | Per-agent binding matrix (404 agents) | DECISION | Needs owner domain judgment; expect a real "retire" count |
+| W9 | Rebind the fleet | OPEN | After W2 + W8 |
+| W23 | Real ports into swarm loaders | DECISION | Owner call: stop booting 207 resident no-op agents (hydrate on demand) vs keep for mission API |
+| W24 | Mount mission-dispatch API | OPEN | After W23 |
+| W10 | Wire existing orchestrators | OPEN | Read `swarms/control_plane` first; do not rebuild |
+| W11 | Wire agent memory | OPEN | |
+| W12 | Action-tool tier | OPEN | **Blocked on W5 + W6** |
+| W13 | Router | OPEN | |
+| W14 | Scheduled agents | OPEN | |
+| W15 | CI guards | OPEN | Parallel hygiene |
+| W4 | Resolve/delete `skills` field | OPEN | Parallel hygiene |
+| W16 | Behavioral test harness | OPEN | 0 behavioral tests exist today |
+| W17 | Delete/differentiate 7 unused templates | OPEN | |
+| W18 | Hand-author next ~60 prompts | OPEN | |
+| W19 | First `.override.toml` | OPEN | |
+| W20 | Decide fate of System B | DECISION | |
+
+---
+
+## Stream 2 — Product/engineering audit (AUD)
+
+Findings the audit raised that are still open. Items the audit got **wrong** are listed
+under Closed so they are not re-litigated.
+
+### Security & platform
+| ID | Item | Status |
+|---|---|---|
+| A-01 | Fence `inference_stub` for non-dev; never return "Stub narration" | OPEN (= P0-2) |
+| A-02 | CORS default → fail closed + hostile-origin test | OPEN (= P0-4) |
+| A-03 | Upgrade rustls-webpki, sqlx; decide on `rsa` (no fix) | OPEN (= P0-5) |
+| A-04 | Upgrade Jinja2 / python-dotenv / weasyprint; check starlette | OPEN (= P0-6) |
+| A-05 | Make `pip-audit` and `cargo-audit` blocking; add Dependabot | OPEN |
+| A-06 | Secrets: boot from vault, not `.env` (note: `.env` was never committed) | OPEN |
+| A-07 | Triage 55 request-path `unwrap()`s | OPEN |
+| A-08 | DAST (ZAP) against staging; permanent IDOR regression suite | OPEN |
+| A-09 | Maker-checker / segregation-of-duties tests in code | OPEN |
+
+### CI/CD
+| ID | Item | Status |
+|---|---|---|
+| A-10 | `deploy.yml` filled in | PARTIAL (see CD stream, uncommitted) |
+| A-11 | `release.yml`, `backend-ci.yml`, `frontend-ci.yml`, `mobile-ci.yml`, `docs.yml` still 0 bytes | OPEN |
+| A-12 | Fix JS scan path + remove `\|\| true` | OPEN (= P0-7) |
+| A-13 | Pin third-party actions to SHAs | OPEN |
+| A-14 | Backend coverage gate | OPEN |
+
+### Frontend / mobile
+| ID | Item | Status |
+|---|---|---|
+| A-15 | Frontend tests: 0 across all apps + Control Centre | OPEN |
+| A-16 | Personal web tier: 29 `.jsx`, 0 TS → migrate to TypeScript | OPEN |
+| A-17 | 5 `mockData` files still present; add anti-mock CI guard | OPEN |
+| A-18 | Personal `API_URL` defaults to `localhost:8000` (wrong port) | OPEN |
+| A-19 | Business/Institutional web = single-file JS apps; decide build-out vs re-scope | DECISION |
+| A-20 | Mobile: 0 tests, offline data strategy, crash telemetry | OPEN |
+| A-21 | Accessibility (axe) + visual-regression gates | OPEN |
+| A-22 | Consumer design language + real user research | OPEN |
+
+### Data / concurrency
+| ID | Item | Status |
+|---|---|---|
+| A-23 | `teams` is a free-text column, not an entity | OPEN |
+| A-24 | Optimistic locking (`version` + 409) on structured records | OPEN (= P0-8) |
+| A-25 | `FOR UPDATE` / SERIALIZABLE on money check-then-write paths | OPEN (= P0-8) |
+| A-26 | `balance_owed` in JSONB duplicating `gl_journal_lines` | OPEN |
+| A-27 | Kafka topic bootstrap unreliable (`kafka-init` exits 1) | OPEN |
+| A-28 | Restore drill + migration rollback runbook | OPEN |
+| A-29 | Concurrency load test | OPEN |
+
+### Money engines
+| ID | Item | Status |
+|---|---|---|
+| A-30 | Two parallel fee engines: only NSSF aligned, not collapsed | OPEN |
+| A-31 | Rust `fee/` VAT/SHIF/ToT parity vs already-fixed Python | UNVERIFIED |
+| A-32 | "SHA" vs "SHIF" naming across engines/UI | OPEN |
+| A-33 | Broaden cross-engine equivalence test beyond NSSF | OPEN |
+| A-34 | `FEE_ENGINE_URL` hardcoded in `proxy.rs:15` → env | OPEN |
+| A-35 | NSSF tiers: confirm 7,000/36,000 against current Gazette notice | DECISION |
+
+### AI platform
+| ID | Item | Status |
+|---|---|---|
+| A-36 | Eval harness (numeric accuracy, refusal, hallucination) | OPEN |
+| A-37 | Model versioning stamped on every answer | OPEN |
+| A-38 | Prompt-injection red-team suite in `brain/safety` | OPEN |
+| A-39 | Scraper extraction bug (#163) before next corpus regen | OPEN |
+| A-40 | Stub-narration reachability recheck now that timeouts are fixed | UNVERIFIED |
+
+### Ops hygiene
+| ID | Item | Status |
+|---|---|---|
+| A-41 | Merge `infra/` + `infrastructure/`; split `configs/` by env | OPEN |
+| A-42 | `docker compose --profile minimal` | OPEN |
+| A-43 | 205 compiler warnings; sqlx future-incompat | OPEN |
+| A-44 | Live-run Control Centre to confirm 57 pages show real data | OPEN |
+| A-45 | Business features: invoicing, WhatsApp/SMS receipts, KRA export, owner RBAC, data export/delete | OPEN |
+
+### Closed — do not redo
+- **DONE:** 6 dead microservices boot; boot-smoke CI; calculator VAT/SHIF/ToT fixes; net-pay orchestrator; 13-test `test_ke_tax.py` suite; **NSSF chat-vs-calculator divergence** (`de28d79b`); NSSF cross-engine check script.
+- **Audit claim was wrong:** "M-Pesa absent" (it is real in `payments.rs`); "committed `.env` secrets" (never committed); "`StubPolicyStore` reachable" (dead code, 0 construction sites); CORS "oversight" (deliberate design, still worth tightening).
+
+---
+
+## Stream 3 — New features (NEW)
+
+Source: `docs/architecture/new_additions.md`. Phases are sequential by design.
+
+| Phase | Item | Status |
+|---|---|---|
+| 1.1 | Industry vocabulary column | DONE (`f757cefc`) |
+| 1.2 | AI context profile per template | DONE (`f757cefc`) |
+| 1.3 | Institutional template catalog | OPEN |
+| 1.4 | Widget catalog table | OPEN |
+| 1.5 | Richer agent purpose/responsibilities text | OPEN (overlaps FLT W18) |
+| 2 | Template inheritance, states, layout presets | OPEN |
+| 3 | Live-ops / incident / capacity widgets | OPEN |
+| 4 | More templates, institutional modules, marketplace | OPEN |
+| 5 | Financial Intelligence division | OPEN |
+| 6 | Integration Connector Framework | OPEN |
+| 7 | Data & AI division | OPEN |
+| 8 | Remaining team dashboards | OPEN |
+| 9 | Enterprise Command Center | OPEN |
+| 10 | Architecture topology view | OPEN |
+| 11 | Countercheck Engine ("Senti Guardian") | OPEN |
+| 12 | Document & Records Management + Knowledge Vault | OPEN |
+| 13 | Trust Score & abuse prevention | OPEN |
+| 14 | Real multi-agent orchestrator | OPEN (= FLT W23/W24/W10; treat as one work item, not two) |
+
+---
+
+## Stream 4 — Formulas (FML)
+
+| ID | Item | Status |
+|---|---|---|
+| F-1 | Apply the correct math to the 8 fake stubs: `black_scholes_call/put`, the 5 option Greeks, `macd`, `bollinger`, `rsi`, `implied_volatility`, `altman_z_score_manufacturing`, `real_estate_internal_rate_of_return`. Replacements are in `FORMULA_INVENTORY_AND_FIXES.md` | OPEN (= P0-9, confirmed) |
+| F-1b | Remaining audit-found fakes/bugs: `fx_option_premium_black`, `personal_*` debt-payoff and PITI bugs, `micro_social_performance_index`. Audit totals: 22 fakes, 8 logic bugs | OPEN |
+| F-1c | **Fixed, uncommitted (peer's work):** GDPR fine `min`→`max` in both `formula_registry.py` copies (verified in diff); PE/VC `gp_catch_up` overstating GP payment (verified: `fee/formulas/pe_vc/mod.rs` +55 lines, 2 new tests present; test run not re-confirmed by me) | DONE (uncommitted) |
+| F-2 | Confirm true formula count. Audit says ~598 tracked (332 Py + 266 Rust), "~484 correct"; both are estimates, never reconciled. Also 283 fake `_ext_N` placeholders outside the count | OPEN |
+| F-2b | Delete or flag the 283 `_ext_N` placeholders; register the 74 real Rust formulas with no registry coverage (agriculture, banking_risk, behavioral_finance) | OPEN |
+| F-2c | Verify the 6 flagged Kenyan tax formulas against real KRA rules | OPEN |
+| F-2d | Small mismatches: 10 treasury formula metadata ids ≠ registry ids (`treasury_dso` etc.); `information_ratio` id mismatch; simulations use hardcoded RNG seeds | OPEN |
+| F-3 | Known-value tests for the 131K-LOC `fee/` library beyond Kenyan tax (only 26/105 files have tests) | OPEN |
+| F-4 | Pick algorithm additions to scope from the catalog (data needs + plan) | DECISION |
+| F-5 | **SHA has no KES 300/month floor in Rust `paye.rs:137`** (verified). Same defect I already fixed in the Python engine (SHIF floor). Same class of bug, so it belongs in the audit's engine-parity item A-31 | OPEN |
+
+---
+
+## Stream 5 — Reasoning engine (SRE)
+
+Design doc says "Not yet implemented." Operator status per the doc:
+
+| ID | Operator | Status |
+|---|---|---|
+| R-1 | `M` Financial State: versioned, immutable, period-aware, `as_of()` traces backward. Plain dates; Chronos wiring deferred | DONE (built + run by peer; **untracked, uncommitted**) |
+| R-2 | `D` Formula Chain Planner: hypergraph search, cost = −log(confidence), 51 plannable formulas (Tax/Loan only; 2 of 33 categories tagged). Hard-gates `vat_input_deduction`, `extra_payment_calculator`, `prepayment_penalty` | DONE for Tax/Loan (**untracked**) |
+| R-2b | Extend planner tagging beyond Tax/Loan (31 categories left) | OPEN |
+| R-2c | Planner residual: `Plan.total_cost` double-count fixed, but the search's internal OR-choice comparison still uses the inflated recursive sum (documented in a `planner.py` comment) | OPEN (known) |
+| R-3 | `V` validation: temporal decay only (180-day half-life). No source-quality or contradiction dimension | PARTIAL |
+| R-8 | `R = Answer(value, γ) \| Refused(reason, ρ)` result type in code. Today `D` returns only `Plan`/unresolved | OPEN |
+| R-9 | Concept Registry (gloss + synonyms + cue words per concept). Prereq for `L`; concepts are bare strings in `FormulaMeta` today | OPEN |
+| R-10 | `L` via embedding similarity, closed vocabulary, no LLM. Reuse `brain/shujaa/ml_workers/embedding_worker.py` (MiniLM). Open question: a user-stated number that matches no concept, lean discard + fall back to `M`, **undecided** | OPEN / DECISION |
+| R-11 | Full Evidence Graph, tenant policy layering, Chronos wiring, Bayesian confidence-learning loop | OPEN (design-only) |
+| R-4 | `L` — "fully specified, zero code" | OPEN (= R-10, same work; tracked there) |
+| R-5 | `A` — "undefined, no contract drafted". Contract must include parallel fan-out, deterministic merge, and reproducible claim recording (SRE doc v3) | DECISION |
+| R-6 | Fact schema `(value, concept, time, source, provenance, confidence, status)`: the highest-leverage next step, blocks `L` | OPEN |
+| R-7 | RLCD alignment of the LLM layer. Unscheduled; builds on Track 4 SFT/DPO tooling and the existing `ai_lab/fine_tuning/` + `ai_lab/reinforcement_learning/` dirs (maturity not yet checked), not on R-1..R-6 | OPEN (deferred) |
+
+---
+
+## Stream 6 — Deploy pipeline (CD)
+
+Model: CI bumps image tags in a Kustomize overlay; Argo CD reconciles. Details in
+`infrastructure/argocd/README.md`.
+
+| ID | Item | Status |
+|---|---|---|
+| C-1 | Argo CD `AppProject` + staging/production `Application`s, Kustomize overlays, `deploy.yml` | PARTIAL, built, both overlays render with `kubectl kustomize`; **uncommitted; never run against a cluster** |
+| C-2 | Bootstrap Argo CD in the cluster, apply project + apps | OPEN (needs a cluster) |
+| C-3 | Set `ARGOCD_SERVER` / `ARGOCD_AUTH_TOKEN` secrets and GitHub `production` Environment reviewers | OPEN (needs owner) |
+| C-4 | `release.yml` (semver tagging + changelog) | OPEN |
+| C-5 | Canary / progressive delivery (Argo Rollouts) | OPEN |
+| C-6 | Images still tagged `:latest` in base manifests until first deploy bumps them | OPEN |
+
+Side fix made here: `gke-ingress.yaml` and `services/control-plane.yaml` both defined
+`Service/control-plane-svc`; merged into one so the Cloud Armor annotation is not
+order-dependent.
+
+---
+
+## Stream 7 — Financial ontology, data ingestion, harness (ONT)
+
+Source: "Ideas discussion" chat, 2026-09-21. Three ideas: (1) financial ontology,
+(2) outcome-based pricing, (3) plug-in harness + data contract. Stated priority: 1 and 3
+before demo/production; 2 is long-horizon. The peer's LOC figures were spot-checked and
+hold (`world_model.rs` 299 lines, `sentinel/` 328, `finance/` 65, empty `connectors/{accounting,banking}`,
+zero `PackRegistry`/`install_pack` in `core/`).
+
+**Correction to the peer's headline.** It said there is "no path for a real company's
+financial data to enter Senti." Overstated. Real ingestion code exists, just not where
+the peer looked: ~1,550 LOC of bank/statement connectors in `connectors/ml_integrations/`
+(`equity_jenga`, `kcb_buni`, `open_banking`, `bank_connector`, `bank_import_worker`) and 685 LOC of
+M-Pesa/momo/reconciliation handlers in `core/api`. The **real gap** is narrower and more
+useful to state precisely: those feed bank/payment tables, **not the ontology**
+(`kg_entities`), and there is **no accounting-system import at all** (QuickBooks/Sage/Xero).
+
+| ID | Item | Status |
+|---|---|---|
+| O-1 | Connector → `kg_entities`: map the existing bank/M-Pesa data into ontology entities | OPEN |
+| O-2 | Accounting-export import (QuickBooks or Sage) → ontology. Genuinely absent | OPEN |
+| O-3 | Extend `world_model.rs` from 4 entity types to ~20 (Invoice, Payment, Contract, Supplier, Customer, Budget, Asset, Liability) and ~25 relationships; add `supplies`; real `liability` type (today it stands in as `tax_obligation`) | OPEN |
+| O-4 | One end-to-end FX impact loop: rate move → exposed entities → FEE computes shilling impact → one screen. The demo | OPEN |
+| O-5 | Harness = MCP. Declare plugin = MCP server; demote `packs/` to a manifest that compiles to MCP registration. `connectors/ai/mcp/` already has permissions, quotas, audit, registry, discovery, health, authentication, caching, versioning | OPEN |
+| O-6 | Data contract on top of MCP (dataset / purpose / allowed fields / retention / processing location / `model_training: DENIED`). The one thing MCP lacks | OPEN |
+| O-7 | `packs/` has no Rust loader; decide: build it or delete the dead taxonomy | DECISION |
+| O-8 | Hollow directories `sentinel/` (328 LOC) and `finance/` (65 LOC): build out or remove | DECISION |
+| O-9 | ~15 audit/roadmap markdown files at repo root (>600KB): consolidate. `MASTER_WORK_QUEUE.md` is the start; archive the rest once their content is folded in | OPEN |
+| O-10 | Outcome-based pricing. Peer recommends deferring (attribution and conflict-of-interest problems); keep as quarterly *reporting* with subscription pricing; real outcome fees only for discrete auditable findings | DECISION (deferred) |
+| O-11 | Third-party plugin sandboxing. Nothing in the repo sandboxes third-party code near customer financial data; keep harness first-party-only until this exists | OPEN (deferred) |
+
+Overlaps to reconcile, not duplicate: O-3/O-4 feed SRE (Stream 5), whose Financial State
+(`M`) and Fact schema (R-6) should sit on this ontology; O-5 overlaps FLT W10/W23
+(orchestrator wiring) and the tool registry.
+
+---
+
+## Owner decisions needed (blocking, not engineering)
+
+1. **W23:** stop booting 207 resident no-op agents, or keep them for a mission API?
+2. **W21:** should the 207 internal agents be reachable via the public invoke endpoint at all, or only an internal route?
+3. **W7 re-bind:** approve binding `payments.mpesa_stk_push` to `integrations.m_pesa`?
+4. **W8:** per-agent job definitions across 404 agents; expect some retirements.
+5. **A-35:** confirm NSSF tier limits against the current Gazette notice.
+6. **A-19:** build out Business/Institutional web tiers or re-scope the README?
+7. **F-4:** which algorithm additions to scope first?
+8. **O-7 / O-8:** build or delete `packs/`, `sentinel/`, `finance/`?
+9. **O-10:** confirm outcome-based pricing stays deferred.
+10. **Sequencing conflict:** the ideas chat says ontology/harness before demo; the agent-fleet spec says close live security risks first. Suggest P0 items first (small), then O-1..O-4 as the demo path.
+
+---
+
+## Phased plan (batched by kind of work)
+
+Items are grouped into **lanes**: each lane is one kind of work (all dependency bumps, all CI
+files, all formula fixes, all database migrations) so it gets done in a single pass instead
+of being re-learned per stream. Phases run in order; lanes inside a phase are independent
+and can run in parallel. Each phase has an **exit test**. Items marked *(decision)* wait on the owner.
+
+Hard blocks that override batching: W5+W6 before W12 · W23 before W10/W24 · W2 before W9/W10 ·
+W8 before W9 · W2 ships with W22 · W1 → W2 → W5 → W6 stay in order.
+
+### Phase 0 — Save and decide (half a day)
+| Lane | Items |
+|---|---|
+| Commits (3 separate) | CD work · fleet W3/W7 + this queue · formula/SRE files (R-1, R-2, F-1c) |
+| Verify | W3 compiles + add its test; F-1c `cargo test` re-run |
+| Decisions | W21 route · W7 re-bind · A-35 NSSF limits · W23 · W8 approach · W20 · O-7 · O-8 · A-19 · F-4 · R-5 · R-10 open question · O-10 |
+
+**Exit:** clean `git status`; decisions recorded in this file.
+
+### Phase 1 — Quick fixes, batched (about 1 week; each item is hours)
+| Lane | Items | One pass because |
+|---|---|---|
+| **1A Security config** | P0-1 / W21 · P0-2 / A-01 · P0-3 / W7 · P0-4 / A-02 · A-32 SHA→SHIF naming · A-18 Personal API_URL · A-34 `FEE_ENGINE_URL` env | Small edits to config and guards in `core/api` and frontends |
+| **1B Dependencies** | P0-5 / A-03 · P0-6 / A-04 · A-43 sqlx future-incompat + warnings | One `cargo update` + one `pip` pass, one full rebuild |
+| **1C CI files** | P0-7 / A-12 · A-11 (release, backend-ci, frontend-ci, mobile-ci, docs) · A-13 pin action SHAs · A-05 blocking scans + Dependabot · A-14 coverage gate · W15 CI guards | All edits under `.github/workflows/` |
+| **1D Formula fixes** | P0-9 / F-1 · F-1b · F-5 SHA floor · A-31 Rust VAT/SHIF/ToT parity · F-2c KRA verification · F-2d id mismatches · F-2b delete `_ext_N` + register 74 Rust formulas · A-40 stub-narration recheck | All formula code; one known-value test file covers them |
+| **1E Repo hygiene** | A-17 delete/rename 5 `mockData` files + anti-mock guard · A-41 merge `infra/` + `infrastructure/`, split `configs/` · A-42 compose minimal profile · O-9 archive folded docs · W4 `skills` field · W17 unused templates · C-6 `:latest` tags | Deletes, renames, moves |
+
+**Exit:** personal caller gets 403 on `team.cfo`; hostile Origin gets no ACAO; no "Stub narration" with default env; `cargo audit` / `pip-audit` / `npm audit` run and fail on known CVEs; the 8 stubs return input-dependent values under known-value tests; no CI workflow file is empty.
+
+### Phase 2 — Agent engine + database, batched (about 2–3 weeks)
+| Lane | Items | One pass because |
+|---|---|---|
+| **2A Agent engine (sequential)** | W1 → W2 + W22 → W5 → W6 · W16 test harness | Same files (`agent_invocation.rs`, tool executor); order is a hard block |
+| **2B All migrations** | A-23 `teams` entity · A-24 `version` columns + 409 · A-26 `balance_owed` typed column · A-27 Kafka topic bootstrap · W6/W22 tables · N1.3 institutional catalog · N1.4 widget catalog · N2 inheritance / states / layout presets | One migration series, one schema review, one deploy |
+| **2C Money-path locking** | P0-8 / A-25 `FOR UPDATE` on credit limit, approvals, POS stock · A-29 concurrency load test | Same handlers; the load test proves them |
+
+**Exit:** an agent chains more than one tool call; an over-budget tenant is rejected before any LLM call; every invocation writes an audit row; concurrent-approval and concurrent-spend tests pass; migrations apply and roll back cleanly.
+
+### Phase 3 — Fleet content (about 2–3 weeks)
+| Lane | Items | One pass because |
+|---|---|---|
+| **3A Bindings** | W8 → W9 rebind · W20 System B | Same 404 TOML files, one review method |
+| **3B Orchestration** | W23 → W10 → W24 (= N14, one item not two) · W11 memory · W13 router · W14 scheduler | All wiring of existing swarm/registry code; read `swarms/control_plane` once |
+| **3C Authored text** | W18 ~60 prompts · N1.5 richer agent text · W19 first override | All authored text in `registry/prompts` and TOMLs |
+
+**Exit:** no agent boots holding `NoopLlm`; customer-facing agents have 4–6 apt tools; a mission dispatches end to end.
+
+### Phase 4 — Data in, reasoning on top (about 4–6 weeks)
+| Lane | Items | One pass because |
+|---|---|---|
+| **4A Ingestion** | O-1 connector → `kg_entities` · O-2 accounting import | Both write to the same ontology tables |
+| **4B Ontology** | O-3 ~20 entity types / ~25 relationships · O-4 FX impact loop | Same `world_model.rs`; O-4 proves O-3 |
+| **4C Reasoning engine** | R-6 fact schema → R-9 concept registry → R-10 `L` → R-8 `Answer\|Refused` · R-3 more `V` dimensions · R-2b tag remaining 31 categories · R-2c residual · R-11 | One Python package; sequential by design; sits on 4B |
+| **4D Engine consolidation** | A-30 collapse the two fee engines · A-33 broaden equivalence tests · F-3 known-value tests for `fee/` · F-2 reconcile formula count | All formula-engine testing and parity |
+
+**Exit:** a real bank or M-Pesa statement plus one accounting export produce entities; an FX rate move renders a causal chain with FEE-computed shilling impact; one fee engine is canonical.
+
+### Phase 5 — Quality gates, batched (about 6–8 weeks, rolling)
+| Lane | Items | One pass because |
+|---|---|---|
+| **5A Frontend + mobile** | A-15 tests · A-16 TypeScript for Personal · A-20 mobile tests / offline / telemetry · A-21 a11y + visual regression · A-22 design language + user research · A-44 live-run Control Centre | Same toolchain (Vitest, Playwright, Maestro) set up once |
+| **5B Security testing** | A-08 DAST + IDOR suite · A-09 SoD tests · A-06 vault-at-boot · A-07 unwrap triage | Same running-instance harness |
+| **5C AI quality** | A-36 eval harness · A-37 model versioning · A-38 red-team · A-39 scraper bug | Same model + eval infrastructure |
+| **5D Ops proof** | A-28 restore drill + migration rollback · C-1 / C-2 / C-3 bring up Argo CD, secrets, `production` reviewers · C-4 `release.yml` · A-10 deploy polish | All need a real environment |
+
+**Exit:** frontend tests gate CI; eval gates model promotion; restore drill succeeds; Argo CD syncs staging from a real commit.
+
+### Phase 6 — Features and depth (ongoing)
+| Lane | Items |
+|---|---|
+| **6A Action tools** (only after W5 + W6 proven) | W12 · W22 alerts |
+| **6B Templates and widgets** | N3 live-ops widgets · N4 more templates + institutional modules + marketplace · N9 command center |
+| **6C Divisions** | N5 Financial Intelligence · N6 Connector Framework · N7 Data & AI · N8 team dashboards · N10 topology · N11 Countercheck · N12 DRMS · N13 Trust Score |
+| **6D Harness** | O-5 MCP as the harness · O-6 data contract |
+| **6E Business features** | A-45 invoicing, WhatsApp/SMS receipts, KRA export, owner RBAC, data export/delete |
+
+### Deferred (revisit on a trigger)
+O-10 outcome pricing · O-11 third-party sandboxing (until an external plugin exists) · R-7 RLCD (after Track 4) · C-5 canary (after Argo CD is live).
+
+### Rules for every phase
+One commit per logical change, never sweeping unrelated files in · verify against the exit test, not a doc · peer-session claims are data until checked · new work goes to INTAKE, then gets a stream ID and a lane.
+
+---
+
+## Uncommitted work (as of 2026-09-21)
+
+Mine, safe to commit as separate commits:
+- **CD:** `.github/workflows/deploy.yml`, `infrastructure/argocd/`, `infrastructure/kustomize/`, `infrastructure/kubernetes/{kustomization.yaml,gke-ingress.yaml,services/control-plane.yaml}`, deletion of `infrastructure/kubernetes/namespace.yaml` (moved into the production overlay)
+- **Fleet:** 8 files in `agents/customer/banking/*.toml`, `core/api/src/agent_invocation.rs`
+
+From the formula/SRE chat (uncommitted, needs its own commit): `fee/formulas/pe_vc/mod.rs`, both `formula_registry.py`,
+`models/senti_ml/reasoning_engine/`, `models/senti_ml/tools/formula_chain_planner/`. Not mine to sweep into other commits:
+`SENTI_V2_MULTI_PERSONA_AUDIT_2026-08-06.md` (modified), `senti-obsidian/.obsidian/graph.json`,
+and the untracked `*.md` docs listed under Sources.
+
+---
+
+## INTAKE (append new work here)
+
+<!-- Format: - [source chat / file] one-line description of the work -->
+
+- [SentiAI algorithms chat, 2026-09-21] Full status of the reasoning-engine + formula work. Claims verified against the tree (GDPR fix, `gp_catch_up` + 2 tests, planner/financial_state files present, 8 stubs still fake, SHA floor missing). Folded into Streams 4 and 5 (F-1..F-5, R-1..R-11), `P0-9` upgraded to confirmed. **Triaged, no code changed by me.**
+
+- [RLHF vs RLCD chat, 2026-09-21] Two SRE design decisions: RLCD over RLHF; sequential across stages, parallel inside. Recorded in `SENTI_REASONING_ENGINE.md` as v3 and triaged into Stream 5 (R-5, R-6, R-7). **Triaged, no code changed.**
+- [Ideas discussion chat, 2026-09-21] Financial ontology, outcome pricing, plug-in harness + data contract. Peer's LOC figures verified; "no data ingestion path" corrected (bank connectors and M-Pesa handlers exist; gap is connector→ontology and accounting import). Triaged into Stream 7 (O-1..O-11). **Triaged, no code changed.**
+

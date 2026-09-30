@@ -172,6 +172,13 @@ pub async fn invoke_agent(
     let def = senti_core::tools::platform_state::AGENT_REGISTRY.get(&agent_key)
         .ok_or_else(|| AppError::NotFound(format!("agent '{}' not found in the real agent registry", agent_key)))?;
 
+    // Agent fleet audit W3 (AGENT_FLEET_AUDIT_2026-09-14.md §3.16):
+    // `is_active` was read only for the listing output below and never
+    // enforced here, so deactivating an agent did not stop it executing.
+    if !def.is_active {
+        return Err(AppError::Validation(format!("agent '{}' is not active", agent_key)));
+    }
+
     let tenant_id = claims.tenant_id.clone();
     let mut system_prompt = PROMPT_RESOLVER.as_ref()
         .map(|r| r.resolve(&def))
