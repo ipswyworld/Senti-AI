@@ -179,6 +179,20 @@ pub async fn invoke_agent(
         return Err(AppError::Validation(format!("agent '{}' is not active", agent_key)));
     }
 
+    // Agent fleet audit W21 (AGENT_FLEET_AUDIT_2026-09-14.md 3.19): this endpoint authenticated the
+    // caller but never compared tiers, so any personal-tier user could invoke all 207 internal agents
+    // (team.cfo, team.ciso, team.superadmin). The rule (hierarchy, staff-aware, internal = staff-only,
+    // fail closed) lives in senti-agent-registry so it is unit-tested without a database.
+    if !senti_agent_registry::permissions::caller_may_invoke(def.permissions.tier_required.as_deref(), &claims.tier) {
+        tracing::warn!(
+            agent = %agent_key,
+            caller_tier = %claims.tier,
+            required_tier = ?def.permissions.tier_required,
+            "agent access denied: caller tier is below the agent's tier_required"
+        );
+        return Err(AppError::Forbidden(format!("agent '{}' is not available to your account tier", agent_key)));
+    }
+
     let tenant_id = claims.tenant_id.clone();
     let mut system_prompt = PROMPT_RESOLVER.as_ref()
         .map(|r| r.resolve(&def))
@@ -226,10 +240,17 @@ pub async fn invoke_agent(
 /// confirm an agent exists / is active / see its real tool bindings
 /// before invoking it.
 pub async fn get_agent_definition(
+    claims: Claims,
     Path(agent_key): Path<String>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let def = senti_core::tools::platform_state::AGENT_REGISTRY.get(&agent_key)
         .ok_or_else(|| AppError::NotFound(format!("agent '{}' not found", agent_key)))?;
+
+    // Same W21 gate as invoke_agent: this returned any agent's purpose and tool bindings, including the
+    // 207 internal ones, to any authenticated customer.
+    if !senti_agent_registry::permissions::caller_may_invoke(def.permissions.tier_required.as_deref(), &claims.tier) {
+        return Err(AppError::Forbidden(format!("agent '{}' is not available to your account tier", agent_key)));
+    }
 
     Ok(Json(json!({
         "key": def.key, "display_name": def.display_name, "department": def.department,

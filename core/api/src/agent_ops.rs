@@ -41,6 +41,17 @@ use senti_agent_lifecycle::types::AgentState;
 use senti_agent_lifecycle::events::LifecycleEvent;
 use senti_agent_monitoring::store::AgentMonitoringRecord;
 
+/// Agent lifecycle, monitoring and security-authorize operations are OPERATOR functions: anyone who can
+/// suspend an agent, raise an alert against it, or probe its credential check can disrupt the platform.
+/// These handlers took `_claims: Claims` (validated, then ignored), so any logged-in customer could call
+/// them, e.g. transition `team.cfo` into a suspended state. Agent fleet audit W21.
+fn require_staff(claims: &Claims) -> Result<(), AppError> {
+    if claims.tier != "staff" {
+        return Err(AppError::Forbidden("agent operations require staff authentication".to_string()));
+    }
+    Ok(())
+}
+
 fn lifecycle_record_json(r: &LifecycleRecord) -> serde_json::Value {
     json!({
         "agent_id": r.agent_id,
@@ -78,24 +89,26 @@ fn monitoring_record_json(r: &AgentMonitoringRecord) -> serde_json::Value {
 /// SentiAgentSystem, not a hardcoded/fabricated status - if boot()
 /// silently failed or hydrated zero agents, this endpoint shows that
 /// honestly rather than claiming success.
-pub async fn system_status(State(state): State<AppState>, _claims: Claims) -> Json<serde_json::Value> {
+pub async fn system_status(State(state): State<AppState>, claims: Claims) -> Result<Json<serde_json::Value>, AppError> {
+    require_staff(&claims)?;
     let sys = &state.swarm_system;
-    Json(json!({
+    Ok(Json(json!({
         "registry_definitions": sys.registry.len(),
         "team_swarm_resident_agents": sys.team_swarm.agents.len(),
         "platform_swarm_resident_agents": sys.platform_swarm.agents.len(),
         "active_customer_swarms": sys.active_customer_swarms.len(),
-    }))
+    })))
 }
 
 /// GET /api/v2/agents/:key/lifecycle
 pub async fn get_lifecycle(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Path(key): Path<String>,
-) -> Json<serde_json::Value> {
+) -> Result<Json<serde_json::Value>, AppError> {
+    require_staff(&claims)?;
     let record = state.agent_lifecycle.get_or_create(&key);
-    Json(lifecycle_record_json(&record))
+    Ok(Json(lifecycle_record_json(&record)))
 }
 
 #[derive(Debug, Deserialize)]
@@ -111,10 +124,11 @@ pub struct LifecycleTransitionPayload {
 /// and tests, not a second, looser check invented here.
 pub async fn transition_lifecycle(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Path(key): Path<String>,
     Json(payload): Json<LifecycleTransitionPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
+    require_staff(&claims)?;
     let current = state.agent_lifecycle.get_or_create(&key).state;
     let manager = LifecycleManager::new("agent_ops", "agent_ops", "agent_ops");
     manager
@@ -129,11 +143,12 @@ pub async fn transition_lifecycle(
 /// GET /api/v2/agents/:key/monitoring
 pub async fn get_monitoring(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Path(key): Path<String>,
-) -> Json<serde_json::Value> {
+) -> Result<Json<serde_json::Value>, AppError> {
+    require_staff(&claims)?;
     let record = state.agent_monitoring.get_or_create(&key);
-    Json(monitoring_record_json(&record))
+    Ok(Json(monitoring_record_json(&record)))
 }
 
 #[derive(Debug, Deserialize)]
@@ -145,12 +160,13 @@ pub struct RaiseAlertPayload {
 /// POST /api/v2/agents/:key/monitoring/alerts
 pub async fn raise_alert(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Path(key): Path<String>,
     Json(payload): Json<RaiseAlertPayload>,
-) -> Json<serde_json::Value> {
+) -> Result<Json<serde_json::Value>, AppError> {
+    require_staff(&claims)?;
     let alert_id = state.agent_monitoring.raise_alert(&key, &payload.severity, &payload.message);
-    Json(json!({ "agent_id": key, "alert_id": alert_id }))
+    Ok(Json(json!({ "agent_id": key, "alert_id": alert_id })))
 }
 
 #[derive(Debug, Deserialize)]
@@ -168,10 +184,11 @@ pub struct AuthorizePayload {
 /// real credential system.
 pub async fn authorize(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Path(key): Path<String>,
     Json(payload): Json<AuthorizePayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
+    require_staff(&claims)?;
     state
         .agent_security
         .authorize_call(&key, &payload.raw_credential, &payload.required_scope)

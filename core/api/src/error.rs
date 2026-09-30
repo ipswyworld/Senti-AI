@@ -17,6 +17,9 @@ pub enum AppError {
     #[error("Validation error: {0}")]
     Validation(String),
 
+    #[error("Forbidden: {0}")]
+    Forbidden(String),
+
     #[error("Not found: {0}")]
     NotFound(String),
 
@@ -39,6 +42,7 @@ impl IntoResponse for AppError {
             AppError::Core(e) => (StatusCode::BAD_REQUEST, "CORE_ERROR", e.to_string()),
             AppError::Auth(s) => (StatusCode::UNAUTHORIZED, "UNAUTHORIZED", s),
             AppError::Validation(s) => (StatusCode::BAD_REQUEST, "VALIDATION_ERROR", s),
+            AppError::Forbidden(s) => (StatusCode::FORBIDDEN, "FORBIDDEN", s),
             AppError::NotFound(s) => (StatusCode::NOT_FOUND, "NOT_FOUND", s),
             AppError::Conflict(s) => (StatusCode::CONFLICT, "CONFLICT", s),
             AppError::Internal(s) => (StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", s),
