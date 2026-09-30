@@ -64,4 +64,5 @@ pub use execution::{
     AgentTask, AgentOutput, ToolInvocationRecord, LlmPort, ToolPort, run_agent_turn, NoopLlm, NoopTools,
     Governance, RunLimits, GateDecision, ToolGate, AuditSink, AuditEvent, AuditKind, StopReason, PendingApproval,
     AllowAllGate, NullAudit, estimate_tokens, DEFAULT_MAX_STEPS, DEFAULT_MAX_TOKENS,
+    MemoryStore, MemoryBinding, sanitize_memory_fact, MEMORY_FACT_MAX_CHARS, MEMORY_RECALL_LIMIT, MEMORY_WRITES_PER_RUN,
 };
