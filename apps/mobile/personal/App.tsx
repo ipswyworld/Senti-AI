@@ -5,6 +5,22 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import StackNavigator from './src/navigation/StackNavigator';
 import OfflineBanner from './src/components/OfflineBanner';
 import { useStore } from './src/store/useStore';
+import Config from 'react-native-config';
+import {
+  configureErrorReporter,
+  installGlobalErrorHandler,
+  getReactNativeRejectionTracker,
+} from './src/lib/reportError';
+
+// Crash/error telemetry (audit A-20). No vendor SDK and no DSN in the
+// repo: errors go to the console, and to ERROR_REPORT_URL (react-native-
+// config, from .env at build time) only when that is set.
+configureErrorReporter({
+  app: 'senti-mobile-personal',
+  endpoint: (Config as any).ERROR_REPORT_URL || null,
+  getContext: () => ({ authenticated: useStore.getState().isAuthenticated }),
+});
+installGlobalErrorHandler(undefined, getReactNativeRejectionTracker());
 
 // Real bootsplash wiring: react-native-bootsplash's native side keeps
 // the launch screen visible until RNBootSplash.hide() is called from
