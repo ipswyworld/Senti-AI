@@ -27,10 +27,31 @@ use crate::{AppState, error::AppError, auth::Claims};
 /// is already just TEXT.
 pub fn canonical_entity_schemas() -> Vec<(&'static str, Vec<&'static str>)> {
     vec![
+        // the original four
         ("business", vec!["name", "kra_pin", "registration_number", "sector"]),
         ("person", vec!["name", "national_id", "role"]),
         ("tax_obligation", vec!["tax_type", "period", "amount_due", "due_date"]),
         ("financial_instrument", vec!["instrument_type", "issuer", "currency"]),
+        // counterparties and documents: what an accounting import or a bank statement produces
+        ("customer", vec!["name"]),
+        ("supplier", vec!["name"]),
+        ("invoice", vec!["number", "amount", "currency", "issue_date"]),
+        ("bill", vec!["number", "amount", "currency", "issue_date"]),
+        ("payment", vec!["amount", "currency", "paid_on"]),
+        ("transaction", vec!["amount", "currency", "occurred_on"]),
+        ("account", vec!["name", "currency"]),
+        // the balance sheet side: what a business owns and owes
+        ("asset", vec!["name", "asset_class", "value"]),
+        ("liability", vec!["name", "liability_type", "amount"]),
+        ("loan", vec!["principal", "currency", "interest_rate"]),
+        ("inventory_item", vec!["name", "sku", "quantity"]),
+        // planning, agreements, structure
+        ("contract", vec!["title", "counterparty", "start_date"]),
+        ("budget", vec!["name", "period", "amount"]),
+        ("employee", vec!["name", "role"]),
+        ("branch", vec!["name"]),
+        // market data, for exposure chains (O-4)
+        ("fx_rate", vec!["base_currency", "quote_currency", "rate", "as_of"]),
     ]
 }
 
@@ -67,7 +88,19 @@ pub fn entity_type_hierarchy() -> Vec<(&'static str, &'static str)> {
         ("regulator",            "organization"),
         ("account",              "financial_instrument"),
         ("transaction",          "financial_event"),
-        ("tax_obligation",       "financial_event"),
+        ("payment",              "financial_event"),
+        // A tax obligation used to stand in for every liability. It is now a kind of liability, next to loans,
+        // so "what does this business owe" is one query over `liability` instead of a hunt for stand-ins.
+        ("tax_obligation",       "liability"),
+        ("loan",                 "liability"),
+        ("liability",            "balance_item"),
+        ("asset",                "balance_item"),
+        ("inventory_item",       "asset"),
+        ("customer",             "counterparty"),
+        ("supplier",             "counterparty"),
+        ("invoice",              "financial_document"),
+        ("bill",                 "financial_document"),
+        ("employee",             "person"),
     ]
 }
 
@@ -105,7 +138,7 @@ pub struct RelationshipTypeSchema {
     pub from_type:          &'static str,
     /// Entity type (or ancestor type) the relationship must point to.
     pub to_type:             &'static str,
-    pub cardinality:        &'static str, // "one_to_one" | "one_to_many" | "many_to_many"
+    pub cardinality:        &'static str, // "one_to_one" | "one_to_many" | "many_to_one" | "many_to_many"
 }
 
 /// Canonical relationship types - which entity type pairs a given
@@ -117,16 +150,44 @@ pub struct RelationshipTypeSchema {
 /// relationship_type precisely because nothing constrained what a valid
 /// one looked like until now.
 pub fn canonical_relationship_schemas() -> Vec<RelationshipTypeSchema> {
+    let r = |relationship_type, from_type, to_type, cardinality| RelationshipTypeSchema { relationship_type, from_type, to_type, cardinality };
     vec![
-        RelationshipTypeSchema { relationship_type: "owns",           from_type: "person",   to_type: "business",              cardinality: "many_to_many" },
-        RelationshipTypeSchema { relationship_type: "owns",           from_type: "business", to_type: "business",              cardinality: "many_to_many" },
-        RelationshipTypeSchema { relationship_type: "controls",       from_type: "person",   to_type: "organization",          cardinality: "many_to_many" },
-        RelationshipTypeSchema { relationship_type: "employs",        from_type: "business", to_type: "person",                cardinality: "one_to_many"  },
-        RelationshipTypeSchema { relationship_type: "regulates",      from_type: "regulator",to_type: "organization",          cardinality: "one_to_many"  },
-        RelationshipTypeSchema { relationship_type: "holds_account_at", from_type: "person",  to_type: "financial_institution", cardinality: "many_to_many" },
-        RelationshipTypeSchema { relationship_type: "issued_by",      from_type: "financial_instrument", to_type: "organization", cardinality: "one_to_many" },
-        RelationshipTypeSchema { relationship_type: "owes",           from_type: "business", to_type: "tax_obligation",        cardinality: "one_to_many"  },
-        RelationshipTypeSchema { relationship_type: "owes",           from_type: "person",   to_type: "tax_obligation",        cardinality: "one_to_many"  },
+        // ownership, control, employment, regulation (the original set)
+        r("owns",             "person",    "business",              "many_to_many"),
+        r("owns",             "business",  "business",              "many_to_many"),
+        r("controls",         "person",    "organization",          "many_to_many"),
+        r("employs",          "business",  "person",                "one_to_many"),
+        r("regulates",        "regulator", "organization",          "one_to_many"),
+        r("holds_account_at", "person",    "financial_institution", "many_to_many"),
+        r("issued_by",        "financial_instrument", "organization", "one_to_many"),
+        r("owes",             "business",  "tax_obligation",        "one_to_many"),
+        r("owes",             "person",    "tax_obligation",        "one_to_many"),
+        // documents and money movements (the direction the importers write)
+        r("billed_to",        "invoice",   "customer",              "many_to_one"),
+        r("billed_by",        "bill",      "supplier",              "many_to_one"),
+        r("settles",          "payment",   "financial_document",    "many_to_many"),
+        r("received_from",    "payment",   "customer",              "many_to_one"),
+        r("paid_to",          "payment",   "supplier",              "many_to_one"),
+        r("deposited_to",     "payment",   "account",               "many_to_one"),
+        // supply chain and agreements
+        r("supplies",         "supplier",  "business",              "many_to_many"),
+        r("party_to",         "counterparty", "contract",           "many_to_many"),
+        r("party_to",         "business",  "contract",              "many_to_many"),
+        // balance sheet
+        r("owns",             "business",  "asset",                 "one_to_many"),
+        r("owns",             "person",    "asset",                 "one_to_many"),
+        r("liability_of",     "liability", "business",              "many_to_one"),
+        r("liability_of",     "liability", "person",                "many_to_one"),
+        r("secured_by",       "loan",      "asset",                 "many_to_many"),
+        r("lent_by",          "loan",      "financial_institution", "many_to_one"),
+        r("account_at",       "account",   "financial_institution", "many_to_one"),
+        // planning and structure
+        r("budgeted_for",     "budget",    "business",              "many_to_one"),
+        r("part_of",          "branch",    "business",              "many_to_one"),
+        r("held_at",          "inventory_item", "branch",           "many_to_one"),
+        // exposure: what a rate move touches (the FX impact chain)
+        r("exposed_to",       "balance_item", "fx_rate",            "many_to_many"),
+        r("exposed_to",       "business",  "fx_rate",               "many_to_many"),
     ]
 }
 
@@ -296,4 +357,118 @@ pub async fn inferred_ownership_chain(
     }
 
     Ok(Json(chains))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    /// Every type the model knows by name: the canonical schemas, plus the abstract ancestors that only appear
+    /// in the hierarchy (organization, counterparty, ...), plus the institution kinds.
+    fn known_types() -> HashSet<&'static str> {
+        let mut t: HashSet<&'static str> = canonical_entity_schemas().iter().map(|(n, _)| *n).collect();
+        for (c, p) in entity_type_hierarchy() {
+            t.insert(c);
+            t.insert(p);
+        }
+        t.extend(["regulator", "financial_institution", "bank", "sacco"]);
+        t
+    }
+
+    #[test]
+    fn the_model_is_about_twenty_types_and_twenty_five_relationships() {
+        assert!(canonical_entity_schemas().len() >= 20, "{}", canonical_entity_schemas().len());
+        let rels: HashSet<&str> = canonical_relationship_schemas().iter().map(|r| r.relationship_type).collect();
+        assert!(rels.len() >= 23, "distinct relationship types: {}", rels.len());
+        assert!(canonical_relationship_schemas().len() >= 25);
+    }
+
+    #[test]
+    fn no_entity_type_is_declared_twice() {
+        let mut seen = HashSet::new();
+        for (t, _) in canonical_entity_schemas() {
+            assert!(seen.insert(t), "duplicate canonical type {t}");
+        }
+    }
+
+    #[test]
+    fn every_relationship_endpoint_is_a_type_the_model_knows() {
+        // A typo'd endpoint (e.g. "suplier") would make that relationship unsatisfiable, silently.
+        let known = known_types();
+        for r in canonical_relationship_schemas() {
+            assert!(known.contains(r.from_type), "{} from_type '{}' is unknown", r.relationship_type, r.from_type);
+            assert!(known.contains(r.to_type), "{} to_type '{}' is unknown", r.relationship_type, r.to_type);
+        }
+    }
+
+    #[test]
+    fn the_hierarchy_has_no_cycles_and_every_chain_ends() {
+        for (child, _) in entity_type_hierarchy() {
+            let mut cur = child;
+            let mut hops = 0;
+            while let Some((_, parent)) = entity_type_hierarchy().into_iter().find(|(c, _)| *c == cur) {
+                cur = parent;
+                hops += 1;
+                assert!(hops <= 5, "hierarchy from '{child}' does not terminate (cycle?)");
+            }
+        }
+    }
+
+    #[test]
+    fn a_tax_obligation_is_a_real_liability_not_a_stand_in() {
+        assert!(is_subtype_of("tax_obligation", "liability"));
+        assert!(is_subtype_of("loan", "liability"));
+        assert!(is_subtype_of("tax_obligation", "balance_item"));
+        assert!(!is_subtype_of("asset", "liability"));
+        assert!(is_subtype_of("inventory_item", "asset"));
+    }
+
+    fn ok(rel: &str, from: &str, to: &str) -> bool {
+        let v = validate_relationship_schema(rel, from, to);
+        v.is_canonical && v.from_type_valid == Some(true) && v.to_type_valid == Some(true)
+    }
+
+    #[test]
+    fn everything_the_accounting_importer_and_bank_projection_write_validates() {
+        // connectors/accounting/specs.py and connectors/ml_integrations/ontology_projection.py
+        assert!(ok("billed_to", "invoice", "customer"));
+        assert!(ok("billed_by", "bill", "supplier"));
+        assert!(ok("settles", "payment", "invoice"));
+        assert!(ok("settles", "payment", "bill"));
+        assert!(ok("received_from", "payment", "customer"));
+        assert!(ok("paid_to", "payment", "supplier"));
+        assert!(ok("deposited_to", "payment", "account"));
+    }
+
+    #[test]
+    fn backwards_or_mismatched_relationships_are_rejected() {
+        assert!(!ok("billed_to", "customer", "invoice"), "direction matters");
+        assert!(!ok("paid_to", "payment", "customer"), "a payment is paid TO a supplier");
+        assert!(!ok("received_from", "payment", "supplier"));
+        assert!(!ok("supplies", "business", "supplier"));
+        assert!(ok("supplies", "supplier", "business"));
+        let unknown = validate_relationship_schema("befriends", "person", "person");
+        assert!(!unknown.is_canonical);
+    }
+
+    #[test]
+    fn balance_sheet_and_exposure_relationships_hold() {
+        assert!(ok("owes", "business", "tax_obligation"));
+        assert!(ok("liability_of", "loan", "business"), "a loan is a liability via the hierarchy");
+        assert!(ok("liability_of", "tax_obligation", "business"));
+        assert!(ok("secured_by", "loan", "asset"));
+        assert!(ok("secured_by", "loan", "inventory_item"), "a subtype of asset satisfies asset");
+        assert!(ok("exposed_to", "loan", "fx_rate"), "a USD loan is exposed through balance_item");
+        assert!(ok("exposed_to", "business", "fx_rate"));
+        assert!(!ok("exposed_to", "invoice", "fx_rate"), "documents are not balance items");
+        assert!(ok("held_at", "inventory_item", "branch"));
+        assert!(ok("part_of", "branch", "business"));
+    }
+
+    #[test]
+    fn an_employee_is_a_person_so_employment_and_ownership_still_apply() {
+        assert!(ok("employs", "business", "employee"));
+        assert!(ok("owns", "employee", "business"));
+    }
 }
