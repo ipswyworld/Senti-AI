@@ -10,47 +10,7 @@
       "expires": "2026-12-29"
     },
     {
-      "id": "GHSA-2883-xcg3-v3hh",
-      "scope": "node",
-      "package": "js-yaml",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-28wg-ghj8-5hjv",
-      "scope": "node",
-      "package": "nanoid",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
       "id": "GHSA-2v35-w6hq-6mfw",
-      "scope": "node",
-      "package": "@xmldom/xmldom",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-2v37-7h3g-55p8",
-      "scope": "node",
-      "package": "nanoid",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-3jxr-9vmj-r5cp",
-      "scope": "node",
-      "package": "brace-expansion",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-3px3-54cx-rmw9",
       "scope": "node",
       "package": "@xmldom/xmldom",
       "tracked": "A-05b",
@@ -69,46 +29,6 @@
       "id": "GHSA-5p2g-fcmc-qvqq",
       "scope": "node",
       "package": "image-size",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-5p4m-2wfm-xmqj",
-      "scope": "node",
-      "package": "js-yaml",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-6h2x-m376-mqjq",
-      "scope": "node",
-      "package": "joi",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-6j4f-fj2g-mc7p",
-      "scope": "node",
-      "package": "brace-expansion",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-6mj3-qw4j-hgrw",
-      "scope": "node",
-      "package": "@xmldom/xmldom",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-73wf-gq98-2v4g",
-      "scope": "node",
-      "package": "browserslist",
       "tracked": "A-05b",
       "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
       "expires": "2026-12-29"
@@ -146,14 +66,6 @@
       "expires": "2026-12-29"
     },
     {
-      "id": "GHSA-c83g-rgw3-j3cx",
-      "scope": "node",
-      "package": "browserslist",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
       "id": "GHSA-f6ww-3ggp-fr8h",
       "scope": "node",
       "package": "@xmldom/xmldom",
@@ -178,14 +90,6 @@
       "expires": "2026-12-29"
     },
     {
-      "id": "GHSA-g53g-w8rj-fmg7",
-      "scope": "node",
-      "package": "@xmldom/xmldom",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
       "id": "GHSA-j759-j44w-7fr8",
       "scope": "node",
       "package": "@xmldom/xmldom",
@@ -194,49 +98,9 @@
       "expires": "2026-12-29"
     },
     {
-      "id": "GHSA-mh99-v99m-4gvg",
-      "scope": "node",
-      "package": "brace-expansion",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-qhr7-859c-m2p7",
-      "scope": "node",
-      "package": "brace-expansion",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-r28c-9q8g-f849",
-      "scope": "node",
-      "package": "postcss",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
       "id": "GHSA-rgj7-g3m4-5g8c",
       "scope": "node",
       "package": "sharp",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-rgw5-rvv9-x895",
-      "scope": "node",
-      "package": "brace-expansion",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-vr34-hp96-76pp",
-      "scope": "node",
-      "package": "@xmldom/xmldom",
       "tracked": "A-05b",
       "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
       "expires": "2026-12-29"
@@ -455,14 +319,6 @@
       "package": "datasets 2.19.0",
       "tracked": "A-04c",
       "reason": "Training-only requirements (never scanned before this gate). Bump when the training pipeline is next run.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "RUSTSEC-2024-0363",
-      "scope": "rust",
-      "package": "sqlx 0.7.4",
-      "tracked": "A-03b",
-      "reason": "Needs a Cargo.toml dependency upgrade (sqlx 0.8 / oauth2 5 / clickhouse / tonic / prometheus 0.14) and a running Postgres to compile-check the backend crate.",
       "expires": "2026-12-29"
     },
     {
