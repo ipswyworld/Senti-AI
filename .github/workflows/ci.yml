@@ -43,6 +43,12 @@ jobs:
       - name: Staff-route check
         run: python scripts/ci/check_staff_routes.py
 
+      # A-47 ratchet: tool packs routed to a port with no service in docker-compose.yml may not grow.
+      - name: Tool-backend check
+        run: |
+          pip install pyyaml --quiet
+          python scripts/ci/check_tool_backends.py
+
       - name: Install dependency scanners
         run: |
           cargo install cargo-audit --locked --quiet
