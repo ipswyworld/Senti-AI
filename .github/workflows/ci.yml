@@ -38,6 +38,11 @@ jobs:
       - name: Agent tier check
         run: python scripts/ci/check_agent_tiers.py
 
+      # Every explicit operator route in middleware/staff_routes.rs must match a real registered route,
+      # otherwise a typo leaves that route silently open to every logged-in customer.
+      - name: Staff-route check
+        run: python scripts/ci/check_staff_routes.py
+
       - name: Install dependency scanners
         run: |
           cargo install cargo-audit --locked --quiet
