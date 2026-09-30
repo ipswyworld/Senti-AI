@@ -79,10 +79,14 @@ export const quickActions = [
 ];
 
 export function formatKES(amount: number): string {
-  const formatted = Math.abs(amount)
-    .toFixed(0)
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return `KES ${formatted}`;
+  // A-20 fix: this used Math.abs() and dropped the sign, so a negative
+  // monthly net on HomeScreen (spent more than earned) rendered as
+  // "KES 500", indistinguishable from +500. The sign is now kept.
+  // Non-finite input renders as zero rather than "KES NaN".
+  const n = Number.isFinite(amount) ? amount : 0;
+  const rounded = Math.round(Math.abs(n));
+  const formatted = String(rounded).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${n < 0 && rounded !== 0 ? '-' : ''}KES ${formatted}`;
 }
 
 export function getTimeGreeting(): string {

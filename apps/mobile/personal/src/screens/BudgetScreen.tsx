@@ -65,6 +65,7 @@ export default function BudgetScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const [title, setTitle] = useState('');
   const [amountStr, setAmountStr] = useState('');
@@ -90,8 +91,12 @@ export default function BudgetScreen() {
 
   const handleAddExpense = async () => {
     const amount = parseFloat(amountStr);
-    if (isNaN(amount) || amount <= 0) return;
+    if (isNaN(amount) || amount <= 0) {
+      setSubmitError('Enter an amount greater than zero');
+      return;
+    }
 
+    setSubmitError(null);
     setSubmitting(true);
     try {
       await transactionsApi.create({
@@ -105,9 +110,17 @@ export default function BudgetScreen() {
       setSelectedCategory(CATEGORIES[0]);
       setModalVisible(false);
       await load();
-    } catch {
+    } catch (e: any) {
       // Real failure - leave the modal open with the entered values so
       // the user can retry rather than silently losing what they typed.
+      // A-20 fix: this used to fail silently; now the reason is shown.
+      setSubmitError(
+        e?.message === 'network_error'
+          ? 'No connection - your expense was not saved. Try again when online.'
+          : e?.message === 'session_expired'
+            ? 'Your session expired. Please sign in again.'
+            : `Could not save: ${e?.message || 'unknown error'}`,
+      );
     } finally {
       setSubmitting(false);
     }
@@ -191,7 +204,7 @@ export default function BudgetScreen() {
 
       <TouchableOpacity
         style={styles.fab}
-        onPress={() => setModalVisible(true)}
+        onPress={() => { setSubmitError(null); setModalVisible(true); }}
         activeOpacity={0.9}
         accessibilityLabel="Add expense"
       >
@@ -273,6 +286,12 @@ export default function BudgetScreen() {
                   </View>
                 </View>
 
+                {submitError && (
+                  <Text style={styles.submitErrorText} accessibilityRole="alert">
+                    {submitError}
+                  </Text>
+                )}
+
                 <TouchableOpacity
                   style={[styles.submitButton, submitting && { opacity: 0.6 }]}
                   onPress={handleAddExpense}
@@ -295,6 +314,7 @@ export default function BudgetScreen() {
 }
 
 const styles = StyleSheet.create({
+  submitErrorText: { color: colors.error, marginBottom: spacing.md, fontSize: 13 },
   container: { flex: 1, backgroundColor: colors.background },
   scrollView: { flex: 1 },
   scrollContent: { paddingTop: spacing.lg, paddingHorizontal: spacing.lg },

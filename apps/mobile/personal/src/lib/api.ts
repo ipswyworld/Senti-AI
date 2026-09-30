@@ -36,23 +36,69 @@ export async function clearToken(): Promise<void> {
   return AsyncStorage.removeItem(TOKEN_KEY);
 }
 
+// Structured API error. Extends Error so existing `e.message` callers
+// keep working; adds the HTTP status, the server's machine code
+// (core/api/src/error.rs: {"error":{"code","message"}}) and, for 429,
+// the Retry-After hint so callers/queues can react precisely.
+export class ApiError extends Error {
+  status: number;
+  code: string | null;
+  retryAfterSecs: number | null;
+  constructor(message: string, status: number, code: string | null = null, retryAfterSecs: number | null = null) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.retryAfterSecs = retryAfterSecs;
+  }
+}
+
+// core/api returns {"error":{"code":"CONFLICT","message":"..."}}; older
+// handlers return {"error":"text"} or {"message":"text"}. The previous
+// `err.error || err.message` passed the nested OBJECT to new Error(),
+// so every structured server error surfaced to the user as
+// "[object Object]" (found by the A-20 tests).
+export function parseErrorBody(body: any, fallback: string): { message: string; code: string | null } {
+  const e = body?.error;
+  if (e && typeof e === 'object') {
+    return { message: String(e.message || e.code || fallback), code: e.code ? String(e.code) : null };
+  }
+  if (typeof e === 'string' && e) return { message: e, code: null };
+  if (typeof body?.message === 'string' && body.message) return { message: body.message, code: null };
+  return { message: fallback, code: null };
+}
+
+function parseRetryAfter(value: string | null | undefined): number | null {
+  if (!value) return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+export interface RequestOptions {
+  params?:  Record<string, string>;
+  // Extra headers, e.g. {'Idempotency-Key': key} on money endpoints
+  // (core/api/src/idempotency.rs reads this header).
+  headers?: Record<string, string>;
+}
+
 async function request<T>(
   method:  string,
   path:    string,
   body?:   any,
-  params?: Record<string, string>,
+  opts:    RequestOptions = {},
 ): Promise<T> {
   const token = await getToken();
 
   let url = `${BASE_URL}${path}`;
-  if (params) {
-    const qs = new URLSearchParams(params).toString();
+  if (opts.params) {
+    const qs = new URLSearchParams(opts.params).toString();
     url      = `${url}?${qs}`;
   }
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'X-Platform':   'mobile-personal',
+    ...(opts.headers || {}),
   };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
@@ -64,17 +110,26 @@ async function request<T>(
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new Error('network_error');
+    throw new ApiError('network_error', 0, 'NETWORK_ERROR');
   }
 
-  if (resp.status === 401) {
+  // A 401 from the sign-in endpoints means "bad credentials", not "your
+  // session expired" - don't wipe a stored token or mislabel the error.
+  const isAuthAttempt = /^\/api\/v2\/auth\/(login|register|passkey)/.test(path);
+  if (resp.status === 401 && !isAuthAttempt) {
     await clearToken();
-    throw new Error('session_expired');
+    throw new ApiError('session_expired', 401, 'UNAUTHORIZED');
   }
 
   if (!resp.ok) {
-    const err = await resp.json().catch(() => ({ error: resp.statusText }));
-    throw new Error(err.error || err.message || 'request_failed');
+    const errBody = await resp.json().catch(() => ({ error: resp.statusText }));
+    const { message, code } = parseErrorBody(errBody, 'request_failed');
+    throw new ApiError(
+      message,
+      resp.status,
+      code,
+      resp.status === 429 ? parseRetryAfter(resp.headers?.get?.('Retry-After')) : null,
+    );
   }
 
   if (resp.status === 204) return undefined as T;
@@ -83,8 +138,8 @@ async function request<T>(
 
 export const api = {
   get:    <T>(path: string, params?: Record<string, string>) =>
-    request<T>('GET', path, undefined, params),
-  post:   <T>(path: string, body?: any) => request<T>('POST', path, body),
+    request<T>('GET', path, undefined, { params }),
+  post:   <T>(path: string, body?: any, opts?: RequestOptions) => request<T>('POST', path, body, opts),
   patch:  <T>(path: string, body?: any) => request<T>('PATCH', path, body),
   put:    <T>(path: string, body?: any) => request<T>('PUT', path, body),
   delete: <T>(path: string) => request<T>('DELETE', path),

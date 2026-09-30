@@ -30,7 +30,7 @@ export default function TransactionItem({ transaction, isLast = false }: Transac
 
       <View style={styles.amountContainer}>
         <Text style={[styles.amount, isCredit ? styles.amountCredit : styles.amountDebit]}>
-          {isCredit ? '+' : '-'} {formatKES(transaction.amount)}
+          {isCredit ? '+' : '-'} {formatKES(Math.abs(transaction.amount))}
         </Text>
         <Text style={styles.time}>{formatRelativeDate(transaction.date)}</Text>
       </View>
