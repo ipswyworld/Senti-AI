@@ -225,6 +225,10 @@ class CombinedFormulaRegistry:
         for file in formulas_path.glob("*.py"):
             if file.name in ["__init__.py", "registry.py", "registry_fallback.py", "formula_registry.py"]:
                 continue
+            # Scripts are not formula modules: importing verify.py / verify_integration.py fires HTTP requests at
+            # localhost as a side effect (F-2e). Skip anything that is a script by name.
+            if file.stem.startswith(("verify", "test_", "check_", "run_")):
+                continue
             try:
                 mod_name = file.stem
                 mod = importlib.import_module(mod_name)
