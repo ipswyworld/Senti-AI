@@ -226,7 +226,9 @@ pub async fn record_sale(
     ).await?;
 
     if req.payment_method == "credit" && !was_replay {
-        let customer_id = req.customer_entity_id.as_deref().unwrap();
+        let customer_id = req.customer_entity_id.as_deref().ok_or_else(|| {
+            AppError::Validation("customer_entity_id is required for a credit sale".to_string())
+        })?;
         sqlx::query(
             "UPDATE business_entities SET \
                 custom_attributes = jsonb_set( \
@@ -557,7 +559,7 @@ pub async fn record_shift_cashdrop(
     super::workspace_config::require_not_frozen(&state.pg, tenant_id).await?;
     let since = req.since.unwrap_or_else(|| {
         let now = chrono::Utc::now();
-        now.date_naive().and_hms_opt(0, 0, 0).unwrap().and_utc()
+        now.date_naive().and_time(chrono::NaiveTime::MIN).and_utc()
     });
 
     let mut tx = state.pg.begin().await.map_err(|e| AppError::Internal(e.to_string()))?;

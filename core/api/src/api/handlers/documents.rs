@@ -31,7 +31,8 @@ pub async fn upload_document(
     auth:        AuthUser,
     mut multipart: Multipart,
 ) -> Result<Json<DocumentResponse>, AppError> {
-    while let Some(field) = multipart.next_field().await
+    // Only the first part is stored (the body returns on it), so this is an `if let`, not a loop.
+    if let Some(field) = multipart.next_field().await
         .map_err(|e| AppError::Validation(e.to_string()))? {
 
         let filename = field.file_name()
@@ -90,7 +91,7 @@ pub async fn upload_document(
 
         tracing::info!(
             doc_id = %doc_id,
-            user   = %format!("{}...", &auth.user_hash[..8]),
+            user   = %format!("{}...", auth.user_hash.get(..8).unwrap_or(&auth.user_hash)),
             "Document uploaded to storage: {} ({} bytes)", filename, data.len()
         );
 
@@ -100,7 +101,8 @@ pub async fn upload_document(
             mime_type:      content_type,
             size_bytes:     data.len() as i64,
             status:         "ready".to_string(),
-            extracted_text: extracted_text.map(|t| t[..t.len().min(500)].to_string()),
+            // chars, not a byte slice: slicing at byte 500 panics inside a multi-byte character
+            extracted_text: extracted_text.map(|t| t.chars().take(500).collect::<String>()),
         }));
     }
     Err(AppError::Validation("No file in request".to_string()))

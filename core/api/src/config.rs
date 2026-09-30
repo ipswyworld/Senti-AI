@@ -32,6 +32,8 @@ pub struct Config {
 ///   still works but two dev processes never accidentally share a secret,
 ///   and no default secret value ever ends up meaningfully reusable if
 ///   copy-pasted into a real deployment.
+// The one deliberate panic in this crate: refusing to boot production without a secret must be fatal.
+#[allow(clippy::panic)]
 pub(crate) fn require_secret_in_prod(env: &str, var_name: &str, dev_default: impl FnOnce() -> String) -> String {
     match std::env::var(var_name) {
         Ok(v) if !v.is_empty() => v,

@@ -249,7 +249,7 @@ pub async fn teller_branch_summary(
 ) -> Result<Json<TellerReconcileResponse>, AppError> {
     let tenant_id = require_tenant(&auth)?;
     let since = q.since.unwrap_or_else(|| {
-        chrono::Utc::now().date_naive().and_hms_opt(0, 0, 0).unwrap().and_utc()
+        chrono::Utc::now().date_naive().and_time(chrono::NaiveTime::MIN).and_utc()
     });
 
     let branch_exists = sqlx::query("SELECT 1 FROM branches WHERE branch_id = $1::uuid AND tenant_id = $2")
