@@ -7,29 +7,74 @@ const getCookie = (name) => {
   return null;
 };
 
+export class ApiError extends Error {
+  constructor(message, status, { retryAfter } = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.retryAfter = retryAfter ?? null;
+  }
+}
+
+// Wording for responses whose body has no message of its own (rate limiters
+// and gateways often answer with an empty body).
+const STATUS_FALLBACKS = {
+  403: "You don't have permission to do that.",
+  409: 'That conflicts with the current state - refresh and try again.',
+  429: 'Too many requests - please wait a moment and try again.',
+};
+
+const toApiError = async (resp) => {
+  const body = await resp.json().catch(() => ({}));
+  const raw = body?.error ?? body?.message;
+  const fromBody = typeof raw === 'string' ? raw : raw?.message;
+  const retryAfter = Number(resp.headers?.get?.('Retry-After'));
+  return new ApiError(
+    fromBody || STATUS_FALLBACKS[resp.status] || resp.statusText || 'Request failed',
+    resp.status,
+    { retryAfter: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined },
+  );
+};
+
+export const getToken = () =>
+  getCookie('senti_business_token') || localStorage.getItem('senti_token') || '';
+
+// Throws ApiError on every failure (network, 4xx, 5xx) - nothing is swallowed.
+// A 401 additionally clears the session and sends the user to /login; it used
+// to `return null`, which callers could not tell apart from "no data".
 const sentiFetch = async (path, options = {}) => {
-  const token = getCookie('senti_business_token') || localStorage.getItem('senti_token') || '';
-  const resp = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
-      ...(options.headers || {}),
-    },
-  });
+  const token = getToken();
+
+  let resp;
+  try {
+    resp = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        ...(options.headers || {}),
+      },
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') throw err;
+    throw new ApiError('Network error - check your connection', 0);
+  }
 
   if (resp.status === 401) {
     document.cookie = 'senti_business_token=; Max-Age=0; path=/;';
+    localStorage.removeItem('senti_token');
     window.location.href = '/login';
-    return null;
+    throw new ApiError('Session expired, please sign in again', 401);
   }
 
-  if (!resp.ok) {
-    const err = await resp.json().catch(() => ({ error: resp.statusText }));
-    throw new Error(err.error || 'Request failed');
-  }
+  if (!resp.ok) throw await toApiError(resp);
 
-  return resp.status === 204 ? null : resp.json();
+  if (resp.status === 204) return null;
+  try {
+    return await resp.json();
+  } catch {
+    throw new ApiError('Unexpected response from the server', resp.status);
+  }
 };
 
 // ── REAL DATA METHODS (task #249) ───────────────────────────

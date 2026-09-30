@@ -353,11 +353,10 @@ export default function App() {
       setAuthSuccess('Successfully registered!');
       setRoute('/dashboard');
     } catch (err) {
-      console.warn("API down. Registering with mock credentials.");
-      document.cookie = `senti_business_token=mock-business-token; path=/; max-age=86400; Secure; SameSite=Strict`;
-      setToken("mock-business-token");
-      setAuthSuccess('Successfully registered (Offline/Mock Mode)!');
-      setRoute('/dashboard');
+      // A failed registration is a failed registration. This used to
+      // fall back to a client-side "mock-business-token" session and open
+      // the dashboard on ANY error (wrong details, 4xx, backend down).
+      setAuthError(err.message || "Couldn't reach Senti - check your connection and try again.");
     } finally {
       setAuthLoading(false);
     }
@@ -385,11 +384,9 @@ export default function App() {
       setAuthSuccess('Successfully logged in!');
       setRoute('/dashboard');
     } catch (err) {
-      console.warn("API down. Logging in with mock credentials.");
-      document.cookie = `senti_business_token=mock-business-token; path=/; max-age=86400; Secure; SameSite=Strict`;
-      setToken("mock-business-token");
-      setAuthSuccess('Successfully logged in (Offline/Mock Mode)!');
-      setRoute('/dashboard');
+      // See handleRegister: no fake session on failure (an unknown email
+      // used to land on the dashboard as "logged in").
+      setAuthError(err.message || "Couldn't reach Senti - check your connection and try again.");
     } finally {
       setAuthLoading(false);
     }
@@ -429,8 +426,9 @@ export default function App() {
             {authSuccess && <div className="p-3 bg-emerald-50 text-emerald-600 rounded-lg text-xs mb-4 border border-emerald-100">{authSuccess}</div>}
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold uppercase text-primary mb-1">Business Email</label>
+                <label htmlFor="business-email" className="block text-xs font-semibold uppercase text-primary mb-1">Business Email</label>
                 <input
+                  id="business-email"
                   type="email"
                   required
                   placeholder="email@organization.co.ke"
@@ -461,8 +459,9 @@ export default function App() {
             {authError && <div className="p-3 bg-red-50 text-red-500 rounded-lg text-xs mb-4 border border-red-100">{authError}</div>}
             <form onSubmit={handleRegister} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold uppercase text-primary mb-1">Organization Name</label>
+                <label htmlFor="business-org-name" className="block text-xs font-semibold uppercase text-primary mb-1">Organization Name</label>
                 <input
+                  id="business-org-name"
                   type="text"
                   required
                   placeholder="SACCO or Business Name"
@@ -472,8 +471,9 @@ export default function App() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold uppercase text-primary mb-1">Admin Name</label>
+                <label htmlFor="business-admin-name" className="block text-xs font-semibold uppercase text-primary mb-1">Admin Name</label>
                 <input
+                  id="business-admin-name"
                   type="text"
                   required
                   placeholder="Full Name"
@@ -483,8 +483,9 @@ export default function App() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold uppercase text-primary mb-1">Business Email</label>
+                <label htmlFor="business-email" className="block text-xs font-semibold uppercase text-primary mb-1">Business Email</label>
                 <input
+                  id="business-email"
                   type="email"
                   required
                   placeholder="email@organization.co.ke"
@@ -614,8 +615,9 @@ export default function App() {
                       <div className="space-y-3 flex-grow">
                         <div className="grid grid-cols-2 gap-2">
                           <div>
-                            <label className="block text-[10px] font-semibold text-primary mb-1">Member Savings (KES)</label>
+                            <label htmlFor="loan-member-savings" className="block text-[10px] font-semibold text-primary mb-1">Member Savings (KES)</label>
                             <input
+                              id="loan-member-savings"
                               type="number"
                               value={memberSavings}
                               onChange={(e) => setMemberSavings(parseFloat(e.target.value) || 0)}
@@ -623,8 +625,9 @@ export default function App() {
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] font-semibold text-primary mb-1">Requested Loan (KES)</label>
+                            <label htmlFor="loan-requested" className="block text-[10px] font-semibold text-primary mb-1">Requested Loan (KES)</label>
                             <input
+                              id="loan-requested"
                               type="number"
                               value={requestedLoan}
                               onChange={(e) => setRequestedLoan(parseFloat(e.target.value) || 0)}
@@ -633,8 +636,9 @@ export default function App() {
                           </div>
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-primary mb-1">Tenure (Months)</label>
+                          <label htmlFor="loan-tenure" className="block text-xs font-semibold text-primary mb-1">Tenure (Months)</label>
                           <input
+                            id="loan-tenure"
                             type="number"
                             value={loanTenure}
                             onChange={(e) => setLoanTenure(parseInt(e.target.value) || 12)}
@@ -681,6 +685,7 @@ export default function App() {
                           <input
                             type="number"
                             required
+                            aria-label="Debt amount (KES)"
                             placeholder="KES"
                             value={newDebtAmt}
                             onChange={(e) => setNewDebtAmt(e.target.value)}

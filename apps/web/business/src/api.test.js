@@ -1,0 +1,133 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { authHeader, callsTo, jsonResponse, mockFetch } from '../../test-utils/fetch.js';
+import {
+  ApiError,
+  approveRequest,
+  authMe,
+  getToken,
+  listApprovals,
+  listBusinessEntities,
+  recordSale,
+  sentiFetch,
+} from './api.js';
+
+let loc;
+beforeEach(() => {
+  loc = { href: 'http://localhost/dashboard' };
+  vi.stubGlobal('location', loc);
+});
+
+describe('token lookup', () => {
+  it('prefers the business cookie over the legacy localStorage token', () => {
+    document.cookie = 'senti_business_token=cookie-tok; path=/';
+    localStorage.setItem('senti_token', 'ls-tok');
+    expect(getToken()).toBe('cookie-tok');
+  });
+
+  it('falls back to localStorage, then to empty', () => {
+    expect(getToken()).toBe('');
+    localStorage.setItem('senti_token', 'ls-tok');
+    expect(getToken()).toBe('ls-tok');
+  });
+});
+
+describe('sentiFetch', () => {
+  it('sends the token as a Bearer credential', async () => {
+    document.cookie = 'senti_business_token=cookie-tok; path=/';
+    const fetchMock = mockFetch({ '/api/v2/auth/me': { tenant_id: 't1' } });
+    await authMe();
+    expect(authHeader(callsTo(fetchMock, '/api/v2/auth/me')[0][1])).toBe('Bearer cookie-tok');
+  });
+
+  it('omits Authorization when there is no token', async () => {
+    const fetchMock = mockFetch({ '/x': {} });
+    await sentiFetch('/x');
+    expect(authHeader(fetchMock.mock.calls[0][1])).toBeUndefined();
+  });
+
+  it('401 clears the cookie + token, redirects, and THROWS (it used to resolve null and hide the failure)', async () => {
+    document.cookie = 'senti_business_token=stale; path=/';
+    localStorage.setItem('senti_token', 'stale');
+    mockFetch({ '/x': jsonResponse({ error: 'expired' }, { status: 401 }) });
+    await expect(sentiFetch('/x')).rejects.toMatchObject({ name: 'ApiError', status: 401 });
+    expect(document.cookie).not.toContain('senti_business_token=stale');
+    expect(localStorage.getItem('senti_token')).toBeNull();
+    expect(loc.href).toBe('/login');
+  });
+
+  it.each([
+    [403, { error: 'Not a member of this tenant' }, 'Not a member of this tenant'],
+    [409, { message: 'Already decided' }, 'Already decided'],
+    [429, { error: 'Slow down' }, 'Slow down'],
+    [500, { error: { message: 'boom' } }, 'boom'],
+  ])('%i keeps the server message and status', async (status, body, message) => {
+    mockFetch({ '/x': jsonResponse(body, { status }) });
+    const err = await sentiFetch('/x').catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err).toMatchObject({ status, message });
+  });
+
+  it.each([
+    [403, /permission/i],
+    [409, /conflict/i],
+    [429, /too many requests/i],
+  ])('%i with an empty body still reads sensibly', async (status, pattern) => {
+    mockFetch({ '/x': new Response('', { status }) });
+    const err = await sentiFetch('/x').catch((e) => e);
+    expect(err.status).toBe(status);
+    expect(err.message).toMatch(pattern);
+  });
+
+  it('429 exposes Retry-After', async () => {
+    mockFetch({ '/x': new Response('', { status: 429, headers: { 'Retry-After': '12' } }) });
+    expect((await sentiFetch('/x').catch((e) => e)).retryAfter).toBe(12);
+  });
+
+  it('wraps a network failure as ApiError(0)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    await expect(sentiFetch('/x')).rejects.toMatchObject({ name: 'ApiError', status: 0 });
+  });
+
+  it('204 resolves to null; non-JSON 200 is an error', async () => {
+    mockFetch({ '/a': new Response(null, { status: 204 }), '/b': new Response('<html/>', { status: 200 }) });
+    await expect(sentiFetch('/a')).resolves.toBeNull();
+    await expect(sentiFetch('/b')).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe('request shaping', () => {
+  it('listApprovals sends tenant_id and status as encoded query params', async () => {
+    const fetchMock = mockFetch({ '/api/v2/approvals': { approvals: [] } });
+    await listApprovals('ten ant&1');
+    const [[url]] = callsTo(fetchMock, '/api/v2/approvals');
+    expect(url.searchParams.get('tenant_id')).toBe('ten ant&1');
+    expect(url.searchParams.get('status')).toBe('pending');
+  });
+
+  it('approveRequest posts the decider and a null reason by default', async () => {
+    const fetchMock = mockFetch({ 'POST /api/v2/approvals/r1/approve': {} });
+    await approveRequest('r1', 'admin-7');
+    expect(JSON.parse(callsTo(fetchMock, '/api/v2/approvals/r1/approve')[0][1].body)).toEqual({
+      decided_by: 'admin-7',
+      reason: null,
+    });
+  });
+
+  it('listBusinessEntities only adds entity_type when given', async () => {
+    const fetchMock = mockFetch({ '/api/v2/workspace/entities': [] });
+    await listBusinessEntities();
+    await listBusinessEntities('CUSTOMER_DEBTOR');
+    const calls = callsTo(fetchMock, '/api/v2/workspace/entities');
+    expect(calls[0][0].search).toBe('');
+    expect(calls[1][0].searchParams.get('entity_type')).toBe('CUSTOMER_DEBTOR');
+  });
+
+  it('ledger writes are POSTs with the input untouched', async () => {
+    const fetchMock = mockFetch({ 'POST /api/v2/workspace/ledger/sale': { ok: true } });
+    const input = { amount: 1200, customer: 'c1' };
+    await recordSale(input);
+    const [[, init]] = callsTo(fetchMock, '/api/v2/workspace/ledger/sale');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body)).toEqual(input);
+  });
+});
