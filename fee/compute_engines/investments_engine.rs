@@ -141,9 +141,12 @@ pub fn compute_investments_metrics(input: &InvestmentsInput) -> Result<Investmen
     };
 
     Ok(InvestmentsOutput {
-        portfolio_return_pct: (portfolio_return * 100.0).round() / 100.0,
+        // Both `_pct` fields hold a fraction here (0.104, 0.0404). They used to be rounded to 2 dp
+        // without first converting to a percent, so a 10.4% portfolio return was reported as 0.1 and a
+        // 4.04% standard deviation as 0.04 (100x too small). Convert to percent, then round to 2 dp.
+        portfolio_return_pct: (portfolio_return * 100.0 * 100.0).round() / 100.0,
         portfolio_variance: (portfolio_variance * 10000.0).round() / 10000.0,
-        portfolio_std_dev_pct: (portfolio_std_dev * 100.0).round() / 100.0,
+        portfolio_std_dev_pct: (portfolio_std_dev * 100.0 * 100.0).round() / 100.0,
         sharpe_ratio: (sharpe * 100.0).round() / 100.0,
         sortino_ratio: (sortino * 100.0).round() / 100.0,
         wacc_pct: (wacc_pct * 100.0).round() / 100.0,
