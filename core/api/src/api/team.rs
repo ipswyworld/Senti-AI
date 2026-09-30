@@ -383,7 +383,15 @@ pub async fn approve_jit(
 pub async fn list_roles(State(state): State<AppState>) -> impl axum::response::IntoResponse {
     let db = &state.pg;
     let rows = sqlx::query!(
-        "SELECT * FROM platform_roles WHERE is_active = TRUE ORDER BY category, display_name"
+        // nav_sections is a workspace_templates column, not a platform_roles one: a role reaches its
+        // navigation through default_template. Selecting it off platform_roles never matched the schema.
+        r#"SELECT r.role_id, r.role_key, r.display_name, r.description, r.category, r.risk_level,
+                  r.requires_mfa, r.requires_approval,
+                  COALESCE(t.nav_sections, ARRAY[]::TEXT[]) AS "nav_sections!"
+           FROM platform_roles r
+           LEFT JOIN workspace_templates t ON t.template_key = r.default_template
+           WHERE r.is_active = TRUE
+           ORDER BY r.category, r.display_name"#
     )
     .fetch_all(db)
     .await;
