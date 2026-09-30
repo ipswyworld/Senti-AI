@@ -195,6 +195,13 @@ def _mkt_duration_macaulay(pv_cf, t, p=None):
         raise ValueError("p (bond price) must be positive")
     return {"duration": pv_cf * t / p}
 
+def _via(name):
+    """Forwarder to a real implementation in tools/formulas/_registry_impls.py (audit F-1b)."""
+    def _f(*args, **kwargs):
+        return _impl("_registry_impls", name)(*args, **kwargs)
+    _f.__name__ = name
+    return _f
+
 class CombinedFormulaRegistry:
     def __init__(self):
         self.formulas = {}
@@ -261,7 +268,7 @@ class CombinedFormulaRegistry:
             "tax_free_allowance": ("Tax", lambda salary, allowance=24000: {"taxable": max(0.0, salary - allowance)}),
             "double_taxation_relief": ("Tax", lambda foreign_tax, limit: {"credit": min(foreign_tax, limit)}),
             "withholding_tax_non_resident": ("Tax", lambda amount, rate=0.15: {"wht": amount * rate}),
-            "vat_input_deduction": ("Tax", lambda purchase_vat: {"deductible": purchase_vat}),
+            "vat_input_deduction": ("Tax", _via("vat_input_deduction")),
             "excise_duty_beer": ("Tax", lambda litres, rate=142.4: {"excise": litres * rate}),
             "excise_duty_spirits": ("Tax", lambda litres, rate=356.5: {"excise": litres * rate}),
             "excise_duty_cigarettes": ("Tax", lambda mille, rate=4067.0: {"excise": mille * rate}),
@@ -278,7 +285,7 @@ class CombinedFormulaRegistry:
             "loan_to_value_ratio": ("Loan", lambda loan, value: {"ltv": loan / value if value > 0 else 0}),
             "loan_to_income_ratio": ("Loan", lambda loan, income: {"lti": loan / income if income > 0 else 0}),
             "refinancing_savings": ("Loan", lambda old_emi, new_emi, term: {"savings": (old_emi - new_emi) * term}),
-            "extra_payment_calculator": ("Loan", lambda p, r, n, extra: {"new_n": n * 0.8}),
+            "extra_payment_calculator": ("Loan", _via("extra_payment_calculator")),
             "biweekly_loan_payment": ("Loan", lambda emi: {"biweekly": emi / 2}),
             "heloc_minimum_payment": ("Loan", lambda balance, apr: {"min_payment": balance * (apr / 12) + 10}),
             "debt_consolidation_calculator": ("Loan", lambda total_debt, new_apr: {"new_emi": total_debt * (new_apr/12)}),
@@ -486,7 +493,7 @@ class CombinedFormulaRegistry:
             "islamic_sukuk_yield": ("Islamic", lambda distribution, price: {"yield": distribution / price if price > 0 else 0}),
             "islamic_takaful_surplus_split": ("Islamic", lambda surplus, operator_share=0.20: {"operator": surplus * operator_share, "participants": surplus * (1 - operator_share)}),
             "islamic_hibah_gift": ("Islamic", lambda value: {"gift_value": value}),
-            "islamic_qard_al_hasan": ("Islamic", lambda loan: {"repayment": loan}),
+            "islamic_qard_al_hasan": ("Islamic", _via("islamic_qard_al_hasan")),
             "islamic_waqf_returns": ("Islamic", lambda revenues, upkeep: {"charitable_dist": revenues - upkeep}),
 
             # 11. Micro (20)
@@ -506,8 +513,8 @@ class CombinedFormulaRegistry:
             "micro_repayment_rate_adjusted": ("Micro", lambda repaid, due: {"rate": repaid / due if due > 0 else 0}),
             "micro_loan_officer_productivity": ("Micro", lambda active_borrowers, officers: {"ratio": active_borrowers / officers if officers > 0 else 0}),
             "micro_retention_rate_borrowers": ("Micro", lambda returning, total: {"rate": returning / total if total > 0 else 0}),
-            "micro_social_performance_index": ("Micro", lambda indicators: {"spi": len(indicators) / 100}),
-            "micro_poverty_probability_index": ("Micro", lambda answers: {"poverty_probability": 0.45}),
+            "micro_social_performance_index": ("Micro", _via("micro_social_performance_index")),
+            "micro_poverty_probability_index": ("Micro", _via("micro_poverty_probability_index")),
             "micro_effective_interest_rate": ("Micro", lambda nominal, flat: {"effective": nominal * 1.85 if flat else nominal}),
             "micro_debt_capacity_borrower": ("Micro", lambda income, other_debts: {"capacity": max(0.0, income * 0.40 - other_debts)}),
 
@@ -519,20 +526,20 @@ class CombinedFormulaRegistry:
             "personal_emergency_fund_months": ("Personal", lambda fund, expenses: {"months": fund / expenses if expenses > 0 else 0}),
             "personal_retirement_savings_target": ("Personal", lambda expenses, mult=25: {"target": expenses * 12 * mult}),
             "personal_college_savings_target": ("Personal", lambda annual_cost, years=4: {"target": annual_cost * years}),
-            "personal_house_affordability": ("Personal", lambda income, debt_service: {"max_house_price": income * 3.5 - debt_service}),
+            "personal_house_affordability": ("Personal", _via("personal_house_affordability")),
             "personal_car_affordability": ("Personal", lambda income: {"max_car_price": income * 0.35}),
-            "personal_credit_card_payoff_time": ("Personal", lambda balance, rate, payment: {"months": balance / payment * 1.15}),
-            "personal_snowball_debt_payoff": ("Personal", lambda debts: {"months": len(debts) * 4}),
-            "personal_avalanche_debt_payoff": ("Personal", lambda debts: {"months": len(debts) * 3}),
+            "personal_credit_card_payoff_time": ("Personal", _via("personal_credit_card_payoff_time")),
+            "personal_snowball_debt_payoff": ("Personal", _via("personal_snowball_debt_payoff")),
+            "personal_avalanche_debt_payoff": ("Personal", _via("personal_avalanche_debt_payoff")),
             "personal_life_insurance_need": ("Personal", lambda expenses, dependents: {"need": expenses * 12 * dependents}),
             "personal_discretionary_income": ("Personal", lambda gross, taxes, needs: {"discretionary": gross - taxes - needs}),
-            "personal_investment_goal_calculator": ("Personal", lambda target, p, r, n: {"monthly_needed": (target - p) / n * 0.9}),
+            "personal_investment_goal_calculator": ("Personal", _via("personal_investment_goal_calculator")),
             "personal_inflation_impact": ("Personal", lambda amount, inflation=0.06, years=5: {"future_val": amount / (1+inflation)**years}),
             "personal_passive_income_target": ("Personal", lambda monthly, yield_rate=0.08: {"capital_required": monthly * 12 / yield_rate}),
             "personal_financial_independence_number": ("Personal", lambda expenses: {"fire_number": expenses * 12 * 25}),
             "personal_rule_of_72_doubling": ("Personal", lambda rate: {"years": 72 / rate if rate > 0 else 0}),
             "personal_tax_bracket_marginal": ("Personal", lambda income: {"bracket": 0.30 if income > 500000 else 0.10}),
-            "personal_mortgage_payment_piti": ("Personal", lambda principal, apr, tax, insurance: {"piti": principal * (apr/12) + tax + insurance}),
+            "personal_mortgage_payment_piti": ("Personal", _via("personal_mortgage_payment_piti")),
             "personal_disability_insurance_need": ("Personal", lambda expenses, coverage=0.60: {"monthly_payout": expenses * coverage}),
             "personal_net_cash_flow": ("Personal", lambda income, outgoings: {"cash_flow": income - outgoings}),
             "personal_wealth_allocation_score": ("Personal", lambda age: {"equity_pct": 110 - age}),
@@ -546,7 +553,7 @@ class CombinedFormulaRegistry:
             "fx_interest_rate_parity_uncovered": ("FX", lambda spot, idiff: {"expected_spot": spot * (1 + idiff)}),
             "fx_hedging_ratio": ("FX", lambda exposure, hedge: {"ratio": hedge / exposure if exposure > 0 else 0}),
             "fx_var_value_at_risk": ("FX", lambda amount, vol, z=1.645: {"var": amount * vol * z}),
-            "fx_option_premium_black": ("FX", lambda spot, strike: {"premium": abs(spot - strike) * 0.10 + 1.0}),
+            "fx_option_premium_black": ("FX", _via("fx_option_premium_black")),
             "fx_straddle_cost": ("FX", lambda call, put: {"straddle": call + put}),
             "fx_strangle_cost": ("FX", lambda call, put: {"strangle": call + put}),
             "fx_spread_percent": ("FX", lambda ask, bid: {"spread_pct": (ask - bid) / ask if ask > 0 else 0}),
@@ -564,7 +571,7 @@ class CombinedFormulaRegistry:
             "regulatory_basel3_capital_adequacy": ("Regulatory", lambda cap, rwa: {"adequacy": cap / rwa if rwa > 0 else 0}),
             "regulatory_ifrs9_expected_credit_loss": ("Regulatory", lambda pd, lgd, ead: {"ecl": pd * lgd * ead}),
             "regulatory_ifrs17_contractual_service_margin": ("Regulatory", lambda pv_cash_flows, risk_adj: {"csm": pv_cash_flows + risk_adj}),
-            "regulatory_solvency2_capital_requirement": ("Regulatory", lambda scr_ratio: {"scr": scr_ratio}),
+            "regulatory_solvency2_capital_requirement": ("Regulatory", _via("regulatory_solvency2_capital_requirement")),
             "regulatory_sarbanes_oxley_compliance_score": ("Regulatory", lambda controls_passed, total: {"score": controls_passed / total if total > 0 else 0}),
             "regulatory_gdpr_non_compliance_risk": ("Regulatory", lambda rev, severity_weight: {"max_fine": max(20000000.0, rev * 0.04) * severity_weight}),
             "regulatory_aml_risk_score": ("Regulatory", lambda indicators: {"aml_risk": sum(indicators) / len(indicators) if indicators else 0}),
