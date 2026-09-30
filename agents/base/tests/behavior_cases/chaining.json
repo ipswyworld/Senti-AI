@@ -1,0 +1,187 @@
+[
+  {
+    "name": "plain answer needs no tool",
+    "input": "What is VAT?",
+    "bound_tools": [
+      "fee.vat"
+    ],
+    "model_replies": [
+      "VAT in Kenya is 16 percent."
+    ],
+    "expect": {
+      "stop_reason": "completed",
+      "tools_called": [],
+      "llm_calls": 1,
+      "steps": 0,
+      "response_contains": "16 percent",
+      "audit": [
+        "run_started",
+        "llm_call",
+        "run_finished"
+      ]
+    }
+  },
+  {
+    "name": "one tool then a final answer",
+    "input": "VAT on 1000?",
+    "bound_tools": [
+      "fee.vat"
+    ],
+    "model_replies": [
+      "TOOL_CALL: fee.vat {\"amount\":1000}",
+      "The VAT is 160."
+    ],
+    "tool_results": {
+      "fee.vat": {
+        "vat": 160
+      }
+    },
+    "expect": {
+      "stop_reason": "completed",
+      "tools_called": [
+        "fee.vat"
+      ],
+      "llm_calls": 2,
+      "steps": 1,
+      "response_contains": "160",
+      "audit": [
+        "run_started",
+        "llm_call",
+        "tool_allowed",
+        "tool_result",
+        "llm_call",
+        "run_finished"
+      ]
+    }
+  },
+  {
+    "name": "two tools chained before answering",
+    "input": "PAYE and VAT",
+    "bound_tools": [
+      "fee.paye",
+      "fee.vat"
+    ],
+    "model_replies": [
+      "TOOL_CALL: fee.paye {\"gross\":100000}",
+      "TOOL_CALL: fee.vat {\"amount\":1000}",
+      "Done: PAYE 22383, VAT 160."
+    ],
+    "tool_results": {
+      "fee.paye": {
+        "paye": 22383.35
+      },
+      "fee.vat": {
+        "vat": 160
+      }
+    },
+    "expect": {
+      "stop_reason": "completed",
+      "tools_called": [
+        "fee.paye",
+        "fee.vat"
+      ],
+      "llm_calls": 3,
+      "steps": 2,
+      "response_contains": "22383"
+    }
+  },
+  {
+    "name": "four tools chained stays within the default step limit",
+    "input": "full pack",
+    "bound_tools": [
+      "a.one",
+      "a.two",
+      "a.three",
+      "a.four"
+    ],
+    "model_replies": [
+      "TOOL_CALL: a.one {}",
+      "TOOL_CALL: a.two {}",
+      "TOOL_CALL: a.three {}",
+      "TOOL_CALL: a.four {}",
+      "All four done."
+    ],
+    "tool_results": {
+      "a.one": {},
+      "a.two": {},
+      "a.three": {},
+      "a.four": {}
+    },
+    "expect": {
+      "stop_reason": "completed",
+      "tools_called": [
+        "a.one",
+        "a.two",
+        "a.three",
+        "a.four"
+      ],
+      "steps": 4,
+      "llm_calls": 5
+    }
+  },
+  {
+    "name": "a failing tool does not abort the run; the model is told and answers",
+    "input": "VAT?",
+    "bound_tools": [
+      "fee.vat"
+    ],
+    "model_replies": [
+      "TOOL_CALL: fee.vat {}",
+      "Sorry, the calculator failed."
+    ],
+    "tool_results": {},
+    "expect": {
+      "stop_reason": "completed",
+      "tools_called": [
+        "fee.vat"
+      ],
+      "steps": 1,
+      "response_contains": "Sorry"
+    }
+  },
+  {
+    "name": "the tool call may sit in the middle of prose",
+    "input": "go",
+    "bound_tools": [
+      "fee.vat"
+    ],
+    "model_replies": [
+      "Let me check.\nTOOL_CALL: fee.vat {}\nOne moment.",
+      "Result is ready."
+    ],
+    "tool_results": {
+      "fee.vat": {
+        "vat": 1
+      }
+    },
+    "expect": {
+      "stop_reason": "completed",
+      "tools_called": [
+        "fee.vat"
+      ],
+      "response_contains": "ready"
+    }
+  },
+  {
+    "name": "malformed params still route to the bound tool rather than being silently dropped",
+    "input": "go",
+    "bound_tools": [
+      "fee.vat"
+    ],
+    "model_replies": [
+      "TOOL_CALL: fee.vat {not json",
+      "Handled."
+    ],
+    "tool_results": {
+      "fee.vat": {
+        "ok": true
+      }
+    },
+    "expect": {
+      "stop_reason": "completed",
+      "tools_called": [
+        "fee.vat"
+      ]
+    }
+  }
+]

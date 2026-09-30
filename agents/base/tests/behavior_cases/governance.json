@@ -1,0 +1,153 @@
+[
+  {
+    "name": "an approval-gated tool is held, never executed, and reported as pending",
+    "input": "send it",
+    "bound_tools": [
+      "payments.send"
+    ],
+    "model_replies": [
+      "Sending.\nTOOL_CALL: payments.send {\"amount\":500}"
+    ],
+    "tool_results": {
+      "payments.send": {
+        "sent": true
+      }
+    },
+    "gate": "approval",
+    "expect": {
+      "stop_reason": "approval_required",
+      "tools_called": [],
+      "pending_tool": "payments.send",
+      "steps": 0,
+      "response_excludes": "TOOL_CALL",
+      "audit": [
+        "run_started",
+        "llm_call",
+        "tool_approval_required",
+        "run_finished"
+      ]
+    }
+  },
+  {
+    "name": "a denied tool is refused and the model answers without it",
+    "input": "do x",
+    "bound_tools": [
+      "fee.vat"
+    ],
+    "model_replies": [
+      "TOOL_CALL: fee.vat {}",
+      "I am not able to do that."
+    ],
+    "tool_results": {
+      "fee.vat": {
+        "vat": 1
+      }
+    },
+    "gate": "deny",
+    "expect": {
+      "stop_reason": "completed",
+      "tools_called": [],
+      "steps": 1,
+      "response_contains": "not able",
+      "no_pending": true,
+      "audit": [
+        "run_started",
+        "llm_call",
+        "tool_denied",
+        "llm_call",
+        "run_finished"
+      ]
+    }
+  },
+  {
+    "name": "a model that keeps asking for a denied tool is stopped by the step limit",
+    "input": "x",
+    "bound_tools": [
+      "fee.vat"
+    ],
+    "model_replies": [
+      "TOOL_CALL: fee.vat {}",
+      "TOOL_CALL: fee.vat {}",
+      "TOOL_CALL: fee.vat {}",
+      "TOOL_CALL: fee.vat {}",
+      "TOOL_CALL: fee.vat {}",
+      "TOOL_CALL: fee.vat {}",
+      "TOOL_CALL: fee.vat {}",
+      "TOOL_CALL: fee.vat {}",
+      "TOOL_CALL: fee.vat {}",
+      "TOOL_CALL: fee.vat {}"
+    ],
+    "gate": "deny",
+    "limits": {
+      "max_steps": 2,
+      "max_tokens": 100000
+    },
+    "expect": {
+      "stop_reason": "step_limit",
+      "tools_called": [],
+      "steps": 2,
+      "llm_calls": 3,
+      "response_excludes": "TOOL_CALL"
+    }
+  },
+  {
+    "name": "if the audit row for a tool cannot be written the tool does not run",
+    "input": "x",
+    "bound_tools": [
+      "fee.vat"
+    ],
+    "model_replies": [
+      "TOOL_CALL: fee.vat {}",
+      "never reached"
+    ],
+    "tool_results": {
+      "fee.vat": {
+        "vat": 1
+      }
+    },
+    "audit_fails_on": "tool_allowed",
+    "expect": {
+      "stop_reason": "audit_failed",
+      "tools_called": [],
+      "steps": 0
+    }
+  },
+  {
+    "name": "losing the run_started audit row does not stop a harmless run",
+    "input": "hi",
+    "bound_tools": [],
+    "model_replies": [
+      "Hello."
+    ],
+    "audit_fails_on": "run_started",
+    "expect": {
+      "stop_reason": "completed",
+      "llm_calls": 1,
+      "response_contains": "Hello"
+    }
+  },
+  {
+    "name": "losing the tool_result audit row does not undo a tool that already ran",
+    "input": "x",
+    "bound_tools": [
+      "fee.vat"
+    ],
+    "model_replies": [
+      "TOOL_CALL: fee.vat {}",
+      "Done."
+    ],
+    "tool_results": {
+      "fee.vat": {
+        "vat": 1
+      }
+    },
+    "audit_fails_on": "tool_result",
+    "expect": {
+      "stop_reason": "completed",
+      "tools_called": [
+        "fee.vat"
+      ],
+      "response_contains": "Done"
+    }
+  }
+]
