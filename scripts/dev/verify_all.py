@@ -57,6 +57,7 @@ def main() -> int:
         ("tool-backend ratchet (A-47)", [PY, "scripts/ci/check_tool_backends.py"]),
         ("fee-image imports vs requirements-fee.txt", [PY, "scripts/ci/check_fee_image_imports.py"]),
         ("NSSF/SHIF/levy cross-engine drift", [PY, "tests/regression/nssf_cross_engine_check.py"]),
+        ("PAYE/VAT/TOT cross-engine drift", [PY, "tests/regression/kra_cross_engine_check.py"]),
         ("workflows parse, none empty", [PY, "-c", "import sys; sys.path.insert(0, 'scripts/dev'); import verify_all; verify_all.workflows_parse()"]),
         ("ruff: syntax, undefined names, redefinitions", ["ruff", "check", "--select", "E9,F821,F811,F823", "models/senti_ml/tools", "models/senti_ml/reasoning_engine", "scripts", "tests"]),
         ("python suite (models/senti_ml/tests)", [PY, "-m", "pytest", "models/senti_ml/tests", "-q", "--no-header", "-p", "no:cacheprovider", "-W", "ignore"]),
