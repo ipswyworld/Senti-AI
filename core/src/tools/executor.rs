@@ -33,7 +33,29 @@ impl ToolExecutor {
                 Self::execute_python_tool(*worker_port, endpoint, &input.params).await
             }
             ExecutorKind::Agent { steps: _ } => {
-                Err(CoreError::Internal("Agent execution should be coordinated by the sequencer".to_string()))
+                // W1: the 9 `agent.*` chain tools were registered but nothing ran them; this arm used to return
+                // an error saying the sequencer should coordinate, and no caller ever handed them to it. The
+                // sequencer runs each step through this same executor, so the call is boxed (async recursion).
+                let params_value = serde_json::Value::Object(
+                    input.params.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
+                );
+                let progress = Box::pin(super::sequencer::ToolSequencer::execute_agent(&input.tool_name, params_value, pg)).await?;
+                match progress.status {
+                    super::agents::AgentStatus::Complete => Ok(json!({
+                        "status": "complete",
+                        "steps_run": progress.outputs.len(),
+                        "total_steps": progress.total_steps,
+                        "outputs": progress.outputs.iter().map(|o| json!({
+                            "tool": o.tool_name, "success": o.success, "data": o.data, "error": o.error,
+                        })).collect::<Vec<_>>(),
+                        "final_output": progress.final_output,
+                    })),
+                    super::agents::AgentStatus::Failed { step, reason } => Err(CoreError::Internal(format!(
+                        "agent chain '{}' failed at step {} of {} after {} step(s) completed: {}",
+                        input.tool_name, step, progress.total_steps, progress.outputs.len(), reason
+                    ))),
+                    other => Err(CoreError::Internal(format!("agent chain '{}' stopped in state {:?}", input.tool_name, other))),
+                }
             }
             ExecutorKind::Mcp { .. } => {
                 Err(CoreError::Internal("MCP tool execution must be routed via the pipeline".to_string()))

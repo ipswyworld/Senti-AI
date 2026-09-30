@@ -11,6 +11,7 @@ impl ToolSequencer {
     pub async fn execute_agent(
         agent_tool: &str,
         user_inputs: Value,
+        pg: Option<&sqlx::PgPool>,
     ) -> Result<AgentProgress, CoreError> {
         let plan = AgentPlan::from_tool(agent_tool, user_inputs)?;
         
@@ -60,7 +61,7 @@ impl ToolSequencer {
             // tools, so no step here needs database access yet — if a future
             // agent chain step needs one (e.g. a compliance step), this will need
             // an actual pool threaded through `execute_agent`'s own signature.
-            match ToolExecutor::execute(tool_input, None).await {
+            match ToolExecutor::execute(tool_input, pg).await {
                 Ok(output) => {
                     if output.success {
                         // Merge outputs into accumulated context
@@ -105,5 +106,49 @@ impl ToolSequencer {
         progress.final_output = Some(Value::Object(accumulated_context));
         
         Ok(progress)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+    use crate::tools::executor::ToolExecutor;
+    use serde_json::json;
+    use std::collections::HashMap;
+
+    fn run(tool: &str, pairs: &[(&str, serde_json::Value)]) -> ToolInput {
+        let params: HashMap<String, serde_json::Value> = pairs.iter().map(|(k, v)| (k.to_string(), v.clone())).collect();
+        ToolInput { tool_name: tool.to_string(), params, caller: ToolCaller::User }
+    }
+
+    /// W1: `agent.*` chains used to be refused by the executor ("should be coordinated by the sequencer") and
+    /// nothing ever handed them to the sequencer. agent.tax_filing's first three steps (fee.paye, fee.tot,
+    /// fee.vat) are Rust, so they really run; step 4 is a Python document worker that is not running in a unit
+    /// test, so the chain must stop THERE, say so, and say how far it got.
+    #[tokio::test]
+    async fn a_chain_tool_runs_its_local_steps_then_fails_cleanly_at_the_first_missing_worker() {
+        let out = ToolExecutor::execute(
+            run("agent.tax_filing", &[
+                ("monthly_salary", json!(100000)), ("gross_salary", json!(100000)),
+                ("turnover", json!(500000)), ("amount", json!(10000)),
+            ]),
+            None,
+        ).await.unwrap();
+        assert!(!out.success);
+        let err = out.error.unwrap();
+        assert!(!err.contains("should be coordinated"), "the old refusal must be gone: {err}");
+        assert!(err.contains("agent chain 'agent.tax_filing' failed at step 4 of 5 after 3 step(s) completed"), "{err}");
+    }
+
+    #[tokio::test]
+    async fn a_plain_tool_is_not_mistaken_for_a_chain() {
+        let err = ToolSequencer::execute_agent("fee.paye", json!({}), None).await.unwrap_err().to_string();
+        assert!(err.contains("is not an agent"), "{err}");
+    }
+
+    #[tokio::test]
+    async fn an_unknown_chain_is_a_clear_error() {
+        assert!(ToolSequencer::execute_agent("agent.does_not_exist", json!({}), None).await.is_err());
     }
 }
