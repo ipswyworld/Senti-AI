@@ -19,15 +19,13 @@ GATE_CHECKS = [
         "command": ["python", "scripts/security/ssdf/dependency_scan.py"],
         "blocking":True,
     },
-    {
-        "name":    "Rust compilation (security flags)",
-        "command": ["cargo", "build", "--release", "--manifest-path=backend/Cargo.toml"],
-        "blocking":True,
-        "env":     {"RUSTFLAGS": "-D warnings -W unused -W dead-code"},
-    },
+    # No Rust compile step here on purpose. It used to run `cargo build --release --manifest-path=backend/Cargo.toml`
+    # (that path does not exist; the crate is core/api) with -D warnings, and sqlx checks queries against a live
+    # database at compile time, which this job does not have. The CI job that has Postgres already runs
+    # `cargo clippy --workspace --all-features` (deny unwrap/panic) and `cargo test`, and this job depends on it.
     {
         "name":    "Python type check",
-        "command": ["mypy", "senti_ml/", "--ignore-missing-imports", "--strict"],
+        "command": ["mypy", "models/senti_ml/", "--ignore-missing-imports", "--strict"],
         "blocking":False,   # Non-blocking - warn only
     },
 ]
