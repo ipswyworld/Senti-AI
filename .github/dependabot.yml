@@ -1,0 +1,46 @@
+# Audit A-05 / A-13 (MASTER_WORK_QUEUE.md): the dependency and Actions pins went stale because nothing
+# proposed updates. Actions are pinned to commit SHAs, which Dependabot keeps current (and rewrites the
+# trailing "# vX" comment). Weekly, grouped so a week's bumps arrive as one PR per ecosystem.
+#
+# Only directories that exist are listed. `.github/`, the root Cargo.lock and the npm workspace lock
+# are covered by the entries below; brain/shujaa requirements use ranges and are intentionally absent
+# (nothing to pin-bump until they are pinned; see queue item A-04c).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ["*"] }
+
+  - package-ecosystem: cargo
+    directory: "/"                       # root workspace Cargo.lock
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    groups:
+      rust-patch-and-minor:
+        update-types: ["patch", "minor"]
+
+  - package-ecosystem: npm
+    directory: "/"                       # root workspace lock covers apps/web/*, apps/mobile/*, senti_control_centre
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    groups:
+      npm-patch-and-minor:
+        update-types: ["patch", "minor"]
+
+  - package-ecosystem: pip
+    directory: "/models/senti_ml"        # requirements.txt and requirements-fee.txt
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    # torch needs the ML/GPU image tested first (queue A-04b), so it is bumped by hand.
+    ignore:
+      - dependency-name: "torch"
+
+  - package-ecosystem: pip
+    directory: "/models/senti_ml/training"
+    schedule: { interval: weekly }
+
+  - package-ecosystem: pip
+    directory: "/knowledge/ingestion/data_pipeline"
+    schedule: { interval: weekly }
