@@ -9,7 +9,7 @@ tiktoken==0.7.0
 mmh3==4.1.0
 orjson==3.10.3
 kaggle==1.6.12
-python-dotenv==1.0.1
+python-dotenv==1.2.2
 yake==0.4.8
 langdetect==1.0.9
 rich==13.7.1
