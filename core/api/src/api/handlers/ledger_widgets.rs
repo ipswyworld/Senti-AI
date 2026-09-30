@@ -433,7 +433,9 @@ async fn adjust_stock_inner(
     let mut tx = state.pg.begin().await.map_err(|e| AppError::Internal(e.to_string()))?;
 
     let row = sqlx::query(
-        "SELECT custom_attributes, unit_price FROM business_entities WHERE id = $1::uuid AND tenant_id = $2"
+        // FOR UPDATE: this is read-modify-write on the stock quantity. Without the row lock two concurrent
+        // adjustments both read the same quantity and the second write silently discards the first (lost update).
+        "SELECT custom_attributes, unit_price FROM business_entities WHERE id = $1::uuid AND tenant_id = $2 FOR UPDATE"
     )
     .bind(&req.entity_id)
     .bind(tenant_id)
