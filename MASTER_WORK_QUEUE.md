@@ -332,7 +332,7 @@ Do not deploy commit `6c2c9609` or later to staging/production until these are d
 ## Owner decisions needed (blocking, not engineering)
 
 1. **W23:** stop booting 207 resident no-op agents, or keep them for a mission API?
-2. **W21:** should the 207 internal agents be reachable via the public invoke endpoint at all, or only an internal route?
+2. **W21 (now narrower):** customers can no longer reach internal agents through the public endpoint, so the security hole is closed either way. The remaining question is whether staff should get a separate internal-only route, or keep using the public one with a staff token.
 3. **W7 re-bind:** approve binding `payments.mpesa_stk_push` to `integrations.m_pesa`?
 4. **W8:** per-agent job definitions across 404 agents; expect some retirements.
 5. **A-35:** confirm NSSF tier limits against the current Gazette notice.
