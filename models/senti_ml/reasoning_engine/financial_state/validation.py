@@ -31,11 +31,12 @@ demo.py used to skip entirely.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime, timezone
 from math import exp, log
-from typing import Dict, Tuple
+from typing import Dict, Iterable, Tuple
 
 from ...tools.formula_chain_planner.types import cost_from_confidence
+from ..facts import Fact, FactStatus
 from .types import FinancialSnapshot
 
 # Half-life: how many days until a snapshot's temporal confidence decays to
@@ -95,3 +96,30 @@ def as_known_costs(
     """
     validated = validate(snapshot, as_of, half_life_days)
     return {concept: cost_from_confidence(confidence) for concept, (value, confidence) in validated.items()}
+
+
+def validate_facts(
+    facts: Iterable[Fact],
+    as_of: date,
+    half_life_days: float = DEFAULT_HALF_LIFE_DAYS,
+) -> Tuple[Fact, ...]:
+    """
+    V over R-6 Facts: the same temporal decay as ``validate``, but on the
+    shared Fact type, so it applies equally to facts from M and from L.
+
+    Each usable fact's confidence is multiplied by e^(-lambda * age), where age
+    is whole days from the fact's ``time`` to ``as_of`` (clamped at 0; an aware
+    datetime is read in UTC), and its status becomes VALIDATED. REJECTED and
+    SUPERSEDED facts pass through unchanged. Inputs are never mutated.
+    """
+    decay_rate = log(2) / half_life_days
+    out = []
+    for f in facts:
+        if not f.usable:
+            out.append(f)
+            continue
+        when = f.time.astimezone(timezone.utc).date() if isinstance(f.time, datetime) else f.time
+        age_days = max(0, (as_of - when).days)
+        out.append(f.replace(confidence=f.confidence * exp(-decay_rate * age_days),
+                             status=FactStatus.VALIDATED))
+    return tuple(out)

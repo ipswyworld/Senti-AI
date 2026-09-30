@@ -37,7 +37,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Optional
+from typing import Optional, Tuple
+
+from ..facts import Fact, FactStatus
 
 
 @dataclass(frozen=True)
@@ -115,6 +117,42 @@ class FinancialSnapshot:
             "DebtKES": self.debt,
             "GrossSalaryKES": self.payroll,
         }
+
+    def as_facts(self, confidence: float = 1.0) -> Tuple[Fact, ...]:
+        """
+        Emit this snapshot as R-6 ``Fact`` objects (the M side of the shared
+        L/M contract in SENTI_REASONING_ENGINE.md), one per concept in
+        ``as_concepts()``, in that method's (deterministic) order.
+
+          - time       : the period end (a plain date, consistent with
+                         ``Period``; "when the value is true for")
+          - source     : ``financial_state:<entity_id>``
+          - provenance : snapshot id + version, period label, recorded_at
+                         (an aware datetime), plus an ``alias`` marker on the
+                         ``GrossSalaryKES`` fact so the payroll simplification
+                         stays visible downstream
+          - confidence : ``confidence`` (default 1.0). M does not score
+                         trust -- V does (see validation.validate_facts).
+          - status     : RAW (retrieved, not yet validated)
+        """
+        base = (
+            f"snapshot:{self.entity_id}@v{self.version}",
+            f"period:{self.period.label}",
+            f"recorded_at:{self.recorded_at.isoformat()}",
+        )
+        facts = []
+        for concept, value in self.as_concepts().items():
+            provenance = base + (("alias:PayrollKES",) if concept == "GrossSalaryKES" else ())
+            facts.append(Fact(
+                value=value,
+                concept=concept,
+                time=self.period.end,
+                source=f"financial_state:{self.entity_id}",
+                provenance=provenance,
+                confidence=confidence,
+                status=FactStatus.RAW,
+            ))
+        return tuple(facts)
 
 
 @dataclass
