@@ -60,4 +60,8 @@ pub use governance::Governed;
 pub use communication::{Communication, CommunicationIntegration};
 pub use audit::{AuditLogger, AuditEntry};
 pub use events::AgentEvent;
-pub use execution::{AgentTask, AgentOutput, ToolInvocationRecord, LlmPort, ToolPort, run_agent_turn, NoopLlm, NoopTools};
+pub use execution::{
+    AgentTask, AgentOutput, ToolInvocationRecord, LlmPort, ToolPort, run_agent_turn, NoopLlm, NoopTools,
+    Governance, RunLimits, GateDecision, ToolGate, AuditSink, AuditEvent, AuditKind, StopReason, PendingApproval,
+    AllowAllGate, NullAudit, estimate_tokens, DEFAULT_MAX_STEPS, DEFAULT_MAX_TOKENS,
+};
