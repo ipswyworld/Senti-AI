@@ -12,6 +12,44 @@ resources:
 
 namespace: senti-staging
 
+# C-6: the base manifests still say `:latest`. Every service image is pinned here with the
+# `images:` transformer so no rendered manifest carries `:latest`. `unset-bumped-by-deploy-workflow` is a
+# PLACEHOLDER, not a real tag: deploy.yml overwrites each entry with
+# `kustomize edit set image gcr.io/senti-prod/<svc>=gcr.io/senti-prod/<svc>:<tag>` (run from this
+# directory) and commits the result, which is the only intended way this file changes. Until the
+# first deploy bump, syncing this overlay would ImagePullBackOff instead of silently running an
+# unreviewed `:latest`. scripts/ci/check_no_latest_images.py fails CI on `:latest`/untagged images
+# and, with --reject-placeholder, on an un-bumped placeholder.
+images:
+  - name: gcr.io/senti-prod/bank-import
+    newTag: unset-bumped-by-deploy-workflow
+  - name: gcr.io/senti-prod/business-engine
+    newTag: unset-bumped-by-deploy-workflow
+  - name: gcr.io/senti-prod/control-plane
+    newTag: unset-bumped-by-deploy-workflow
+  - name: gcr.io/senti-prod/currency-service
+    newTag: unset-bumped-by-deploy-workflow
+  - name: gcr.io/senti-prod/docgen-service
+    newTag: unset-bumped-by-deploy-workflow
+  - name: gcr.io/senti-prod/erp-engine
+    newTag: unset-bumped-by-deploy-workflow
+  - name: gcr.io/senti-prod/fee-engine
+    newTag: unset-bumped-by-deploy-workflow
+  - name: gcr.io/senti-prod/markets-service
+    newTag: unset-bumped-by-deploy-workflow
+  - name: gcr.io/senti-prod/ml-worker
+    newTag: unset-bumped-by-deploy-workflow
+  - name: gcr.io/senti-prod/mpesa-service
+    newTag: unset-bumped-by-deploy-workflow
+  - name: gcr.io/senti-prod/scheduled-jobs
+    newTag: unset-bumped-by-deploy-workflow
+  - name: gcr.io/senti-prod/search-service
+    newTag: unset-bumped-by-deploy-workflow
+  - name: gcr.io/senti-prod/subscriptions
+    newTag: unset-bumped-by-deploy-workflow
+  - name: gcr.io/senti-prod/validation-service
+    newTag: unset-bumped-by-deploy-workflow
+
 replicas:
   - name: bank-import
     count: 1

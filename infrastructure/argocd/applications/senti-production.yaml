@@ -10,7 +10,7 @@ spec:
   source:
     repoURL: https://github.com/ipswyworld/senti_v2.git
     targetRevision: master
-    path: infrastructure/kubernetes/overlays/production
+    path: infrastructure/kustomize/overlays/production
   destination:
     server: https://kubernetes.default.svc
     namespace: senti

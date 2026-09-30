@@ -8,7 +8,7 @@ spec:
   source:
     repoURL: https://github.com/ipswyworld/senti_v2.git
     targetRevision: master
-    path: infrastructure/kubernetes/overlays/staging
+    path: infrastructure/kustomize/overlays/staging
   destination:
     server: https://kubernetes.default.svc
     namespace: senti-staging

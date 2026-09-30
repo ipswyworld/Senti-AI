@@ -9,7 +9,7 @@ placeholders implying deploy automation that didn't exist
 - **Argo CD** (running in-cluster) is the only thing that ever applies
   manifests to Kubernetes. CI never runs `kubectl apply`.
 - **CI's job** (`.github/workflows/deploy.yml`) is only to bump image tags
-  in `infrastructure/kubernetes/overlays/{staging,production}/kustomization.yaml`
+  in `infrastructure/kustomize/overlays/{staging,production}/kustomization.yaml`
   and push that commit. Argo CD's controller detects the git change and
   reconciles.
 - **Staging** (`senti-staging` Application) auto-syncs on every push to
@@ -70,10 +70,37 @@ decision.
   (or the Actions UI), approve the `production` Environment gate when
   prompted, then sync per the model above.
 
+## Image tags (C-6)
+
+The base manifests under `infrastructure/kubernetes/` still say `:latest`.
+Both overlays pin every service image with the `images:` transformer to the
+placeholder tag `unset-bumped-by-deploy-workflow`, which is not a real image:
+syncing an overlay before its first bump fails loudly (ImagePullBackOff)
+instead of running an unreviewed `:latest`. `deploy.yml` overwrites those
+entries with `kustomize edit set image` on every deploy.
+`python scripts/ci/check_no_latest_images.py` (a step in the CI security job)
+renders both overlays and fails on any `:latest` or untagged image;
+`--reject-placeholder` also fails on an un-bumped placeholder (use it as a
+pre-deploy gate).
+
+## Releasing (C-4)
+
+1. Set `version` in the root `package.json`, merge to `master`.
+2. `git tag vX.Y.Z && git push origin vX.Y.Z`.
+3. `.github/workflows/release.yml` verifies the tag matches `package.json`
+   (and the root `Cargo.toml` `[workspace.package]` version if one is ever
+   added; today it has none), checks the commit is on the default branch,
+   builds changelog notes from commit subjects since the previous tag
+   (`scripts/release/changelog.py`), and creates the GitHub Release.
+4. It does **not** deploy. Deploy explicitly, using the image tag CI built for
+   that commit (`sha-<7-char sha>`):
+   `gh workflow run deploy.yml -f environment=staging -f image_tag=sha-abc1234`,
+   then the same with `environment=production` (approval-gated).
+
 ## What this does not yet do
 
-- No `release.yml` / semantic version tagging — still a 0-byte placeholder,
-  tracked separately (audit Part F4 also flagged this).
+- `release.yml` (C-4) creates a GitHub Release from a `vX.Y.Z` tag but never
+  deploys; see "Releasing" above. It is untested on real GitHub.
 - No canary/progressive delivery (Argo Rollouts) — this is a straight
   RollingUpdate per the existing Deployment specs, matching the audit's
   "only blue-green exists today" framing; canary is future work.

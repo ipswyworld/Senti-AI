@@ -5,7 +5,7 @@ name: Deploy (GitOps via Argo CD)
 # This workflow is the CI-side half of a GitOps split with Argo CD
 # (infrastructure/argocd/): it never applies manifests to the cluster
 # directly. Its only job is to bump the image tag(s) for one overlay
-# (infrastructure/kubernetes/overlays/{staging,production}/kustomization.yaml)
+# (infrastructure/kustomize/overlays/{staging,production}/kustomization.yaml)
 # and push that commit. Argo CD's own controller, running in-cluster,
 # detects the change and reconciles — staging automatically
 # (syncPolicy.automated), production only when synced explicitly (either by
@@ -74,7 +74,7 @@ jobs:
           fi
 
       - name: Bump image tags in overlays/staging
-        working-directory: infrastructure/kubernetes/overlays/staging
+        working-directory: infrastructure/kustomize/overlays/staging
         run: |
           for svc in $SERVICES; do
             kustomize edit set image "gcr.io/senti-prod/${svc}=gcr.io/senti-prod/${svc}:${{ steps.tag.outputs.tag }}"
@@ -84,7 +84,7 @@ jobs:
         run: |
           git config user.name "senti-deploy-bot"
           git config user.email "deploy-bot@users.noreply.github.com"
-          git add infrastructure/kubernetes/overlays/staging/kustomization.yaml
+          git add infrastructure/kustomize/overlays/staging/kustomization.yaml
           if git diff --cached --quiet; then
             echo "No image-tag change; nothing to deploy."
             exit 0
@@ -124,7 +124,7 @@ jobs:
           fi
 
       - name: Bump image tags in overlays/production
-        working-directory: infrastructure/kubernetes/overlays/production
+        working-directory: infrastructure/kustomize/overlays/production
         run: |
           for svc in $SERVICES; do
             kustomize edit set image "gcr.io/senti-prod/${svc}=gcr.io/senti-prod/${svc}:${{ steps.tag.outputs.tag }}"
@@ -135,7 +135,7 @@ jobs:
         run: |
           git config user.name "senti-deploy-bot"
           git config user.email "deploy-bot@users.noreply.github.com"
-          git add infrastructure/kubernetes/overlays/production/kustomization.yaml
+          git add infrastructure/kustomize/overlays/production/kustomization.yaml
           if git diff --cached --quiet; then
             echo "No image-tag change; nothing to promote."
             echo "changed=false" >> "$GITHUB_OUTPUT"
