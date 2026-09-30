@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 APP_ROOTS = [ROOT / "apps" / "web", ROOT / "apps" / "mobile", ROOT / "senti_control_centre", ROOT / "ui"]
 SOURCE_EXT = {".js", ".jsx", ".ts", ".tsx"}
-SKIP_PARTS = {"node_modules", "dist", "build", ".expo", "android", "ios", "__tests__", "__mocks__", "tests", "test", "e2e", "coverage"}
+SKIP_PARTS = {"node_modules", "dist", "build", ".expo", "android", "ios", "__tests__", "__mocks__", "tests", "test", "jest", "e2e", "coverage"}
 IMPORT = re.compile(r"""(?:from\s+|import\s*\(\s*|require\s*\(\s*)['"]([^'"]*mock[^'"]*)['"]""", re.I)
 
 
