@@ -43,6 +43,11 @@ jobs:
       - name: Staff-route check
         run: python scripts/ci/check_staff_routes.py
 
+      # A-08/A-49/A-53 ratchet: a core/api handler that reads no caller identity (no Claims/AuthUser, or an
+      # unused `_claims`) on a non-public, non-staff route may not be added. Baseline: scripts/ci/route_auth_baseline.json.
+      - name: Route-auth check
+        run: python scripts/ci/check_route_auth.py
+
       # A-47 ratchet: tool packs routed to a port with no service in docker-compose.yml may not grow.
       - name: Tool-backend check
         run: |

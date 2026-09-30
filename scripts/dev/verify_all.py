@@ -54,6 +54,7 @@ def main() -> int:
         ("mock-data guard", [PY, "scripts/ci/no_mock_data.py"]),
         ("agent tier check (404 agents)", [PY, "scripts/ci/check_agent_tiers.py"]),
         ("staff-route check", [PY, "scripts/ci/check_staff_routes.py"]),
+        ("route-auth ratchet (A-08/A-49/A-53)", [PY, "scripts/ci/check_route_auth.py"]),
         ("tool-backend ratchet (A-47)", [PY, "scripts/ci/check_tool_backends.py"]),
         ("fee-image imports vs requirements-fee.txt", [PY, "scripts/ci/check_fee_image_imports.py"]),
         ("NSSF/SHIF/levy cross-engine drift", [PY, "tests/regression/nssf_cross_engine_check.py"]),
