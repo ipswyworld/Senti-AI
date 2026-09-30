@@ -188,6 +188,7 @@ pub async fn receive_command_result(
 /// Dispatch a command to a specific node (called by superadmin UI)
 pub async fn dispatch_command(
     State(state): State<AppState>,
+    claims:       crate::auth::Claims,
     Json(body):   Json<Value>,
 ) -> impl axum::response::IntoResponse {
     let registry = &state.agent_registry;
@@ -217,6 +218,11 @@ pub async fn dispatch_command(
     };
 
     let command_id = cmd.command_id.clone();
+    // Who queued a command for infrastructure: from the verified token, never from the request body.
+    tracing::warn!(
+        issued_by = %claims.sub, node = %cmd.node_id, action = %cmd.action, command_id = %command_id,
+        "node command queued"
+    );
     registry.commands.write().await
         .entry(node_id)
         .or_default()

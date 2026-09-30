@@ -47,15 +47,6 @@
    "category": "UNUSED_IDENTITY"
   },
   {
-   "key": "GET /api/v2/admin/nodes | super::agent::list_nodes",
-   "method": "GET",
-   "path": "/api/v2/admin/nodes",
-   "handler": "super::agent::list_nodes",
-   "file": "core/api/src/api/agent.rs",
-   "line": 229,
-   "category": "ANONYMOUS"
-  },
-  {
    "key": "GET /api/v2/business-templates | workspace_config::list_business_templates",
    "method": "GET",
    "path": "/api/v2/business-templates",
@@ -720,15 +711,6 @@
    "file": "core/api/src/api/handlers/business.rs",
    "line": 303,
    "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/admin/dispatch | super::agent::dispatch_command",
-   "method": "POST",
-   "path": "/api/v2/admin/dispatch",
-   "handler": "super::agent::dispatch_command",
-   "file": "core/api/src/api/agent.rs",
-   "line": 189,
-   "category": "ANONYMOUS"
   },
   {
    "key": "POST /api/v2/bank/import | phase_g::proxy_bank_import",
@@ -1654,7 +1636,7 @@
    "path": "/api/v2/world-model/relationships/validate",
    "handler": "world_model::validate_relationship_endpoint",
    "file": "core/api/src/world_model.rs",
-   "line": 199,
+   "line": 260,
    "category": "NO_IDENTITY"
   },
   {
@@ -1663,7 +1645,7 @@
    "path": "/api/v2/world-model/schemas/:entity_type/validate",
    "handler": "world_model::validate_entity_schema",
    "file": "core/api/src/world_model.rs",
-   "line": 228,
+   "line": 289,
    "category": "NO_IDENTITY"
   }
  ]

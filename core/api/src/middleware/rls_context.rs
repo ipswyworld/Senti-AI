@@ -78,8 +78,6 @@ pub async fn rls_context_middleware(
         | "/api/v2/auth/institutional/login"
         | "/erp/webhook/"
         | "/api/v2/mpesa/callback"
-        | "/api/v2/admin/nodes"
-        | "/api/v2/admin/dispatch"
         // Real staff/admin auth (Senti Control Centre) - added alongside
         // building these endpoints (auth/staff.rs). staff_login has no
         // token yet by definition; create_staff_account does its own

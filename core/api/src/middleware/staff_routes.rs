@@ -25,9 +25,14 @@
 
 const ADMIN_PATH_PREFIX: &str = "/api/v2/admin/";
 
-/// Node heartbeat ingestion and command dispatch authenticate with a node secret, not a staff JWT.
-/// Same two exceptions rls_context_middleware and csrf already carve out.
-const PUBLIC_ADMIN_PATHS: &[&str] = &["/api/v2/admin/nodes", "/api/v2/admin/dispatch"];
+/// Paths under /api/v2/admin/ that are NOT staff-gated. Deliberately empty.
+///
+/// This used to exempt `/api/v2/admin/nodes` (list nodes) and `/api/v2/admin/dispatch` (queue a command for a
+/// node) on the theory that nodes authenticate with a node secret. They do not use these routes: nodes talk to
+/// `/internal/agent/*` (which checks AGENT_TOKEN). These two are the superadmin UI's routes, and because the
+/// exemption also put them on the anonymous list in rls_context, anyone on the internet could list the fleet and
+/// queue commands for its nodes with no login at all (found by scripts/ci/check_route_auth.py).
+const PUBLIC_ADMIN_PATHS: &[&str] = &[];
 
 /// (HTTP method, path pattern). A `:name` segment matches any single non-empty segment.
 const STAFF_ONLY_ROUTES: &[(&str, &str)] = &[
@@ -112,11 +117,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn admin_prefix_is_staff_only_except_the_two_node_paths() {
+    fn the_whole_admin_prefix_is_staff_only_including_node_dispatch() {
         assert!(is_staff_only("GET", "/api/v2/admin/dashboard"));
         assert!(is_staff_only("POST", "/api/v2/admin/anything/else"));
-        assert!(!is_staff_only("POST", "/api/v2/admin/nodes"));
-        assert!(!is_staff_only("POST", "/api/v2/admin/dispatch"));
+        // These two were anonymous: a stranger could queue commands for infrastructure nodes.
+        assert!(is_staff_only("POST", "/api/v2/admin/dispatch"));
+        assert!(is_staff_only("GET", "/api/v2/admin/nodes"));
+        assert!(PUBLIC_ADMIN_PATHS.is_empty(), "no admin path may be exempt from the staff gate");
     }
 
     #[test]
