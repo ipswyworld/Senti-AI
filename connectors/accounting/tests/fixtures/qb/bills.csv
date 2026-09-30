@@ -1,0 +1,4 @@
+﻿Date,Transaction Type,Num,Vendor,Due Date,Amount,Open Balance
+01/06/2026,Bill,BILL-778,Bidco Distributors Ltd,01/07/2026,"88,400.00","88,400.00"
+02/06/2026,Bill,KPLC-0626,Kenya Power (KPLC),2026-06-20,"30,000.00",0.00
+15/06/2026,Bill,NOS-5531,"Nairobi Office Supplies, Westlands",15/07/2026,"12,480.00","12,480.00"

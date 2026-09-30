@@ -1,0 +1,14 @@
+Date,Transaction Type,Num,Customer,Due Date,Amount,Open Balance,Status
+01/06/2026,Invoice,INV-2001,Wanjiru Catering,01/07/2026,"10,000.00","10,000.00",Open
+31/02/2026,Invoice,INV-2002,Wanjiru Catering,01/07/2026,"10,000.00","10,000.00",Open
+01/06/2026,Invoice,INV-2003,Wanjiru Catering,01/07/2026,"12,34.50","12,34.50",Open
+01/06/2026,Invoice,INV-2004,Ghost Traders,01/07/2026,"5,000.00","5,000.00",Open
+01/06/2026,Credit Memo,CM-2005,Wanjiru Catering,01/07/2026,"2,000.00","0.00",Paid
+01/06/2026,Invoice,INV-2001,Wanjiru Catering,01/07/2026,"10,000.00","10,000.00",Open
+01/06/2026,Invoice,INV-2007,Wanjiru Catering,01/07/2026,"10,000.00","15,000.00",Open
+01/06/2026,Invoice,INV-2008,Kamau & Sons Traders, Ltd,01/07/2026,"7,000.00","7,000.00",Open
+01/06/2026,Invoice,,Wanjiru Catering,01/07/2026,"3,000.00","3,000.00",Open
+03/25/2026,Invoice,INV-2010,Wanjiru Catering,01/07/2026,"3,000.00","3,000.00",Open
+01/06/2026,Invoice,INV-2011,Wanjiru Catering,01/07/2026,"1.234,50","1.234,50",Open
+01/06/2026,Invoice,INV-2012,Wanjiru Catering,01/07/2026,"4,000.00","4,000.00",Lost in post
+01/06/2026,Invoice,INV-2013,Wanjiru Catering,01/07/2026,"6,000.00","6,000.00",Open

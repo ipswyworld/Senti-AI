@@ -1,0 +1,15 @@
+﻿"FIXTURE DATA - fictitious - Mwangi Hardware Ltd"
+"Account List"
+"As of 30 June 2026"
+
+Accnt. #,Account,Type,Detail Type,Balance
+1000,Cash at Bank - KCB,Bank,Checking,"KES 1,250,300.50"
+1050,M-Pesa Till,Bank,Cash on hand,"84,210.00"
+1100,Accounts Receivable (A/R),Accounts receivable (A/R),Accounts Receivable (A/R),"122,500.50"
+2000,Accounts Payable (A/P),Accounts payable (A/P),Accounts Payable (A/P),"88,400.00"
+3000,Owner's Equity,Equity,Owner's Equity,"500,000.00"
+3100,Owner Drawings,Equity,Partner Distributions,"(45,000.00)"
+4000,Sales Income,Income,Sales of Product Income,"2,410,000.00"
+5000,Cost of Goods Sold,Cost of Goods Sold,Supplies & Materials - COGS,"1,320,000.00"
+6100,Rent Expense,Expenses,Rent or Lease of Buildings,"360,000.00"
+TOTAL,,,,

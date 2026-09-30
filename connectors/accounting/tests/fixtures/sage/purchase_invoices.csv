@@ -1,0 +1,2 @@
+Invoice Number,Supplier Ref,Supplier Name,Date,Due Date,Net Amount,Tax Amount,Gross Amount,Outstanding
+RS-9012,STEEL01,Rift Steel Mills Ltd,2026-06-02,2026-07-02,"200,000.00","32,000.00","232,000.00","232,000.00"

@@ -1,0 +1,3 @@
+Invoice Number,Customer Ref,Customer Name,Date,Due Date,Net Amount,Tax Amount,Gross Amount,Outstanding
+SI-00041,MBE001,Mombasa Bolts & Engineering Ltd,2026-06-03,2026-07-03,"100,000.00","16,000.00","116,000.00","116,000.00"
+SI-00042,KSM002,"Kisumu Fresh Foods, Ltd",2026-06-08,2026-07-08,"50,000.00","8,000.00","58,000.00","0.00"

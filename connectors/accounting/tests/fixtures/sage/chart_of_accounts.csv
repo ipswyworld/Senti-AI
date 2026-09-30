@@ -1,0 +1,8 @@
+Account Code,Name,Category,Balance
+1010,Bank Current Account,Bank,"640,000.00"
+1200,Trade Debtors,Current Assets,"116,000.00"
+2100,Trade Creditors,Current Liabilities,"58,000.00"
+3000,Share Capital,Capital and Reserves,"1,000,000.00"
+4000,Sales - Products,Sales,"3,200,000.00"
+5000,Purchases,Purchases,"1,900,000.00"
+7100,Rent and Rates,Overheads,"240,000.00"

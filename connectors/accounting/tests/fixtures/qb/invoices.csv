@@ -1,0 +1,8 @@
+﻿"FIXTURE DATA - fictitious - Mwangi Hardware Ltd"
+"Invoice List"
+
+Date,Transaction Type,Num,Customer,Due Date,Amount,Open Balance,Status
+05/06/2026,Invoice,INV-1001,"Kamau & Sons Traders, Ltd",05/07/2026,"KES 120,000.00",0.00,Paid
+2026-06-10,Invoice,INV-1002,Wanjiru Catering,2026-07-10,"45,750.50","45,750.50",Open
+12/06/2026,Invoice,INV-1003,Otieno Logistics Ltd,12/07/2026,"176,750.00","76,750.00",Partially Paid
+TOTAL,,,,,"342,500.50","122,500.50",
