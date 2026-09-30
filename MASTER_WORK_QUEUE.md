@@ -58,7 +58,7 @@ These are exploitable or silently wrong today. Ordered by blast radius.
 | **P0-6** | **Python CVEs:** `Jinja2 3.1.4`, `python-dotenv 1.0.0`, `weasyprint 62.3` confirmed stale. starlette pin not found in requirements (check transitive). | OPEN | AUD N1 |
 | **P0-7** | **CI security gate is a no-op for JS.** `ci.yml:45` runs `cd frontend && npm audit … \|\| true`; `frontend/` does not exist. | OPEN | AUD F4 |
 | **P0-8** | **Money-path races:** 0 uses of `FOR UPDATE` in `core/api/src`, no optimistic-lock `version` columns. Credit-limit checks, approval transitions, POS stock can double-spend under concurrency. | OPEN | AUD O3/O4 |
-| **P0-9** | **8 fake formula stubs return hardcoded constants** (`black_scholes_call` → `10.5` always, `macd`, `bollinger`, `rsi`, `implied_vol`, `altman_z`, `real_estate_irr`). Silent wrong numbers in a "no guessed numbers" product. **Verified still hardcoded** (`black_scholes_call` → `10.5`, `black_scholes_put` → `5.2`, `macd`, `bollinger`, `implied_vol` → `0.25`, `altman_z` echoes input, `real_estate_irr` → `0.12`). The correct math is already written in `FORMULA_INVENTORY_AND_FIXES.md`; it was never applied to source. | OPEN (confirmed) | FML F-1 |
+| **P0-9** | **8 fake formula stubs return hardcoded constants** (`black_scholes_call` → `10.5` always, `macd`, `bollinger`, `rsi`, `implied_vol`, `altman_z`, `real_estate_irr`). Silent wrong numbers in a "no guessed numbers" product. **Verified still hardcoded** (`black_scholes_call` → `10.5`, `black_scholes_put` → `5.2`, `macd`, `bollinger`, `implied_vol` → `0.25`, `altman_z` echoes input, `real_estate_irr` → `0.12`). The correct math is already written in `FORMULA_INVENTORY_AND_FIXES.md`; it was never applied to source. | **DONE** (verified by 52 known-value tests + old-vs-new check; see F-1) | FML F-1 |
 
 ---
 
@@ -215,13 +215,14 @@ Source: `docs/architecture/new_additions.md`. Phases are sequential by design.
 
 | ID | Item | Status |
 |---|---|---|
-| F-1 | Apply the correct math to the 8 fake stubs: `black_scholes_call/put`, the 5 option Greeks, `macd`, `bollinger`, `rsi`, `implied_volatility`, `altman_z_score_manufacturing`, `real_estate_internal_rate_of_return`. Replacements are in `FORMULA_INVENTORY_AND_FIXES.md` | OPEN (= P0-9, confirmed) |
-| F-1b | Remaining audit-found fakes/bugs: `fx_option_premium_black`, `personal_*` debt-payoff and PITI bugs, `micro_social_performance_index`. Audit totals: 22 fakes, 8 logic bugs | OPEN |
+| F-1 | The 8 fake stubs (`black_scholes_call/put`, `macd_indicator`, `bollinger_bands`, `relative_strength_index`, `implied_volatility`, `altman_z_score_manufacturing`, `real_estate_internal_rate_of_return`) now call real implementations. **Most already existed and were being shadowed by the stub** (`derivatives_options`, `advanced_quant`, `accounting_deep`); written new: implied vol (bisection), IRR (bracketed bisection), and MACD signal/histogram (`calc_macd` only returned the MACD line). Bad input now raises instead of returning a number. Both registry copies updated. Tests: `models/senti_ml/tests/test_market_formulas.py` | DONE (uncommitted until this commit) (= P0-9) |
+| F-1b | Remaining audit-found fakes/bugs: `fx_option_premium_black`, `personal_*` debt-payoff and PITI bugs, `micro_social_performance_index`. Audit totals: 22 fakes, 8 logic bugs  Also the 5 option Greeks and the other Markets stubs the audit found beyond the original 8 (audit lists 11 Markets stubs in total) | OPEN |
 | F-1c | **Fixed, uncommitted (peer's work):** GDPR fine `min`→`max` in both `formula_registry.py` copies (verified in diff); PE/VC `gp_catch_up` overstating GP payment (verified: `fee/formulas/pe_vc/mod.rs` +55 lines, 2 new tests present; test run not re-confirmed by me) | DONE (uncommitted) |
 | F-2 | Confirm true formula count. Audit says ~598 tracked (332 Py + 266 Rust), "~484 correct"; both are estimates, never reconciled. Also 283 fake `_ext_N` placeholders outside the count | OPEN |
 | F-2b | Delete or flag the 283 `_ext_N` placeholders; register the 74 real Rust formulas with no registry coverage (agriculture, banking_risk, behavioral_finance) | OPEN |
 | F-2c | Verify the 6 flagged Kenyan tax formulas against real KRA rules | OPEN |
 | F-2d | Small mismatches: 10 treasury formula metadata ids ≠ registry ids (`treasury_dso` etc.); `information_ratio` id mismatch; simulations use hardcoded RNG seeds | OPEN |
+| F-2e | **Importing the repo-root `formula_registry.py` executes `verify.py` and `verify_integration.py` as a side effect** (its loader imports every `.py` in the repo root; those two fire HTTP requests at `localhost`). Hit by the chain planner and by any test that loads it. Move those scripts out of the root or exclude them | OPEN |
 | F-3 | Known-value tests for the 131K-LOC `fee/` library beyond Kenyan tax (only 26/105 files have tests) | OPEN |
 | F-4 | Pick algorithm additions to scope from the catalog (data needs + plan) | DECISION |
 | F-5 | **SHA has no KES 300/month floor in Rust `paye.rs:137`** (verified). Same defect I already fixed in the Python engine (SHIF floor). Same class of bug, so it belongs in the audit's engine-parity item A-31 | OPEN |

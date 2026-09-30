@@ -17,16 +17,40 @@ def calc_exponential_moving_average(prices: list[float], period: int) -> dict:
         ema = (price - ema) * multiplier + ema
     return {"ema": round(ema, 4), "period": period, "formatted": f" EMA({period}): {ema:.4f}"}
 
+def _ema_series(values: list[float], period: int) -> list[float]:
+    """EMA at every index >= period-1, seeded with the SMA of the first `period`
+    values. out[i] corresponds to values[i + period - 1]. Underscore-prefixed so
+    the registry's auto-loader does not expose it as a formula."""
+    k = 2 / (period + 1)
+    ema = sum(values[:period]) / period
+    out = [ema]
+    for v in values[period:]:
+        ema = (v - ema) * k + ema
+        out.append(ema)
+    return out
+
 def calc_macd(prices: list[float], fast_period: int = 12, slow_period: int = 26, signal_period: int = 9) -> dict:
-    if len(prices) < slow_period + signal_period: return {"macd": 0, "error": "Insufficient data"}
-    # Simplified calculation assumes we have a long list and calculate EMA iteratively.
-    # In production, MACD requires the full history array. We calculate latest values here.
-    fast_ema = calc_exponential_moving_average(prices, fast_period)["ema"]
-    slow_ema = calc_exponential_moving_average(prices, slow_period)["ema"]
-    macd_line = fast_ema - slow_ema
-    # Signal line requires history of MACD, we will approximate for the single point output if full history isn't processed
-    # Real implementations process the array. Here we output the MACD line value.
-    return {"macd_line": round(macd_line, 4), "formatted": f" MACD Line: {macd_line:.4f}"}
+    """Standard MACD: fast EMA - slow EMA, signal = EMA of the MACD series,
+    histogram = MACD - signal. Returns the latest values. Previously returned
+    only the MACD line (the signal line was "approximated" by omission)."""
+    if min(fast_period, slow_period, signal_period) <= 0 or fast_period >= slow_period:
+        return {"macd": 0, "error": "Need 0 < fast_period < slow_period and signal_period > 0"}
+    if len(prices) < slow_period + signal_period - 1:
+        return {"macd": 0, "error": "Insufficient data"}
+    fast = _ema_series(prices, fast_period)
+    slow = _ema_series(prices, slow_period)
+    offset = slow_period - fast_period          # align fast[] to slow[] on the same price index
+    macd_series = [fast[j + offset] - slow[j] for j in range(len(slow))]
+    signal_series = _ema_series(macd_series, signal_period)
+    macd_line = macd_series[-1]
+    signal_line = signal_series[-1]
+    histogram = macd_line - signal_line
+    return {
+        "macd_line": round(macd_line, 4),
+        "signal_line": round(signal_line, 4),
+        "histogram": round(histogram, 4),
+        "formatted": f" MACD: {macd_line:.4f}  Signal: {signal_line:.4f}  Hist: {histogram:.4f}",
+    }
 
 def calc_relative_strength_index(prices: list[float], period: int = 14) -> dict:
     if len(prices) <= period: return {"rsi": 0, "error": "Insufficient data"}

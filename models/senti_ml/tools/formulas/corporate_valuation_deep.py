@@ -3,6 +3,46 @@ Deep Corporate Valuation and Structuring
 """
 import math
 
+def irr_from_cash_flows(cash_flows: list[float]) -> dict:
+    """Internal rate of return per period: the r where sum(CF_t / (1+r)^t) = 0,
+    with cash_flows[0] at t=0. Bracketed bisection (cannot diverge or return an
+    unconverged number the way an unguarded Newton loop can). Raises ValueError
+    when no root exists. With more than one sign change the IRR may not be unique;
+    a warning is returned and the root found is one of them."""
+    if len(cash_flows) < 2:
+        raise ValueError("Need at least two cash flows")
+    if not (any(cf < 0 for cf in cash_flows) and any(cf > 0 for cf in cash_flows)):
+        raise ValueError("IRR needs at least one negative and one positive cash flow")
+
+    def npv(rate: float) -> float:
+        return sum(cf / (1.0 + rate) ** t for t, cf in enumerate(cash_flows))
+
+    signs = [cf > 0 for cf in cash_flows if cf != 0]
+    sign_changes = sum(1 for a, b in zip(signs, signs[1:]) if a != b)
+
+    lo, hi = -0.999, 1.0
+    f_lo = npv(lo)
+    while npv(hi) * f_lo > 0 and hi < 1e6:    # widen the upper bracket until the sign flips
+        hi *= 2
+    f_hi = npv(hi)
+    if f_lo * f_hi > 0:
+        raise ValueError("No IRR found: NPV does not change sign over (-99.9%, +1,000,000%)")
+    for i in range(300):
+        mid = (lo + hi) / 2
+        f_mid = npv(mid)
+        if f_lo * f_mid <= 0:
+            hi = mid
+        else:
+            lo, f_lo = mid, f_mid
+        if hi - lo < 1e-12:
+            break
+    rate = (lo + hi) / 2
+    out = {"irr": round(rate, 8), "irr_pct": round(rate * 100, 6), "iterations": i + 1,
+           "formatted": f" IRR: {rate * 100:.4f}% per period"}
+    if sign_changes > 1:
+        out["warning"] = f"{sign_changes} sign changes in cash flows: IRR may not be unique"
+    return out
+
 def calc_mirr(cash_flows: list[float], finance_rate: float, reinvestment_rate: float) -> dict:
     """Modified Internal Rate of Return (MIRR)"""
     positive_cfs = [cf for cf in cash_flows if cf > 0]

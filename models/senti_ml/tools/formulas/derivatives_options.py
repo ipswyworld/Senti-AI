@@ -23,6 +23,48 @@ def black_scholes_put(S: float, K: float, T: float, r: float, sigma: float) -> d
     price = K * math.exp(-r * T) * norm.cdf(-d2) - S * norm.cdf(-d1)
     return {"put_price": round(price, 4), "formatted": f" BS Put Price: {price:.4f}"}
 
+def _bs_price_exact(S: float, K: float, T: float, r: float, sigma: float, is_call: bool) -> float:
+    """Unrounded Black-Scholes price (T > 0, sigma > 0). The public pricers round to
+    4 dp, which is too coarse to root-find against."""
+    d1 = (math.log(S / K) + (r + sigma ** 2 / 2) * T) / (sigma * math.sqrt(T))
+    d2 = d1 - sigma * math.sqrt(T)
+    if is_call:
+        return S * norm.cdf(d1) - K * math.exp(-r * T) * norm.cdf(d2)
+    return K * math.exp(-r * T) * norm.cdf(-d2) - S * norm.cdf(-d1)
+
+def implied_volatility_bs(premium: float, S: float, K: float, T: float, r: float, option_type: str = "call") -> dict:
+    """Black-Scholes implied volatility: the sigma at which the model price equals
+    the observed market premium. No closed form; solved by bisection, which is
+    slower than Newton-Raphson but cannot diverge when vega is tiny (deep ITM/OTM).
+    Raises ValueError on inputs with no valid solution instead of returning a number."""
+    kind = option_type.lower()
+    if kind not in ("call", "put"):
+        raise ValueError("option_type must be 'call' or 'put'")
+    if S <= 0 or K <= 0 or T <= 0:
+        raise ValueError("S, K and T must be positive")
+    is_call = kind == "call"
+    disc = math.exp(-r * T)
+    lower = max(0.0, S - K * disc) if is_call else max(0.0, K * disc - S)   # no-arbitrage floor
+    upper = S if is_call else K * disc                                       # no-arbitrage ceiling
+    if not (lower < premium < upper):
+        raise ValueError(
+            f"premium {premium} is outside the no-arbitrage range ({lower:.4f}, {upper:.4f}); no implied volatility exists"
+        )
+    lo, hi = 1e-6, 5.0                        # 0.0001% .. 500% annualised
+    if _bs_price_exact(S, K, T, r, hi, is_call) < premium:
+        raise ValueError("implied volatility exceeds 500%; input looks wrong")
+    for i in range(200):
+        mid = (lo + hi) / 2
+        if _bs_price_exact(S, K, T, r, mid, is_call) < premium:
+            lo = mid
+        else:
+            hi = mid
+        if hi - lo < 1e-12:
+            break
+    iv = (lo + hi) / 2
+    return {"iv": round(iv, 6), "iv_pct": round(iv * 100, 4), "iterations": i + 1,
+            "formatted": f" Implied volatility: {iv * 100:.2f}%"}
+
 def option_delta_call(S: float, K: float, T: float, r: float, sigma: float) -> dict:
     if T <= 0: return {"delta_call": 1.0 if S > K else 0.0}
     d1, _ = _d1_d2(S, K, T, r, sigma)

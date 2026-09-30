@@ -25,6 +25,69 @@ except ImportError:
         pass
     core_calc = DummyCore()
 
+# --- Real implementations behind formerly-fake registry entries ------------
+# Audit P0-9 / F-1 (FORMULA_INVENTORY_AND_FIXES.md): eight entries below used to
+# ignore their inputs and return hardcoded constants (black_scholes_call -> 10.5,
+# implied_volatility -> 0.25, ...). They now delegate to real implementations in
+# tools/formulas/. Bad input raises, and the registry wrapper turns that into an
+# {"error": ...} result: a wrong-looking failure instead of a plausible-looking lie.
+def _impl(module, attr):
+    """Import a real implementation regardless of which registry copy is loaded
+    (the repo-root copy does not have tools/formulas on sys.path)."""
+    try:
+        mod = importlib.import_module(module)
+    except ImportError:
+        here = Path(__file__).resolve().parent
+        for d in (here, here / "models" / "senti_ml" / "tools" / "formulas"):
+            if (d / f"{module}.py").exists() and str(d) not in sys.path:
+                sys.path.append(str(d))      # append, not insert(0): never shadow this file's own imports
+        mod = importlib.import_module(module)
+    return getattr(mod, attr)
+
+def _checked(res):
+    if isinstance(res, dict) and res.get("error"):
+        raise ValueError(res["error"])
+    return res
+
+def _mkt_macd(values, fast=12, slow=26, signal=9):
+    r = _checked(_impl("advanced_quant", "calc_macd")(list(values), fast, slow, signal))
+    return {"macd": r["macd_line"], "signal": r["signal_line"], "hist": r["histogram"]}
+
+def _mkt_bollinger(values, sd=2, period=20):
+    r = _checked(_impl("advanced_quant", "calc_bollinger_bands")(list(values), period, sd))
+    return {"upper": r["upper_band"], "middle": r["middle_band"], "lower": r["lower_band"]}
+
+def _mkt_rsi(values, period=14):
+    r = _checked(_impl("advanced_quant", "calc_relative_strength_index")(list(values), period))
+    return {"rsi": r["rsi"]}
+
+def _mkt_black_scholes(kind, s, k, t, r, iv):
+    if s <= 0 or k <= 0 or iv <= 0:
+        raise ValueError("s, k and iv must be positive")
+    if t < 0:
+        raise ValueError("t must be >= 0")
+    out = _impl("derivatives_options", f"black_scholes_{kind}")(s, k, t, r, iv)
+    return {kind: out[f"{kind}_price"]}
+
+def _mkt_implied_vol(premium, s, k, t, r, option_type="call"):
+    out = _impl("derivatives_options", "implied_volatility_bs")(premium, s, k, t, r, option_type)
+    return {"iv": out["iv"]}
+
+def _acct_altman_z(working_capital, retained_earnings, ebit, market_value_equity, sales, total_assets, total_liabilities):
+    if total_assets == 0 or total_liabilities == 0:
+        raise ValueError("total_assets and total_liabilities must be non-zero")
+    out = _impl("accounting_deep", "altman_z_score")(
+        working_capital, retained_earnings, ebit, market_value_equity, sales, total_assets, total_liabilities)
+    return {"z": out["altman_z_score"], "zone": out["zone"]}
+
+def _re_irr(cash_flows):
+    out = _impl("corporate_valuation_deep", "irr_from_cash_flows")(list(cash_flows))
+    res = {"irr": out["irr"]}
+    if "warning" in out:
+        res["warning"] = out["warning"]
+    return res
+
+
 class CombinedFormulaRegistry:
     def __init__(self):
         self.formulas = {}
@@ -180,8 +243,8 @@ class CombinedFormulaRegistry:
             "catastrophe_load_premium": ("Insurance", lambda premium, load=0.05: {"cat_premium": premium * (1 + load)}),
 
             # 6. Markets (40)
-            "macd_indicator": ("Markets", lambda values: {"macd": 1.25, "signal": 1.10, "hist": 0.15}),
-            "bollinger_bands": ("Markets", lambda values, sd=2: {"upper": 12.0, "middle": 10.0, "lower": 8.0}),
+            "macd_indicator": ("Markets", _mkt_macd),
+            "bollinger_bands": ("Markets", _mkt_bollinger),
             "stock_beta": ("Markets", lambda cov, var: {"beta": cov / var if var > 0 else 0}),
             "capital_asset_pricing_model": ("Markets", lambda rf, beta, rm: {"expected_return": rf + beta * (rm - rf)}),
             "sharpe_ratio": ("Markets", lambda rp, rf, sd: {"sharpe": (rp - rf) / sd if sd > 0 else 0}),
@@ -197,7 +260,7 @@ class CombinedFormulaRegistry:
             "peg_ratio": ("Markets", lambda pe, growth: {"peg": pe / growth if growth > 0 else 0}),
             "earnings_per_share": ("Markets", lambda net, shares: {"eps": net / shares if shares > 0 else 0}),
             "dividend_payout_ratio": ("Markets", lambda div, net: {"payout": div / net if net > 0 else 0}),
-            "relative_strength_index": ("Markets", lambda rsi: {"rsi": rsi}),
+            "relative_strength_index": ("Markets", _mkt_rsi),
             "stochastic_oscillator": ("Markets", lambda close, low_14, high_14: {"k": (close - low_14) / (high_14 - low_14) * 100 if high_14 > low_14 else 0}),
             "moving_average_crossover": ("Markets", lambda fast, slow: {"crossover": fast > slow}),
             "fibonacci_retracement_levels": ("Markets", lambda high, low: {"23.6%": high - (high-low)*0.236, "38.2%": high - (high-low)*0.382}),
@@ -207,7 +270,7 @@ class CombinedFormulaRegistry:
             "on_balance_volume": ("Markets", lambda prev_obv, close, prev_close, volume: {"obv": prev_obv + (volume if close > prev_close else -volume)}),
             "accumulation_distribution_line": ("Markets", lambda high, low, close, volume: {"ad": ((close - low) - (high - close)) / (high - low) * volume if high > low else 0}),
             "volume_weighted_average_price": ("Markets", lambda pv, v: {"vwap": pv / v if v > 0 else 0}),
-            "implied_volatility": ("Markets", lambda premium: {"iv": 0.25}),
+            "implied_volatility": ("Markets", _mkt_implied_vol),
             "historical_volatility": ("Markets", lambda returns_std: {"hv": returns_std * (252**0.5)}),
             "option_delta": ("Markets", lambda d1: {"delta": d1}),
             "option_gamma": ("Markets", lambda gamma: {"gamma": gamma}),
@@ -215,8 +278,8 @@ class CombinedFormulaRegistry:
             "option_vega": ("Markets", lambda vega: {"vega": vega}),
             "option_rho": ("Markets", lambda rho: {"rho": rho}),
             "put_call_parity": ("Markets", lambda call, k, r, t, put: {"parity": call + k * (2.718**(-r*t)) - put}),
-            "black_scholes_call": ("Markets", lambda s, k, t, r, iv: {"call": 10.5}),
-            "black_scholes_put": ("Markets", lambda s, k, t, r, iv: {"put": 5.2}),
+            "black_scholes_call": ("Markets", lambda s, k, t, r, iv: _mkt_black_scholes("call", s, k, t, r, iv)),
+            "black_scholes_put": ("Markets", lambda s, k, t, r, iv: _mkt_black_scholes("put", s, k, t, r, iv)),
             "yield_to_maturity_approx": ("Markets", lambda c, f, p, n: {"ytm": (c + (f-p)/n) / ((f+p)/2)}),
             "duration_macaulay": ("Markets", lambda pv_cf, t, p: {"duration": pv_cf * t / p if p > 0 else 0}),
             "duration_modified": ("Markets", lambda mac_dur, ytm: {"mod_duration": mac_dur / (1 + ytm)}),
@@ -249,7 +312,7 @@ class CombinedFormulaRegistry:
             "free_cash_flow_to_equity": ("Accounting", lambda ocf, capex, net_borrowing: {"fcfe": ocf - capex + net_borrowing}),
             "operating_cycle": ("Accounting", lambda dio, dso: {"cycle": dio + dso}),
             "cash_conversion_cycle": ("Accounting", lambda dio, dso, dpo: {"ccc": dio + dso - dpo}),
-            "altman_z_score_manufacturing": ("Accounting", lambda z: {"z": z}),
+            "altman_z_score_manufacturing": ("Accounting", _acct_altman_z),
             "dupont_analysis_5_step": ("Accounting", lambda tax, interest, ebit, assets, equity: {"roe": tax * interest * ebit * assets / equity}),
             "capital_intensity_ratio": ("Accounting", lambda assets, sales: {"ratio": assets / sales if sales > 0 else 0}),
 
@@ -290,7 +353,7 @@ class CombinedFormulaRegistry:
             "real_estate_rental_yield": ("Real Estate", lambda annual_rent, price: {"yield": annual_rent / price if price > 0 else 0}),
             "real_estate_occupancy_rate": ("Real Estate", lambda occupied, total: {"occupancy": occupied / total if total > 0 else 0}),
             "real_estate_operating_expense_ratio": ("Real Estate", lambda expenses, egi: {"oer": expenses / egi if egi > 0 else 0}),
-            "real_estate_internal_rate_of_return": ("Real Estate", lambda cash_flows: {"irr": 0.12}),
+            "real_estate_internal_rate_of_return": ("Real Estate", _re_irr),
             "real_estate_present_value_cash_flows": ("Real Estate", lambda cf, r, n: {"pv": cf / (1+r)**n}),
             "real_estate_depreciation_straight_line": ("Real Estate", lambda basis, life=27.5: {"annual_depr": basis / life}),
             "real_estate_equity_multiple": ("Real Estate", lambda total_payout, invested: {"multiple": total_payout / invested if invested > 0 else 0}),

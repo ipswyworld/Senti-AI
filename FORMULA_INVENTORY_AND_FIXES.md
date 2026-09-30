@@ -78,7 +78,7 @@ completeness here.
 Each of these currently ignores its real inputs and returns a hardcoded
 constant (verified by reading `formula_registry.py` directly, see
 FINANCE_ALGORITHM_CATALOG.md for the exact broken lines). Below is the real,
-standard algorithm for each — spec only, not yet applied to the file.
+standard algorithm for each. **Applied 2026-09-30** (see MASTER_WORK_QUEUE.md F-1): the registry entries now delegate to real implementations; several already existed in `tools/formulas/` and were being shadowed by the stub. The text below is the original spec.
 
 ### 1. `black_scholes_call` / `black_scholes_put` (`formula_registry.py:223-224`)
 
