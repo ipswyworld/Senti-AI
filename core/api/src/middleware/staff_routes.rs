@@ -1,0 +1,168 @@
+// core/api/src/middleware/staff_routes.rs
+//
+// Which routes are OPERATOR-ONLY (staff tier required).
+//
+// Kept free of any crate dependency on purpose: it is pure string logic, so it can be compiled and
+// tested on its own (the backend crate needs a live Postgres just to compile its sqlx queries).
+//
+// Background (MASTER_WORK_QUEUE.md, found during the W21 agent-authorization fix): 44 handlers took a
+// `Claims` argument and never looked at it, so any logged-in customer could call them. Everything under
+// /api/v2/admin/* was already gated by require_staff_middleware, but these lived elsewhere. They include
+// setting ANY tenant's quota, starting backup/pipeline jobs, running SIEM correlation, and deciding a
+// KYC onboarding.
+//
+// Each entry below was chosen on evidence, not by prefix:
+//   1. the handler ignores its token (`_claims: Claims`), AND
+//   2. no frontend (customer apps, staff Control Centre, shared UI) calls the route, AND
+//   3. it is an operator action, not a customer-owned one.
+// Deliberately NOT listed, because they are customer-facing or use the caller's identity properly:
+//   /api/v2/data-platform/sharing-requests/*  (a data owner consents or denies)
+//   /api/v2/runtime/dispatch, /api/v2/onboarding/:id/{documents,assess}, /api/v2/customer-success/signals
+// so a prefix lock would have broken real features. Method + exact pattern only.
+//
+// Routes that still ignore their token but need a tenant-role decision rather than "staff" (business
+// units, studio agents, MCP connections, plugins, goal checkpoints, ...) are tracked in the queue.
+
+const ADMIN_PATH_PREFIX: &str = "/api/v2/admin/";
+
+/// Node heartbeat ingestion and command dispatch authenticate with a node secret, not a staff JWT.
+/// Same two exceptions rls_context_middleware and csrf already carve out.
+const PUBLIC_ADMIN_PATHS: &[&str] = &["/api/v2/admin/nodes", "/api/v2/admin/dispatch"];
+
+/// (HTTP method, path pattern). A `:name` segment matches any single non-empty segment.
+const STAFF_ONLY_ROUTES: &[(&str, &str)] = &[
+    // runtime pool / quota / monitoring (platform operations)
+    ("GET", "/api/v2/runtime/pool/stats"),
+    ("GET", "/api/v2/runtime/pool/:agent_role/stats"),
+    ("POST", "/api/v2/runtime/pool/:agent_role/return/:slot_id"),
+    ("GET", "/api/v2/runtime/quota/:tenant_id"),
+    ("POST", "/api/v2/runtime/quota/:tenant_id"),
+    ("GET", "/api/v2/runtime/monitoring/alerts"),
+    // data platform: backups, pipelines, datasets, benchmarks, embedding models, features
+    ("GET", "/api/v2/data-platform/backup-jobs"),
+    ("POST", "/api/v2/data-platform/backup-jobs"),
+    ("POST", "/api/v2/data-platform/backup-jobs/:id/complete"),
+    ("GET", "/api/v2/data-platform/pipeline-jobs"),
+    ("POST", "/api/v2/data-platform/pipeline-jobs"),
+    ("POST", "/api/v2/data-platform/pipeline-jobs/:id/complete"),
+    ("POST", "/api/v2/data-platform/features/volatility/compute"),
+    ("GET", "/api/v2/data-platform/datasets"),
+    ("GET", "/api/v2/data-platform/embedding-models"),
+    ("GET", "/api/v2/data-platform/benchmark-runs"),
+    ("GET", "/api/v2/data-platform/benchmark-runs/compare"),
+    // data catalog: quality checks and schema history
+    ("POST", "/api/v2/data-catalog/:id/quality-checks"),
+    ("POST", "/api/v2/data-catalog/quality-checks/:id/run"),
+    ("GET", "/api/v2/data-catalog/:id/schema"),
+    // security operations
+    ("POST", "/api/v2/security/siem/run-correlation"),
+    // observability: replaying another request's data
+    ("GET", "/api/v2/observability/replay/:request_id/preview"),
+    // customer-success operations
+    ("POST", "/api/v2/customer-success/detect-login-drops"),
+    ("POST", "/api/v2/customer-success/signals/:id/resolve"),
+    // other users' search queries
+    ("GET", "/api/v2/search/zero-results"),
+    // a compliance officer's decision on a KYC onboarding (customers only start it and submit documents)
+    ("POST", "/api/v2/onboarding/:id/decide"),
+];
+
+fn matches_pattern(pattern: &str, path: &str) -> bool {
+    let mut pat = pattern.split('/');
+    let mut seg = path.split('/');
+    loop {
+        match (pat.next(), seg.next()) {
+            (None, None) => return true,
+            (Some(p), Some(s)) => {
+                let wildcard = p.starts_with(':') && !s.is_empty();
+                if !(wildcard || p == s) {
+                    return false;
+                }
+            }
+            _ => return false,
+        }
+    }
+}
+
+/// Does this request need a staff-tier token?
+pub fn is_staff_only(method: &str, path: &str) -> bool {
+    if PUBLIC_ADMIN_PATHS.contains(&path) {
+        return false;
+    }
+    if path.starts_with(ADMIN_PATH_PREFIX) {
+        return true;
+    }
+    STAFF_ONLY_ROUTES
+        .iter()
+        .any(|(m, pattern)| m.eq_ignore_ascii_case(method) && matches_pattern(pattern, path))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn admin_prefix_is_staff_only_except_the_two_node_paths() {
+        assert!(is_staff_only("GET", "/api/v2/admin/dashboard"));
+        assert!(is_staff_only("POST", "/api/v2/admin/anything/else"));
+        assert!(!is_staff_only("POST", "/api/v2/admin/nodes"));
+        assert!(!is_staff_only("POST", "/api/v2/admin/dispatch"));
+    }
+
+    #[test]
+    fn operator_routes_are_staff_only() {
+        for (method, path) in [
+            ("POST", "/api/v2/runtime/quota/tenant-42"),
+            ("GET", "/api/v2/runtime/quota/tenant-42"),
+            ("GET", "/api/v2/runtime/pool/stats"),
+            ("POST", "/api/v2/runtime/pool/tax.vat/return/7"),
+            ("POST", "/api/v2/data-platform/backup-jobs"),
+            ("POST", "/api/v2/data-platform/pipeline-jobs/9/complete"),
+            ("POST", "/api/v2/security/siem/run-correlation"),
+            ("GET", "/api/v2/observability/replay/req-1/preview"),
+            ("POST", "/api/v2/onboarding/abc/decide"),
+            ("GET", "/api/v2/search/zero-results"),
+            ("POST", "/api/v2/customer-success/detect-login-drops"),
+        ] {
+            assert!(is_staff_only(method, path), "{method} {path} must be staff-only");
+        }
+    }
+
+    #[test]
+    fn customer_facing_and_identity_aware_routes_stay_open() {
+        for (method, path) in [
+            ("POST", "/api/v2/data-platform/sharing-requests/5/consent"),   // a data owner consents
+            ("POST", "/api/v2/data-platform/sharing-requests/5/deny"),
+            ("GET", "/api/v2/data-platform/sharing-requests"),
+            ("POST", "/api/v2/runtime/dispatch"),
+            ("POST", "/api/v2/onboarding"),                                  // start onboarding
+            ("POST", "/api/v2/onboarding/abc/documents"),                    // submit own documents
+            ("POST", "/api/v2/onboarding/abc/assess"),
+            ("GET", "/api/v2/onboarding/abc"),
+            ("POST", "/api/v2/customer-success/signals"),
+            ("GET", "/api/v2/business-templates"),
+            ("GET", "/api/v2/agents/tax.vat"),
+            ("POST", "/api/v2/chat/message"),
+        ] {
+            assert!(!is_staff_only(method, path), "{method} {path} must stay open to authenticated customers");
+        }
+    }
+
+    #[test]
+    fn method_matters() {
+        // GET on datasets is an operator listing; POST registers a version and is not in this list
+        assert!(is_staff_only("GET", "/api/v2/data-platform/datasets"));
+        assert!(!is_staff_only("POST", "/api/v2/data-platform/datasets"));
+        // CORS preflight must never be blocked
+        assert!(!is_staff_only("OPTIONS", "/api/v2/runtime/quota/tenant-42"));
+        assert!(is_staff_only("post", "/api/v2/runtime/quota/tenant-42"), "method match is case-insensitive");
+    }
+
+    #[test]
+    fn wildcards_match_exactly_one_non_empty_segment() {
+        assert!(!is_staff_only("POST", "/api/v2/runtime/quota/"), "empty tenant id is not a match");
+        assert!(!is_staff_only("POST", "/api/v2/runtime/quota/a/b"), "extra segment is not a match");
+        assert!(!is_staff_only("POST", "/api/v2/runtime/quota"), "missing segment is not a match");
+        assert!(!is_staff_only("POST", "/api/v2/onboarding/abc/decide/extra"));
+    }
+}

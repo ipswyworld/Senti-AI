@@ -27,15 +27,6 @@ use serde_json::json;
 use crate::AppState;
 use crate::auth::jwt;
 
-const ADMIN_PATH_PREFIX: &str = "/api/v2/admin/";
-
-/// Same two exceptions rls_context_middleware already treats as public -
-/// node heartbeat ingestion and command dispatch are called by fleet
-/// agents authenticating via a node-secret mechanism, not staff JWTs.
-const PUBLIC_ADMIN_PATHS: &[&str] = &[
-    "/api/v2/admin/nodes",
-    "/api/v2/admin/dispatch",
-];
 
 pub async fn require_staff_middleware(
     State(state): State<AppState>,
@@ -44,7 +35,9 @@ pub async fn require_staff_middleware(
 ) -> Response {
     let path = req.uri().path().to_string();
 
-    if !path.starts_with(ADMIN_PATH_PREFIX) || PUBLIC_ADMIN_PATHS.contains(&path.as_str()) {
+    // /api/v2/admin/* plus the operator routes listed in staff_routes.rs (method + exact pattern, so
+    // customer-facing neighbours such as data-sharing consent stay open).
+    if !crate::middleware::staff_routes::is_staff_only(req.method().as_str(), &path) {
         return next.run(req).await;
     }
 
@@ -58,7 +51,7 @@ pub async fn require_staff_middleware(
     match claims {
         Some(c) if c.tier == "staff" => next.run(req).await,
         Some(_) => {
-            tracing::warn!(path = %path, "Rejected /api/v2/admin/* request from a non-staff-tier token");
+            tracing::warn!(path = %path, "Rejected an operator-only request from a non-staff-tier token");
             (
                 StatusCode::FORBIDDEN,
                 Json(json!({ "error": "staff_role_required", "message": "This endpoint requires a staff account." })),
