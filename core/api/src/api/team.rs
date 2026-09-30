@@ -45,6 +45,7 @@ pub struct JITRequest {
 
 pub async fn invite_member(
     State(state): State<AppState>,
+    claims:       Claims,
     Json(req):  Json<InviteMemberRequest>,
 ) -> impl axum::response::IntoResponse {
     let db = &state.pg;
@@ -88,7 +89,7 @@ pub async fn invite_member(
         req.department,
         req.team,
         req.job_title,
-        Uuid::parse_str(&req.invited_by).ok(),
+        Uuid::parse_str(&claims.sub).ok(),
     )
     .fetch_one(db)
     .await;
@@ -97,7 +98,7 @@ pub async fn invite_member(
         Ok(row) => {
             // Assign initial roles — one batched lookup + one batched insert instead of two
             // queries per role_key in the invite payload.
-            let granted_by = Uuid::parse_str(&req.invited_by).ok();
+            let granted_by = Uuid::parse_str(&claims.sub).ok();
             let role_ids: Vec<Uuid> = sqlx::query!(
                 "SELECT role_id FROM platform_roles WHERE role_key = ANY($1) AND is_active = TRUE",
                 &req.role_keys as &[String],
@@ -189,6 +190,7 @@ pub async fn list_members(
 
 pub async fn assign_role(
     State(state):  State<AppState>,
+    claims:        Claims,
     Path(user_id): Path<Uuid>,
     Json(req):  Json<AssignRoleRequest>,
 ) -> impl axum::response::IntoResponse {
@@ -229,7 +231,7 @@ pub async fn assign_role(
            RETURNING assignment_id"#,
          user_id, role.role_id,
          req.tenant_scope, req.env_scope, req.resource_scope,
-         Uuid::parse_str(&req.granted_by).ok(),
+         Uuid::parse_str(&claims.sub).ok(),
          expires_at,
      )
      .fetch_one(db)
@@ -250,11 +252,12 @@ pub async fn assign_role(
 
 pub async fn revoke_role(
     State(state):       State<AppState>,
+    claims:             Claims,
     Path((user_id, role_key)): Path<(Uuid, String)>,
-    Json(body):      Json<Value>,
+    Json(_body):     Json<Value>,
 ) -> impl axum::response::IntoResponse {
     let db = &state.pg;
-    let revoked_by = body["revoked_by"].as_str().unwrap_or("").to_string();
+    let revoked_by = claims.sub.clone();
 
     sqlx::query!(
         r#"UPDATE team_role_assignments tra
@@ -273,9 +276,15 @@ pub async fn revoke_role(
 
 pub async fn request_jit_access(
     State(state): State<AppState>,
+    claims: Claims,
     Json(req): Json<JITRequest>,
 ) -> impl axum::response::IntoResponse {
     let db = &state.pg;
+    // The requester is the authenticated caller, not a body field: otherwise access can be requested in
+    // someone else's name, and the self-approval check compares against a forgeable value.
+    let Ok(requester) = Uuid::parse_str(&claims.sub) else {
+        return (StatusCode::FORBIDDEN, Json(json!({"error":"invalid_requester_identity"}))).into_response();
+    };
     let role = sqlx::query!(
         "SELECT role_id, risk_level FROM platform_roles WHERE role_key = $1 AND is_active = TRUE",
         req.role_key,
@@ -296,7 +305,7 @@ pub async fn request_jit_access(
            VALUES ($1, $2, $3, $4, $5, $6, $7)
            RETURNING jit_id"#,
         jit_id,
-        Uuid::parse_str(&req.requester_id).unwrap_or(Uuid::nil()),
+        requester,
         role.role_id,
         req.tenant_scope, req.env_scope,
         req.reason,
