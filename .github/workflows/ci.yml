@@ -49,6 +49,10 @@ jobs:
           pip install pyyaml --quiet
           python scripts/ci/check_tool_backends.py
 
+      # The fee_engine image installs only requirements-fee.txt; an import outside it crash-loops the container.
+      - name: Fee-image import check
+        run: python scripts/ci/check_fee_image_imports.py
+
       - name: Install dependency scanners
         run: |
           cargo install cargo-audit --locked --quiet
