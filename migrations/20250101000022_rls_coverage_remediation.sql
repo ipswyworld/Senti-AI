@@ -210,6 +210,12 @@ CREATE POLICY bypass_rls ON tenant_members
 -- cross-staff visibility for admin review goes through senti_rls_bypass,
 -- consistent with how every other internal-tooling table in this schema
 -- is modeled.
+-- These two tables are created LATER, in 20250101000044, which also enables RLS and writes their policies.
+-- On a fresh database they do not exist yet here, so the statements below aborted init; apply them only
+-- where the tables already exist.
+DO $rls_late_tables$ BEGIN
+IF to_regclass('team_role_assignments') IS NOT NULL AND to_regclass('jit_access_requests') IS NOT NULL THEN
+
 DROP POLICY IF EXISTS team_role_assignments_self_access ON team_role_assignments;
 CREATE POLICY team_role_assignments_self_access ON team_role_assignments
     AS RESTRICTIVE FOR ALL TO app_user
@@ -236,6 +242,9 @@ DROP POLICY IF EXISTS bypass_rls ON jit_access_requests;
 CREATE POLICY bypass_rls ON jit_access_requests
     AS PERMISSIVE FOR ALL TO senti_rls_bypass
     USING (TRUE) WITH CHECK (TRUE);
+
+END IF;
+END $rls_late_tables$;
 
 -- messages: fix the bug from 20250101000017_security_audit_fixes.sql,
 -- which generated `USING (user_hash = current_user_id())` for this table

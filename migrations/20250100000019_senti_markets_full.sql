@@ -504,7 +504,7 @@ CREATE TABLE IF NOT EXISTS watchlists (
     is_default      BOOLEAN     NOT NULL DEFAULT FALSE,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-CREATE INDEX idx_watchlist_user ON watchlists(tenant_id, user_id);
+CREATE INDEX IF NOT EXISTS idx_watchlists_tenant_user ON watchlists(tenant_id, user_id);  -- idx_watchlist_user is taken by watchlist_entries (migration 8)
 
 -- ── SCREENER CONFIGS ──────────────────────────────────────────
 

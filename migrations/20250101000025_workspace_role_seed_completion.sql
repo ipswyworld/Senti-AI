@@ -64,6 +64,11 @@
 -- end-to-end even in an environment where #2 never actually committed.
 
 ALTER TABLE platform_roles ADD COLUMN IF NOT EXISTS default_template TEXT NOT NULL DEFAULT 'default';
+-- The seed below also writes these three; migration 20's platform_roles never defined them, so a fresh
+-- database failed with 'column "requires_mfa" does not exist'.
+ALTER TABLE platform_roles ADD COLUMN IF NOT EXISTS requires_mfa BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE platform_roles ADD COLUMN IF NOT EXISTS is_system_role BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE platform_roles ADD COLUMN IF NOT EXISTS max_session_hrs INTEGER;
 COMMENT ON COLUMN platform_roles.default_template IS 'References workspace_templates.template_key. Added defensively in 20250101000025 — see migration header for the #1/#2 collision this fixes.';
 
 CREATE TABLE IF NOT EXISTS workspace_templates (

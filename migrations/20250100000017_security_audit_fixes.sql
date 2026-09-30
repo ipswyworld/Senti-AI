@@ -129,14 +129,20 @@ DO $user_policies$ DECLARE
     tbls TEXT[] := ARRAY['user_memory', 'threads', 'messages', 'documents'];
 BEGIN
     FOREACH tbl IN ARRAY tbls LOOP
-        EXECUTE format('
-            DROP POLICY IF EXISTS user_isolation ON %I;
-            CREATE POLICY user_isolation ON %I
-                AS RESTRICTIVE
-                FOR ALL
-                TO app_user
-                USING (user_hash = current_user_id());
-        ', tbl, tbl);
+        -- `messages` has no user_hash column (it is scoped through threads), so this policy cannot be
+        -- created on it and a fresh database aborted here. Skip tables without the column;
+        -- 20250101000022_rls_coverage_remediation.sql adds messages' correct join-based policy.
+        IF EXISTS (SELECT 1 FROM information_schema.columns
+                   WHERE table_schema = current_schema() AND table_name = tbl AND column_name = 'user_hash') THEN
+            EXECUTE format('
+                DROP POLICY IF EXISTS user_isolation ON %I;
+                CREATE POLICY user_isolation ON %I
+                    AS RESTRICTIVE
+                    FOR ALL
+                    TO app_user
+                    USING (user_hash = current_user_id());
+            ', tbl, tbl);
+        END IF;
 
         EXECUTE format('
             DROP POLICY IF EXISTS app_user_permissive ON %I;
@@ -164,6 +170,11 @@ ALTER TABLE tenant_policies ALTER COLUMN max_loan_amount TYPE NUMERIC(18,2);
 -- Make tenant_id in user_roles NULL-able instead of default empty string.
 -- ═══════════════════════════════════════════════════════════════
 
+-- tenant_id is part of the primary key (user_hash, role, tenant_id), and a PK column cannot be NULL-able, so
+-- DROP NOT NULL aborted a fresh database here. Replace the PK with an equivalent uniqueness rule that treats
+-- NULL (global scope) as one distinct scope, then relax the column.
+ALTER TABLE user_roles DROP CONSTRAINT IF EXISTS user_roles_pkey;
+CREATE UNIQUE INDEX IF NOT EXISTS user_roles_scope_uniq ON user_roles (user_hash, role, COALESCE(tenant_id, ''));
 ALTER TABLE user_roles ALTER COLUMN tenant_id DROP DEFAULT;
 ALTER TABLE user_roles ALTER COLUMN tenant_id DROP NOT NULL;
 UPDATE user_roles SET tenant_id = NULL WHERE tenant_id = '';
