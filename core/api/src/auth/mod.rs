@@ -11,6 +11,5 @@ pub mod step_up;
 pub mod staff;
 pub mod service_account;
 
-pub use extractor::{AuthUser, OptionalAuthUser};
-pub use jwt::{Claims, sign as sign_token, verify as verify_token};
-pub use step_up::{StepUpRequired, StepUpToken, verify_step_up_token};
+pub use extractor::AuthUser;
+pub use jwt::Claims;

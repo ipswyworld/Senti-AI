@@ -1,8 +1,6 @@
 use webauthn_rs::prelude::*;
 use webauthn_rs::WebauthnBuilder;
-use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use once_cell::sync::Lazy;
 use url::Url;
 use crate::error::AppError;
 use base64::Engine;

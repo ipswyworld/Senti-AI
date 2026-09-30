@@ -14,7 +14,7 @@
 
 use axum::extract::{State, Path};
 use axum::Json;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use std::collections::HashMap;
 use senti_core::tools::executor::ToolExecutor;
 use senti_core::tools::schema::{ToolInput, ToolCaller, CreatedFile};

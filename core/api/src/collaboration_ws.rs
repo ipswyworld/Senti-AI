@@ -28,7 +28,6 @@ use tokio::sync::{broadcast, Mutex as AsyncMutex};
 use std::sync::Arc;
 use yrs::{Doc, Transact, ReadTxn, Update};
 use yrs::updates::decoder::Decode;
-use yrs::updates::encoder::Encode;
 use crate::AppState;
 use crate::auth::jwt;
 
@@ -168,7 +167,7 @@ async fn handle_collab_socket(socket: WebSocket, artifact_ref: String, tenant_id
                     // relay verbatim to every other connected client —
                     // CRDT updates are designed to be relayed as-is; any
                     // client converges regardless of delivery order.
-                    let mut doc_guard = doc_recv.lock().await;
+                    let doc_guard = doc_recv.lock().await;
                     let success = match Update::decode_v1(&update_bytes) {
                         Ok(update) => {
                             {

@@ -1,7 +1,6 @@
 use crate::kafka::{KafkaProducer, events::{NotificationEvent, NotificationChannel, NotificationPriority}};
 use sqlx::PgPool;
 use uuid::Uuid;
-use chrono::Utc;
 use std::sync::Arc;
 
 /// Send notification to a user via their preferred channel.
@@ -113,7 +112,7 @@ pub async fn notify_rate_change(
 pub async fn notify_approval_needed(
     approver_hash: &str,
     task_type:     &str,
-    task_id:       uuid::Uuid,
+    _task_id:       uuid::Uuid,
     amount:        Option<f64>,
     kafka:         &Arc<KafkaProducer>,
     pg:            &PgPool,

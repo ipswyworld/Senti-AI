@@ -1,7 +1,5 @@
 use sqlx::PgPool;
-use uuid::Uuid;
 use crate::error::AppError;
-use crate::security::hashing::hash_pii;
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ChannelIdentity {

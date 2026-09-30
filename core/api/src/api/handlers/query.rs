@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use std::sync::Arc;
 use senti_core::self_model::{
-    meta_state::{MetaState, ExecutionContext},
+    meta_state::MetaState,
     operating_mode::OperatingMode,
 };
 use senti_core::brain::pipeline;

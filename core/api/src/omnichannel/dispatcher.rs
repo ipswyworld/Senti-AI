@@ -1,6 +1,5 @@
 use crate::{AppState, error::AppError};
 use crate::omnichannel::normalizer::{NormalizedEvent, EventType};
-use crate::omnichannel::identity;
 use senti_core::self_model::operating_mode::OperatingMode;
 
 pub struct DispatchResult {
@@ -146,7 +145,7 @@ fn format_for_channel(text: &str, channel: &str, fee_used: bool) -> String {
     }
 }
 
-fn welcome_message(user_hash: &str) -> String {
+fn welcome_message(_user_hash: &str) -> String {
     format!(
         "🌟 *Welcome to Senti AI!*\n\n\
          Kenya's finance intelligence, now on Telegram.\n\n\

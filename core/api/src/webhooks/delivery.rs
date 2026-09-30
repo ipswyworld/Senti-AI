@@ -1,5 +1,4 @@
 use crate::webhooks::signing::sign_payload;
-use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;

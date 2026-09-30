@@ -144,7 +144,7 @@ pub async fn on_mfa_success(
 pub async fn on_activity(
     db:         &sqlx::PgPool,
     session_id: Uuid,
-    ip:         Option<IpAddr>,
+    _ip:         Option<IpAddr>,
 ) -> Result<(), sqlx::Error> {
     sqlx::query!(
         "UPDATE user_sessions SET last_active_at = NOW() WHERE session_id = $1",

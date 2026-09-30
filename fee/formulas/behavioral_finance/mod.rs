@@ -1245,7 +1245,7 @@ impl Formula for RepresentativenessBiasFormula {
         Ok(RepresentativenessBiasOutput { posterior_subjective_probability_pct: (biased * 10000.0).round() / 100.0 })
     }
 
-    fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
+    fn explain(&self, _input: &Self::Input, output: &Self::Output) -> Explanation {
         Explanation::new(
             "Representativeness Bias calculates posterior subjective probabilities biased towards similarities.",
             "Posterior = (Similarity * Prior) / (Similarity * Prior + (1 - Similarity) * (1 - Prior)) * 100",
@@ -1749,7 +1749,7 @@ impl Formula for ExponentialVsHyperbolicDiscountingFormula {
         })
     }
 
-    fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
+    fn explain(&self, _input: &Self::Input, output: &Self::Output) -> Explanation {
         Explanation::new(
             "Exponential vs Hyperbolic Discounting Delta measures difference in perceived value between rational and hyperbolic models.",
             "Delta = PV_exponential - PV_hyperbolic",

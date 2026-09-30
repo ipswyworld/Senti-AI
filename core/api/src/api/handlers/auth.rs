@@ -1,11 +1,10 @@
-use axum::{Json, extract::State, http::StatusCode};
+use axum::{Json, extract::State};
 use serde::{Deserialize, Serialize};
 use crate::{AppState, error::AppError};
 use crate::auth::{jwt, extractor::AuthUser};
 use crate::security::hashing;
 use sqlx::Row;
 use crate::auth::{passkeys, step_up, oidc};
-use std::sync::Arc;
 
 // ── REQUEST / RESPONSE TYPES ────────────────────────────────
 

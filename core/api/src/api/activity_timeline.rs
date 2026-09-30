@@ -1,6 +1,6 @@
 // core/api/src/api/activity_timeline.rs
 
-use axum::{extract::{Path, Query, State}, http::StatusCode, response::IntoResponse, Json};
+use axum::{extract::{Query, State}, http::StatusCode, response::IntoResponse, Json};
 use chrono::{DateTime, Utc};
 use serde_json::json;
 use uuid::Uuid;

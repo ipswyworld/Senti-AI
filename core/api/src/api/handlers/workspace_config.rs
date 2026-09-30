@@ -527,7 +527,7 @@ pub struct CapacityStatusResponse {
 
 async fn resource_status(
     pool:      &sqlx::PgPool,
-    tenant_id: &str,
+    _tenant_id: &str,
     resource:  &str,
     limit:     Option<i64>,
     current:   i64,

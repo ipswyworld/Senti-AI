@@ -4,7 +4,6 @@ use axum::{
 };
 use serde::Serialize; // touched to invalidate cache
 use uuid::Uuid;
-use std::path::PathBuf;
 use crate::{AppState, error::AppError};
 use crate::auth::extractor::AuthUser;
 

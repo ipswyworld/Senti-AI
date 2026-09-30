@@ -1,7 +1,5 @@
 use crate::kafka::{KafkaProducer, topics, events::*};
 use uuid::Uuid;
-use chrono::Utc;
-use std::sync::Arc;
 
 pub async fn publish_query(
     kafka:       &KafkaProducer,

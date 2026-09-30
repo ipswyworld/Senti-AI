@@ -3,7 +3,7 @@ use axum::{
     extract::{State, Query},
     http::StatusCode,
 };
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use crate::{AppState, error::AppError};
 
 #[derive(Deserialize)]

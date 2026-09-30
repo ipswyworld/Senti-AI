@@ -13,7 +13,6 @@ use crate::idempotency;
 use senti_core::payments::{
     self, STKPushRequest, B2CRequest, StatusRequest
 };
-use uuid::Uuid;
 
 #[derive(serde::Deserialize)]
 pub struct CallbackAuth {

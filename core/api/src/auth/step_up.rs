@@ -1,10 +1,8 @@
 use serde::{Deserialize, Serialize};
-use chrono::Utc;
 use uuid::Uuid;
 use std::sync::Arc;
 use sqlx::Row;
 use crate::error::AppError;
-use crate::auth::jwt;
 
 const STEP_UP_TTL_SECS:    i64  = 300;  // 5 minutes
 const CHALLENGE_PREFIX:    &str = "senti:stepup:";

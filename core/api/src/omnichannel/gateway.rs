@@ -1,8 +1,6 @@
-use sqlx::PgPool;
-use uuid::Uuid;
 use crate::AppState;
 use crate::error::AppError;
-use crate::omnichannel::normalizer::{NormalizedEvent, EventType};
+use crate::omnichannel::normalizer::NormalizedEvent;
 use crate::omnichannel::dispatcher::{dispatch, DispatchResult};
 
 pub struct OmniGateway;

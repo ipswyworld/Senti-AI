@@ -5,9 +5,6 @@ use oauth2::{
     basic::BasicClient,
 };
 use serde::{Deserialize, Serialize};
-use url::Url;
-use std::sync::Arc;
-use chrono::Utc;
 use crate::error::AppError;
 
 /// OIDC provider configuration

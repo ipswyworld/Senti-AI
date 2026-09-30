@@ -308,10 +308,10 @@ pub async fn send_message(
     auth:         AuthUser,
     Json(req):    Json<SendMessageRequest>,
 ) -> Result<Json<SendMessageResponse>, AppError> {
-    use std::sync::Arc;
-    use senti_core::self_model::{meta_state::MetaState, operating_mode::OperatingMode};
-    use senti_core::brain::pipeline;
-    use crate::adapters::{PostgresRedisMemoryStore, PostgresAuditSink};
+    
+    
+    
+    
 
     let start = std::time::Instant::now();
 

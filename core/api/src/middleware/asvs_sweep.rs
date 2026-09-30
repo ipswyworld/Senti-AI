@@ -7,7 +7,6 @@ use axum::{
     http::{Request, Response, StatusCode, HeaderValue},
     middleware::Next,
 };
-use std::collections::HashSet;
 
 // ── V5: VALIDATION — endpoints that require input validation ──
 const VALIDATED_ENDPOINTS: &[(&str, &str)] = &[

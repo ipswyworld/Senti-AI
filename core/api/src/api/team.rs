@@ -2,9 +2,9 @@
 // Team management — work email + employee ID, role assignments, JIT
 
 use axum::{extract::{Path, Query, State}, http::StatusCode, Json};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::{json, Value};
-use std::{collections::HashMap, sync::Arc};
+use std::collections::HashMap;
 use uuid::Uuid;
 use crate::AppState;
 

@@ -3,7 +3,7 @@
 // OWASP ASVS 5.0.0 compliant input validation at the gateway layer
 
 use axum::{
-    body::{Body, Bytes},
+    body::Body,
     extract::Request,
     http::{Method, StatusCode},
     middleware::Next,
@@ -11,7 +11,7 @@ use axum::{
 };
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use tracing::{error, warn};
+use tracing::warn;
 use uuid::Uuid;
 
 // ── VALIDATION RULE ENGINE ────────────────────────────────────

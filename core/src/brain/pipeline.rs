@@ -62,7 +62,7 @@ async fn process_inner(
     meta:       &MetaState,
     memory:     &dyn MemoryStore,
     inference:  &dyn InferenceClient,
-    audit:      &dyn AuditSink,
+    _audit:      &dyn AuditSink,
     pg:         &sqlx::PgPool,
     redis:      &deadpool_redis::Pool,
 ) -> Result<PipelineResult, CoreError> {

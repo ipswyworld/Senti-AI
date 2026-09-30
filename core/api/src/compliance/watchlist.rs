@@ -163,7 +163,7 @@ pub async fn list_sanctions_entries(
 
 // Export regulator package (IDS/SASRA/CBK audit export)
 pub async fn export_regulator_package(
-    State(state): State<AppState>,
+    State(_state): State<AppState>,
     _claims: Claims,
     Json(body): Json<serde_json::Value>,
 ) -> Result<Json<serde_json::Value>, AppError> {

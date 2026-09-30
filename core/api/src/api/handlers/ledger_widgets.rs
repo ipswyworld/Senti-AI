@@ -26,7 +26,7 @@ use sqlx::{Postgres, Row, Transaction};
 use uuid::Uuid;
 use crate::{AppState, error::AppError};
 use crate::auth::extractor::AuthUser;
-use super::workspace_config::{require_tenant, require_not_frozen};
+use super::workspace_config::require_tenant;
 
 // ── SHARED LEDGER PRIMITIVES ─────────────────────────────────
 

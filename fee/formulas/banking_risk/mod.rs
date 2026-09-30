@@ -2004,7 +2004,7 @@ impl Formula for AssetCorrelationBaselFormula {
         Ok(AssetCorrelationBaselOutput { correlation: (r * 10000.0).round() / 10000.0 })
     }
 
-    fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
+    fn explain(&self, _input: &Self::Input, output: &Self::Output) -> Explanation {
         Explanation::new(
             "Asset Correlation Basel computes corporate risk correlation as a function of default probabilities.",
             "R = 0.12 * (1 - Exp(-35*PD)) + 0.24 * Exp(-35*PD)",
