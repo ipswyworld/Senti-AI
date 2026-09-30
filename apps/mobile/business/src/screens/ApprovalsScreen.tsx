@@ -20,6 +20,7 @@ export default function ApprovalsScreen() {
   const approveItem = useStore((state) => state.approveItem);
   const rejectItem = useStore((state) => state.rejectItem);
   const loadApprovals = useStore((state) => state.loadApprovals);
+  const approvalsError = useStore((state) => state.approvalsError);
 
   useEffect(() => {
     loadApprovals();
@@ -63,6 +64,12 @@ export default function ApprovalsScreen() {
             <Text className="text-xs font-semibold" style={{ color: Colors.textMuted }}>Total pending (where an amount was submitted)</Text>
             <Text className="text-lg font-black tracking-tight" style={{ color: Colors.textPrimary }}>KES {pendingTotal.toLocaleString()}</Text>
           </View>
+        </View>
+      )}
+
+      {approvalsError && (
+        <View className="px-6 mb-2">
+          <Text className="text-xs font-semibold" style={{ color: Colors.danger }} accessibilityRole="alert">{approvalsError}</Text>
         </View>
       )}
 

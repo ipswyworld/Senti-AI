@@ -49,7 +49,9 @@ async function sentiFetch(path: string, options: RequestInit = {}): Promise<any>
     throw new ApiError('Network error - check your connection', 0);
   }
 
-  if (resp.status === 401) {
+  // A 401 from the sign-in endpoints is bad credentials, not an expired session.
+  const isAuthAttempt = /^\/api\/v2\/auth\/business\/(login|register)/.test(path);
+  if (resp.status === 401 && !isAuthAttempt) {
     await clearToken();
     throw new ApiError('Session expired, please sign in again', 401);
   }

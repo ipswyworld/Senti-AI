@@ -36,6 +36,7 @@ interface AppState {
   approvals: RealApproval[];
   approvalsLoading: boolean;
   approvalsTab: 'pending' | 'history';
+  approvalsError: string | null;
 
   totalOutstandingMadeni: number;
   capacity: any | null;
@@ -60,6 +61,20 @@ interface AppState {
   refreshOfflineQueueLength: () => Promise<void>;
 }
 
+async function decide(set: (p: any) => void, requestId: string, call: () => Promise<unknown>) {
+  const drop = (state: AppState) => ({ approvals: state.approvals.filter((a) => a.request_id !== requestId) });
+  try {
+    await call();
+    set((state: AppState) => ({ ...drop(state), approvalsError: null }));
+  } catch (e: any) {
+    if (e instanceof api.ApiError && e.status === 409) {
+      set((state: AppState) => ({ ...drop(state), approvalsError: 'That request was already decided.' }));
+    } else {
+      set({ approvalsError: e?.message === 'Session expired, please sign in again' ? e.message : `Could not submit decision: ${e?.message || 'unknown error'}` });
+    }
+  }
+}
+
 export const useStore = create<AppState>((set, get) => ({
   isAuthenticated: false,
   authLoading: false,
@@ -71,6 +86,7 @@ export const useStore = create<AppState>((set, get) => ({
   approvals: [],
   approvalsLoading: false,
   approvalsTab: 'pending',
+  approvalsError: null,
 
   totalOutstandingMadeni: 0,
   capacity: null,
@@ -145,16 +161,18 @@ export const useStore = create<AppState>((set, get) => ({
     }
   },
 
+  // A-20: these used to let a failed call escape as an unhandled promise
+  // rejection from the button's onPress, with no feedback. Now a 409
+  // (request already decided elsewhere) just removes the stale card, and
+  // any other failure is surfaced in `approvalsError` with the card kept.
   approveItem: async (requestId: string) => {
     const { userNameDisplay } = get();
-    await api.approveRequest(requestId, userNameDisplay || 'mobile_user');
-    set((state) => ({ approvals: state.approvals.filter((a) => a.request_id !== requestId) }));
+    await decide(set, requestId, () => api.approveRequest(requestId, userNameDisplay || 'mobile_user'));
   },
 
   rejectItem: async (requestId: string) => {
     const { userNameDisplay } = get();
-    await api.rejectRequest(requestId, userNameDisplay || 'mobile_user');
-    set((state) => ({ approvals: state.approvals.filter((a) => a.request_id !== requestId) }));
+    await decide(set, requestId, () => api.rejectRequest(requestId, userNameDisplay || 'mobile_user'));
   },
 
   setApprovalsTab: (tab) => {

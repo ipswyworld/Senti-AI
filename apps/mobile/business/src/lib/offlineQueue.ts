@@ -26,23 +26,52 @@ import NetInfo from '@react-native-community/netinfo';
 import { recordSale, RecordSaleInput, ApiError } from './api';
 
 const QUEUE_KEY = 'senti_business_offline_queue_v1';
+const FAILED_KEY = 'senti_business_offline_failed_v1';
 
 export interface QueuedSale extends RecordSaleInput {
   queued_at: string;
 }
 
-async function readQueue(): Promise<QueuedSale[]> {
-  const raw = await AsyncStorage.getItem(QUEUE_KEY);
+export interface FailedSale extends QueuedSale {
+  failed_at: string;
+  status: number;
+  reason: string;
+}
+
+// A-20: every read-modify-write of the persisted queue now goes through
+// this chain. Previously flushQueue() read the whole queue, awaited the
+// network for each sale, then wrote back its stale snapshot - any sale
+// queueSale() appended while a flush was in flight was silently
+// overwritten and lost.
+let lockChain: Promise<unknown> = Promise.resolve();
+function withLock<T>(fn: () => Promise<T>): Promise<T> {
+  const run = lockChain.then(fn, fn);
+  lockChain = run.catch(() => undefined);
+  return run;
+}
+
+async function readList<T>(key: string): Promise<T[]> {
+  const raw = await AsyncStorage.getItem(key);
   if (!raw) return [];
   try {
-    return JSON.parse(raw) as QueuedSale[];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
   } catch {
     return [];
   }
 }
 
-async function writeQueue(queue: QueuedSale[]): Promise<void> {
-  await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+const readQueue = () => readList<QueuedSale>(QUEUE_KEY);
+const writeQueue = (queue: QueuedSale[]) => AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+
+// Statuses worth retrying with the SAME idempotency key: 401 (token
+// expired - replays after re-login), 408/425 (timeouts), 409 (core/api
+// idempotency.rs returns 409 while a previous attempt with the same key
+// is still in flight), 429 (rate limit) and any 5xx. Network failures
+// (status 0) also retry. Anything else (400/403/404/422...) will never
+// succeed as-is.
+export function isRetryableStatus(status: number): boolean {
+  return status === 0 || status === 401 || status === 408 || status === 409 || status === 425 || status === 429 || status >= 500;
 }
 
 function genIdempotencyKey(): string {
@@ -54,8 +83,10 @@ function genIdempotencyKey(): string {
 }
 
 /// Enqueue a sale. If the device is online right now, attempts an
-/// immediate post; on any failure (including genuinely offline), falls
-/// back to the persistent queue rather than losing the sale.
+/// immediate post; on a transient failure (including genuinely
+/// offline), falls back to the persistent queue rather than losing the
+/// sale. A definite rejection (e.g. 422 validation) is rethrown so the
+/// caller can show it instead of "queueing" something that can never post.
 export async function queueSale(input: Omit<RecordSaleInput, 'idempotency_key'>): Promise<{ queued: boolean; journalId?: string }> {
   const withKey: QueuedSale = { ...input, idempotency_key: genIdempotencyKey(), queued_at: new Date().toISOString() };
 
@@ -65,51 +96,84 @@ export async function queueSale(input: Omit<RecordSaleInput, 'idempotency_key'>)
       const resp = await recordSale(withKey);
       return { queued: false, journalId: resp.journal_id };
     } catch (err) {
+      if (err instanceof ApiError && !isRetryableStatus(err.status)) throw err;
       // Fall through to queueing - a transient failure (server error,
       // brief drop) must not lose the sale either.
     }
   }
 
-  const queue = await readQueue();
-  queue.push(withKey);
-  await writeQueue(queue);
+  await withLock(async () => {
+    const queue = await readQueue();
+    queue.push(withKey);
+    await writeQueue(queue);
+  });
   return { queued: true };
 }
 
 export async function getQueueLength(): Promise<number> {
-  return (await readQueue()).length;
+  return withLock(async () => (await readQueue()).length);
 }
 
-/// Real flush loop: replays every queued sale in order, removing each
-/// one only after a confirmed successful (or idempotently-deduped)
-/// server response. Stops at the first failure so ordering is
-/// preserved and a persistent server-side problem doesn't silently
-/// drop later items.
-export async function flushQueue(): Promise<{ flushed: number; remaining: number }> {
-  const queue = await readQueue();
+/// Sales the server definitively rejected during a flush. Kept (not
+/// discarded) so the owner can see what did not post.
+export async function getFailedSales(): Promise<FailedSale[]> {
+  return withLock(() => readList<FailedSale>(FAILED_KEY));
+}
+
+let flushing: Promise<{ flushed: number; remaining: number }> | null = null;
+
+async function flushOnce(): Promise<{ flushed: number; remaining: number }> {
   let flushed = 0;
 
-  while (queue.length > 0) {
-    const next = queue[0];
+  for (;;) {
+    const head = await withLock(async () => (await readQueue())[0] ?? null);
+    if (!head) break;
+
     try {
-      await recordSale(next);
-      queue.shift();
-      flushed += 1;
+      await recordSale(head);
     } catch (err) {
-      if (err instanceof ApiError && err.status >= 400 && err.status < 500 && err.status !== 401) {
+      const status = err instanceof ApiError ? err.status : 0;
+      if (!isRetryableStatus(status)) {
         // A real validation error (e.g. missing account, workspace
-        // frozen) - this specific item will never succeed by retrying
-        // as-is. Drop it rather than blocking every sale queued after
-        // it forever, but stop here so the caller can surface the
-        // failure instead of it happening silently.
-        queue.shift();
+        // frozen): retrying as-is can never succeed. Move it to the
+        // failed list (visible, not silently dropped) and carry on with
+        // the sales queued after it.
+        await withLock(async () => {
+          const q = await readQueue();
+          const i = q.findIndex((x) => x.idempotency_key === head.idempotency_key);
+          if (i >= 0) q.splice(i, 1);
+          await writeQueue(q);
+          const failed = await readList<FailedSale>(FAILED_KEY);
+          failed.push({ ...head, failed_at: new Date().toISOString(), status, reason: (err as Error).message });
+          await AsyncStorage.setItem(FAILED_KEY, JSON.stringify(failed));
+        });
+        continue;
       }
-      break;
+      break; // transient: stop here so ordering is preserved
     }
+
+    await withLock(async () => {
+      // Remove by key (not by position) - the queue may have grown.
+      const q = await readQueue();
+      const i = q.findIndex((x) => x.idempotency_key === head.idempotency_key);
+      if (i >= 0) q.splice(i, 1);
+      await writeQueue(q);
+    });
+    flushed += 1;
   }
 
-  await writeQueue(queue);
-  return { flushed, remaining: queue.length };
+  return { flushed, remaining: await getQueueLength() };
+}
+
+/// Replays every queued sale in order, removing each one only after a
+/// confirmed successful (or idempotently-deduped) server response. Stops
+/// at the first transient failure so ordering is preserved. Single-
+/// flight: overlapping calls (NetInfo fires often) share one run.
+export function flushQueue(): Promise<{ flushed: number; remaining: number }> {
+  if (!flushing) {
+    flushing = flushOnce().finally(() => { flushing = null; });
+  }
+  return flushing;
 }
 
 /// Subscribes to connectivity changes and flushes automatically the
