@@ -427,6 +427,8 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/agents/:key",                      get(agent_invocation::get_agent_definition))
         .route("/api/v2/agents/:key/invoke",                post(agent_invocation::invoke_agent))
         .route("/api/v2/agents/route",                      post(agent_invocation::route_agents))
+        .route("/api/v2/agents/schedules",                  post(crate::agent_scheduler::create_agent_schedule).get(crate::agent_scheduler::list_agent_schedules))
+        .route("/api/v2/agents/schedules/:id",              delete(crate::agent_scheduler::disable_agent_schedule))
         .route("/api/v2/agents/approvals/:request_id/execute", post(crate::agent_governance::execute_approved_tool))
         // Task #161: SentiAgentSystem::boot() + a real caller for
         // agents/lifecycle/monitoring/security (see agent_ops.rs).

@@ -169,7 +169,19 @@ pub async fn invoke_agent(
     Path(agent_key): Path<String>,
     Json(payload): Json<InvokeAgentPayload>,
 ) -> Result<(axum::http::StatusCode, Json<serde_json::Value>), AppError> {
-    let def = senti_core::tools::platform_state::AGENT_REGISTRY.get(&agent_key)
+    run_platform_agent(&state, &claims, &agent_key, payload.input).await
+}
+
+/// Runs one platform agent for `claims`, through the full governed path (tier check, daily budget, bounded steps,
+/// approval gate, audit trail, memory). The HTTP endpoint and the scheduler (W14) both call this, so an unattended run
+/// can never skip anything an interactive one is subject to.
+pub async fn run_platform_agent(
+    state: &AppState,
+    claims: &Claims,
+    agent_key: &str,
+    input: String,
+) -> Result<(axum::http::StatusCode, Json<serde_json::Value>), AppError> {
+    let def = senti_core::tools::platform_state::AGENT_REGISTRY.get(agent_key)
         .ok_or_else(|| AppError::NotFound(format!("agent '{}' not found in the real agent registry", agent_key)))?;
 
     // Agent fleet audit W3 (AGENT_FLEET_AUDIT_2026-09-14.md §3.16):
@@ -210,7 +222,7 @@ pub async fn invoke_agent(
         }
     }
 
-    let override_entry = OVERRIDE_REGISTRY.get(&agent_key);
+    let override_entry = OVERRIDE_REGISTRY.get(agent_key);
 
     let llm = Arc::new(InferenceLlmPort::new(state.inference.clone()));
     let tools = Arc::new(ExecutorToolPort::new(state.pg.clone(), claims.sub.clone()));
@@ -224,7 +236,7 @@ pub async fn invoke_agent(
 
     // W22 + W2/W5/W6: budget refusal before any model call, bounded steps, permission gate, audit trail.
     let (governance, tenant_key) = crate::agent_governance::begin_governed_run(
-        &state, &claims, &agent_key, def.permissions.requires_approval,
+        state, claims, agent_key, def.permissions.requires_approval,
     ).await?;
 
     // W11: the agent's declared [memory] block, bound to THIS caller's tenant and user, so it can only ever recall and
@@ -235,13 +247,13 @@ pub async fn invoke_agent(
     );
 
     let task = AgentTask {
-        input: payload.input, tenant_id, mission_id: None,
+        input, tenant_id, mission_id: None,
         actor: Some(claims.sub.clone()), governance: Some(governance), memory: Some(memory),
     };
     let output = agent.execute(task).await
         .map_err(|e| AppError::Internal(format!("agent '{}' execution failed: {:?}", agent_key, e)))?;
 
-    crate::agent_governance::finish_governed_run(&state, &claims, &agent_key, &tenant_key, &output).await
+    crate::agent_governance::finish_governed_run(state, claims, agent_key, &tenant_key, &output).await
 }
 
 #[derive(Debug, Deserialize)]

@@ -64,6 +64,7 @@ mod graphql;
 mod agent_bridge;
 mod agent_governance;
 mod agent_memory;
+mod agent_scheduler;
 mod agent_invocation;
 // Task #161: SentiAgentSystem::boot() + a real caller for
 // agents/lifecycle/monitoring/security — see agent_ops.rs's own header.
@@ -413,6 +414,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // is Daily), coarse enough not to hammer Postgres.
     tokio::spawn(scheduled_goals::run_scheduler_loop(state.clone(), 60));
     tokio::spawn(workflows::run_workflow_scheduler_loop(state.clone(), 60));
+    tokio::spawn(agent_scheduler::run_agent_scheduler_loop(state.clone(), 60));
     tokio::spawn(ai_drift::run_drift_check_loop(state.clone()));
     tokio::spawn(db::cell_registry::run_cell_health_loop(state.cell_registry.clone(), state.pg.clone()));
 

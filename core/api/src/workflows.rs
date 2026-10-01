@@ -427,6 +427,35 @@ async fn poll_and_run_due_workflow_schedules(state: &AppState) -> Result<(), App
 }
 
 async fn run_one_workflow_schedule(state: &AppState, row: &WorkflowScheduleRow, now: chrono::DateTime<chrono::Utc>) {
+    // CLAIM FIRST: advance next_run_at in one conditional UPDATE and proceed only if this call changed the row. This
+    // poller used to SELECT due rows and run them with no claim, so two API instances each started the same workflow
+    // (with the same context) for one occurrence. The trade-off is at-most-once per occurrence.
+    let claim_next = {
+        let recurrence: Result<Recurrence, _> = serde_json::from_value(row.recurrence.clone());
+        match recurrence {
+            Ok(r) => match r.next_after(now.date_naive()) {
+                Ok(next_date) => next_date.and_time(now.time()).and_utc(),
+                Err(_) => now + chrono::Duration::days(1),
+            },
+            Err(_) => now + chrono::Duration::days(1),
+        }
+    };
+    let claimed = sqlx::query(
+        "UPDATE workflow_schedules SET next_run_at = $2, last_run_at = $1, updated_at = NOW() \
+         WHERE schedule_id = $3 AND is_active = TRUE AND next_run_at <= $1",
+    )
+    .bind(now).bind(claim_next).bind(row.schedule_id)
+    .execute(&state.pg)
+    .await;
+    match claimed {
+        Ok(r) if r.rows_affected() == 1 => {}
+        Ok(_) => return, // another instance already took this occurrence
+        Err(e) => {
+            tracing::error!("workflow_schedules: could not claim schedule_id={}: {}", row.schedule_id, e);
+            return;
+        }
+    }
+
     let run_result = start_workflow_internal(
         &state.pg, &row.tenant_id, &row.created_by, &row.definition_name, row.context_template.clone(),
     ).await;
