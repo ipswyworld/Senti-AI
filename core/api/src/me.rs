@@ -665,7 +665,7 @@ const EXPORT_USER_TABLES: &[&str] = &[
     "subscriptions", "senti_subscriptions", "item_activations", "item_reviews", "item_usage_events",
     "decision_records", "fee_calculation_log", "ai_tool_calls", "search_query_log", "api_usage_log", "ab_results",
     "backtests", "omni_events", "channel_identities", "mcp_connections", "artifact_edit_log", "sandbox_sessions",
-    "privacy_dsr_requests", "audit_log", "session_audit", "review_queue",
+    "privacy_dsr_requests", "audit_log", "session_audit", "review_queue", "agent_memory",
 ];
 
 /// `user_hash` tables the generic export intentionally does NOT include, each with the reason. `users`, `threads`
@@ -883,6 +883,11 @@ pub async fn delete_my_account(
         .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
     sqlx::query("DELETE FROM user_memory WHERE user_hash = $1")
+        .bind(&user_hash).execute(&mut *tx).await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    // What customer agents remembered about this user (W11): personal data, erased with the account.
+    sqlx::query("DELETE FROM agent_memory WHERE user_hash = $1")
         .bind(&user_hash).execute(&mut *tx).await
         .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 

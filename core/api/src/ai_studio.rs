@@ -255,7 +255,7 @@ pub async fn invoke_studio_agent(
     let tools = crate::agent_bridge::ExecutorToolPort::new(state.pg.clone(), claims.sub.clone());
     let task = AgentTask {
         input: payload.input, tenant_id: Some(tenant_id), mission_id: None,
-        actor: Some(claims.sub.clone()), governance: Some(governance),
+        actor: Some(claims.sub.clone()), governance: Some(governance), memory: None,
     };
     let output = run_agent_turn(&prompt, &task, &bound, &llm, &tools).await
         .map_err(|e| AppError::Internal(format!("studio agent failed: {:?}", e)))?;

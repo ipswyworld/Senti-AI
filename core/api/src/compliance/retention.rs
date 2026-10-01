@@ -421,5 +421,10 @@ pub async fn run_retention_scheduler_loop(pg: PgPool) {
             }
             Err(e) => tracing::error!("Retention sweep failed: {}", e),
         }
+        // Agent memory (W11) expires per row from each agent's own retention_days, not from tenant policies.
+        match crate::agent_memory::purge_expired(&pg).await {
+            Ok(n) => tracing::info!("Agent memory purge: {} expired fact(s) deleted", n),
+            Err(e) => tracing::error!("Agent memory purge failed: {}", e),
+        }
     }
 }

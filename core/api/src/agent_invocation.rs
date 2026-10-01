@@ -227,9 +227,16 @@ pub async fn invoke_agent(
         &state, &claims, &agent_key, def.permissions.requires_approval,
     ).await?;
 
+    // W11: the agent's declared [memory] block, bound to THIS caller's tenant and user, so it can only ever recall and
+    // save this user's facts, in its own namespace and declared scopes.
+    let memory = crate::agent_memory::binding_for(
+        &def.memory,
+        crate::agent_memory::PgMemoryStore::new(state.pg.clone(), tenant_key.clone(), claims.sub.clone(), def.memory.retention_days),
+    );
+
     let task = AgentTask {
         input: payload.input, tenant_id, mission_id: None,
-        actor: Some(claims.sub.clone()), governance: Some(governance),
+        actor: Some(claims.sub.clone()), governance: Some(governance), memory: Some(memory),
     };
     let output = agent.execute(task).await
         .map_err(|e| AppError::Internal(format!("agent '{}' execution failed: {:?}", agent_key, e)))?;
