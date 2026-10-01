@@ -258,7 +258,10 @@ pub async fn invoke_studio_agent(
         actor: Some(claims.sub.clone()), governance: Some(governance), memory: None,
     };
     let output = run_agent_turn(&prompt, &task, &bound, &llm, &tools).await
-        .map_err(|e| AppError::Internal(format!("studio agent failed: {:?}", e)))?;
+        .map_err(|e| match e {
+            senti_agent_base::errors::AgentError::Runtime => AppError::ServiceUnavailable("The AI model is not available right now. Please try again shortly.".to_string()),
+            other => AppError::Internal(format!("studio agent failed: {:?}", other)),
+        })?;
 
     let (status, Json(mut body)) = crate::agent_governance::finish_governed_run(&state, &claims, &label, &tenant_key, &output).await?;
     body["tools_withheld"] = serde_json::json!(withheld);

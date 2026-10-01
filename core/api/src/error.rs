@@ -31,6 +31,11 @@ pub enum AppError {
 
     #[error("Rate limited: {0}")]
     RateLimited(String),
+
+    /// A dependency the request needs (e.g. the AI model worker) is not reachable. 503, so a client can tell
+    /// "try again later" from a bug in the request or the server.
+    #[error("Service unavailable: {0}")]
+    ServiceUnavailable(String),
 }
 
 impl IntoResponse for AppError {
@@ -47,6 +52,7 @@ impl IntoResponse for AppError {
             AppError::Conflict(s) => (StatusCode::CONFLICT, "CONFLICT", s),
             AppError::Internal(s) => (StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", s),
             AppError::RateLimited(s) => (StatusCode::TOO_MANY_REQUESTS, "RATE_LIMITED", s),
+            AppError::ServiceUnavailable(s) => (StatusCode::SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE", s),
         };
 
         let body = Json(json!({

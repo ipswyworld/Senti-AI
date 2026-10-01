@@ -128,6 +128,18 @@ def main():
     s, body = call("POST", "/api/v2/agents/tax.vat/invoke", broke, {"input": "what is vat"})
     check("an exhausted daily token budget is refused with 429 before any model call", s == 429, (s, body))
 
+    # --- model unreachable: 503, not a generic 500 -----------------------------------------------------------
+    import socket
+    probe = socket.socket(); probe.settimeout(1)
+    worker_up = probe.connect_ex(("127.0.0.1", int(os.environ.get("LLM_WORKER_PORT", "8100")))) == 0
+    probe.close()
+    if not worker_up:
+        s, body = call("POST", "/api/v2/agents/tax.vat/invoke", token(f"smoke-nomodel-{run}", "personal"), {"input": "what is vat"})
+        check("with no model worker running an invocation is 503 SERVICE_UNAVAILABLE (not 500)",
+              s == 503 and isinstance(body, dict) and body.get("error", {}).get("code") == "SERVICE_UNAVAILABLE", (s, body))
+    else:
+        print("SKIP  model-unreachable check (a model worker is listening)")
+
     # --- studio agents ------------------------------------------------------------------------------------
     s, body = call("POST", "/api/v2/studio/agents", business, {
         "agent_key": f"smoke_{run}", "display_name": "Smoke", "description": "d", "system_prompt": "p",

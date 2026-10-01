@@ -251,7 +251,11 @@ pub async fn run_platform_agent(
         actor: Some(claims.sub.clone()), governance: Some(governance), memory: Some(memory),
     };
     let output = agent.execute(task).await
-        .map_err(|e| AppError::Internal(format!("agent '{}' execution failed: {:?}", agent_key, e)))?;
+        .map_err(|e| match e {
+            // the engine reports a model-call failure as Runtime: the model is unreachable, which is not a server bug
+            senti_agent_base::errors::AgentError::Runtime => AppError::ServiceUnavailable("The AI model is not available right now. Please try again shortly.".to_string()),
+            other => AppError::Internal(format!("agent '{}' execution failed: {:?}", agent_key, other)),
+        })?;
 
     crate::agent_governance::finish_governed_run(state, claims, agent_key, &tenant_key, &output).await
 }
