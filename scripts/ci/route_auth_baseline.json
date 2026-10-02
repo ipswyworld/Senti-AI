@@ -2,24 +2,6 @@
  "_comment": "Ratchet for scripts/ci/check_route_auth.py (A-08/A-49/A-53). Known routes whose handler reads no caller identity. Shrink only: fix the handler, then run --prune. Never hand-add an entry.",
  "violations": [
   {
-   "key": "DELETE /api/v2/business-units/:id | business_units::deactivate_unit",
-   "method": "DELETE",
-   "path": "/api/v2/business-units/:id",
-   "handler": "business_units::deactivate_unit",
-   "file": "core/api/src/business_units.rs",
-   "line": 72,
-   "category": "UNUSED_IDENTITY"
-  },
-  {
-   "key": "DELETE /api/v2/business-units/:id/members/:user_hash | business_units::remove_member",
-   "method": "DELETE",
-   "path": "/api/v2/business-units/:id/members/:user_hash",
-   "handler": "business_units::remove_member",
-   "file": "core/api/src/business_units.rs",
-   "line": 215,
-   "category": "UNUSED_IDENTITY"
-  },
-  {
    "key": "DELETE /api/v2/business/payment-links/:id/deactivate | business::proxy_payment_link_deactivate",
    "method": "DELETE",
    "path": "/api/v2/business/payment-links/:id/deactivate",
@@ -43,7 +25,7 @@
    "path": "/api/v2/studio/agents/:id",
    "handler": "ai_studio::deactivate_agent",
    "file": "core/api/src/ai_studio.rs",
-   "line": 73,
+   "line": 76,
    "category": "UNUSED_IDENTITY"
   },
   {
@@ -53,15 +35,6 @@
    "handler": "workspace_config::list_business_templates",
    "file": "core/api/src/api/handlers/workspace_config.rs",
    "line": 354,
-   "category": "UNUSED_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/business-units/:id/members | business_units::list_unit_members",
-   "method": "GET",
-   "path": "/api/v2/business-units/:id/members",
-   "handler": "business_units::list_unit_members",
-   "file": "core/api/src/business_units.rs",
-   "line": 227,
    "category": "UNUSED_IDENTITY"
   },
   {

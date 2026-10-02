@@ -71,11 +71,16 @@ pub async fn list_units(
 
 pub async fn deactivate_unit(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Path(unit_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    sqlx::query!("UPDATE business_units SET is_active = FALSE WHERE unit_id = $1", unit_id)
+    // Scoped to the caller's tenant: without this any authenticated user could deactivate any tenant's unit by id.
+    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let done = sqlx::query!("UPDATE business_units SET is_active = FALSE WHERE unit_id = $1 AND tenant_id = $2", unit_id, tenant_id)
         .execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    if done.rows_affected() == 0 {
+        return Err(AppError::NotFound(format!("business unit {} not found", unit_id)));
+    }
     Ok(Json(serde_json::json!({ "unit_id": unit_id, "status": "deactivated" })))
 }
 
@@ -212,11 +217,22 @@ pub async fn assign_member(
     Ok(Json(serde_json::json!({ "unit_id": unit_id, "user_hash": payload.user_hash, "status": "assigned" })))
 }
 
+/// 404 unless the unit belongs to the caller's tenant (404, not 403, so unit ids of other tenants are not confirmable).
+async fn require_own_unit(state: &AppState, claims: &Claims, unit_id: Uuid) -> Result<(), AppError> {
+    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let ok = sqlx::query_scalar!(
+        "SELECT EXISTS(SELECT 1 FROM business_units WHERE unit_id = $1 AND tenant_id = $2)",
+        unit_id, tenant_id,
+    ).fetch_one(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    if ok.unwrap_or(false) { Ok(()) } else { Err(AppError::NotFound(format!("business unit {} not found", unit_id))) }
+}
+
 pub async fn remove_member(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Path((unit_id, user_hash)): Path<(Uuid, String)>,
 ) -> Result<Json<serde_json::Value>, AppError> {
+    require_own_unit(&state, &claims, unit_id).await?;
     sqlx::query!(
         "DELETE FROM business_unit_members WHERE unit_id = $1 AND user_hash = $2",
         unit_id, user_hash,
@@ -226,9 +242,10 @@ pub async fn remove_member(
 
 pub async fn list_unit_members(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Path(unit_id): Path<Uuid>,
 ) -> Result<Json<Vec<serde_json::Value>>, AppError> {
+    require_own_unit(&state, &claims, unit_id).await?;
     let rows = sqlx::query!(
         "SELECT user_hash, role_in_unit, assigned_at FROM business_unit_members WHERE unit_id = $1 ORDER BY assigned_at",
         unit_id,
