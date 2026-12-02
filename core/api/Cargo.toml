@@ -151,7 +151,7 @@ argon2 = { version = "0.5" }
 async-graphql = { version = "=7.0.11", features = ["chrono", "uuid"] }
 async-graphql-axum = { version = "=7.0.11" }
 async-graphql-parser = "=7.0.11"
-async-graphql-value = "=7.0.11"
+async-graphql-value = "=7.2.1"
 async-graphql-derive = "=7.0.11"
 
 # gRPC half of #94 — real tonic server (core/api/src/bin/grpc_server.rs),
