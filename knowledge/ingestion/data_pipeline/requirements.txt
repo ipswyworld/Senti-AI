@@ -1,5 +1,5 @@
 aiohttp==3.9.5
-aiofiles==23.2.1
+aiofiles==25.1.0
 beautifulsoup4==4.12.3
 lxml>=5.2.2
 selectolax==0.3.21
