@@ -8,7 +8,7 @@ qdrant-client==1.9.0
 # torch is deliberately NOT bumped with the rest (audit P0-6): 2.3.0 has ~23 advisories, 2.11.0 leaves 1 (fixed only in 2.13.0),
 # but sentence-transformers==3.0.0 and the GPU/CUDA image builds have not been tested against it. Bump together and test the ML workers.
 torch==2.3.0
-numpy==1.26.0
+numpy==2.4.6
 python-dotenv==1.2.2
 python-telegram-bot==21.4
 sendgrid==6.11.0
