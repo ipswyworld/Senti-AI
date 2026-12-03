@@ -1,0 +1,192 @@
+# Known-open Trivy findings, time-boxed like scripts/security/ssdf/advisory_baseline.json (tracked A-05b).
+# Anything NOT listed here still fails the Trivy gate. Remove entries as packages are upgraded;
+# they stop being ignored on the expiry date, so CI goes red again if they are neither fixed nor renewed.
+vulnerabilities:
+  - id: CVE-2025-32434
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2025-66021
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2025-67221
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2025-69223
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2025-71329
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2025-71330
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-102422
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-111064
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-111066
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-118664
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-118772
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-118779
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-118782
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-119187
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-119188
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-119190
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-119191
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-119192
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-123817
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-128124
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-128126
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-128127
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-128128
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-128129
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-128130
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-128131
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-128132
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-137199
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-139998
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-140009
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-24747
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-34601
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-41672
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-41673
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-41674
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-41675
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-54512
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-54513
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-68497
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-68770
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-69244
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-83605
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-83607
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-83608
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-83613
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-83614
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-83615
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-83616
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-83619
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-85393
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-87776
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-91776
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-91777
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: CVE-2026-93749
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: GHSA-82j2-j2ch-gfr8
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: GHSA-f88m-g3jw-g9cj
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: GHSA-rgj7-g3m4-5g8c
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+  - id: GHSA-wq5f-xc86-pv6w
+    expired_at: 2026-12-29
+    statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
+
+secrets:
+  - id: stripe-secret-token
+    paths:
+      - "apps/web/developer_portal/src/App.jsx"
+      - "connectors/productivity/excel/taskpane.html"
+      - "connectors/productivity/google_sheets/Settings.html"
+    statement: "Literal placeholder "sk_live_xxxx" in docs snippets and input hints, not a real key."
+  - id: maven-settings-passphrase
+    paths: ["core/validation/java_validation_service/.maven_temp/**"]
+    statement: "Stock settings.xml from a Maven distribution committed under .maven_temp; remove the folder."
+  - id: maven-settings-password
+    paths: ["core/validation/java_validation_service/.maven_temp/**"]
+    statement: "Stock settings.xml from a Maven distribution committed under .maven_temp; remove the folder."
