@@ -382,6 +382,9 @@ jobs:
         # docker-compose.yml marks these as required with no default (see .env.example), so
         # `compose up` aborts without them. Random per run, masked, never stored.
         run: |
+          # compose services load `.env` (env_file); only .env.example is committed. Values exported
+          # below take precedence over it for ${VAR} interpolation.
+          cp .env.example .env
           for v in POSTGRES_PASSWORD REDIS_PASSWORD CLICKHOUSE_PASSWORD VALIDATION_KEYSTORE_PASSWORD VALIDATION_TRUSTSTORE_PASSWORD; do
             val=$(openssl rand -hex 16)
             echo "::add-mask::$val"
