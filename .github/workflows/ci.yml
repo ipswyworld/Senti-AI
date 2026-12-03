@@ -108,6 +108,13 @@ jobs:
     name: Build (${{ matrix.service }})
     needs: security
     runs-on: ubuntu-latest
+    # Pushing to ghcr.io needs packages: write. Pull requests build every image but do not push:
+    # a PR has no business publishing images, and the PR token was denied package creation.
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PUSH_IMAGES: ${{ github.event_name != 'pull_request' }}
     strategy:
       # One failing image should not cancel the other twelve: each build is independent.
       fail-fast: false
@@ -136,6 +143,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Log in to GitHub Container Registry
+        if: env.PUSH_IMAGES == 'true'
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ${{ env.REGISTRY }}
@@ -151,7 +159,8 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.service }}
           tags: |
-            type=sha,prefix=sha-
+            # Full SHA: the SBOM step below and deploy.yml both refer to sha-<full sha>.
+            type=sha,prefix=sha-,format=long
             type=ref,event=branch
             type=semver,pattern={{version}}
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
@@ -161,7 +170,7 @@ jobs:
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
-          push: true
+          push: ${{ env.PUSH_IMAGES == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
@@ -171,6 +180,7 @@ jobs:
             BUILD_DATE=${{ github.event.repository.updated_at }}
 
       - name: Generate SLSA provenance
+        if: env.PUSH_IMAGES == 'true'
         run: |
           python scripts/security/slsa/build_provenance.py \
             ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:sha-${{ github.sha }}
@@ -185,6 +195,7 @@ jobs:
       # checklist's "SBOM generation" item without duplicating the
       # vulnerability-scan step above.
       - name: Generate SBOM (CycloneDX)
+        if: env.PUSH_IMAGES == 'true'
         uses: aquasecurity/trivy-action@d2a0b60797ff03db6132bd4e2b293f9b37081297 # master
         with:
           scan-type: image
@@ -193,6 +204,7 @@ jobs:
           output: sbom-${{ matrix.service }}.cdx.json
 
       - name: Upload SBOM artifact
+        if: env.PUSH_IMAGES == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: sbom-${{ matrix.service }}-${{ github.sha }}
@@ -248,8 +260,9 @@ jobs:
 
       - name: Native build dependencies
         # rdkafka-sys (cmake-build) compiles librdkafka from source and needs these headers;
-        # without libcurl it failed with `curl/curl.h: No such file or directory`.
-        run: sudo apt-get update -q && sudo apt-get install -y -q libcurl4-openssl-dev libssl-dev libsasl2-dev zlib1g-dev pkg-config cmake
+        # without libcurl it failed with `curl/curl.h: No such file or directory`. backend's build.rs
+        # compiles .proto files and needs protoc (protobuf-compiler).
+        run: sudo apt-get update -q && sudo apt-get install -y -q libcurl4-openssl-dev libssl-dev libsasl2-dev zlib1g-dev pkg-config cmake protobuf-compiler
 
       - name: Apply migrations
         # sqlx's query! macros check every query against the live schema at COMPILE time, so the
@@ -381,8 +394,9 @@ jobs:
 
       - name: Native build dependencies
         # rdkafka-sys (cmake-build) compiles librdkafka from source and needs these headers;
-        # without libcurl it failed with `curl/curl.h: No such file or directory`.
-        run: sudo apt-get update -q && sudo apt-get install -y -q libcurl4-openssl-dev libssl-dev libsasl2-dev zlib1g-dev pkg-config cmake
+        # without libcurl it failed with `curl/curl.h: No such file or directory`. backend's build.rs
+        # compiles .proto files and needs protoc (protobuf-compiler).
+        run: sudo apt-get update -q && sudo apt-get install -y -q libcurl4-openssl-dev libssl-dev libsasl2-dev zlib1g-dev pkg-config cmake protobuf-compiler
 
       - name: Apply migrations
         # sqlx's query! macros check every query against the live schema at COMPILE time, so the
