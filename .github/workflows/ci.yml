@@ -109,21 +109,28 @@ jobs:
     needs: security
     runs-on: ubuntu-latest
     strategy:
+      # One failing image should not cancel the other twelve: each build is independent.
+      fail-fast: false
       matrix:
-        service:
-          - control-plane
-          - fee-engine
-          - ml-worker
-          - erp-engine
-          - business-engine
-          - docgen
-          - markets
-          - mpesa
-          - currency
-          - subscriptions
-          - scheduled-jobs
-          - bank-import
-          - validation-service
+        # Dockerfile and context per image, taken from docker-compose.yml (the source of truth).
+        # The old `./docker/<service>/Dockerfile` paths never existed, so no image had ever built.
+        # The Python workers share one image; compose picks the module per service at run time.
+        # `mpesa` was dropped: there is no source or Dockerfile for it anywhere in the repo.
+        # Image names still differ from the Kustomize overlays (e.g. `currency` vs `currency-service`);
+        # that is tracked separately as A-55.
+        include:
+          - { service: control-plane,      context: .,                                     dockerfile: docker/Dockerfile.control-plane }
+          - { service: fee-engine,         context: .,                                     dockerfile: models/senti_ml/Dockerfile.fee }
+          - { service: ml-worker,          context: .,                                     dockerfile: models/senti_ml/Dockerfile.worker }
+          - { service: erp-engine,         context: .,                                     dockerfile: models/senti_ml/Dockerfile.worker }
+          - { service: business-engine,    context: .,                                     dockerfile: models/senti_ml/Dockerfile.worker }
+          - { service: docgen,             context: .,                                     dockerfile: models/senti_ml/Dockerfile.worker }
+          - { service: markets,            context: .,                                     dockerfile: models/senti_ml/Dockerfile.worker }
+          - { service: currency,           context: .,                                     dockerfile: models/senti_ml/Dockerfile.worker }
+          - { service: subscriptions,      context: .,                                     dockerfile: models/senti_ml/Dockerfile.worker }
+          - { service: scheduled-jobs,     context: .,                                     dockerfile: models/senti_ml/Dockerfile.worker }
+          - { service: bank-import,        context: .,                                     dockerfile: models/senti_ml/Dockerfile.worker }
+          - { service: validation-service, context: core/validation/java_validation_service, dockerfile: core/validation/java_validation_service/Dockerfile }
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -152,8 +159,8 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
         with:
-          context: .
-          file: ./docker/${{ matrix.service }}/Dockerfile
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -204,6 +211,10 @@ jobs:
           POSTGRES_DB: senti_test
           POSTGRES_USER: test_user
           POSTGRES_PASSWORD: test_pass
+        # Jobs run on the runner, not in a container, so a service is only reachable on
+        # localhost if its port is mapped. Without this, DATABASE_URL=...@localhost never connected.
+        ports:
+          - 5432:5432
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
@@ -211,6 +222,8 @@ jobs:
           --health-retries 5
       redis:
         image: redis:7-alpine
+        ports:
+          - 6379:6379
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 10s
@@ -232,6 +245,23 @@ jobs:
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+
+      - name: Native build dependencies
+        # rdkafka-sys (cmake-build) compiles librdkafka from source and needs these headers;
+        # without libcurl it failed with `curl/curl.h: No such file or directory`.
+        run: sudo apt-get update -q && sudo apt-get install -y -q libcurl4-openssl-dev libssl-dev libsasl2-dev zlib1g-dev pkg-config cmake
+
+      - name: Apply migrations
+        # sqlx's query! macros check every query against the live schema at COMPILE time, so the
+        # service database must hold the full schema before anything in `backend` is built.
+        # Lexical order, same as the docker initdb path DB-5 verified on postgres:16-alpine.
+        env:
+          PGPASSWORD: test_pass
+        run: |
+          for f in migrations/*.sql; do
+            psql -h localhost -U test_user -d senti_test -v ON_ERROR_STOP=1 -q -f "$f" > /dev/null || { echo "::error::migration failed: $f"; exit 1; }
+          done
+          echo "applied $(ls migrations/*.sql | wc -l) migrations"
 
       - name: Rust clippy (deny-lint gate)
         # Real gap closed: Cargo.toml's [lints] table (task #38) already
@@ -323,6 +353,10 @@ jobs:
           POSTGRES_DB: senti_test
           POSTGRES_USER: test_user
           POSTGRES_PASSWORD: test_pass
+        # Jobs run on the runner, not in a container, so a service is only reachable on
+        # localhost if its port is mapped. Without this, DATABASE_URL=...@localhost never connected.
+        ports:
+          - 5432:5432
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
@@ -330,6 +364,8 @@ jobs:
           --health-retries 5
       redis:
         image: redis:7-alpine
+        ports:
+          - 6379:6379
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 10s
@@ -342,6 +378,23 @@ jobs:
         with:
           toolchain: stable
           components: llvm-tools-preview
+
+      - name: Native build dependencies
+        # rdkafka-sys (cmake-build) compiles librdkafka from source and needs these headers;
+        # without libcurl it failed with `curl/curl.h: No such file or directory`.
+        run: sudo apt-get update -q && sudo apt-get install -y -q libcurl4-openssl-dev libssl-dev libsasl2-dev zlib1g-dev pkg-config cmake
+
+      - name: Apply migrations
+        # sqlx's query! macros check every query against the live schema at COMPILE time, so the
+        # service database must hold the full schema before anything in `backend` is built.
+        # Lexical order, same as the docker initdb path DB-5 verified on postgres:16-alpine.
+        env:
+          PGPASSWORD: test_pass
+        run: |
+          for f in migrations/*.sql; do
+            psql -h localhost -U test_user -d senti_test -v ON_ERROR_STOP=1 -q -f "$f" > /dev/null || { echo "::error::migration failed: $f"; exit 1; }
+          done
+          echo "applied $(ls migrations/*.sql | wc -l) migrations"
 
       - name: Install cargo-llvm-cov
         run: cargo install cargo-llvm-cov --locked --quiet
