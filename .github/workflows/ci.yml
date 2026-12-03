@@ -159,6 +159,20 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Start build-time Postgres (control-plane)
+        # sqlx's query! macros check every query against a live schema at COMPILE time and the repo
+        # has no committed .sqlx offline cache, so the image build needs a database it can reach.
+        # Only the control-plane (Rust backend) image needs it.
+        if: matrix.service == 'control-plane'
+        env:
+          PGPASSWORD: test_pass
+        run: |
+          docker run -d --name build-pg -e POSTGRES_DB=senti_test -e POSTGRES_USER=test_user             -e POSTGRES_PASSWORD=test_pass -p 5432:5432 postgres:16-alpine
+          for i in $(seq 1 30); do pg_isready -h localhost -U test_user -d senti_test -q && break; sleep 2; done
+          for f in migrations/*.sql; do
+            psql -h localhost -U test_user -d senti_test -v ON_ERROR_STOP=1 -q -f "$f" > /dev/null || { echo "::error::migration failed: $f"; exit 1; }
+          done
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
@@ -187,6 +201,7 @@ jobs:
           build-args: |
             BUILD_VERSION=${{ github.sha }}
             BUILD_DATE=${{ github.event.repository.updated_at }}
+            DATABASE_URL=${{ matrix.service == 'control-plane' && 'postgresql://test_user:test_pass@172.17.0.1:5432/senti_test' || '' }}
 
       - name: Generate SLSA provenance
         if: env.PUSH_IMAGES == 'true'

@@ -12,6 +12,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends     build-essen
 # The root Cargo.toml is a workspace of ~45 members, and cargo must load every member's manifest,
 # so the whole tree is copied (see .dockerignore for what is excluded). The earlier
 # manifest-only layer for core/ and core/api/ could not resolve the other members.
+# sqlx query! macros are checked against this database at compile time (test credentials, builder
+# stage only; the runtime stage below never sees it). CI starts a throwaway Postgres for this.
+ARG DATABASE_URL
 COPY . .
 RUN cargo build --release --bin backend
 
