@@ -1,0 +1,5 @@
+# CI, security gates and repo automation need review from both maintainers.
+/.github/ @ipswyworld @hasslerjuma
+/scripts/ci/ @ipswyworld @hasslerjuma
+/scripts/security/ @ipswyworld @hasslerjuma
+/.gitleaksignore @ipswyworld @hasslerjuma
