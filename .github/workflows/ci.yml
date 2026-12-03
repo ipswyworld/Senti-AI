@@ -96,6 +96,11 @@ jobs:
           format: table
           exit-code: 1
           severity: CRITICAL,HIGH
+        env:
+          # Don't resolve pom.xml transitive deps from Maven Central: it rate-limits shared CI
+          # runners (429, Retry-After 1800s), which failed this job. Java deps are then matched
+          # from the pom as written, without remote resolution.
+          TRIVY_OFFLINE_SCAN: "true"
 
   # ── BUILD ──────────────────────────────────────────────────────
   build:
