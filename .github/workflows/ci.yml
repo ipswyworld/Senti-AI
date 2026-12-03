@@ -310,6 +310,10 @@ jobs:
         # a much larger, unverified change this task never scoped or
         # audited for. `cargo clippy` alone already fails the build on
         # the specific deny-level lints the [lints] table declares.
+        # query! macros are type-checked against the migrated service database at compile time,
+        # so clippy (which compiles the crate) needs it, exactly like the test step below.
+        env:
+          DATABASE_URL: postgresql://test_user:test_pass@localhost/senti_test
         run: cargo clippy --workspace --all-features
 
       - name: Rust tests
