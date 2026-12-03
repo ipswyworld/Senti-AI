@@ -378,6 +378,16 @@ jobs:
           path: /tmp/eval_report.json
           if-no-files-found: ignore
 
+      - name: Generate throwaway compose secrets
+        # docker-compose.yml marks these as required with no default (see .env.example), so
+        # `compose up` aborts without them. Random per run, masked, never stored.
+        run: |
+          for v in POSTGRES_PASSWORD REDIS_PASSWORD CLICKHOUSE_PASSWORD VALIDATION_KEYSTORE_PASSWORD VALIDATION_TRUSTSTORE_PASSWORD; do
+            val=$(openssl rand -hex 16)
+            echo "::add-mask::$val"
+            echo "$v=$val" >> "$GITHUB_ENV"
+          done
+
       - name: Integration smoke tests
         run: |
           docker compose -f docker-compose.yml -f docker-compose.test.yml up -d
