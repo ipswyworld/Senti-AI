@@ -183,7 +183,7 @@ secrets:
       - "apps/web/developer_portal/src/App.jsx"
       - "connectors/productivity/excel/taskpane.html"
       - "connectors/productivity/google_sheets/Settings.html"
-    statement: "Literal placeholder "sk_live_xxxx" in docs snippets and input hints, not a real key."
+    statement: "Literal placeholder sk_live_xxxx in docs snippets and input hints, not a real key."
   - id: maven-settings-passphrase
     paths: ["core/validation/java_validation_service/.maven_temp/**"]
     statement: "Stock settings.xml from a Maven distribution committed under .maven_temp; remove the folder."
