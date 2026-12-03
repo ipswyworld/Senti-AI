@@ -7,4 +7,4 @@
 #     python scripts/ci/coverage_ratchet.py ratchet --measured NN.NN --write
 # and commit the result. After that the gate fails any change that drops coverage below the floor.
 # The floor only moves up automatically; lowering it is a deliberate, reviewed edit.
-0
+4.1
