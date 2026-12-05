@@ -516,41 +516,6 @@
       ]
     },
     {
-      "id": "carbon_tax.carbon_tax",
-      "category": "Tax",
-      "unit": "KES",
-      "gloss": "Carbon tax payable.",
-      "synonyms": [
-        "carbon tax"
-      ],
-      "cue_words": [
-        "carbon",
-        "co2",
-        "emissions",
-        "payable"
-      ]
-    },
-    {
-      "id": "carbon_tax.tons",
-      "category": "Tax",
-      "unit": "tons",
-      "gloss": "Tonnes of carbon emissions that carbon tax is charged on.",
-      "synonyms": [
-        "tons of carbon",
-        "tonnes of carbon",
-        "tons of co2",
-        "tonnes of co2",
-        "carbon emissions"
-      ],
-      "cue_words": [
-        "carbon",
-        "co2",
-        "emissions",
-        "tons",
-        "tonnes"
-      ]
-    },
-    {
       "id": "corporate_tax.corporate_tax",
       "category": "Tax",
       "unit": "KES",
@@ -1067,36 +1032,6 @@
       ]
     },
     {
-      "id": "gift_tax.gift_tax",
-      "category": "Tax",
-      "unit": "KES",
-      "gloss": "Gift tax payable.",
-      "synonyms": [
-        "gift tax"
-      ],
-      "cue_words": [
-        "gift",
-        "gifted",
-        "payable"
-      ]
-    },
-    {
-      "id": "gift_tax.value",
-      "category": "Tax",
-      "unit": "KES",
-      "gloss": "Value of a gift that gift tax is charged on.",
-      "synonyms": [
-        "gift value",
-        "value of the gift",
-        "value of a gift"
-      ],
-      "cue_words": [
-        "gift",
-        "gifted",
-        "value"
-      ]
-    },
-    {
       "id": "grace_period_interest.apr",
       "category": "Loan",
       "unit": "fraction",
@@ -1228,42 +1163,6 @@
         "accommodation",
         "lodging",
         "payable"
-      ]
-    },
-    {
-      "id": "inheritance_tax.inheritance_tax",
-      "category": "Tax",
-      "unit": "KES",
-      "gloss": "Inheritance tax payable.",
-      "synonyms": [
-        "inheritance tax",
-        "estate tax"
-      ],
-      "cue_words": [
-        "inheritance",
-        "inherited",
-        "estate",
-        "bequest",
-        "payable"
-      ]
-    },
-    {
-      "id": "inheritance_tax.value",
-      "category": "Tax",
-      "unit": "KES",
-      "gloss": "Value of an inheritance or estate that inheritance tax is charged on.",
-      "synonyms": [
-        "inheritance value",
-        "value of the inheritance",
-        "estate value",
-        "value of the estate"
-      ],
-      "cue_words": [
-        "inheritance",
-        "inherited",
-        "estate",
-        "bequest",
-        "value"
       ]
     },
     {
@@ -1474,34 +1373,6 @@
       ]
     },
     {
-      "id": "luxury_tax.luxury_tax",
-      "category": "Tax",
-      "unit": "KES",
-      "gloss": "Luxury tax payable.",
-      "synonyms": [
-        "luxury tax"
-      ],
-      "cue_words": [
-        "luxury",
-        "payable"
-      ]
-    },
-    {
-      "id": "luxury_tax.value",
-      "category": "Tax",
-      "unit": "KES",
-      "gloss": "Value of a luxury item that luxury tax is charged on.",
-      "synonyms": [
-        "luxury item value",
-        "value of the luxury item",
-        "luxury goods value"
-      ],
-      "cue_words": [
-        "luxury",
-        "value"
-      ]
-    },
-    {
       "id": "motor_vehicle_tax.motor_vehicle_tax",
       "category": "Tax",
       "unit": "KES",
@@ -1601,41 +1472,6 @@
         "petrol",
         "diesel",
         "payable"
-      ]
-    },
-    {
-      "id": "property_tax.property_tax",
-      "category": "Tax",
-      "unit": "KES",
-      "gloss": "Property tax payable.",
-      "synonyms": [
-        "property tax",
-        "land rates",
-        "property rates"
-      ],
-      "cue_words": [
-        "property",
-        "rates",
-        "rateable",
-        "payable"
-      ]
-    },
-    {
-      "id": "property_tax.value",
-      "category": "Tax",
-      "unit": "KES",
-      "gloss": "Assessed value of a property that property tax is charged on.",
-      "synonyms": [
-        "assessed value",
-        "rateable value",
-        "assessed property value"
-      ],
-      "cue_words": [
-        "property",
-        "rates",
-        "rateable",
-        "value",
-        "assessed"
       ]
     },
     {
@@ -1942,36 +1778,6 @@
         "shield",
         "deductible",
         "saved"
-      ]
-    },
-    {
-      "id": "turnover_tax_incentive.incentive",
-      "category": "Tax",
-      "unit": "KES",
-      "gloss": "Turnover tax incentive amount.",
-      "synonyms": [
-        "turnover tax incentive",
-        "tax incentive"
-      ],
-      "cue_words": [
-        "turnover",
-        "incentive",
-        "tot"
-      ]
-    },
-    {
-      "id": "turnover_tax_incentive.tax",
-      "category": "Tax",
-      "unit": "KES",
-      "gloss": "Turnover tax paid that an incentive percentage is computed from.",
-      "synonyms": [
-        "turnover tax paid"
-      ],
-      "cue_words": [
-        "turnover",
-        "incentive",
-        "tot",
-        "paid"
       ]
     },
     {

@@ -170,19 +170,11 @@ def test_nssf_limits_currency_unverified():
 
 # ---------------- the six "verify against KRA" registry formulas (FORMULA_INVENTORY_AND_FIXES.md) ----------------
 # gift_tax, inheritance_tax, property_tax, luxury_tax, carbon_tax, turnover_tax_incentive.
-# UNVERIFIED and NOT asserted as statute: I believe Kenya has no standalone national gift tax, inheritance/estate
-# duty (Estate Duty Act repealed, 1981), luxury tax, carbon tax or "turnover tax incentive", and that property
-# rates are set per county under the Rating Act. These are generic `base x rate` lambdas with invented default
-# rates (10%, 5%, 1%, 15%, 20 per tonne, 10%), so a caller must not present their output as a KRA figure. The tests
-# pin only that they are pure arithmetic with an overridable rate, so nobody mistakes them for a statutory engine.
-SIX_FLAGGED = [
-    ("gift_tax", "gift_tax", 1_000_000, 0.10, 100_000),           # 1,000,000 x 10%
-    ("inheritance_tax", "inheritance_tax", 1_000_000, 0.05, 50_000),
-    ("property_tax", "property_tax", 1_000_000, 0.01, 10_000),
-    ("luxury_tax", "luxury_tax", 1_000_000, 0.15, 150_000),
-    ("carbon_tax", "carbon_tax", 10, 20.0, 200.0),                # 10 t x 20 per tonne
-    ("turnover_tax_incentive", "incentive", 100_000, 0.10, 10_000),
-]
+# DISABLED (A-56): these are generic `base x rate` lambdas with invented default rates. Kenya is believed to have no
+# standalone national gift tax, inheritance/estate duty (Estate Duty Act repealed, 1981), luxury tax, carbon tax or
+# "turnover tax incentive", and property rates are set per county under the Rating Act. They are therefore NOT
+# registered: no agent, tool or API can return an invented figure as if it were a KRA number. These tests pin that.
+SIX_FLAGGED = ["gift_tax", "inheritance_tax", "property_tax", "luxury_tax", "carbon_tax", "turnover_tax_incentive"]
 
 
 @pytest.fixture(scope="module", params=["tools_copy", "root_copy"])
@@ -192,14 +184,15 @@ def registry(request):
     spec = importlib.util.spec_from_file_location(f"_kra_reg_{request.param}", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return mod.CombinedFormulaRegistry()
+    return mod
 
 
-@pytest.mark.parametrize("name,key,base,default_rate,expected", SIX_FLAGGED)
-def test_six_flagged_are_generic_rate_arithmetic_unverified(registry, name, key, base, default_rate, expected):
-    f = registry.formulas[name]
-    assert f(base)[key] == pytest.approx(expected)
-    assert f(base, default_rate * 2)[key] == pytest.approx(expected * 2)   # rate is a caller override, not a statute
+@pytest.mark.parametrize("name", SIX_FLAGGED)
+def test_six_unverified_formulas_are_not_registered(registry, name):
+    assert name in registry.UNVERIFIED_FORMULAS
+    reg = registry.CombinedFormulaRegistry()
+    assert name not in reg.formulas
+    assert all(name not in names for names in reg.categories.values())
 
 
 # ---------------- cross-engine drift (no cargo: reads the rules JSON the Rust engine loads) ----------------

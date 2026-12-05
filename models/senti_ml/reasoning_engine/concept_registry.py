@@ -2,7 +2,7 @@
 R-9: the Concept Registry.
 
 Until now, concepts were bare strings inside ``FormulaMeta`` ("GrossSalaryKES",
-"gift_tax.value"). The language step L (R-10) can only resolve a user phrase
+"excise_duty.price"). The language step L (R-10) can only resolve a user phrase
 to a concept if each concept carries the words people actually use for it.
 This module gives every concept:
 

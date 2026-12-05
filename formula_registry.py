@@ -202,6 +202,16 @@ def _via(name):
     _f.__name__ = name
     return _f
 
+# A-56: generic `base * rate` lambdas with INVENTED default rates. Kenya is believed to have no such standalone
+# national taxes (gift, inheritance/estate, luxury, carbon; property rates are set per county; there is no "turnover
+# tax incentive"), so presenting their output as a KRA figure would be a made-up number. They stay defined below for
+# the record but are NOT registered, so no agent, tool or API can call them. To re-enable one, verify the rule against
+# the Finance Act / Gazette, replace the invented rate, and remove it from this set.
+UNVERIFIED_FORMULAS = frozenset({
+    "gift_tax", "inheritance_tax", "property_tax", "luxury_tax", "carbon_tax", "turnover_tax_incentive",
+})
+
+
 class CombinedFormulaRegistry:
     def __init__(self):
         self.formulas = {}
@@ -606,6 +616,8 @@ class CombinedFormulaRegistry:
 
         # Wrap all follow_up lambdas/functions so they look and act like core functions
         for name, (cat, fn) in follow_ups.items():
+            if name in UNVERIFIED_FORMULAS:
+                continue  # A-56: invented rates, not registered until checked against the Finance Act
             self._register_wrapped_formula(name, cat, fn)
 
     def _register_wrapped_formula(self, name, cat, fn):

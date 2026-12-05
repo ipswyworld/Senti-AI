@@ -96,8 +96,8 @@ def test_emi_from_full_registry(full):
 
 
 def test_default_metas_are_the_full_registry():
-    got = decide("gift_tax.gift_tax", [fact("gift_tax.value", 1000.0)])
-    assert isinstance(got, Answer) and got.value == pytest.approx(100.0)
+    got = decide("gaming_tax.gaming_tax", [fact("gaming_tax.winnings", 1000.0)])
+    assert isinstance(got, Answer) and got.value == pytest.approx(200.0)
     assert got.confidence == pytest.approx(0.60)                       # VERIFY_AGAINST_SOURCE tier
 
 
