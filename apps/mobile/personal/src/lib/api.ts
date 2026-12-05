@@ -18,23 +18,16 @@
 //      /api/v2/chat/history endpoint that doesn't exist at all.
 
 import Config from 'react-native-config';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createSecureTokenStore } from './secureToken';
 
 const BASE_URL = Config.API_BASE_URL || 'http://10.0.2.2:8000';
 
-const TOKEN_KEY = 'senti_access_token';
+// The session token lives in the platform keystore, not AsyncStorage (see secureToken.ts).
+const tokenStore = createSecureTokenStore('senti.personal.session', 'senti_access_token');
 
-export async function getToken(): Promise<string | null> {
-  return AsyncStorage.getItem(TOKEN_KEY);
-}
-
-export async function setToken(token: string): Promise<void> {
-  return AsyncStorage.setItem(TOKEN_KEY, token);
-}
-
-export async function clearToken(): Promise<void> {
-  return AsyncStorage.removeItem(TOKEN_KEY);
-}
+export const getToken = tokenStore.getToken;
+export const setToken = tokenStore.setToken;
+export const clearToken = tokenStore.clearToken;
 
 // Structured API error. Extends Error so existing `e.message` callers
 // keep working; adds the HTTP status, the server's machine code

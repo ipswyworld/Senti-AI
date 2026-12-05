@@ -16,7 +16,7 @@
 //   3. On a later app open, AuthScreen can call unlockWithBiometrics(),
 //      which prompts Face ID/fingerprint again (via a real signature
 //      challenge against the keypair). On success, the caller proceeds
-//      using the token already sitting in AsyncStorage via getToken() -
+//      using the token already in the keystore via getToken() -
 //      nothing new is fabricated or issued here.
 //
 // isBiometricsAvailable() is a real hardware/enrollment check

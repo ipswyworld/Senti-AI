@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import AuthScreen from '../AuthScreen';
 import { useStore } from '../../store/useStore';
 import { installFakeApi } from '../../../jest/fakeApi';
+import { getToken } from '../../lib/api';
 
 jest.mock('../../lib/notificationSocket', () => ({ subscribeToNotifications: jest.fn(() => () => undefined) }));
 
@@ -33,7 +34,8 @@ describe('AuthScreen', () => {
     fireEvent.press(screen.getByLabelText('Sign in'));
     await waitFor(() => expect(useStore.getState().isAuthenticated).toBe(true));
     expect(api.calls[0].body).toEqual({ phone: '0712345678' });
-    expect(await AsyncStorage.getItem('senti_access_token')).toBe('jwt-1');
+    expect(await getToken()).toBe('jwt-1');                               // in the keystore
+    expect(await AsyncStorage.getItem('senti_access_token')).toBeNull();   // never in plain storage
   });
 
   it('shows the server message for a bad login instead of "[object Object]"', async () => {

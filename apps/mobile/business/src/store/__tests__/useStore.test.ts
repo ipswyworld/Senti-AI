@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useStore } from '../useStore';
 import { installFakeApi } from '../../../jest/fakeApi';
+import { getToken } from '../../lib/api';
 
 const initial = useStore.getState();
 const TOKEN = 'senti_business_token';
@@ -50,7 +51,8 @@ describe('auth', () => {
     });
     await useStore.getState().signIn('jane@acme.co');
     expect(api.calls[0].body).toEqual({ email: 'jane@acme.co' });
-    expect(await AsyncStorage.getItem(TOKEN)).toBe('jwt');
+    expect(await getToken()).toBe('jwt');                      // in the keystore
+    expect(await AsyncStorage.getItem(TOKEN)).toBeNull();      // never in plain storage
     expect(useStore.getState()).toMatchObject({ isAuthenticated: true, authLoading: false, tenantId: 'ten' });
   });
 
