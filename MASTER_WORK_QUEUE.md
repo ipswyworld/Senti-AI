@@ -81,9 +81,9 @@ W8 before W9 · W2 ships with W22.
 | W22 | Observability + token/cost budget | DONE core (375431c3, b3b7c61b): token budget checked BEFORE every model call, per-tenant/per-user daily cap (`agent_usage_daily`, 429 before any model call), steps/llm_calls/est_tokens/duration/run_id reported. **Alerts and dashboards not built.** Token counts are chars/4 estimates, not a tokenizer | Ship with W2 |
 | W5 | Enforce `requires_approval` | DONE (375431c3, b3b7c61b): per-tool gate. Money-moving tools are ALWAYS held (202 + approval request); agent-level `requires_approval` holds every tool; the approved action runs once via `POST /api/v2/agents/approvals/:id/execute` (atomic claim, requester-only, agent/binding/tier re-checked). Tenant-less callers cannot get an approval at all (fail closed) | Blocks W12 |
 | W6 | Audit-log every invocation | DONE (b3b7c61b): `agent_run_audit` row per step, written BEFORE a tool runs; if the write fails the tool does not run. 12 tests against real Postgres | Blocks W12 |
-| W8 | Per-agent binding matrix (404 agents) | DECISION | Needs owner domain judgment; expect a real "retire" count |
+| W8 | Per-agent binding matrix (404 agents) | DECIDED, OPEN | Owner (2026-12-05): bind by rule per domain (each agent family gets a fixed tool set; money tools always approval-held); I generate the matrix, owner reviews one page. Unblocks W9 |
 | W9 | Rebind the fleet | OPEN | After W2 + W8 |
-| W23 | Real ports into swarm loaders | DECISION | Owner call: stop booting 207 resident no-op agents (hydrate on demand) vs keep for mission API |
+| W23 | Real ports into swarm loaders | DECIDED, OPEN | Owner (2026-12-05): stop booting the 207 resident no-op agents; hydrate a definition only when invoked or scheduled. Unblocks W24 and W10 |
 | W24 | Mount mission-dispatch API | OPEN | After W23 |
 | W10 | Wire existing orchestrators | OPEN | Read `swarms/control_plane` first; do not rebuild |
 | W11 | Wire agent memory | DONE (5236b8a7 + this commit): migration 117 `agent_memory`; the engine recalls facts into the system prompt as labelled notes and saves `REMEMBER:` lines (max 3 per run, hidden from the user); namespace and read/write scopes enforced by `MemoryBinding` (cross-namespace and undeclared-scope reads/writes denied by test); facts sanitised on write AND read so stored memory cannot inject a `TOOL_CALL:`; per-user/tenant store built per request; per-row retention from each agent's `retention_days` purged daily; capped at 200 facts per user+namespace; included in the data export and erased with the account. 10 engine + 8 Postgres tests. **Not exercised end to end over HTTP with a real model** (none exists); studio agents have no memory | |
@@ -96,7 +96,7 @@ W8 before W9 · W2 ships with W22.
 | W17 | Delete/differentiate 7 unused templates | OPEN | |
 | W18 | Hand-author next ~60 prompts | OPEN | |
 | W19 | First `.override.toml` | OPEN | |
-| W20 | Decide fate of System B | DECISION | |
+| W20 | Decide fate of System B | DECISION | Owner asked for a one-page summary of System B first (`agents/runtime`, `swarms/`, `digital_workers/`, empty charter dirs) |
 
 ---
 
@@ -321,8 +321,8 @@ useful to state precisely: those feed bank/payment tables, **not the ontology**
 | O-4 | One end-to-end FX impact loop: rate move → exposed entities → FEE computes shilling impact → one screen. The demo | PARTIAL: the engine is built and tested (`reasoning_engine/fx_impact.py`, 14 tests incl. hand-derived figures and tenant isolation): rate move -> `exposed_to` edges (business-level expands via `owns` / `liability_of`) -> exact-Decimal KES impact -> readable chain; unpriceable entities are reported, never guessed. **Not built:** an API route and the "one screen" UI; the arithmetic lives in Python rather than the Rust FEE `fee.forex` tool (no Python forex converter existed) |
 | O-5 | Harness = MCP. Declare plugin = MCP server; demote `packs/` to a manifest that compiles to MCP registration. `connectors/ai/mcp/` already has permissions, quotas, audit, registry, discovery, health, authentication, caching, versioning | OPEN |
 | O-6 | Data contract on top of MCP (dataset / purpose / allowed fields / retention / processing location / `model_training: DENIED`). The one thing MCP lacks | OPEN |
-| O-7 | `packs/` has no Rust loader; decide: build it or delete the dead taxonomy | DECISION |
-| O-8 | Hollow directories `sentinel/` (328 LOC) and `finance/` (65 LOC): build out or remove | DECISION |
+| O-7 | `packs/` has no Rust loader; decide: build it or delete the dead taxonomy | DECIDED | Owner (2026-12-05): leave `packs/` as is until something needs it |
+| O-8 | Hollow directories `sentinel/` (328 LOC) and `finance/` (65 LOC): build out or remove | DONE | Owner chose delete; removed in 4bf3dcaa (nothing imported them; `brain/shujaa/sentinel` is a different module and stays) |
 | O-9 | ~15 audit/roadmap markdown files at repo root (>600KB): consolidate. `MASTER_WORK_QUEUE.md` is the start; archive the rest once their content is folded in | OPEN |
 | O-10 | Outcome-based pricing. Peer recommends deferring (attribution and conflict-of-interest problems); keep as quarterly *reporting* with subscription pricing; real outcome fees only for discrete auditable findings | DECISION (deferred) |
 | O-11 | Third-party plugin sandboxing. Nothing in the repo sandboxes third-party code near customer financial data; keep harness first-party-only until this exists | OPEN (deferred) |
@@ -477,7 +477,7 @@ and the untracked `*.md` docs listed under Sources.
 - [Ideas discussion chat, 2026-09-21] Financial ontology, outcome pricing, plug-in harness + data contract. Peer's LOC figures verified; "no data ingestion path" corrected (bank connectors and M-Pesa handlers exist; gap is connector→ontology and accounting import). Triaged into Stream 7 (O-1..O-11). **Triaged, no code changed.**
 
 - [owner, 2026-09-30] **The LLM itself (`senti-shujaa`) is not built and had no stream.** Surveyed the tree: serving plumbing exists and is decent (`brain/shujaa/ml_workers/llm_worker.py` with retry, circuit breaker, degraded-narration fallback; `model_backends/` for Ollama and any OpenAI-compatible server; `brain/shujaa/ollama/Modelfile` + `build_model.py`), but `FROM` is a placeholder because **no trained checkpoint exists** (`brain/shujaa/checkpoints/` is empty; no weights anywhere in the repo). Training data exists but is **100% synthetic**: 98,717 chat examples (92,794 train / 5,923 eval), `from_scrape: 0`, ~5,200 per domain across 19 domains (looks templated, uniform counts), English 98,711 of 98,717. `ai_lab/{fine_tuning,evaluations,benchmarking,distillation,red_team}` are empty scaffolds (READMEs / `__init__.py`). No eval harness (A-36), no model versioning (A-37), no red-team suite (A-38), scraper bug (A-39). Triaged as Stream 8 (LLM):
-  - L-1 **Decide the model strategy** (DECISION): fine-tune an open base (e.g. a 7-8B) with SFT+DPO, or start on a hosted model behind the same `openai_compatible` backend and defer training. The serving layer already supports either.
+  - L-1 **Model strategy: DECIDED (2026-12-05) hosted model first, fine-tune later once real data exists.** Built: `MODEL_BACKEND=anthropic` in `brain/shujaa/ml_workers/model_backends/anthropic_backend.py` (official SDK, Claude Opus 5.5 by default, effort from `ANTHROPIC_EFFORT`, server-side refusal fallbacks on, no sampling params), 9 unit tests against a fake client. Not yet run against the live API (needs a real ANTHROPIC_API_KEY). Note: user prompts and agent context now leave the platform for the hosted provider; this belongs in the privacy notice
   - L-2 Real training data: replace/augment the synthetic set with sourced, licensed, reviewed Kenyan finance text; dedupe; measure how templated the current set is before spending GPU on it (OPEN)
   - L-3 Eval harness FIRST (= A-36): numeric accuracy against FEE, refusal, hallucination, Swahili/Sheng; it is the gate for every later step (OPEN)
   - L-4 SFT run + checkpoint + `build_model.py` FROM real path (OPEN, needs GPU + L-1/L-2/L-3)
