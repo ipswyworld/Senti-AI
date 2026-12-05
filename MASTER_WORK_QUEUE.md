@@ -96,7 +96,7 @@ W8 before W9 · W2 ships with W22.
 | W17 | Delete/differentiate 7 unused templates | OPEN | |
 | W18 | Hand-author next ~60 prompts | OPEN | |
 | W19 | First `.override.toml` | OPEN | |
-| W20 | Decide fate of System B | DECISION | Owner asked for a one-page summary of System B first (`agents/runtime`, `swarms/`, `digital_workers/`, empty charter dirs) |
+| W20 | Decide fate of System B | DECIDED, IN PROGRESS | Owner (2026-12-05), after `docs/architecture/SYSTEM_B_SUMMARY.md`: retire most of it. Keep `swarms/missions` (planning uses it). DONE: `digital_workers/` removed. TODO (needs a compile): empty swarm folders, `_folded.rs` files, the `SentiAgentSystem` boot (= W23), the 12 unused staff routes in `agent_ops.rs`/`runtime_ops.rs`, unused `agents/runtime` surface; build W24/W10 on System A |
 
 ---
 
