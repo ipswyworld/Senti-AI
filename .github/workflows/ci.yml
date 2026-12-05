@@ -5,9 +5,11 @@ name: Senti CI/CD
 
 on:
   push:
-    branches: [main, staging, develop]
+    # A-55: the default branch is master; without it here CI never ran there, so deploy.yml (which fires on a
+    # successful CI run on master) could never trigger.
+    branches: [master, main, staging, develop]
   pull_request:
-    branches: [main, staging]
+    branches: [master, main, staging]
   release:
     types: [published]
 
