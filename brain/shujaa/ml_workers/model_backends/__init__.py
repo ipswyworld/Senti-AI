@@ -5,7 +5,7 @@ uses, based on the MODEL_BACKEND env var. Every worker that talks to an LLM
 once at import time instead of hardcoding Ollama's URL inline.
 
 Env vars:
-  MODEL_BACKEND        "ollama" (default) | "openai_compatible" | "anthropic"
+  MODEL_BACKEND        "ollama" (default) | "openai_compatible"
   SENTI_MODEL          model name/tag, default "senti-shujaa" - same var
                        every worker already read before this existed
   OLLAMA_URL           default "http://localhost:11434" (ollama backend only)
@@ -16,19 +16,12 @@ Env vars:
   MODEL_BACKEND_API_KEY  optional bearer token for the openai_compatible
                        backend (unused by default for local servers, needed
                        for hosted OpenAI-compatible APIs).
-  MODEL_BACKEND=anthropic  hosted Claude (L-1, until a trained Senti model
-                       exists). Credentials come from ANTHROPIC_API_KEY. Model
-                       from ANTHROPIC_MODEL (default "claude-opus-5-5"; SENTI_MODEL
-                       is a local model tag and is not used here), effort from
-                       ANTHROPIC_EFFORT (default "medium"), refusal fallbacks
-                       on unless ANTHROPIC_FALLBACKS=off.
 """
 import os
 
 from .base import ModelBackend, GenerateResult, ModelBackendError
 from .ollama_backend import OllamaBackend
 from .openai_compatible_backend import OpenAICompatibleBackend
-from .anthropic_backend import AnthropicBackend
 from .resilience import CircuitBreaker, CircuitBreakerConfig
 
 __all__ = [
@@ -61,13 +54,6 @@ def get_backend() -> ModelBackend:
             api_key=os.getenv("MODEL_BACKEND_API_KEY", ""),
         )
 
-    if kind == "anthropic":
-        return AnthropicBackend(
-            model=os.getenv("ANTHROPIC_MODEL", "claude-opus-5-5"),
-            effort=os.getenv("ANTHROPIC_EFFORT", "medium"),
-            fallbacks=os.getenv("ANTHROPIC_FALLBACKS", "on").strip().lower() != "off",
-        )
-
     raise RuntimeError(
-        f"Unknown MODEL_BACKEND '{kind}'. Valid values: 'ollama', 'openai_compatible', 'anthropic'."
+        f"Unknown MODEL_BACKEND '{kind}'. Valid values: 'ollama', 'openai_compatible'."
     )
