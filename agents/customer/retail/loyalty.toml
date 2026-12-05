@@ -44,3 +44,21 @@ tool_key      = "gen.chart_trend"
 required      = false
 max_retries   = 2
 timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "analytics.breakeven"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.vat"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.tot"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

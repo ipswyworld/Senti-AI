@@ -38,3 +38,21 @@ tool_key      = "gen.csv_export"
 required      = false
 max_retries   = 2
 timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "analytics.breakeven"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.vat"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.excel_budget"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

@@ -44,3 +44,9 @@ tool_key      = "doc.ocr"
 required      = false
 max_retries   = 2
 timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.csv_export"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

@@ -38,3 +38,27 @@ tool_key      = "doc.ocr"
 required      = false
 max_retries   = 2
 timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "analytics.budget_variance"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.vat"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.paye"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.excel_budget"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

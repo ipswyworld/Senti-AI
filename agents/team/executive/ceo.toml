@@ -44,3 +44,15 @@ tool_key      = "gen.pdf_summary"
 required      = false
 max_retries   = 2
 timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.pptx_board_pack"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "agent.board_pack"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
