@@ -8,6 +8,13 @@ import httpx
 logger = logging.getLogger("gl_engine")
 
 CONTROL_PLANE_URL = os.getenv("CONTROL_PLANE_URL", "http://localhost:8000")
+# /internal/ledger/* require a service-account key (core/api/src/auth/service_account.rs). This engine never sent one,
+# so every ledger post from POS, payroll, treasury and invoicing was refused with 401.
+LEDGER_SERVICE_ACCOUNT_KEY = os.getenv("LEDGER_SERVICE_ACCOUNT_KEY", "")
+
+
+def _ledger_headers() -> dict:
+    return {"X-Service-Account-Key": LEDGER_SERVICE_ACCOUNT_KEY} if LEDGER_SERVICE_ACCOUNT_KEY else {}
 PENNY = Decimal("0.01")
 
 
@@ -124,6 +131,7 @@ class GLEngine:
         async with httpx.AsyncClient() as client:
             resp = await client.post(
                 f"{CONTROL_PLANE_URL}/internal/ledger/post",
+                headers=_ledger_headers(),
                 json=payload,
                 timeout=10.0,
             )
@@ -145,6 +153,7 @@ class GLEngine:
         async with httpx.AsyncClient() as client:
             resp = await client.post(
                 f"{CONTROL_PLANE_URL}/internal/ledger/reverse",
+                headers=_ledger_headers(),
                 json=payload,
                 timeout=10.0,
             )
