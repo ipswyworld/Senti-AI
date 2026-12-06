@@ -24,8 +24,9 @@ class Ratchet(unittest.TestCase):
         p.write_text(json.dumps({"data": [{"totals": {"lines": {"percent": pct}}}]}))
         return p
 
-    def test_checked_in_floor_parses_and_is_zero_placeholder(self):
-        self.assertEqual(cr.read_floor(), 0.0)
+    def test_checked_in_floor_parses_to_a_percentage(self):
+        # Was pinned to the 0.0 placeholder; the floor has since been raised to a measured value.
+        self.assertTrue(0.0 <= cr.read_floor() <= 100.0)
 
     def test_read_floor_ignores_comments(self):
         self._floor("# c\n41.5  # trailing\n")
