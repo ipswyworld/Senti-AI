@@ -686,6 +686,48 @@ const EXPORT_EXCLUDED: &[(&str, &str)] = &[
 /// Rows per table included in the export; a table that hits it is flagged `truncated` rather than silently cut.
 const EXPORT_ROWS_PER_TABLE: i64 = 5000;
 
+// ---- Account erasure policy (A-62). Every table with a `user_hash` column is in exactly one of these lists; the
+// database-backed test `every_user_hash_table_has_an_erasure_rule` fails when a new one is in none. Policy: erase
+// personal data; keep records of money, security and business decisions but unlink them from the person.
+
+/// Tables the handler deletes from with its own statements (kept explicit for the ones with side effects or order).
+const ERASE_EXPLICIT: &[&str] = &[
+    "threads", "user_memory", "agent_memory", "agent_schedules", "personal_transactions", "passkey_credentials",
+    "notification_prefs", "api_keys", "webhook_endpoints", "tenant_members",
+];
+
+/// Personal content and per-user settings: the rows are deleted.
+const ERASE_DELETE: &[&str] = &[
+    "user_profiles", "user_time_profiles", "user_feedback", "issue_reports", "tasks", "reminders", "notification_log",
+    "market_portfolios", "market_watchlists", "market_alerts", "market_strategies", "trade_journal", "watchlist_entries",
+    "business_unit_members", "user_roles", "user_portal_assignments", "item_activations", "item_reviews",
+    "item_usage_events", "channel_identities", "mcp_connections", "artifact_edit_log", "artifact_presence",
+    "sandbox_sessions", "passkey_challenges", "user_security_attributes", "stepup_events", "backtests", "omni_events",
+    "search_query_log", "ab_results", "documents", "review_queue",
+];
+
+/// Records the business or the law needs to keep (money, security audit, decisions, evidence): the rows stay but
+/// `user_hash` is replaced by a single per-account tombstone, so they no longer point at the person.
+/// Limit: free text inside a kept row (for example a tool-call argument) is not scrubbed.
+const ERASE_ANONYMISE: &[&str] = &[
+    "audit_log", "session_audit", "fee_calculation_log", "ai_tool_calls", "decision_records", "api_usage_log",
+    "evidence_vault", "subscriptions", "senti_subscriptions",
+];
+
+/// Kept money records that name the person in a column other than `user_hash` (who drafted an invoice, who
+/// recorded a payment): the column is set to the same tombstone, so the record stays but no longer points at them.
+const ERASE_ANONYMISE_COLUMNS: &[(&str, &str)] = &[
+    ("sales_invoices", "created_by"),
+    ("sales_invoice_payments", "recorded_by"),
+];
+
+/// Kept as is, each with the stated reason.
+const ERASE_RETAIN: &[(&str, &str)] = &[
+    ("users", "the identity anchor is soft-deleted (is_active = false), not removed, so retained records stay consistent"),
+    ("privacy_dsr_requests", "the record that this erasure was requested is itself a compliance artefact and must outlive the account"),
+    ("canonical_customers", "a business's own customer records, not the account holder's personal data"),
+];
+
 /// Reads the caller's rows from every allowlisted table. Each table is read independently: a table that does not
 /// exist in this deployment, or that errors, is reported under `errors` and never fails or silently shrinks the rest.
 async fn export_user_tables(pg: &sqlx::PgPool, user_hash: &str) -> serde_json::Value {
@@ -939,6 +981,25 @@ pub async fn delete_my_account(
         .bind(&user_hash).execute(&mut *tx).await
         .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
+    // A-62: the rest of the personal data. Table names come from the constants above, never from input.
+    for table in ERASE_DELETE {
+        sqlx::query(&format!("DELETE FROM {table} WHERE user_hash = $1"))
+            .bind(&user_hash).execute(&mut *tx).await
+            .map_err(|e: sqlx::Error| AppError::Internal(format!("erasure of {table} failed: {e}")))?;
+    }
+    // Kept records are unlinked from the person, after the subscription cancellation above has been written.
+    let tombstone = format!("erased:{}", uuid::Uuid::new_v4());
+    for table in ERASE_ANONYMISE {
+        sqlx::query(&format!("UPDATE {table} SET user_hash = $2 WHERE user_hash = $1"))
+            .bind(&user_hash).bind(&tombstone).execute(&mut *tx).await
+            .map_err(|e: sqlx::Error| AppError::Internal(format!("anonymising {table} failed: {e}")))?;
+    }
+    for (table, column) in ERASE_ANONYMISE_COLUMNS {
+        sqlx::query(&format!("UPDATE {table} SET {column} = $2 WHERE {column} = $1"))
+            .bind(&user_hash).bind(&tombstone).execute(&mut *tx).await
+            .map_err(|e: sqlx::Error| AppError::Internal(format!("anonymising {table}.{column} failed: {e}")))?;
+    }
+
     // Soft-delete the identity anchor itself, real and effective for
     // personal-tier re-login (auth::handlers::auth::personal_login checks
     // is_active and rejects with "Account is disabled"). user_hash stays
@@ -989,6 +1050,63 @@ mod dsr_coverage_tests {
         let missing: Vec<String> = rows.iter().map(|r| r.get::<String, _>("table_name"))
             .filter(|t| !accounted.contains(t.as_str())).collect();
         assert!(missing.is_empty(), "user_hash tables missing from the data export (add to EXPORT_USER_TABLES or EXPORT_EXCLUDED with a reason): {missing:?}");
+    }
+
+    /// Every table with a `user_hash` column must have an erasure rule (explicit delete, delete, anonymise, or retain
+    /// with a reason), so deleting an account can never silently skip a new table. Skipped when no DB is reachable.
+    #[tokio::test]
+    async fn every_user_hash_table_has_an_erasure_rule() {
+        let Ok(url) = std::env::var("DATABASE_URL") else { return };
+        let Ok(pg) = sqlx::PgPool::connect(&url).await else { return };
+        let rows = sqlx::query(
+            "SELECT DISTINCT c.table_name FROM information_schema.columns c \
+             JOIN pg_class k ON k.relname = c.table_name AND k.relnamespace = 'public'::regnamespace \
+             WHERE c.column_name = 'user_hash' AND c.table_schema = 'public' \
+               AND k.relkind IN ('r', 'p') AND NOT k.relispartition AND c.table_name NOT LIKE '%pre_partition_backup'",
+        )
+        .fetch_all(&pg)
+        .await
+        .unwrap();
+        let ruled: std::collections::HashSet<&str> = ERASE_EXPLICIT.iter().copied()
+            .chain(ERASE_DELETE.iter().copied())
+            .chain(ERASE_ANONYMISE.iter().copied())
+            .chain(ERASE_RETAIN.iter().map(|(t, _)| *t))
+            .collect();
+        let missing: Vec<String> = rows.iter().map(|r| r.get::<String, _>("table_name"))
+            .filter(|t| !ruled.contains(t.as_str())).collect();
+        assert!(missing.is_empty(), "user_hash tables with no erasure rule (add to ERASE_* in me.rs): {missing:?}");
+    }
+
+    #[test]
+    fn erasure_lists_are_disjoint_and_safe_identifiers() {
+        let mut seen = std::collections::HashSet::new();
+        for t in ERASE_EXPLICIT.iter().chain(ERASE_DELETE).chain(ERASE_ANONYMISE).copied()
+            .chain(ERASE_RETAIN.iter().map(|(t, _)| *t))
+        {
+            assert!(seen.insert(t), "{t} appears in more than one erasure list");
+            assert!(t.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_'), "unsafe table name {t}");
+        }
+        for (t, why) in ERASE_RETAIN { assert!(!why.is_empty(), "{t} needs a reason"); }
+        for (t, c) in ERASE_ANONYMISE_COLUMNS {
+            for ident in [t, c] {
+                assert!(ident.chars().all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '_'), "unsafe identifier {ident}");
+            }
+        }
+    }
+
+    /// Each column-level anonymise rule names a real column, so a rename cannot silently stop the unlinking.
+    /// Skipped when no DB is reachable.
+    #[tokio::test]
+    async fn anonymised_person_columns_exist() {
+        let Ok(url) = std::env::var("DATABASE_URL") else { return };
+        let Ok(pg) = sqlx::PgPool::connect(&url).await else { return };
+        for (table, column) in ERASE_ANONYMISE_COLUMNS {
+            let found: Option<i32> = sqlx::query_scalar(
+                "SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 AND column_name = $2",
+            )
+            .bind(table).bind(column).fetch_optional(&pg).await.unwrap();
+            assert!(found.is_some(), "{table}.{column} does not exist");
+        }
     }
 
     #[test]
