@@ -634,6 +634,8 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/tenant/users",                       get(ict_admin::list_tenant_users))
         .route("/api/v2/tenant/users/:hash/assign-portal",   post(ict_admin::assign_portal))
         .route("/api/v2/tenant/users/invite",                post(ict_admin::invite_user))
+        .route("/api/v2/tenant/users/:hash/role",            patch(ict_admin::change_member_role))
+        .route("/api/v2/tenant/users/:hash",                 delete(ict_admin::remove_member))
         .route("/api/v2/tenant/branding",                    get(ict_admin::get_branding))
         .route("/api/v2/tenant/branding",                    put(ict_admin::update_branding))
         .route("/api/v2/tenant/roles",                       get(ict_admin::list_roles))
@@ -983,6 +985,12 @@ pub fn build(state: AppState) -> Router {
         .layer(axum_middleware::from_fn_with_state(
             state.clone(),
             crate::middleware::require_staff::require_staff_middleware,
+        ))
+        // A-45 owner RBAC: the caller's role inside their workspace (tenant_members.role) must meet the minimum
+        // named for the route in middleware/workspace_roles.rs (invites, payroll approval, ledger, refunds, ...).
+        .layer(axum_middleware::from_fn_with_state(
+            state.clone(),
+            crate::middleware::require_workspace_role::require_workspace_role_middleware,
         ))
         .layer(axum_middleware::from_fn(
             crate::middleware::session_audit::session_audit_middleware,

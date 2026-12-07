@@ -97,7 +97,8 @@ const STAFF_ONLY_ROUTES: &[(&str, &str)] = &[
     ("POST", "/api/v2/momo/transfer"),
 ];
 
-fn matches_pattern(pattern: &str, path: &str) -> bool {
+/// Shared with workspace_roles.rs.
+pub(crate) fn matches_pattern(pattern: &str, path: &str) -> bool {
     let mut pat = pattern.split('/');
     let mut seg = path.split('/');
     loop {

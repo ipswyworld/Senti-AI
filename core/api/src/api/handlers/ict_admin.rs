@@ -364,6 +364,52 @@ pub async fn assign_portal(
     Ok(Json(serde_json::json!({"ok": true})))
 }
 
+/// The caller's role in `tenant_id` (A-45). The route middleware has already checked the minimum; handlers that
+/// grant or remove roles need the exact value.
+async fn caller_role(state: &AppState, auth: &AuthUser, tenant_id: &str) -> Result<String, AppError> {
+    crate::middleware::require_workspace_role::member_role(&state.pg, &auth.user_hash, tenant_id)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?
+        .ok_or_else(|| AppError::Forbidden("You are not a member of this workspace".to_string()))
+}
+
+/// A built-in role, or a custom role key this workspace defined in tenant_roles.
+async fn require_known_role(state: &AppState, tenant_id: &str, role: &str) -> Result<(), AppError> {
+    if crate::middleware::workspace_roles::BUILTIN_ROLES.contains(&role) {
+        return Ok(());
+    }
+    let custom: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM tenant_roles WHERE tenant_id = $1 AND role_key = $2 AND is_active = TRUE)",
+    )
+    .bind(tenant_id)
+    .bind(role)
+    .fetch_one(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+    if custom { Ok(()) } else { Err(AppError::Validation(format!("unknown role '{role}'"))) }
+}
+
+async fn owner_count(state: &AppState, tenant_id: &str) -> Result<i64, AppError> {
+    sqlx::query_scalar("SELECT COUNT(*) FROM tenant_members WHERE tenant_id = $1 AND role IN ('owner', 'org_admin')")
+        .bind(tenant_id)
+        .fetch_one(&state.pg)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))
+}
+
+async fn audit(state: &AppState, tenant_id: &str, actor: &str, action: &str, entity_id: &str) {
+    let _ = sqlx::query(
+        "INSERT INTO ict_admin_audit (tenant_id, admin_user_hash, action, entity_type, entity_id) \
+         VALUES ($1, $2, $3, 'user_assignment', $4)",
+    )
+    .bind(tenant_id)
+    .bind(actor)
+    .bind(action)
+    .bind(entity_id)
+    .execute(&state.pg)
+    .await;
+}
+
 pub async fn invite_user(
     State(state): State<AppState>,
     auth:         AuthUser,
@@ -371,25 +417,37 @@ pub async fn invite_user(
 ) -> Result<Json<serde_json::Value>, AppError> {
     let tenant_id = auth.tenant_id.as_deref().ok_or_else(|| AppError::Auth("No tenant context".to_string()))?;
 
-    let user_hash = crate::security::hashing::hash_pii(&input.email, &state.config.jwt_secret);
+    // A-45: any member could invite anyone with any role, including the workspace's admin. Now only an admin or
+    // owner invites, never above their own role, and only an owner makes another owner.
+    let own = caller_role(&state, &auth, tenant_id).await?;
+    require_known_role(&state, tenant_id, &input.role).await?;
+    if !crate::middleware::workspace_roles::can_grant(&own, &input.role) {
+        return Err(AppError::Forbidden(format!("Your role ({own}) cannot grant the {} role", input.role)));
+    }
 
-    // Insert user row
+    let user_hash = crate::security::hashing::hash_pii(&input.email, &state.config.jwt_secret);
+    let tier: String = sqlx::query_scalar("SELECT tier FROM tenants WHERE tenant_id = $1")
+        .bind(tenant_id)
+        .fetch_one(&state.pg)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    // An existing account keeps its own name and tier.
     sqlx::query(
-        "INSERT INTO users (user_hash, tier, name_display) \
-         VALUES ($1, 'institutional', $2) \
-         ON CONFLICT (user_hash) DO UPDATE SET name_display = $2"
+        "INSERT INTO users (user_hash, tier, name_display) VALUES ($1, $2, $3) ON CONFLICT (user_hash) DO NOTHING"
     )
     .bind(&user_hash)
+    .bind(&tier)
     .bind(&input.name)
     .execute(&state.pg)
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
 
-    // Insert tenant member row
-    sqlx::query(
-        "INSERT INTO tenant_members (user_hash, tenant_id, role) \
-         VALUES ($1, $2, $3) \
-         ON CONFLICT (user_hash, tenant_id) DO UPDATE SET role = $3"
+    // Inviting an existing member used to overwrite their role (an admin could demote the owner by re-inviting
+    // them as a member). Role changes go through change_member_role, which checks who may change whom.
+    let added = sqlx::query(
+        "INSERT INTO tenant_members (user_hash, tenant_id, role) VALUES ($1, $2, $3) \
+         ON CONFLICT (user_hash, tenant_id) DO NOTHING"
     )
     .bind(&user_hash)
     .bind(tenant_id)
@@ -397,22 +455,95 @@ pub async fn invite_user(
     .execute(&state.pg)
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
+    if added.rows_affected() == 0 {
+        return Err(AppError::Conflict("Already a member of this workspace; change their role instead".to_string()));
+    }
 
-    // Audit log
-    let _ = sqlx::query(
-        "INSERT INTO ict_admin_audit (tenant_id, admin_user_hash, action, entity_type, entity_id) \
-         VALUES ($1, $2, 'invite_user', 'user_assignment', $3)"
-    )
-    .bind(tenant_id)
-    .bind(&auth.user_hash)
-    .bind(&user_hash)
-    .execute(&state.pg)
-    .await;
+    audit(&state, tenant_id, &auth.user_hash, "invite_user", &user_hash).await;
 
     Ok(Json(serde_json::json!({
         "invited_user_hash": user_hash,
+        "role": input.role,
         "status": "invited"
     })))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ChangeRoleInput {
+    pub role: String,
+}
+
+/// PATCH /api/v2/tenant/users/:hash/role (A-45).
+pub async fn change_member_role(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+    Path(hash):   Path<String>,
+    Json(input):  Json<ChangeRoleInput>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    use crate::middleware::workspace_roles::{can_grant, can_manage, is_owner};
+    let tenant_id = auth.tenant_id.as_deref().ok_or_else(|| AppError::Auth("No tenant context".to_string()))?;
+    let own = caller_role(&state, &auth, tenant_id).await?;
+    let current = crate::middleware::require_workspace_role::member_role(&state.pg, &hash, tenant_id)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?
+        .ok_or_else(|| AppError::NotFound("No such member in this workspace".to_string()))?;
+    require_known_role(&state, tenant_id, &input.role).await?;
+
+    let self_change = hash == auth.user_hash;
+    if !self_change && !can_manage(&own, &current) {
+        return Err(AppError::Forbidden(format!("Your role ({own}) cannot change a {current}")));
+    }
+    if !can_grant(&own, &input.role) {
+        return Err(AppError::Forbidden(format!("Your role ({own}) cannot grant the {} role", input.role)));
+    }
+    if is_owner(&current) && !is_owner(&input.role) && owner_count(&state, tenant_id).await? <= 1 {
+        return Err(AppError::Conflict("A workspace must keep at least one owner; make someone else owner first".to_string()));
+    }
+
+    sqlx::query("UPDATE tenant_members SET role = $1 WHERE user_hash = $2 AND tenant_id = $3")
+        .bind(&input.role)
+        .bind(&hash)
+        .bind(tenant_id)
+        .execute(&state.pg)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+    audit(&state, tenant_id, &auth.user_hash, &format!("change_role:{current}->{}", input.role), &hash).await;
+
+    Ok(Json(serde_json::json!({ "user_hash": hash, "previous_role": current, "role": input.role })))
+}
+
+/// DELETE /api/v2/tenant/users/:hash (A-45): removes the member from this workspace (their account stays).
+pub async fn remove_member(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+    Path(hash):   Path<String>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    use crate::middleware::workspace_roles::{can_manage, is_owner};
+    let tenant_id = auth.tenant_id.as_deref().ok_or_else(|| AppError::Auth("No tenant context".to_string()))?;
+    let own = caller_role(&state, &auth, tenant_id).await?;
+    let current = crate::middleware::require_workspace_role::member_role(&state.pg, &hash, tenant_id)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?
+        .ok_or_else(|| AppError::NotFound("No such member in this workspace".to_string()))?;
+
+    if hash != auth.user_hash && !can_manage(&own, &current) {
+        return Err(AppError::Forbidden(format!("Your role ({own}) cannot remove a {current}")));
+    }
+    if is_owner(&current) && owner_count(&state, tenant_id).await? <= 1 {
+        return Err(AppError::Conflict("The last owner cannot be removed".to_string()));
+    }
+
+    let mut tx = state.pg.begin().await.map_err(|e| AppError::Internal(e.to_string()))?;
+    sqlx::query("DELETE FROM user_portal_assignments WHERE user_hash = $1 AND tenant_id = $2")
+        .bind(&hash).bind(tenant_id)
+        .execute(&mut *tx).await.map_err(|e| AppError::Internal(e.to_string()))?;
+    sqlx::query("DELETE FROM tenant_members WHERE user_hash = $1 AND tenant_id = $2")
+        .bind(&hash).bind(tenant_id)
+        .execute(&mut *tx).await.map_err(|e| AppError::Internal(e.to_string()))?;
+    tx.commit().await.map_err(|e| AppError::Internal(e.to_string()))?;
+    audit(&state, tenant_id, &auth.user_hash, "remove_member", &hash).await;
+
+    Ok(Json(serde_json::json!({ "user_hash": hash, "status": "removed" })))
 }
 
 pub async fn get_branding(
