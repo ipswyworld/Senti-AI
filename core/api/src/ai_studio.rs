@@ -8,6 +8,14 @@ use serde::Deserialize;
 use uuid::Uuid;
 use crate::{AppState, error::AppError, auth::Claims};
 
+/// Studio agents belong to a workspace. Tenant-less (personal) callers used to fall back to the shared literal
+/// "personal", so every personal user could list, read, edit and test every other personal user's agents (A-63).
+/// Invoking already required a workspace; now every studio route does.
+fn studio_tenant(claims: &Claims) -> Result<String, AppError> {
+    claims.tenant_id.clone().filter(|t| !t.is_empty())
+        .ok_or_else(|| AppError::Forbidden("Studio agents need a business or institutional workspace".to_string()))
+}
+
 #[derive(Debug, Deserialize)]
 pub struct CreateStudioAgentPayload {
     pub agent_key:        String,
@@ -23,7 +31,7 @@ pub async fn create_agent(
     claims: Claims,
     Json(payload): Json<CreateStudioAgentPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = studio_tenant(&claims)?;
     let created_by = claims.sub.clone();
     let agent_id = Uuid::new_v4();
 
@@ -57,7 +65,7 @@ pub async fn list_agents(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<Vec<serde_json::Value>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = studio_tenant(&claims)?;
     let rows = sqlx::query!(
         r#"SELECT agent_id, agent_key, display_name, allowed_tools, is_active
            FROM studio_agents WHERE tenant_id = $1 ORDER BY created_at DESC"#,
@@ -75,11 +83,16 @@ pub async fn list_agents(
 
 pub async fn deactivate_agent(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Path(agent_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    sqlx::query!("UPDATE studio_agents SET is_active = FALSE WHERE agent_id = $1", agent_id)
+    // Scoped to the caller's workspace: this used to deactivate any workspace's agent given its id.
+    let tenant_id = studio_tenant(&claims)?;
+    let done = sqlx::query!("UPDATE studio_agents SET is_active = FALSE WHERE agent_id = $1 AND tenant_id = $2", agent_id, tenant_id)
         .execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    if done.rows_affected() == 0 {
+        return Err(AppError::NotFound(format!("studio agent {} not found", agent_id)));
+    }
     Ok(Json(serde_json::json!({ "agent_id": agent_id, "status": "deactivated" })))
 }
 
@@ -88,7 +101,7 @@ pub async fn get_agent(
     claims: Claims,
     Path(agent_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = studio_tenant(&claims)?;
     let row = sqlx::query!(
         r#"SELECT agent_id, agent_key, display_name, description, system_prompt, allowed_tools, trigger_keywords, is_active, created_at, updated_at
            FROM studio_agents WHERE agent_id = $1 AND tenant_id = $2"#,
@@ -123,7 +136,7 @@ pub async fn update_agent(
     Path(agent_id): Path<Uuid>,
     Json(payload): Json<UpdateStudioAgentPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = studio_tenant(&claims)?;
 
     if let Some(tools) = &payload.allowed_tools {
         let unknown: Vec<&String> = tools.iter()
@@ -174,7 +187,7 @@ pub async fn test_agent(
     Path(agent_id): Path<Uuid>,
     Json(payload): Json<TestAgentPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = studio_tenant(&claims)?;
     let row = sqlx::query!(
         "SELECT trigger_keywords, allowed_tools, system_prompt FROM studio_agents WHERE agent_id = $1 AND tenant_id = $2",
         agent_id, tenant_id,
@@ -217,8 +230,7 @@ pub async fn invoke_studio_agent(
     Json(payload): Json<InvokeStudioAgentPayload>,
 ) -> Result<(axum::http::StatusCode, Json<serde_json::Value>), AppError> {
     use senti_agent_base::execution::{run_agent_turn, AgentTask};
-    let tenant_id = claims.tenant_id.clone().filter(|t| !t.is_empty())
-        .ok_or_else(|| AppError::Forbidden("Studio agents need a business or institutional workspace".to_string()))?;
+    let tenant_id = studio_tenant(&claims)?;
     if payload.input.trim().is_empty() {
         return Err(AppError::Validation("input is required".to_string()));
     }
