@@ -661,3 +661,62 @@ pub async fn proxy_data_lineage_trace(
     let url = format!("http://localhost:8320/business/data-lineage/{}{}", id, query);
     proxy_to(&url, req).await
 }
+
+// ── A-45: SALES INVOICES, RECEIPTS, KRA VAT EXPORT ───────────────
+// All go through proxy_to, so tenant_id is pinned to the caller's workspace and x-senti-user-id to the caller.
+// Who may do what (issue, void, export) is enforced by middleware/require_workspace_role.rs before these run.
+
+fn with_query(path: &str, req: &Request) -> String {
+    let query = req.uri().query().map(|q| format!("?{}", q)).unwrap_or_default();
+    format!("http://localhost:8320{}{}", path, query)
+}
+
+pub async fn proxy_invoice_create(req: Request) -> Result<impl IntoResponse, AppError> {
+    proxy_to("http://localhost:8320/business/invoices", req).await
+}
+
+pub async fn proxy_invoice_list(req: Request) -> Result<impl IntoResponse, AppError> {
+    let url = with_query("/business/invoices", &req);
+    proxy_to(&url, req).await
+}
+
+pub async fn proxy_invoice_ar_aging(req: Request) -> Result<impl IntoResponse, AppError> {
+    let url = with_query("/business/invoices/ar-aging", &req);
+    proxy_to(&url, req).await
+}
+
+pub async fn proxy_invoice_get(Path(id): Path<uuid::Uuid>, req: Request) -> Result<impl IntoResponse, AppError> {
+    let url = with_query(&format!("/business/invoices/{id}"), &req);
+    proxy_to(&url, req).await
+}
+
+pub async fn proxy_invoice_issue(Path(id): Path<uuid::Uuid>, req: Request) -> Result<impl IntoResponse, AppError> {
+    proxy_to(&format!("http://localhost:8320/business/invoices/{id}/issue"), req).await
+}
+
+pub async fn proxy_invoice_payment(Path(id): Path<uuid::Uuid>, req: Request) -> Result<impl IntoResponse, AppError> {
+    proxy_to(&format!("http://localhost:8320/business/invoices/{id}/payments"), req).await
+}
+
+pub async fn proxy_invoice_void(Path(id): Path<uuid::Uuid>, req: Request) -> Result<impl IntoResponse, AppError> {
+    proxy_to(&format!("http://localhost:8320/business/invoices/{id}/void"), req).await
+}
+
+pub async fn proxy_receipt_send(req: Request) -> Result<impl IntoResponse, AppError> {
+    proxy_to("http://localhost:8320/business/receipts/send", req).await
+}
+
+pub async fn proxy_receipt_list(req: Request) -> Result<impl IntoResponse, AppError> {
+    let url = with_query("/business/receipts", &req);
+    proxy_to(&url, req).await
+}
+
+pub async fn proxy_kra_vat_summary(req: Request) -> Result<impl IntoResponse, AppError> {
+    let url = with_query("/business/kra/vat-summary", &req);
+    proxy_to(&url, req).await
+}
+
+pub async fn proxy_kra_vat_export(req: Request) -> Result<impl IntoResponse, AppError> {
+    let url = with_query("/business/kra/vat-export", &req);
+    proxy_to(&url, req).await
+}

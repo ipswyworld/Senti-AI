@@ -807,6 +807,17 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/business/suppliers/invoices",        post(business::proxy_supplier_invoice_create))
         .route("/api/v2/business/suppliers/invoices/:id/approve", post(business::proxy_supplier_invoice_approve))
         .route("/api/v2/business/suppliers/ap-aging",        get(business::proxy_supplier_ap_aging))
+        // ── A-45: SALES INVOICES, RECEIPTS, KRA VAT EXPORT ─────────────
+        .route("/api/v2/business/invoices",                  post(business::proxy_invoice_create).get(business::proxy_invoice_list))
+        .route("/api/v2/business/invoices/ar-aging",         get(business::proxy_invoice_ar_aging))
+        .route("/api/v2/business/invoices/:id",              get(business::proxy_invoice_get))
+        .route("/api/v2/business/invoices/:id/issue",        post(business::proxy_invoice_issue))
+        .route("/api/v2/business/invoices/:id/payments",     post(business::proxy_invoice_payment))
+        .route("/api/v2/business/invoices/:id/void",         post(business::proxy_invoice_void))
+        .route("/api/v2/business/receipts/send",             post(business::proxy_receipt_send))
+        .route("/api/v2/business/receipts",                  get(business::proxy_receipt_list))
+        .route("/api/v2/business/kra/vat-summary",           get(business::proxy_kra_vat_summary))
+        .route("/api/v2/business/kra/vat-export",            get(business::proxy_kra_vat_export))
 
         // ── PAYMENT LINKS ─────────────────────────────────────────────
         .route("/api/v2/business/payment-links",             post(business::proxy_payment_link_create).get(business::proxy_payment_link_list))
