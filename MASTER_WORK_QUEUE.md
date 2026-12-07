@@ -23,6 +23,13 @@ Triage moves it into a stream with an ID. Do not create new side files.
 - **O-10 pricing:** defer outcome fees; subscription pricing plus a quarterly outcome report; outcome fees later only for discrete auditable findings.
 - **Order of work:** (1) 38 proxy route-permission gaps, (2) F-3 fee tests + A-30 engine merge + the tax fixes above, (3) A-45 screens, (4) W24/W10/W12, (5) A-06 vault, W18 prompts, A-28 runbook.
 
+## Progress 2026-12-07 (after the owner decisions above)
+
+- **Step 1, done (26ad5aff):** the 38 PROXY_NO_IDENTITY routes (fee calculators, currency, markets, sanitizer) now forward the verified caller only (`bind_caller`); 7 unrouted proxies removed. Route-auth baseline 61 -> 23.
+- **PhD testbed, Phase A, done (7879a9d3, 51782223, 948275cb):** statutory rules versioned by date with sources and an `unverified` list per pack; Kenya 6 versions (ToT 3% -> 1.5% on 2024-03-19 per KRA; SHIF from 2024-10-01; SHIF + housing levy deductible from 2024-12-27; NSSF Years 2-4), Uganda 2, Tanzania 1; one source for Rust and Python; NO_RULE instead of falling back. Rust PAYE no longer taxes gross pay. **Corrections to the decisions above, from KRA's own documents:** ToT is 1.5% from 19 Mar 2024 (3% only 1 Jul 2023 - 18 Mar 2024); residential rent is 7.5% (MRI, from 1 Jan 2024), 10% is commercial rent. SMS channel adapter; docs/architecture/FORMULA_ENGINES.md.
+- **PhD testbed, Phase B, done (6dadd8f4):** FHP E4 refusal codes + Clarify, E1 FactHandle, E5 validity binding (STALE_RULE / NO_RULE / OUT_OF_SCOPE), E6 EN/SW renderer under SMS 160 / USSD 182, E7 replay records. E2 and proofs out of scope.
+- **Next in the agreed order:** F-3 fee tests + A-30 engine merge, then A-45 screens, W24/W10/W12, A-06, W18, A-28.
+
 ## Sources folded into this queue
 
 | Code | Source file | What it is |
