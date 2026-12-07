@@ -53,12 +53,144 @@ async fn proxy_to(url: &str, req: Request) -> Result<impl IntoResponse, AppError
     let base = std::env::var("BUSINESS_ENGINE_URL").unwrap_or_else(|_| "http://localhost:8320".to_string());
     let url = url.replace("http://localhost:8320", &base);
 
+    // A-60 (cross-tenant): the business engine does not authenticate; it trusts the `tenant_id` it is given. This
+    // proxy used to forward the caller's query and body untouched, so any logged-in user could read or write ANOTHER
+    // business's ledger, payroll or invoices by sending that business's tenant_id. The gateway has already verified
+    // the token (RlsContext); every request is now pinned to the caller's own workspace before it is forwarded.
+    let ctx = req.extensions().get::<crate::middleware::rls_context::RlsContext>().cloned()
+        .ok_or_else(|| AppError::Auth("missing request context".to_string()))?;
+
     let method = req.method().clone();
-    let headers = req.headers().clone();
+    let mut headers = req.headers().clone();
+    let content_type = headers.get(axum::http::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let body_bytes = axum::body::to_bytes(req.into_body(), 50 * 1024 * 1024).await
         .map_err(|e| AppError::Validation(e.to_string()))?;
-    
+
+    // The engine records who drafted, issued or paid something from this header; never trust a client-sent one.
+    headers.remove("x-senti-user-id");
+    if let Ok(v) = axum::http::HeaderValue::from_str(&ctx.user_id) {
+        headers.insert("x-senti-user-id", v);
+    }
+    // Staff operate across workspaces from the Control Centre: forwarded as sent.
+    if ctx.role == "staff" {
+        return forward_request(method, &url, headers, body_bytes).await;
+    }
+    if ctx.tenant_id.is_empty() || ctx.tenant_id == "personal" {
+        return Err(AppError::Forbidden("Business features need a business or institutional workspace".to_string()));
+    }
+    let (url, body_bytes) = pin_field(&url, &content_type, body_bytes, "tenant_id", &ctx.tenant_id)
+        .map_err(AppError::Forbidden)?;
+    if let Ok(v) = axum::http::HeaderValue::from_str(&ctx.tenant_id) {
+        headers.insert("x-senti-tenant-id", v);
+    }
     forward_request(method, &url, headers, body_bytes).await
+}
+
+/// Pins `field` to `value` in a request bound for a service that trusts it (business engine, ERP, docgen, bank
+/// import): any `field` in the query string is replaced, a JSON object body (or each object in a JSON array body)
+/// gets `field` set, and a multipart body naming a different value is refused. Shared by the proxy modules.
+pub(crate) fn pin_field(
+    url: &str,
+    content_type: &str,
+    body: axum::body::Bytes,
+    field: &str,
+    tenant: &str,
+) -> Result<(String, axum::body::Bytes), String> {
+    let mut parsed = reqwest::Url::parse(url).map_err(|e| format!("bad upstream url: {e}"))?;
+    let kept: Vec<(String, String)> = parsed.query_pairs()
+        .filter(|(k, _)| k != field)
+        .map(|(k, v)| (k.into_owned(), v.into_owned()))
+        .collect();
+    {
+        let mut q = parsed.query_pairs_mut();
+        q.clear();
+        for (k, v) in &kept {
+            q.append_pair(k, v);
+        }
+        q.append_pair(field, tenant);
+    }
+
+    let ct = content_type.to_ascii_lowercase();
+    let body = if body.is_empty() {
+        body
+    } else if ct.starts_with("application/json") {
+        let mut value: serde_json::Value = serde_json::from_slice(&body).map_err(|_| "request body is not valid JSON".to_string())?;
+        let set = |v: &mut serde_json::Value| {
+            if let Some(obj) = v.as_object_mut() {
+                obj.insert(field.to_string(), serde_json::Value::String(tenant.to_string()));
+            }
+        };
+        match &mut value {
+            serde_json::Value::Array(items) => items.iter_mut().for_each(set),
+            other => set(other),
+        }
+        axum::body::Bytes::from(serde_json::to_vec(&value).map_err(|e| e.to_string())?)
+    } else if ct.starts_with("multipart/form-data") {
+        if let Some(claimed) = multipart_field(&body, field) {
+            if claimed != tenant {
+                return Err(format!("{field} does not match your account"));
+            }
+        }
+        body
+    } else {
+        body
+    };
+    Ok((parsed.to_string(), body))
+}
+
+/// The text value of a simple multipart form field, if present (enough to check a tenant_id field).
+fn multipart_field(body: &[u8], name: &str) -> Option<String> {
+    let text = String::from_utf8_lossy(body);
+    let marker = format!("name=\"{name}\"");
+    let at = text.find(&marker)?;
+    let rest = &text[at + marker.len()..];
+    let start = rest.find("\r\n\r\n").map(|i| i + 4).or_else(|| rest.find("\n\n").map(|i| i + 2))?;
+    let value = &rest[start..];
+    let end = value.find("\r\n").or_else(|| value.find('\n')).unwrap_or(value.len());
+    Some(value[..end].trim().to_string())
+}
+
+#[cfg(test)]
+mod tenant_scope_tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+
+    #[test]
+    fn query_tenant_is_replaced_not_appended_twice() {
+        let (u, _) = pin_field("http://x/gl/balance-sheet?tenant_id=victim&period=2026-01", "", axum::body::Bytes::new(), "tenant_id", "me").unwrap();
+        assert!(u.contains("tenant_id=me") && !u.contains("victim") && u.contains("period=2026-01"), "{u}");
+        assert_eq!(u.matches("tenant_id=").count(), 1);
+    }
+
+    #[test]
+    fn json_object_and_array_bodies_are_pinned() {
+        let (_, b) = pin_field("http://x/gl/journal", "application/json", axum::body::Bytes::from(r#"{"tenant_id":"victim","amount":5}"#), "tenant_id", "me").unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&b).unwrap();
+        assert_eq!((v["tenant_id"].as_str(), v["amount"].as_i64()), (Some("me"), Some(5)));
+        let (_, b) = pin_field("http://x/y", "application/json; charset=utf-8", axum::body::Bytes::from(r#"[{"a":1},{"tenant_id":"victim"}]"#), "tenant_id", "me").unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&b).unwrap();
+        assert!(v.as_array().unwrap().iter().all(|o| o["tenant_id"] == "me"));
+    }
+
+    #[test]
+    fn json_body_without_tenant_gets_one() {
+        let (_, b) = pin_field("http://x/y", "application/json", axum::body::Bytes::from(r#"{"name":"n"}"#), "tenant_id", "me").unwrap();
+        assert_eq!(serde_json::from_slice::<serde_json::Value>(&b).unwrap()["tenant_id"], "me");
+    }
+
+    #[test]
+    fn invalid_json_is_refused_rather_than_forwarded_unscoped() {
+        assert!(pin_field("http://x/y", "application/json", axum::body::Bytes::from("{oops"), "tenant_id", "me").is_err());
+    }
+
+    #[test]
+    fn multipart_with_another_tenant_is_refused() {
+        let body = "--B\r\nContent-Disposition: form-data; name=\"tenant_id\"\r\n\r\nvictim\r\n--B--\r\n";
+        assert!(pin_field("http://x/up", "multipart/form-data; boundary=B", axum::body::Bytes::from(body), "tenant_id", "me").is_err());
+        let ok = "--B\r\nContent-Disposition: form-data; name=\"tenant_id\"\r\n\r\nme\r\n--B--\r\n";
+        assert!(pin_field("http://x/up", "multipart/form-data; boundary=B", axum::body::Bytes::from(ok), "tenant_id", "me").is_ok());
+    }
 }
 
 // ── GL ────────────────────────────────────────────────────────

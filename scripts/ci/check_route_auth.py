@@ -455,6 +455,20 @@ def rel(p) -> str:
         return str(p).replace("\\", "/")
 
 
+def _norm(path) -> str:
+    return str(path).replace("\\", "/")
+
+
+def _pins_caller(text: str) -> bool:
+    """True when the file's `proxy_to` takes the caller from RlsContext and pins it with pin_field (A-60)."""
+    a = text.find("async fn proxy_to(")
+    if a < 0:
+        return False
+    z = text.find("\n}\n", a)
+    body = text[a:z if z > 0 else len(text)]
+    return "RlsContext" in body and "pin_field(" in body
+
+
 def analyze(route_sources: dict, fn_sources: dict, staff_text: str, rls_text: str, allow=None) -> dict:
     allow = PUBLIC_ALLOWLIST if allow is None else allow
     staff = parse_staff(staff_text)
@@ -464,6 +478,7 @@ def analyze(route_sources: dict, fn_sources: dict, staff_text: str, rls_text: st
         routes += parse_routes(t, f)
     wanted = {r["handler"].split("::")[-1] for r in routes if not r["handler"].startswith("<")}
     idx = index_fns(fn_sources, wanted)
+    pinned = {_norm(f) for f, t in fn_sources.items() if _pins_caller(t)}
     results = []
     for r in routes:
         rec = dict(r)
@@ -476,6 +491,9 @@ def analyze(route_sources: dict, fn_sources: dict, staff_text: str, rls_text: st
             rec.update(kind="unresolved", file=r["file"], line=r["line"], fn=None, identity_params=[])
         else:
             c = classify_fn(fn)
+            # A pass-through whose module's proxy_to pins tenant/user from the verified RlsContext binds identity.
+            if c["kind"] == "none" and _norm(fn["file"]) in pinned and "proxy_to(" in fn["body"]:
+                c["kind"] = "identity"
             rec.update(kind=c["kind"], identity_params=c["identity_params"], file=fn["file"], line=fn["line"], fn=fn)
         rec["category"] = categorize(rec)
         results.append(rec)

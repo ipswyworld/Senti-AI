@@ -155,9 +155,20 @@ pub async fn uninstall_plugin(
 /// nothing surfaced this before since the events themselves didn't exist.
 pub async fn plugin_history(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Path(plugin_id): Path<Uuid>,
 ) -> Result<Json<Vec<events::PackEventRow>>, AppError> {
+    // A-60: same visibility rule as get_plugin (a public plugin, or one of the caller's workspace).
+    let visible: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM plugins WHERE plugin_id = $1 AND (tenant_id IS NULL OR tenant_id = $2))",
+    )
+    .bind(plugin_id).bind(claims.tenant_id.as_deref())
+    .fetch_one(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    if !visible {
+        return Err(AppError::NotFound(format!("plugin {plugin_id} not found")));
+    }
     let rows = events::history(&state.pg, plugin_id).await
         .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
     Ok(Json(rows))

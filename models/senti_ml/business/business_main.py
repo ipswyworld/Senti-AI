@@ -153,8 +153,30 @@ async def open_session(body: dict):
     return {"session_id": session_id}
 
 
+# A-60: these routes act on a record by its id alone. The gateway now always sends the caller's own tenant_id, so
+# each one first checks the record belongs to that tenant (404 otherwise, so ids of other tenants are not confirmable).
+_OWNED_TABLES = {
+    "pos_sessions": "session_id",
+    "fnb_orders": "order_id",
+    "payroll_runs": "run_id",
+    "webhook_simulator_events": "sim_id",
+}
+
+
+async def _require_owned(table: str, record_id: str, tenant_id: str) -> None:
+    id_col = _OWNED_TABLES[table]   # table and column come from the fixed map above, never from input
+    try:
+        rid = uuid.UUID(record_id)
+    except ValueError:
+        raise HTTPException(404, "not found")
+    found = await _db.fetchval(f"SELECT 1 FROM {table} WHERE {id_col} = $1 AND tenant_id = $2", rid, tenant_id)
+    if not found:
+        raise HTTPException(404, "not found")
+
+
 @app.post("/pos/sessions/{session_id}/close")
-async def close_session(session_id: str, body: dict):
+async def close_session(session_id: str, body: dict, tenant_id: str = Query(...)):
+    await _require_owned("pos_sessions", session_id, tenant_id)
     return await _pos.close_session(session_id, Decimal(str(body.get("closing_float", 0))), body.get("notes"))
 
 
@@ -204,7 +226,8 @@ async def fnb_open_table(table_id: str, body: dict):
 
 
 @app.post("/pos/fnb/orders/{order_id}/items")
-async def fnb_add_items(order_id: str, body: dict):
+async def fnb_add_items(order_id: str, body: dict, tenant_id: str = Query(...)):
+    await _require_owned("fnb_orders", order_id, tenant_id)
     return await _pos.fnb_add_items(order_id, body["items"])
 
 
@@ -645,7 +668,8 @@ async def create_payroll_run(body: dict):
 
 
 @app.post("/payroll/runs/{run_id}/approve")
-async def approve_payroll(run_id: str, body: dict):
+async def approve_payroll(run_id: str, body: dict, tenant_id: str = Query(...)):
+    await _require_owned("payroll_runs", run_id, tenant_id)
     journal_id = await _payroll.approve_and_post(run_id, body.get("approved_by", "system"))
     return {"run_id": run_id, "journal_id": journal_id, "status": "approved"}
 
@@ -660,7 +684,8 @@ async def list_payroll_runs(tenant_id: str = Query(...)):
 
 
 @app.get("/payroll/runs/{run_id}/slips")
-async def get_payroll_slips(run_id: str):
+async def get_payroll_slips(run_id: str, tenant_id: str = Query(...)):
+    await _require_owned("payroll_runs", run_id, tenant_id)
     rows = await _db.fetch(
         """SELECT ps.*, e.first_name, e.last_name, e.employee_number, e.kra_pin
            FROM payroll_slips ps
@@ -1182,7 +1207,8 @@ async def webhook_sim_create(body: dict):
         raise HTTPException(400, str(e))
 
 @app.post("/business/webhooks/simulator/events/{sim_id}/deliver")
-async def webhook_sim_deliver(sim_id: str):
+async def webhook_sim_deliver(sim_id: str, tenant_id: str = Query(...)):
+    await _require_owned("webhook_simulator_events", sim_id, tenant_id)
     try:
         return await _webhook_sim.deliver_event(sim_id)
     except Exception as e:

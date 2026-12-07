@@ -362,12 +362,26 @@ impl From<Checkpoint> for CheckpointView {
 /// queryable), or thread tenant_id through CheckpointSystem's real
 /// key.
 pub async fn get_goal_checkpoints(
-    _claims: Claims,
+    State(state): State<AppState>,
+    claims: Claims,
     Path(goal_id): Path<Uuid>,
-) -> Json<Vec<CheckpointView>> {
+) -> Result<Json<Vec<CheckpointView>>, AppError> {
+    // A-60: checkpoints are keyed by goal id only; check the goal is the caller's before returning any (personal-tier
+    // goals share the "personal" tenant, so for them the creator must match too).
+    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let visible: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM goals WHERE goal_id = $1 AND tenant_id = $2 AND ($2 <> 'personal' OR created_by = $3))",
+    )
+    .bind(goal_id).bind(&tenant_id).bind(&claims.sub)
+    .fetch_one(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    if !visible {
+        return Err(AppError::NotFound(format!("goal {goal_id} not found")));
+    }
     let checkpoints = MISSION_CHECKPOINTS.history(&goal_id.to_string())
         .into_iter()
         .map(CheckpointView::from)
         .collect();
-    Json(checkpoints)
+    Ok(Json(checkpoints))
 }

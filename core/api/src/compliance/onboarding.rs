@@ -85,16 +85,22 @@ pub async fn start_onboarding(
 /// upload/storage itself.
 pub async fn mark_documents_submitted(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Path(onboarding_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    sqlx::query!(
-        r#"UPDATE customer_onboarding SET status = 'under_review' WHERE onboarding_id = $1 AND status = 'pending_documents'"#,
-        onboarding_id,
+    // A-60: scoped to the caller's workspace; this used to advance ANY onboarding to review given its id.
+    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let done = sqlx::query(
+        "UPDATE customer_onboarding SET status = 'under_review' \
+         WHERE onboarding_id = $1 AND tenant_id = $2 AND status = 'pending_documents'",
     )
+    .bind(onboarding_id).bind(&tenant_id)
     .execute(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    if done.rows_affected() == 0 {
+        return Err(AppError::NotFound(format!("onboarding {onboarding_id} not found or not awaiting documents")));
+    }
 
     Ok(Json(serde_json::json!({ "onboarding_id": onboarding_id, "status": "under_review" })))
 }

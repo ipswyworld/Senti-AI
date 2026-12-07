@@ -32,6 +32,24 @@ static SUBSCRIPTIONS_URL: LazyLock<String> = LazyLock::new(|| downstream_url("SU
 static MARKETS_URL: LazyLock<String> = LazyLock::new(|| downstream_url("MARKETS_URL", "http://markets_worker:8315"));
 static BUSINESS_ENGINE_URL: LazyLock<String> = LazyLock::new(|| downstream_url("BUSINESS_ENGINE_URL", "http://business_engine:8320"));
 
+/// A-60: the business engine trusts the `tenant_id` in the body. Pin it to the verified caller's workspace (staff are
+/// forwarded as sent; tenant-less callers have no business workspace).
+fn pin_business_tenant(ctx: &crate::middleware::rls_context::RlsContext, mut body: Value) -> Result<Value, Response> {
+    if ctx.role == "staff" {
+        return Ok(body);
+    }
+    if ctx.tenant_id.is_empty() || ctx.tenant_id == "personal" {
+        return Err((StatusCode::FORBIDDEN, Json(serde_json::json!({
+            "error": "forbidden", "message": "Business features need a business or institutional workspace"})))
+            .into_response());
+    }
+    match body.as_object_mut() {
+        Some(obj) => { obj.insert("tenant_id".to_string(), Value::String(ctx.tenant_id.clone())); Ok(body) }
+        None => Err((StatusCode::BAD_REQUEST, Json(serde_json::json!({
+            "error": "validation", "message": "request body must be a JSON object"}))).into_response()),
+    }
+}
+
 /// Generic proxy: forward JSON body to a downstream service.
 async fn proxy_post(
     downstream_url: &str,
@@ -292,10 +310,14 @@ pub async fn proxy_business_pos_sale(
 }
 
 pub async fn proxy_business_payroll(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&BUSINESS_ENGINE_URL, "/api/v2/payroll/run", body, &headers).await
+    match pin_business_tenant(&ctx, body) {
+        Ok(body) => proxy_post(&BUSINESS_ENGINE_URL, "/api/v2/payroll/run", body, &headers).await,
+        Err(resp) => resp,
+    }
 }
 
 pub async fn proxy_business_gl_trial_balance(
@@ -306,15 +328,23 @@ pub async fn proxy_business_gl_trial_balance(
 }
 
 pub async fn proxy_business_expense_claims(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&BUSINESS_ENGINE_URL, "/api/v2/expense-claims", body, &headers).await
+    match pin_business_tenant(&ctx, body) {
+        Ok(body) => proxy_post(&BUSINESS_ENGINE_URL, "/api/v2/expense-claims", body, &headers).await,
+        Err(resp) => resp,
+    }
 }
 
 pub async fn proxy_business_payment_links(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&BUSINESS_ENGINE_URL, "/api/v2/payment-links", body, &headers).await
+    match pin_business_tenant(&ctx, body) {
+        Ok(body) => proxy_post(&BUSINESS_ENGINE_URL, "/api/v2/payment-links", body, &headers).await,
+        Err(resp) => resp,
+    }
 }

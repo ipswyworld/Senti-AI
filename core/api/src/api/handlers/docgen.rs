@@ -50,12 +50,21 @@ async fn forward_request(
 }
 
 async fn proxy_to(url: &str, req: Request) -> Result<impl IntoResponse, AppError> {
+    // A-60: docgen reads payroll runs (with employees' bank details) by the tenant it is given; pin it to the caller.
+    let ctx = req.extensions().get::<crate::middleware::rls_context::RlsContext>().cloned()
+        .ok_or_else(|| AppError::Auth("missing request context".to_string()))?;
     let method = req.method().clone();
     let headers = req.headers().clone();
+    let content_type = headers.get(axum::http::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let body_bytes = axum::body::to_bytes(req.into_body(), 100 * 1024 * 1024).await
         .map_err(|e| AppError::Validation(e.to_string()))?;
-    
-    forward_request(method, url, headers, body_bytes).await
+    if ctx.role == "staff" {
+        return forward_request(method, url, headers, body_bytes).await;
+    }
+    let (url, body_bytes) = super::business::pin_field(url, &content_type, body_bytes, "tenant_id", &ctx.tenant_id)
+        .map_err(AppError::Forbidden)?;
+    forward_request(method, &url, headers, body_bytes).await
 }
 
 pub async fn proxy_invoice_pdf(req: Request) -> Result<impl IntoResponse, AppError> {

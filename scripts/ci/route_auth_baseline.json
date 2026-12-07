@@ -2,33 +2,6 @@
  "_comment": "Ratchet for scripts/ci/check_route_auth.py (A-08/A-49/A-53). Known routes whose handler reads no caller identity. Shrink only: fix the handler, then run --prune. Never hand-add an entry.",
  "violations": [
   {
-   "key": "DELETE /api/v2/business/payment-links/:id/deactivate | business::proxy_payment_link_deactivate",
-   "method": "DELETE",
-   "path": "/api/v2/business/payment-links/:id/deactivate",
-   "handler": "business::proxy_payment_link_deactivate",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 445,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "DELETE /api/v2/mcp/connections/:id | crate::mcp_client::handlers::deregister_connection",
-   "method": "DELETE",
-   "path": "/api/v2/mcp/connections/:id",
-   "handler": "crate::mcp_client::handlers::deregister_connection",
-   "file": "core/api/src/mcp_client/handlers.rs",
-   "line": 66,
-   "category": "UNUSED_IDENTITY"
-  },
-  {
-   "key": "DELETE /api/v2/studio/agents/:id | ai_studio::deactivate_agent",
-   "method": "DELETE",
-   "path": "/api/v2/studio/agents/:id",
-   "handler": "ai_studio::deactivate_agent",
-   "file": "core/api/src/ai_studio.rs",
-   "line": 76,
-   "category": "UNUSED_IDENTITY"
-  },
-  {
    "key": "GET /api/v2/business-templates | workspace_config::list_business_templates",
    "method": "GET",
    "path": "/api/v2/business-templates",
@@ -36,87 +9,6 @@
    "file": "core/api/src/api/handlers/workspace_config.rs",
    "line": 354,
    "category": "UNUSED_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/business/budgets/:id/vs-actual | business::proxy_budget_vs_actual",
-   "method": "GET",
-   "path": "/api/v2/business/budgets/:id/vs-actual",
-   "handler": "business::proxy_budget_vs_actual",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 392,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/business/data-lineage/:id/trace | business::proxy_data_lineage_trace",
-   "method": "GET",
-   "path": "/api/v2/business/data-lineage/:id/trace",
-   "handler": "business::proxy_data_lineage_trace",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 524,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/business/expense/claims | business::proxy_expense_list",
-   "method": "GET",
-   "path": "/api/v2/business/expense/claims",
-   "handler": "business::proxy_expense_list",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 366,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/business/payment-links | business::proxy_payment_link_list",
-   "method": "GET",
-   "path": "/api/v2/business/payment-links",
-   "handler": "business::proxy_payment_link_list",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 439,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/business/payment-links/:code | business::proxy_payment_link_get",
-   "method": "GET",
-   "path": "/api/v2/business/payment-links/:code",
-   "handler": "business::proxy_payment_link_get",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 431,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/business/sandbox | business::proxy_sandbox_get",
-   "method": "GET",
-   "path": "/api/v2/business/sandbox",
-   "handler": "business::proxy_sandbox_get",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 476,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/business/sessions/audit | business::proxy_session_audit_get",
-   "method": "GET",
-   "path": "/api/v2/business/sessions/audit",
-   "handler": "business::proxy_session_audit_get",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 512,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/business/suppliers/ap-aging | business::proxy_supplier_ap_aging",
-   "method": "GET",
-   "path": "/api/v2/business/suppliers/ap-aging",
-   "handler": "business::proxy_supplier_ap_aging",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 419,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/business/webhooks/simulator/events | business::proxy_webhook_sim_list",
-   "method": "GET",
-   "path": "/api/v2/business/webhooks/simulator/events",
-   "handler": "business::proxy_webhook_sim_list",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 500,
-   "category": "PROXY_NO_IDENTITY"
   },
   {
    "key": "GET /api/v2/chronos/add-business-days | chronos_policy::get_add_business_days",
@@ -137,33 +29,6 @@
    "category": "NO_IDENTITY"
   },
   {
-   "key": "GET /api/v2/clinic/patients/:id/history | business::proxy_clinic_patient_history",
-   "method": "GET",
-   "path": "/api/v2/clinic/patients/:id/history",
-   "handler": "business::proxy_clinic_patient_history",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 282,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/clinic/patients/search | business::proxy_clinic_search_patients",
-   "method": "GET",
-   "path": "/api/v2/clinic/patients/search",
-   "handler": "business::proxy_clinic_search_patients",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 276,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/command-palette/search | command_palette::palette_search",
-   "method": "GET",
-   "path": "/api/v2/command-palette/search",
-   "handler": "command_palette::palette_search",
-   "file": "core/api/src/api/command_palette.rs",
-   "line": 21,
-   "category": "NO_IDENTITY"
-  },
-  {
    "key": "GET /api/v2/compose/bundles | response_composer::list_bundles",
    "method": "GET",
    "path": "/api/v2/compose/bundles",
@@ -173,21 +38,12 @@
    "category": "NO_IDENTITY"
   },
   {
-   "key": "GET /api/v2/credit/check/:id | business::proxy_credit_check",
-   "method": "GET",
-   "path": "/api/v2/credit/check/:id",
-   "handler": "business::proxy_credit_check",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 226,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
    "key": "GET /api/v2/currency/rates | proxy::proxy_currency_rates",
    "method": "GET",
    "path": "/api/v2/currency/rates",
    "handler": "proxy::proxy_currency_rates",
    "file": "core/api/src/api/proxy.rs",
-   "line": 183,
+   "line": 201,
    "category": "PROXY_NO_IDENTITY"
   },
   {
@@ -196,7 +52,7 @@
    "path": "/api/v2/currency/supported",
    "handler": "proxy::proxy_currency_supported",
    "file": "core/api/src/api/proxy.rs",
-   "line": 190,
+   "line": 208,
    "category": "PROXY_NO_IDENTITY"
   },
   {
@@ -207,24 +63,6 @@
    "file": "core/api/src/compliance/retention.rs",
    "line": 141,
    "category": "UNUSED_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/data-platform/key-rotations | data_platform::list_key_rotations",
-   "method": "GET",
-   "path": "/api/v2/data-platform/key-rotations",
-   "handler": "data_platform::list_key_rotations",
-   "file": "core/api/src/data_platform.rs",
-   "line": 414,
-   "category": "UNUSED_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/decisions | decision_log::list_decisions",
-   "method": "GET",
-   "path": "/api/v2/decisions",
-   "handler": "decision_log::list_decisions",
-   "file": "core/api/src/api/decision_log.rs",
-   "line": 23,
-   "category": "NO_IDENTITY"
   },
   {
    "key": "GET /api/v2/digital-workers | digital_workers::list_personas",
@@ -245,60 +83,6 @@
    "category": "NO_IDENTITY"
   },
   {
-   "key": "GET /api/v2/erp/auth-url | phase_g::proxy_erp_auth_url",
-   "method": "GET",
-   "path": "/api/v2/erp/auth-url",
-   "handler": "phase_g::proxy_erp_auth_url",
-   "file": "core/api/src/api/handlers/phase_g.rs",
-   "line": 67,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/erp/canonical/:entity | phase_g::proxy_erp_canonical",
-   "method": "GET",
-   "path": "/api/v2/erp/canonical/:entity",
-   "handler": "phase_g::proxy_erp_canonical",
-   "file": "core/api/src/api/handlers/phase_g.rs",
-   "line": 115,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/erp/conflicts | phase_g::proxy_erp_conflicts",
-   "method": "GET",
-   "path": "/api/v2/erp/conflicts",
-   "handler": "phase_g::proxy_erp_conflicts",
-   "file": "core/api/src/api/handlers/phase_g.rs",
-   "line": 101,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/erp/connections | phase_g::proxy_erp_connections",
-   "method": "GET",
-   "path": "/api/v2/erp/connections",
-   "handler": "phase_g::proxy_erp_connections",
-   "file": "core/api/src/api/handlers/phase_g.rs",
-   "line": 78,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/erp/connections/:id/health | phase_g::proxy_erp_health",
-   "method": "GET",
-   "path": "/api/v2/erp/connections/:id/health",
-   "handler": "phase_g::proxy_erp_health",
-   "file": "core/api/src/api/handlers/phase_g.rs",
-   "line": 93,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/erp/templates | phase_g::proxy_erp_templates",
-   "method": "GET",
-   "path": "/api/v2/erp/templates",
-   "handler": "phase_g::proxy_erp_templates",
-   "file": "core/api/src/api/handlers/phase_g.rs",
-   "line": 124,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
    "key": "GET /api/v2/geography/countries | geography_truth_api::list_countries",
    "method": "GET",
    "path": "/api/v2/geography/countries",
@@ -314,42 +98,6 @@
    "handler": "geography_truth_api::lookup_country",
    "file": "core/api/src/geography_truth_api.rs",
    "line": 13,
-   "category": "UNUSED_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/gl/balance-sheet | business::proxy_gl_balance_sheet",
-   "method": "GET",
-   "path": "/api/v2/gl/balance-sheet",
-   "handler": "business::proxy_gl_balance_sheet",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 86,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/gl/income-statement | business::proxy_gl_income_statement",
-   "method": "GET",
-   "path": "/api/v2/gl/income-statement",
-   "handler": "business::proxy_gl_income_statement",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 80,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/gl/trial-balance | business::proxy_gl_trial_balance",
-   "method": "GET",
-   "path": "/api/v2/gl/trial-balance",
-   "handler": "business::proxy_gl_trial_balance",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 74,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/goals/:id/checkpoints | planning::get_goal_checkpoints",
-   "method": "GET",
-   "path": "/api/v2/goals/:id/checkpoints",
-   "handler": "planning::get_goal_checkpoints",
-   "file": "core/api/src/planning.rs",
-   "line": 364,
    "category": "UNUSED_IDENTITY"
   },
   {
@@ -493,7 +241,7 @@
    "path": "/api/v2/markets/news",
    "handler": "proxy::proxy_markets_news",
    "file": "core/api/src/api/proxy.rs",
-   "line": 250,
+   "line": 268,
    "category": "PROXY_NO_IDENTITY"
   },
   {
@@ -511,7 +259,7 @@
    "path": "/api/v2/markets/technical/:symbol",
    "handler": "proxy::proxy_markets_technical",
    "file": "core/api/src/api/proxy.rs",
-   "line": 238,
+   "line": 256,
    "category": "PROXY_NO_IDENTITY"
   },
   {
@@ -524,139 +272,13 @@
    "category": "NO_IDENTITY"
   },
   {
-   "key": "GET /api/v2/my-day | my_day::get_my_day",
-   "method": "GET",
-   "path": "/api/v2/my-day",
-   "handler": "my_day::get_my_day",
-   "file": "core/api/src/api/my_day.rs",
-   "line": 88,
-   "category": "NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/observability/replay | crate::observability::replay::list_replay_entries",
-   "method": "GET",
-   "path": "/api/v2/observability/replay",
-   "handler": "crate::observability::replay::list_replay_entries",
-   "file": "core/api/src/observability/replay.rs",
-   "line": 185,
-   "category": "UNUSED_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/observability/replay/:request_id | crate::observability::replay::get_replay_entry",
-   "method": "GET",
-   "path": "/api/v2/observability/replay/:request_id",
-   "handler": "crate::observability::replay::get_replay_entry",
-   "file": "core/api/src/observability/replay.rs",
-   "line": 164,
-   "category": "UNUSED_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/payroll/runs | business::proxy_payroll_list",
-   "method": "GET",
-   "path": "/api/v2/payroll/runs",
-   "handler": "business::proxy_payroll_list",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 164,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/payroll/runs/:id/slips | business::proxy_payroll_slips",
-   "method": "GET",
-   "path": "/api/v2/payroll/runs/:id/slips",
-   "handler": "business::proxy_payroll_slips",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 178,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/pharmacy/expiry-alerts | business::proxy_pharmacy_expiry_alerts",
-   "method": "GET",
-   "path": "/api/v2/pharmacy/expiry-alerts",
-   "handler": "business::proxy_pharmacy_expiry_alerts",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 246,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/pharmacy/prescriptions/:id/validate | business::proxy_pharmacy_validate_rx",
-   "method": "GET",
-   "path": "/api/v2/pharmacy/prescriptions/:id/validate",
-   "handler": "business::proxy_pharmacy_validate_rx",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 256,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/plugins/:id/history | plugin_sdk::plugin_history",
-   "method": "GET",
-   "path": "/api/v2/plugins/:id/history",
-   "handler": "plugin_sdk::plugin_history",
-   "file": "core/api/src/plugin_sdk.rs",
-   "line": 156,
-   "category": "UNUSED_IDENTITY"
-  },
-  {
    "key": "GET /api/v2/plugins/marketplace | plugin_sdk::list_marketplace_plugins",
    "method": "GET",
    "path": "/api/v2/plugins/marketplace",
    "handler": "plugin_sdk::list_marketplace_plugins",
    "file": "core/api/src/plugin_sdk.rs",
-   "line": 232,
+   "line": 243,
    "category": "UNUSED_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/search/universal | command_palette::universal_search",
-   "method": "GET",
-   "path": "/api/v2/search/universal",
-   "handler": "command_palette::universal_search",
-   "file": "core/api/src/api/command_palette.rs",
-   "line": 202,
-   "category": "NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/security/events | security::list_security_events",
-   "method": "GET",
-   "path": "/api/v2/security/events",
-   "handler": "security::list_security_events",
-   "file": "core/api/src/api/handlers/security.rs",
-   "line": 125,
-   "category": "NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/timeline | activity_timeline::get_timeline",
-   "method": "GET",
-   "path": "/api/v2/timeline",
-   "handler": "activity_timeline::get_timeline",
-   "file": "core/api/src/api/activity_timeline.rs",
-   "line": 9,
-   "category": "NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/treasury/forecast | business::proxy_treasury_forecast",
-   "method": "GET",
-   "path": "/api/v2/treasury/forecast",
-   "handler": "business::proxy_treasury_forecast",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 202,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/treasury/position | business::proxy_treasury_position",
-   "method": "GET",
-   "path": "/api/v2/treasury/position",
-   "handler": "business::proxy_treasury_position",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 188,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "GET /api/v2/work-inbox | work_inbox::get_inbox",
-   "method": "GET",
-   "path": "/api/v2/work-inbox",
-   "handler": "work_inbox::get_inbox",
-   "file": "core/api/src/api/work_inbox.rs",
-   "line": 69,
-   "category": "NO_IDENTITY"
   },
   {
    "key": "GET /api/v2/workspace/compose | workspace::compose_workspace",
@@ -668,258 +290,6 @@
    "category": "NO_IDENTITY"
   },
   {
-   "key": "GET /internal/features/:feature_name/:entity_key | data_platform::get_feature_value",
-   "method": "GET",
-   "path": "/internal/features/:feature_name/:entity_key",
-   "handler": "data_platform::get_feature_value",
-   "file": "core/api/src/data_platform.rs",
-   "line": 819,
-   "category": "NO_IDENTITY"
-  },
-  {
-   "key": "PATCH /api/v2/clinic/visits/:id/consultation | business::proxy_clinic_consultation",
-   "method": "PATCH",
-   "path": "/api/v2/clinic/visits/:id/consultation",
-   "handler": "business::proxy_clinic_consultation",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 303,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/bank/import | phase_g::proxy_bank_import",
-   "method": "POST",
-   "path": "/api/v2/bank/import",
-   "handler": "phase_g::proxy_bank_import",
-   "file": "core/api/src/api/handlers/phase_g.rs",
-   "line": 61,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/business/budgets | business::proxy_budget_create",
-   "method": "POST",
-   "path": "/api/v2/business/budgets",
-   "handler": "business::proxy_budget_create",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 380,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/business/budgets/:id/activate | business::proxy_budget_activate",
-   "method": "POST",
-   "path": "/api/v2/business/budgets/:id/activate",
-   "handler": "business::proxy_budget_activate",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 384,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/business/data-lineage | business::proxy_data_lineage_record",
-   "method": "POST",
-   "path": "/api/v2/business/data-lineage",
-   "handler": "business::proxy_data_lineage_record",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 520,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/business/expense/claims | business::proxy_expense_create",
-   "method": "POST",
-   "path": "/api/v2/business/expense/claims",
-   "handler": "business::proxy_expense_create",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 346,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/business/expense/claims/:id/approve | business::proxy_expense_approve",
-   "method": "POST",
-   "path": "/api/v2/business/expense/claims/:id/approve",
-   "handler": "business::proxy_expense_approve",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 358,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/business/expense/claims/:id/submit | business::proxy_expense_submit",
-   "method": "POST",
-   "path": "/api/v2/business/expense/claims/:id/submit",
-   "handler": "business::proxy_expense_submit",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 350,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/business/ocr/process | business::proxy_ocr_process",
-   "method": "POST",
-   "path": "/api/v2/business/ocr/process",
-   "handler": "business::proxy_ocr_process",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 374,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/business/payment-links | business::proxy_payment_link_create",
-   "method": "POST",
-   "path": "/api/v2/business/payment-links",
-   "handler": "business::proxy_payment_link_create",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 427,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/business/payment-links/:id/transactions | business::proxy_payment_link_create_txn",
-   "method": "POST",
-   "path": "/api/v2/business/payment-links/:id/transactions",
-   "handler": "business::proxy_payment_link_create_txn",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 454,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/business/payment-links/transactions/:id/complete | business::proxy_payment_link_complete_txn",
-   "method": "POST",
-   "path": "/api/v2/business/payment-links/transactions/:id/complete",
-   "handler": "business::proxy_payment_link_complete_txn",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 462,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/business/sandbox | business::proxy_sandbox_create",
-   "method": "POST",
-   "path": "/api/v2/business/sandbox",
-   "handler": "business::proxy_sandbox_create",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 472,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/business/sandbox/reset | business::proxy_sandbox_reset",
-   "method": "POST",
-   "path": "/api/v2/business/sandbox/reset",
-   "handler": "business::proxy_sandbox_reset",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 482,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/business/sessions/audit | business::proxy_session_audit_log",
-   "method": "POST",
-   "path": "/api/v2/business/sessions/audit",
-   "handler": "business::proxy_session_audit_log",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 508,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/business/suppliers | business::proxy_supplier_create",
-   "method": "POST",
-   "path": "/api/v2/business/suppliers",
-   "handler": "business::proxy_supplier_create",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 403,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/business/suppliers/invoices | business::proxy_supplier_invoice_create",
-   "method": "POST",
-   "path": "/api/v2/business/suppliers/invoices",
-   "handler": "business::proxy_supplier_invoice_create",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 407,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/business/suppliers/invoices/:id/approve | business::proxy_supplier_invoice_approve",
-   "method": "POST",
-   "path": "/api/v2/business/suppliers/invoices/:id/approve",
-   "handler": "business::proxy_supplier_invoice_approve",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 411,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/business/webhooks/simulator/events | business::proxy_webhook_sim_create",
-   "method": "POST",
-   "path": "/api/v2/business/webhooks/simulator/events",
-   "handler": "business::proxy_webhook_sim_create",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 488,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/business/webhooks/simulator/events/:id/deliver | business::proxy_webhook_sim_deliver",
-   "method": "POST",
-   "path": "/api/v2/business/webhooks/simulator/events/:id/deliver",
-   "handler": "business::proxy_webhook_sim_deliver",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 492,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/clinic/labs/:id/results | business::proxy_clinic_lab_result",
-   "method": "POST",
-   "path": "/api/v2/clinic/labs/:id/results",
-   "handler": "business::proxy_clinic_lab_result",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 319,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/clinic/patients | business::proxy_clinic_register",
-   "method": "POST",
-   "path": "/api/v2/clinic/patients",
-   "handler": "business::proxy_clinic_register",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 272,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/clinic/visits | business::proxy_clinic_open_visit",
-   "method": "POST",
-   "path": "/api/v2/clinic/visits",
-   "handler": "business::proxy_clinic_open_visit",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 291,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/clinic/visits/:id/discharge | business::proxy_clinic_discharge",
-   "method": "POST",
-   "path": "/api/v2/clinic/visits/:id/discharge",
-   "handler": "business::proxy_clinic_discharge",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 335,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/clinic/visits/:id/labs | business::proxy_clinic_request_labs",
-   "method": "POST",
-   "path": "/api/v2/clinic/visits/:id/labs",
-   "handler": "business::proxy_clinic_request_labs",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 311,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/clinic/visits/:id/prescription | business::proxy_clinic_prescription",
-   "method": "POST",
-   "path": "/api/v2/clinic/visits/:id/prescription",
-   "handler": "business::proxy_clinic_prescription",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 327,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/clinic/visits/:id/vitals | business::proxy_clinic_vitals",
-   "method": "POST",
-   "path": "/api/v2/clinic/visits/:id/vitals",
-   "handler": "business::proxy_clinic_vitals",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 295,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
    "key": "POST /api/v2/compose/:bundle_name | response_composer::compose",
    "method": "POST",
    "path": "/api/v2/compose/:bundle_name",
@@ -929,40 +299,13 @@
    "category": "UNUSED_IDENTITY"
   },
   {
-   "key": "POST /api/v2/credit/limit/:id | business::proxy_credit_limit",
-   "method": "POST",
-   "path": "/api/v2/credit/limit/:id",
-   "handler": "business::proxy_credit_limit",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 218,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/credit/score/:id | business::proxy_credit_score",
-   "method": "POST",
-   "path": "/api/v2/credit/score/:id",
-   "handler": "business::proxy_credit_score",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 210,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
    "key": "POST /api/v2/currency/convert | proxy::proxy_currency_convert",
    "method": "POST",
    "path": "/api/v2/currency/convert",
    "handler": "proxy::proxy_currency_convert",
    "file": "core/api/src/api/proxy.rs",
-   "line": 176,
+   "line": 194,
    "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/decisions | decision_log::create_decision",
-   "method": "POST",
-   "path": "/api/v2/decisions",
-   "handler": "decision_log::create_decision",
-   "file": "core/api/src/api/decision_log.rs",
-   "line": 66,
-   "category": "NO_IDENTITY"
   },
   {
    "key": "POST /api/v2/decisions/rank | decision_engine_api::rank_candidates",
@@ -983,48 +326,12 @@
    "category": "NO_IDENTITY"
   },
   {
-   "key": "POST /api/v2/erp/conflicts/:id/resolve | phase_g::proxy_erp_resolve",
-   "method": "POST",
-   "path": "/api/v2/erp/conflicts/:id/resolve",
-   "handler": "phase_g::proxy_erp_resolve",
-   "file": "core/api/src/api/handlers/phase_g.rs",
-   "line": 107,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/erp/connect | phase_g::proxy_erp_connect",
-   "method": "POST",
-   "path": "/api/v2/erp/connect",
-   "handler": "phase_g::proxy_erp_connect",
-   "file": "core/api/src/api/handlers/phase_g.rs",
-   "line": 73,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/erp/sync/:id | phase_g::proxy_erp_sync",
-   "method": "POST",
-   "path": "/api/v2/erp/sync/:id",
-   "handler": "phase_g::proxy_erp_sync",
-   "file": "core/api/src/api/handlers/phase_g.rs",
-   "line": 84,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/expense-claims | proxy::proxy_business_expense_claims",
-   "method": "POST",
-   "path": "/api/v2/expense-claims",
-   "handler": "proxy::proxy_business_expense_claims",
-   "file": "core/api/src/api/proxy.rs",
-   "line": 308,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
    "key": "POST /api/v2/financial/capital-adequacy | proxy::proxy_fee_capital_adequacy",
    "method": "POST",
    "path": "/api/v2/financial/capital-adequacy",
    "handler": "proxy::proxy_fee_capital_adequacy",
    "file": "core/api/src/api/proxy.rs",
-   "line": 167,
+   "line": 185,
    "category": "PROXY_NO_IDENTITY"
   },
   {
@@ -1033,7 +340,7 @@
    "path": "/api/v2/financial/emi",
    "handler": "proxy::proxy_fee_emi",
    "file": "core/api/src/api/proxy.rs",
-   "line": 111,
+   "line": 129,
    "category": "PROXY_NO_IDENTITY"
   },
   {
@@ -1042,7 +349,7 @@
    "path": "/api/v2/financial/housing-levy",
    "handler": "proxy::proxy_fee_housing_levy",
    "file": "core/api/src/api/proxy.rs",
-   "line": 153,
+   "line": 171,
    "category": "PROXY_NO_IDENTITY"
   },
   {
@@ -1051,7 +358,7 @@
    "path": "/api/v2/financial/nhif",
    "handler": "proxy::proxy_fee_nhif",
    "file": "core/api/src/api/proxy.rs",
-   "line": 139,
+   "line": 157,
    "category": "PROXY_NO_IDENTITY"
   },
   {
@@ -1060,7 +367,7 @@
    "path": "/api/v2/financial/nssf",
    "handler": "proxy::proxy_fee_nssf",
    "file": "core/api/src/api/proxy.rs",
-   "line": 146,
+   "line": 164,
    "category": "PROXY_NO_IDENTITY"
   },
   {
@@ -1069,7 +376,7 @@
    "path": "/api/v2/financial/par",
    "handler": "proxy::proxy_fee_par",
    "file": "core/api/src/api/proxy.rs",
-   "line": 118,
+   "line": 136,
    "category": "PROXY_NO_IDENTITY"
   },
   {
@@ -1078,7 +385,7 @@
    "path": "/api/v2/financial/paye",
    "handler": "proxy::proxy_fee_paye",
    "file": "core/api/src/api/proxy.rs",
-   "line": 104,
+   "line": 122,
    "category": "PROXY_NO_IDENTITY"
   },
   {
@@ -1087,7 +394,7 @@
    "path": "/api/v2/financial/payroll",
    "handler": "proxy::proxy_fee_payroll",
    "file": "core/api/src/api/proxy.rs",
-   "line": 160,
+   "line": 178,
    "category": "PROXY_NO_IDENTITY"
   },
   {
@@ -1096,7 +403,7 @@
    "path": "/api/v2/financial/tot",
    "handler": "proxy::proxy_fee_tot",
    "file": "core/api/src/api/proxy.rs",
-   "line": 132,
+   "line": 150,
    "category": "PROXY_NO_IDENTITY"
   },
   {
@@ -1105,142 +412,7 @@
    "path": "/api/v2/financial/vat",
    "handler": "proxy::proxy_fee_vat",
    "file": "core/api/src/api/proxy.rs",
-   "line": 125,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/generate/annual-report/zip | docgen::proxy_annual_report_zip",
-   "method": "POST",
-   "path": "/api/v2/generate/annual-report/zip",
-   "handler": "docgen::proxy_annual_report_zip",
-   "file": "core/api/src/api/handlers/docgen.rs",
-   "line": 85,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/generate/board-pack/pptx | docgen::proxy_board_pack_pptx",
-   "method": "POST",
-   "path": "/api/v2/generate/board-pack/pptx",
-   "handler": "docgen::proxy_board_pack_pptx",
-   "file": "core/api/src/api/handlers/docgen.rs",
-   "line": 81,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/generate/esg/pdf | docgen::proxy_esg_pdf",
-   "method": "POST",
-   "path": "/api/v2/generate/esg/pdf",
-   "handler": "docgen::proxy_esg_pdf",
-   "file": "core/api/src/api/handlers/docgen.rs",
-   "line": 100,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/generate/esg/pptx | docgen::proxy_esg_pptx",
-   "method": "POST",
-   "path": "/api/v2/generate/esg/pptx",
-   "handler": "docgen::proxy_esg_pptx",
-   "file": "core/api/src/api/handlers/docgen.rs",
-   "line": 104,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/generate/financial-statements/pdf | docgen::proxy_financial_statements_pdf",
-   "method": "POST",
-   "path": "/api/v2/generate/financial-statements/pdf",
-   "handler": "docgen::proxy_financial_statements_pdf",
-   "file": "core/api/src/api/handlers/docgen.rs",
-   "line": 77,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/generate/html/business-health | docgen::proxy_business_health_html",
-   "method": "POST",
-   "path": "/api/v2/generate/html/business-health",
-   "handler": "docgen::proxy_business_health_html",
-   "file": "core/api/src/api/handlers/docgen.rs",
-   "line": 112,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/generate/html/financial-dashboard | docgen::proxy_financial_dashboard_html",
-   "method": "POST",
-   "path": "/api/v2/generate/html/financial-dashboard",
-   "handler": "docgen::proxy_financial_dashboard_html",
-   "file": "core/api/src/api/handlers/docgen.rs",
-   "line": 108,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/generate/invoice/html | docgen::proxy_invoice_html",
-   "method": "POST",
-   "path": "/api/v2/generate/invoice/html",
-   "handler": "docgen::proxy_invoice_html",
-   "file": "core/api/src/api/handlers/docgen.rs",
-   "line": 65,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/generate/invoice/pdf | docgen::proxy_invoice_pdf",
-   "method": "POST",
-   "path": "/api/v2/generate/invoice/pdf",
-   "handler": "docgen::proxy_invoice_pdf",
-   "file": "core/api/src/api/handlers/docgen.rs",
-   "line": 61,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/generate/payroll/zip | docgen::proxy_payroll_zip",
-   "method": "POST",
-   "path": "/api/v2/generate/payroll/zip",
-   "handler": "docgen::proxy_payroll_zip",
-   "file": "core/api/src/api/handlers/docgen.rs",
-   "line": 73,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/generate/payslip/pdf | docgen::proxy_payslip_pdf",
-   "method": "POST",
-   "path": "/api/v2/generate/payslip/pdf",
-   "handler": "docgen::proxy_payslip_pdf",
-   "file": "core/api/src/api/handlers/docgen.rs",
-   "line": 69,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/generate/tax/p9 | docgen::proxy_p9_certificate",
-   "method": "POST",
-   "path": "/api/v2/generate/tax/p9",
-   "handler": "docgen::proxy_p9_certificate",
-   "file": "core/api/src/api/handlers/docgen.rs",
-   "line": 89,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/generate/tax/vat-return | docgen::proxy_vat_return_pdf",
-   "method": "POST",
-   "path": "/api/v2/generate/tax/vat-return",
-   "handler": "docgen::proxy_vat_return_pdf",
-   "file": "core/api/src/api/handlers/docgen.rs",
-   "line": 93,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/gl/journal | business::proxy_gl_journal",
-   "method": "POST",
-   "path": "/api/v2/gl/journal",
-   "handler": "business::proxy_gl_journal",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 70,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/gl/provision | business::proxy_gl_provision",
-   "method": "POST",
-   "path": "/api/v2/gl/provision",
-   "handler": "business::proxy_gl_provision",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 66,
+   "line": 143,
    "category": "PROXY_NO_IDENTITY"
   },
   {
@@ -1258,7 +430,7 @@
    "path": "/api/v2/markets/backtest",
    "handler": "proxy::proxy_markets_backtest",
    "file": "core/api/src/api/proxy.rs",
-   "line": 257,
+   "line": 275,
    "category": "PROXY_NO_IDENTITY"
   },
   {
@@ -1276,7 +448,7 @@
    "path": "/api/v2/markets/screener",
    "handler": "proxy::proxy_markets_screener",
    "file": "core/api/src/api/proxy.rs",
-   "line": 264,
+   "line": 282,
    "category": "PROXY_NO_IDENTITY"
   },
   {
@@ -1312,7 +484,7 @@
    "path": "/api/v2/markets/trade-plan",
    "handler": "proxy::proxy_markets_trade_plan",
    "file": "core/api/src/api/proxy.rs",
-   "line": 271,
+   "line": 289,
    "category": "PROXY_NO_IDENTITY"
   },
   {
@@ -1322,195 +494,6 @@
    "handler": "markets::proxy_trade_plan",
    "file": "core/api/src/api/handlers/markets.rs",
    "line": 207,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/mcp/connections/:id/discover | crate::mcp_client::handlers::trigger_discovery",
-   "method": "POST",
-   "path": "/api/v2/mcp/connections/:id/discover",
-   "handler": "crate::mcp_client::handlers::trigger_discovery",
-   "file": "core/api/src/mcp_client/handlers.rs",
-   "line": 77,
-   "category": "UNUSED_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/onboarding/:id/documents | compliance::mark_documents_submitted",
-   "method": "POST",
-   "path": "/api/v2/onboarding/:id/documents",
-   "handler": "compliance::mark_documents_submitted",
-   "file": "core/api/src/compliance/onboarding.rs",
-   "line": 86,
-   "category": "UNUSED_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/payment-links | proxy::proxy_business_payment_links",
-   "method": "POST",
-   "path": "/api/v2/payment-links",
-   "handler": "proxy::proxy_business_payment_links",
-   "file": "core/api/src/api/proxy.rs",
-   "line": 315,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/payroll/run | proxy::proxy_business_payroll",
-   "method": "POST",
-   "path": "/api/v2/payroll/run",
-   "handler": "proxy::proxy_business_payroll",
-   "file": "core/api/src/api/proxy.rs",
-   "line": 294,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/payroll/runs | business::proxy_payroll_create",
-   "method": "POST",
-   "path": "/api/v2/payroll/runs",
-   "handler": "business::proxy_payroll_create",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 160,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/payroll/runs/:id/approve | business::proxy_payroll_approve",
-   "method": "POST",
-   "path": "/api/v2/payroll/runs/:id/approve",
-   "handler": "business::proxy_payroll_approve",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 170,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/pharmacy/dispense | business::proxy_pharmacy_dispense",
-   "method": "POST",
-   "path": "/api/v2/pharmacy/dispense",
-   "handler": "business::proxy_pharmacy_dispense",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 265,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/pharmacy/drugs | business::proxy_pharmacy_add_drug",
-   "method": "POST",
-   "path": "/api/v2/pharmacy/drugs",
-   "handler": "business::proxy_pharmacy_add_drug",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 238,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/pharmacy/prescriptions | business::proxy_pharmacy_create_rx",
-   "method": "POST",
-   "path": "/api/v2/pharmacy/prescriptions",
-   "handler": "business::proxy_pharmacy_create_rx",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 252,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/pharmacy/stock/receive | business::proxy_pharmacy_receive_stock",
-   "method": "POST",
-   "path": "/api/v2/pharmacy/stock/receive",
-   "handler": "business::proxy_pharmacy_receive_stock",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 242,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/pos/fnb/orders/:id/items | business::proxy_fnb_add_items",
-   "method": "POST",
-   "path": "/api/v2/pos/fnb/orders/:id/items",
-   "handler": "business::proxy_fnb_add_items",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 122,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/pos/fnb/orders/:id/settle | business::proxy_fnb_settle",
-   "method": "POST",
-   "path": "/api/v2/pos/fnb/orders/:id/settle",
-   "handler": "business::proxy_fnb_settle",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 130,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/pos/fnb/tables/:id/open | business::proxy_fnb_open_table",
-   "method": "POST",
-   "path": "/api/v2/pos/fnb/tables/:id/open",
-   "handler": "business::proxy_fnb_open_table",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 114,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/pos/refund | business::proxy_pos_refund",
-   "method": "POST",
-   "path": "/api/v2/pos/refund",
-   "handler": "business::proxy_pos_refund",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 110,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/pos/sacco/deposit | business::proxy_sacco_deposit",
-   "method": "POST",
-   "path": "/api/v2/pos/sacco/deposit",
-   "handler": "business::proxy_sacco_deposit",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 150,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/pos/sacco/loan-repayment | business::proxy_sacco_repayment",
-   "method": "POST",
-   "path": "/api/v2/pos/sacco/loan-repayment",
-   "handler": "business::proxy_sacco_repayment",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 154,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/pos/sale | business::proxy_pos_sale",
-   "method": "POST",
-   "path": "/api/v2/pos/sale",
-   "handler": "business::proxy_pos_sale",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 106,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/pos/services/appointments | business::proxy_svc_book",
-   "method": "POST",
-   "path": "/api/v2/pos/services/appointments",
-   "handler": "business::proxy_svc_book",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 138,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/pos/services/appointments/:id/checkout | business::proxy_svc_checkout",
-   "method": "POST",
-   "path": "/api/v2/pos/services/appointments/:id/checkout",
-   "handler": "business::proxy_svc_checkout",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 142,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/pos/sessions/:id/close | business::proxy_pos_close_session",
-   "method": "POST",
-   "path": "/api/v2/pos/sessions/:id/close",
-   "handler": "business::proxy_pos_close_session",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 98,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/pos/sessions/open | business::proxy_pos_open_session",
-   "method": "POST",
-   "path": "/api/v2/pos/sessions/open",
-   "handler": "business::proxy_pos_open_session",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 94,
    "category": "PROXY_NO_IDENTITY"
   },
   {
@@ -1532,24 +515,6 @@
    "category": "PROXY_NO_IDENTITY"
   },
   {
-   "key": "POST /api/v2/treasury/receipt | business::proxy_treasury_receipt",
-   "method": "POST",
-   "path": "/api/v2/treasury/receipt",
-   "handler": "business::proxy_treasury_receipt",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 194,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/treasury/transfer | business::proxy_treasury_transfer",
-   "method": "POST",
-   "path": "/api/v2/treasury/transfer",
-   "handler": "business::proxy_treasury_transfer",
-   "file": "core/api/src/api/handlers/business.rs",
-   "line": 198,
-   "category": "PROXY_NO_IDENTITY"
-  },
-  {
    "key": "POST /api/v2/trust/assess | explainability_api::assess_trust",
    "method": "POST",
    "path": "/api/v2/trust/assess",
@@ -1565,24 +530,6 @@
    "handler": "ui_runtime::render_blocks",
    "file": "core/api/src/ui_runtime.rs",
    "line": 215,
-   "category": "NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/work-inbox/:id/action | work_inbox::action_inbox_item",
-   "method": "POST",
-   "path": "/api/v2/work-inbox/:id/action",
-   "handler": "work_inbox::action_inbox_item",
-   "file": "core/api/src/api/work_inbox.rs",
-   "line": 100,
-   "category": "NO_IDENTITY"
-  },
-  {
-   "key": "POST /api/v2/work-inbox/:id/dismiss | work_inbox::dismiss_inbox_item",
-   "method": "POST",
-   "path": "/api/v2/work-inbox/:id/dismiss",
-   "handler": "work_inbox::dismiss_inbox_item",
-   "file": "core/api/src/api/work_inbox.rs",
-   "line": 128,
    "category": "NO_IDENTITY"
   },
   {

@@ -86,9 +86,16 @@ async def payroll_zip(body: dict):
     if not _db or not run_id:
         raise HTTPException(400, "run_id and database required")
 
+    # A-60: was looked up by run_id alone, so any caller could download another business's payslips (with bank
+    # account and KRA PIN). The gateway pins tenant_id into the body; the run must belong to it.
+    tenant_id = body.get("tenant_id")
+    if not tenant_id:
+        raise HTTPException(400, "tenant_id required")
     run = await _db.fetchrow(
-        "SELECT * FROM payroll_runs WHERE run_id = $1", uuid.UUID(run_id)
+        "SELECT * FROM payroll_runs WHERE run_id = $1 AND tenant_id = $2", uuid.UUID(run_id), tenant_id
     )
+    if not run:
+        raise HTTPException(404, "payroll run not found")
     slips = await _db.fetch(
         """SELECT ps.*, e.first_name, e.last_name, e.employee_number, e.kra_pin,
                   e.payment_method, e.mpesa_number, e.bank_name, e.bank_account

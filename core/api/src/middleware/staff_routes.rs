@@ -73,6 +73,23 @@ const STAFF_ONLY_ROUTES: &[(&str, &str)] = &[
     ("GET", "/api/v2/team/roles"),
     ("POST", "/api/v2/team/jit-requests"),
     ("POST", "/api/v2/team/jit-requests/:id/approve"),
+    // A-60 (2026-12): internal workspace tools over Senti's own staff tables (team_members, work_tasks, platform_roles,
+    // decision_log, activity_timeline), cross-tenant operator views (security events by any tenant_id, request
+    // replay, key rotations, feature store, universal search). Their handlers take no identity and no app calls them.
+    ("GET", "/api/v2/my-day"),
+    ("GET", "/api/v2/work-inbox"),
+    ("POST", "/api/v2/work-inbox/:id/action"),
+    ("POST", "/api/v2/work-inbox/:id/dismiss"),
+    ("GET", "/api/v2/decisions"),
+    ("POST", "/api/v2/decisions"),
+    ("GET", "/api/v2/timeline"),
+    ("GET", "/api/v2/security/events"),
+    ("GET", "/api/v2/observability/replay"),
+    ("GET", "/api/v2/observability/replay/:request_id"),
+    ("GET", "/api/v2/data-platform/key-rotations"),
+    ("GET", "/internal/features/:feature_name/:entity_key"),
+    ("GET", "/api/v2/search/universal"),
+    ("GET", "/api/v2/command-palette/search"),
     // payouts: these SEND money out of the platform's own account to any phone number, took no identity at all, and
     // nothing in the customer or staff apps calls them. A customer has no business disbursing Senti's float.
     // (They also still lack a second-person approval: tracked in the queue under A-60.)
@@ -128,6 +145,8 @@ mod tests {
     fn operator_routes_are_staff_only() {
         for (method, path) in [
             ("POST", "/api/v2/data-platform/backup-jobs"),
+            ("GET", "/api/v2/data-catalog/ds-1/schema"),
+            ("POST", "/api/v2/customer-success/signals/7/resolve"),
             ("POST", "/api/v2/data-platform/pipeline-jobs/9/complete"),
             ("POST", "/api/v2/security/siem/run-correlation"),
             ("GET", "/api/v2/observability/replay/req-1/preview"),
@@ -145,8 +164,6 @@ mod tests {
             ("POST", "/api/v2/data-platform/sharing-requests/5/consent"),   // a data owner consents
             ("POST", "/api/v2/data-platform/sharing-requests/5/deny"),
             ("GET", "/api/v2/data-platform/sharing-requests"),
-            ("GET", "/api/v2/data-catalog/ds-1/schema"),
-            ("POST", "/api/v2/customer-success/signals/7/resolve"),
             ("POST", "/api/v2/onboarding"),                                  // start onboarding
             ("POST", "/api/v2/onboarding/abc/documents"),                    // submit own documents
             ("POST", "/api/v2/onboarding/abc/assess"),
