@@ -12,6 +12,17 @@ Triage moves it into a stream with an ID. Do not create new side files.
 
 ---
 
+## Decisions 2026-12-07 (owner)
+
+- **L-1 model strategy:** decide later. No model is wired in; agent runs stay on the test worker meanwhile.
+- **A-31 VAT default:** VAT-EXCLUSIVE by default in both engines (1,000 -> 160 VAT); inclusive only via an explicit flag. Python default to be changed to match Rust.
+- **Rust `gift_tax` / `inheritance_tax` / `carbon_tax_emission`:** keep registered (owner's call; the Python copies stay disabled).
+- **CI:** leave for now (GitHub billing lock on ipswyworld/Senti-AI); keep verifying locally.
+- **A-56c PAYE base:** deduct NSSF + SHIF + Affordable Housing Levy before PAYE bands in both engines; flag for confirmation against KRA's current PAYE guide.
+- **A-56f/d WHT and ToT:** resident rent WHT 10%; ToT 3% only for turnover KES 1M-25M, both engines; flag for confirmation against the Finance Act.
+- **O-10 pricing:** defer outcome fees; subscription pricing plus a quarterly outcome report; outcome fees later only for discrete auditable findings.
+- **Order of work:** (1) 38 proxy route-permission gaps, (2) F-3 fee tests + A-30 engine merge + the tax fixes above, (3) A-45 screens, (4) W24/W10/W12, (5) A-06 vault, W18 prompts, A-28 runbook.
+
 ## Sources folded into this queue
 
 | Code | Source file | What it is |
