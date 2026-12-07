@@ -60,11 +60,16 @@ async fn proxy_to(url: &str, req: Request) -> Result<impl IntoResponse, AppError
     let base = std::env::var("MARKETS_ENGINE_URL").unwrap_or_else(|_| "http://localhost:8315".to_string());
     let url = url.replace("http://localhost:8315", &base);
 
+    // Every client header used to be copied downstream, including any x-tenant-id / x-senti-user-id the client chose.
+    // The caller now comes from the verified RlsContext (market data is not tenant-scoped; this is attribution).
+    let ctx = req.extensions().get::<crate::middleware::rls_context::RlsContext>().cloned()
+        .ok_or_else(|| AppError::Auth("missing request context".to_string()))?;
     let method = req.method().clone();
-    let headers = req.headers().clone();
+    let mut headers = req.headers().clone();
+    crate::api::handlers::business::bind_caller(&mut headers, &ctx);
     let body_bytes = axum::body::to_bytes(req.into_body(), 50 * 1024 * 1024).await
         .map_err(|e| AppError::Validation(e.to_string()))?;
-    
+
     forward_request(method, &url, headers, body_bytes).await
 }
 

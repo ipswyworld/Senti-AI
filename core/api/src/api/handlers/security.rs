@@ -104,18 +104,26 @@ async fn forward_request_mtls(
     Ok((status, resp_headers, bytes))
 }
 
-pub async fn proxy_sanitize_text(req: Request) -> Result<impl IntoResponse, AppError> {
+pub async fn proxy_sanitize_text(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
+    req: Request,
+) -> Result<impl IntoResponse, AppError> {
     let method = req.method().clone();
-    let headers = req.headers().clone();
+    let mut headers = req.headers().clone();
+    crate::api::handlers::business::bind_caller(&mut headers, &ctx);
     let body_bytes = axum::body::to_bytes(req.into_body(), 10 * 1024 * 1024).await
         .map_err(|e| AppError::Validation(e.to_string()))?;
     
     forward_request_mtls(method, "https://localhost:8321/api/v1/validation/sanitize", headers, body_bytes).await
 }
 
-pub async fn proxy_sanitize_batch(req: Request) -> Result<impl IntoResponse, AppError> {
+pub async fn proxy_sanitize_batch(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
+    req: Request,
+) -> Result<impl IntoResponse, AppError> {
     let method = req.method().clone();
-    let headers = req.headers().clone();
+    let mut headers = req.headers().clone();
+    crate::api::handlers::business::bind_caller(&mut headers, &ctx);
     let body_bytes = axum::body::to_bytes(req.into_body(), 10 * 1024 * 1024).await
         .map_err(|e| AppError::Validation(e.to_string()))?;
     

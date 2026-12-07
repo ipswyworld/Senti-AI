@@ -460,13 +460,14 @@ def _norm(path) -> str:
 
 
 def _pins_caller(text: str) -> bool:
-    """True when the file's `proxy_to` takes the caller from RlsContext and pins it with pin_field (A-60)."""
+    """True when the file's `proxy_to` takes the caller from RlsContext and pins it with pin_field (A-60), or, for a
+    service that is not tenant-scoped, replaces the caller headers with the verified caller via bind_caller."""
     a = text.find("async fn proxy_to(")
     if a < 0:
         return False
     z = text.find("\n}\n", a)
     body = text[a:z if z > 0 else len(text)]
-    return "RlsContext" in body and "pin_field(" in body
+    return "RlsContext" in body and ("pin_field(" in body or "bind_caller(" in body)
 
 
 def analyze(route_sources: dict, fn_sources: dict, staff_text: str, rls_text: str, allow=None) -> dict:

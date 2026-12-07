@@ -90,6 +90,31 @@ async fn proxy_to(url: &str, req: Request) -> Result<impl IntoResponse, AppError
 /// Pins `field` to `value` in a request bound for a service that trusts it (business engine, ERP, docgen, bank
 /// import): any `field` in the query string is replaced, a JSON object body (or each object in a JSON array body)
 /// gets `field` set, and a multipart body naming a different value is refused. Shared by the proxy modules.
+/// Headers a downstream service may read as "who is calling". Never taken from the client.
+pub(crate) const CALLER_HEADERS: &[&str] = &["x-tenant-id", "x-senti-tenant-id", "x-senti-user-id", "x-senti-role"];
+
+/// Replaces any client-sent caller headers with the verified caller from RlsContext, for pass-through proxies to
+/// services that are not tenant-scoped (fee calculators, currency, markets, sanitizer). The downstream may use them
+/// for usage attribution and rate limits; a client can no longer claim to be another tenant or user.
+pub(crate) fn bind_caller(headers: &mut axum::http::HeaderMap, ctx: &crate::middleware::rls_context::RlsContext) {
+    for h in CALLER_HEADERS {
+        headers.remove(*h);
+    }
+    for (name, value) in [
+        ("x-senti-user-id", ctx.user_id.as_str()),
+        ("x-senti-role", ctx.role.as_str()),
+        ("x-tenant-id", ctx.tenant_id.as_str()),
+        ("x-senti-tenant-id", ctx.tenant_id.as_str()),
+    ] {
+        if value.is_empty() {
+            continue;
+        }
+        if let Ok(v) = axum::http::HeaderValue::from_str(value) {
+            headers.insert(name, v);
+        }
+    }
+}
+
 pub(crate) fn pin_field(
     url: &str,
     content_type: &str,
@@ -155,6 +180,34 @@ fn multipart_field(body: &[u8], name: &str) -> Option<String> {
 mod tenant_scope_tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
+
+    #[test]
+    fn bind_caller_replaces_client_claims_with_the_verified_caller() {
+        let mut h = axum::http::HeaderMap::new();
+        h.insert("x-tenant-id", "victim".parse().unwrap());
+        h.insert("x-senti-user-id", "someone-else".parse().unwrap());
+        h.insert("authorization", "Bearer t".parse().unwrap());
+        let ctx = crate::middleware::rls_context::RlsContext {
+            tenant_id: "me-tenant".into(), user_id: "me".into(), role: "business".into(), branch_id: None,
+        };
+        bind_caller(&mut h, &ctx);
+        assert_eq!(h.get("x-tenant-id").unwrap(), "me-tenant");
+        assert_eq!(h.get("x-senti-tenant-id").unwrap(), "me-tenant");
+        assert_eq!(h.get("x-senti-user-id").unwrap(), "me");
+        assert_eq!(h.get("authorization").unwrap(), "Bearer t", "unrelated headers are kept");
+        assert_eq!(h.get_all("x-tenant-id").iter().count(), 1);
+    }
+
+    #[test]
+    fn bind_caller_drops_a_client_tenant_when_the_caller_has_none() {
+        let mut h = axum::http::HeaderMap::new();
+        h.insert("x-tenant-id", "victim".parse().unwrap());
+        let ctx = crate::middleware::rls_context::RlsContext {
+            tenant_id: String::new(), user_id: "me".into(), role: "personal".into(), branch_id: None,
+        };
+        bind_caller(&mut h, &ctx);
+        assert!(h.get("x-tenant-id").is_none());
+    }
 
     #[test]
     fn query_tenant_is_replaced_not_appended_twice() {
