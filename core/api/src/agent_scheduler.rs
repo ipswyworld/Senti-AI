@@ -63,6 +63,22 @@ pub fn status_of(result: &Result<(axum::http::StatusCode, Json<Value>), AppError
     }
 }
 
+/// What to tell a schedule's owner after an unattended run, if anything: (notification_type, title, body, priority).
+pub fn owner_notice(status: &str, agent_key: &str, error: Option<&str>) -> Option<(&'static str, String, String, &'static str)> {
+    match status {
+        "approval_pending" => Some(("agent_schedule_held",
+            format!("Scheduled {agent_key} run needs approval"),
+            "A scheduled run asked to take an action that needs a second person's approval. Nothing was executed;              it is waiting in your approvals.".to_string(), "high")),
+        "budget_exhausted" => Some(("agent_schedule_skipped",
+            format!("Scheduled {agent_key} run skipped"),
+            "Today's agent usage budget is used up, so the scheduled run did not happen.".to_string(), "normal")),
+        "error" => Some(("agent_schedule_failed",
+            format!("Scheduled {agent_key} run failed"),
+            format!("The scheduled run could not finish: {}", error.unwrap_or("unknown error")), "normal")),
+        _ => None,
+    }
+}
+
 /// Claims a due schedule: advances `next_run_at` in ONE statement and returns the row only if THIS call changed it.
 pub async fn claim_due(
     pg: &sqlx::PgPool,
@@ -220,6 +236,15 @@ async fn run_claimed(state: &AppState, row: &sqlx::postgres::PgRow) {
     if status == "error" {
         tracing::warn!(schedule_id = %id, agent = %agent_key, error = ?error, "scheduled agent run failed");
     }
+    // Nobody is watching an unattended run, so tell the owner when it needs them: a held action waits for a
+    // second person's approval, and an exhausted budget or error means the schedule did nothing this time.
+    if let Some((kind, title, body, priority)) = owner_notice(&status, &agent_key, error.as_deref()) {
+        if let Err(e) = crate::notification_center::persist_notification(
+            &state.pg, &user, tenant.as_deref(), kind, &title, &body, "in_app", priority,
+        ).await {
+            tracing::warn!(schedule_id = %id, "could not notify the schedule owner: {e}");
+        }
+    }
     let _ = sqlx::query(
         "UPDATE agent_schedules SET last_status = $2, last_error = $3, last_run_id = $4, updated_at = NOW() WHERE schedule_id = $1",
     )
@@ -230,6 +255,16 @@ async fn run_claimed(state: &AppState, row: &sqlx::postgres::PgRow) {
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used)]
+
+    #[test]
+    fn owner_is_told_about_held_skipped_and_failed_runs_only() {
+        assert_eq!(owner_notice("approval_pending", "banking.payment", None).unwrap().0, "agent_schedule_held");
+        assert_eq!(owner_notice("budget_exhausted", "tax.vat", None).unwrap().0, "agent_schedule_skipped");
+        let (_, _, body, _) = owner_notice("error", "tax.vat", Some("timed out")).unwrap();
+        assert!(body.contains("timed out"));
+        assert!(owner_notice("ok", "tax.vat", None).is_none());
+        assert!(owner_notice("max_steps", "tax.vat", None).is_none());
+    }
     use super::*;
     use axum::http::StatusCode;
 
