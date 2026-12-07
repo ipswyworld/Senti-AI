@@ -31,31 +31,9 @@ senti-agent-registry = { path = "../../agents/registry" }
 # agents/runtime — this is a normal diamond dependency, same rationale
 # as the agent-base/agent-registry comment above.
 senti-swarm-missions = { path = "../../swarms/missions" }
-# Task #161 fix: SentiAgentSystem::boot() (swarms/control_plane) had its
-# own doc comment stating "Called once from main.rs at control-plane
-# startup" — confirmed directly (grep + graphify call-graph, zero
-# results both ways) that nothing ever called it. core/api/src/main.rs
-# now does. agents/lifecycle, agents/monitoring, agents/security were
-# separately confirmed Tier 0 orphaned (zero Cargo dependents anywhere
-# in the workspace, not just "never called") — added here too, with a
-# minimal real HTTP surface in core/api/src/agent_ops.rs, closing both
-# halves of #161 in one pass.
-senti-swarm-control = { path = "../../swarms/control_plane" }
-senti-agent-lifecycle = { path = "../../agents/lifecycle" }
-senti-agent-monitoring = { path = "../../agents/monitoring" }
-senti-agent-security = { path = "../../agents/security" }
-# Layer 18 fix: runtime/src/lib.rs's own doc-comment previously admitted
-# "not wired into a live HTTP path today" - the whole crate was dormant,
-# same "System B" status as agents/runtime. core/api/src/runtime_ops.rs
-# is the real fix: registers a real pool per real agent role (from
-# swarm_system.registry, task #161) at boot and exposes real dispatch/
-# stats/quota endpoints, so runtime/'s pool_manager, scheduler, and
-# resource_manager finally have a live caller.
-senti-fleet-runtime = { path = "../../runtime" }
-# TaskPriority (used in DispatchRequest.priority) is defined in
-# senti-agent-runtime, not re-exported by senti-fleet-runtime's lib.rs -
-# needed directly to construct a real DispatchRequest in runtime_ops.rs.
-senti-agent-runtime = { path = "../../agents/runtime" }
+# W23/W20 (2026-12): senti-swarm-control, senti-agent-{lifecycle,monitoring,security}, senti-fleet-runtime
+# and senti-agent-runtime were only used by the removed agent_ops.rs/runtime_ops.rs routes and the
+# resident SentiAgentSystem boot. senti_core still uses some of them for the platform.* tools.
 async-trait = { workspace = true }
 tokio = { workspace = true }
 serde = { workspace = true }

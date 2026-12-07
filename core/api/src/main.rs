@@ -66,16 +66,10 @@ mod agent_governance;
 mod agent_memory;
 mod agent_scheduler;
 mod agent_invocation;
-// Task #161: SentiAgentSystem::boot() + a real caller for
-// agents/lifecycle/monitoring/security — see agent_ops.rs's own header.
-mod agent_ops;
 // Layer 14: channels/api/ (the real "api" ChannelType, never populated)
 // and channels/portal/ (real tenant self-service channel config).
 mod channels_api;
 mod channels_portal;
-// Layer 18: runtime/'s pool_manager/scheduler/resource_manager finally
-// have a real caller - see runtime_ops.rs's own header.
-mod runtime_ops;
 // apps/web/personal redesign: real self-service Settings surface
 // (Memory/Personalization/Security/Notifications) - see me.rs's own header.
 mod me;
@@ -136,21 +130,9 @@ pub struct AppState {
     pub storage:   integrations::storage::StorageClient,
     pub encryption: crate::security::envelope_encryption::EncryptionState,
     pub agent_registry: crate::api::agent::RegistryState,
-    // Task #161: SentiAgentSystem::boot() previously had zero callers
-    // anywhere (its own doc comment claimed "called once from main.rs
-    // at control-plane startup" — confirmed false). agent_lifecycle/
-    // agent_monitoring/agent_security were separately confirmed Tier 0
-    // orphaned (zero Cargo dependents in the whole workspace). All four
-    // now real, live, and reachable via core/api/src/agent_ops.rs.
-    pub swarm_system:    Arc<senti_swarm_control::SentiAgentSystem>,
-    pub agent_lifecycle: Arc<senti_agent_lifecycle::store::LifecycleStore>,
-    pub agent_monitoring: Arc<senti_agent_monitoring::store::MonitoringStore>,
-    pub agent_security:  Arc<senti_agent_security::engine::SecurityEngine>,
-    // Layer 18 fix: runtime/'s pool_manager/scheduler/resource_manager
-    // finally have a live caller - see core/api/src/runtime_ops.rs.
-    pub fleet_pool:      Arc<senti_fleet_runtime::AgentPoolManager>,
-    pub fleet_resources: Arc<senti_fleet_runtime::FleetResourceManager>,
-    pub fleet_scheduler: Arc<senti_fleet_runtime::FleetScheduler>,
+    // W23/W20 (2026-12): no resident agent system is booted. Agents are hydrated on demand from
+    // AGENT_REGISTRY when invoked or scheduled (agent_invocation::run_platform_agent). The old
+    // SentiAgentSystem boot kept 207 no-op agents and per-role pools in memory that nothing used.
 }
 
 #[tokio::main]
@@ -353,33 +335,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
-    let agents_dir = agent_invocation::resolve_agents_dir()
-        .unwrap_or_else(|| std::path::PathBuf::from("agents"));
-    tracing::info!("Booting SentiAgentSystem from {}", agents_dir.display());
-    let swarm_system = Arc::new(senti_swarm_control::SentiAgentSystem::boot(&agents_dir).await?);
-    tracing::info!(
-        "SentiAgentSystem booted: {} registry definitions, {} team_swarm agents, {} platform_swarm agents",
-        swarm_system.registry.len(), swarm_system.team_swarm.agents.len(), swarm_system.platform_swarm.agents.len(),
-    );
-    let agent_lifecycle = Arc::new(senti_agent_lifecycle::store::LifecycleStore::new());
-    let agent_monitoring = Arc::new(senti_agent_monitoring::store::MonitoringStore::new());
-    let agent_security = Arc::new(senti_agent_security::engine::SecurityEngine::new());
-
-    // Layer 18 fix: register a real pool per real agent role, from the
-    // real registry SentiAgentSystem::boot() just populated - the whole
-    // point of runtime/CHARTER.md's "10,000 Tax Agent instances" design
-    // is one bounded pool per role, not one pool for the whole fleet.
-    // Default capacity is deliberately conservative (10 per role) -
-    // real tuning per role is a separate, later concern once real
-    // traffic data exists to tune against.
-    let fleet_pool = Arc::new(senti_fleet_runtime::AgentPoolManager::new());
-    for def in swarm_system.registry.all() {
-        fleet_pool.register_role(&def.key, 10);
-    }
-    tracing::info!("Fleet pool registered {} agent-role pools (capacity 10 each)", swarm_system.registry.len());
-    let fleet_resources = Arc::new(senti_fleet_runtime::FleetResourceManager::with_default_limit(5));
-    let fleet_scheduler = Arc::new(senti_fleet_runtime::FleetScheduler::new((*fleet_pool).clone(), (*fleet_resources).clone()));
-
     let state = AppState {
         config: config.clone(),
         pg,
@@ -397,13 +352,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         storage,
         encryption,
         agent_registry,
-        swarm_system,
-        agent_lifecycle,
-        agent_monitoring,
-        agent_security,
-        fleet_pool,
-        fleet_resources,
-        fleet_scheduler,
     };
 
     // Final Remediation Part 6 (task #168): start the real scheduled-goals

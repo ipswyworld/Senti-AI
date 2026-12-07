@@ -2,7 +2,7 @@ use axum::{Router, routing::{get, post, put, delete, patch}};
 use axum::middleware as axum_middleware;
 use crate::AppState;
 use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments, momo, workspace_config, ledger_widgets, template_synthesis, branches as branches_handler, loan_origination, loan_fairness, analytics, service_accounts, settlement, reconciliation, billing};
-use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, scheduled_goals, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, agent_ops, channels_api, channels_portal, runtime_ops, ops, ai_drift};
+use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, scheduled_goals, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, channels_api, channels_portal, ops, ai_drift};
 use super::{team, admin, proxy, workspace, my_day, command_palette, work_inbox, decision_log, knowledge_hub, activity_timeline};
 
 
@@ -430,22 +430,6 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/agents/schedules",                  post(crate::agent_scheduler::create_agent_schedule).get(crate::agent_scheduler::list_agent_schedules))
         .route("/api/v2/agents/schedules/:id",              delete(crate::agent_scheduler::disable_agent_schedule))
         .route("/api/v2/agents/approvals/:request_id/execute", post(crate::agent_governance::execute_approved_tool))
-        // Task #161: SentiAgentSystem::boot() + a real caller for
-        // agents/lifecycle/monitoring/security (see agent_ops.rs).
-        .route("/api/v2/agents/system/status",              get(agent_ops::system_status))
-        .route("/api/v2/agents/:key/lifecycle",              get(agent_ops::get_lifecycle))
-        .route("/api/v2/agents/:key/lifecycle/transition",   post(agent_ops::transition_lifecycle))
-        .route("/api/v2/agents/:key/monitoring",             get(agent_ops::get_monitoring))
-        .route("/api/v2/agents/:key/monitoring/alerts",      post(agent_ops::raise_alert))
-        .route("/api/v2/agents/:key/security/authorize",     post(agent_ops::authorize))
-        // Layer 18: runtime/'s pool_manager/scheduler/resource_manager
-        // finally have a real caller (see runtime_ops.rs).
-        .route("/api/v2/runtime/dispatch",                   post(runtime_ops::dispatch))
-        .route("/api/v2/runtime/pool/stats",                  get(runtime_ops::all_pool_stats))
-        .route("/api/v2/runtime/pool/:agent_role/stats",       get(runtime_ops::pool_stats))
-        .route("/api/v2/runtime/pool/:agent_role/return/:slot_id", post(runtime_ops::return_slot))
-        .route("/api/v2/runtime/quota/:tenant_id",            get(runtime_ops::get_quota).post(runtime_ops::set_quota))
-        .route("/api/v2/runtime/monitoring/alerts",           get(runtime_ops::monitoring_alerts))
         // Reliability (task #322): real Cloud SQL replica-promotion trigger,
         // closing disaster_recovery.md's manual runbook step 2. Gated to
         // superadmin/sre/cto staff roles inside the handler itself.
