@@ -269,3 +269,48 @@ def test_unverified_figures_travel_from_the_pack_to_the_replay_record():
     rec = build_record(frame, [h], "PAYE <f1>.", out)
     assert rec["unverified"] == sorted(set(h.unverified))
     assert rec["handles"][0]["rule_version"] == "KE-2026-02-01" and rec["handles"][0]["formula_id"]
+
+
+# ---- number words typed by the model (leakage type TRD) ------------------------------------------------------------
+
+@pytest.mark.parametrize("template,words", [
+    ("Your PAYE is about twenty thousand shillings, exactly <f1>.", ("thousand", "twenty")),
+    ("Roughly twenty-five percent goes to tax: <f1>.", ("five", "percent", "twenty")),
+    ("You pay half of it, <f1>.", ("half",)),
+    ("Kodi ni elfu ishirini, yaani <f1>.", ("elfu", "ishirini")),
+    ("Kodi yako ni karibu laki moja: <f1>.", ("laki", "moja")),
+    ("Unalipa nusu ya <f1>.", ("nusu",)),
+    ("Kiwango ni asilimia kumi na sita.", ("asilimia", "kumi", "sita")),
+])
+def test_number_words_typed_by_the_model_are_refused(template, words):
+    r = render(template, [paye_handle()], question_date=TODAY, jurisdiction="kenya")
+    assert isinstance(r, Refused) and r.code is RefusalCode.EXECUTION_ERROR
+    assert r.details[0] == "literal_number_words"
+    assert set(words) <= set(r.details[1:])
+
+
+@pytest.mark.parametrize("template", [
+    "One of your deductions is <f1>.",                # "one of"
+    "No one else pays this: <f1>.",                   # "no one"
+    "Someone on behalf of the employer pays <f1>.",   # "one" inside "someone", "half" inside "behalf"
+    "Mfanyakazi mmoja analipa <f1>.",                 # "moja" inside "mmoja"
+    "Kodi hii inalipwa moja kwa moja kwa KRA: <f1>.", # "moja kwa moja" = directly
+    "Lipa mara moja: <f1>.",                          # "mara moja" = at once
+    "Kodi pamoja na michango ni <f1>.",               # "pamoja" = together
+    "Kodi yako ya PAYE ni <f1>.",
+])
+def test_ordinary_words_are_not_number_words(template):
+    out = render(template, [paye_handle()], question_date=TODAY, jurisdiction="kenya")
+    assert not isinstance(out, Refused), out
+
+
+def test_digits_and_words_get_different_tags_so_they_can_be_counted_apart():
+    digits = render("About 20,460 <f1>", [paye_handle()], question_date=TODAY, jurisdiction="kenya")
+    words = render("About twenty thousand <f1>", [paye_handle()], question_date=TODAY, jurisdiction="kenya")
+    assert digits.details == ("literal_digits",) and words.details[0] == "literal_number_words"
+
+
+def test_caveats_are_system_text_and_may_contain_numbers():
+    out = render("Your PAYE is <f1>.", [paye_handle()], question_date=TODAY, jurisdiction="kenya",
+                 caveats=["Based on NSSF Year 4 limits."])
+    assert out.text.endswith("Based on NSSF Year 4 limits.")

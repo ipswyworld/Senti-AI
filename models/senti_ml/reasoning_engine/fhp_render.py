@@ -7,8 +7,11 @@ each fact's value in. Given the same template, handles, language and channel it 
 Rules, in order:
   1. Validity (E5): every handle must be bound to the rule version in force for the question's date and
      jurisdiction, else the STALE_RULE / NO_RULE / OUT_OF_SCOPE refusal is returned and nothing is rendered.
-  2. The template may only cite handles it was given, and may not contain digits of its own: a number the model
-     typed is refused (EXECUTION_ERROR), because only handles carry numbers.
+  2. The template may only cite handles it was given, and may not contain numbers of its own: digits are refused
+     (EXECUTION_ERROR, "literal_digits") and so are number words in English or Swahili ("twenty thousand",
+     "elfu ishirini", "half", "asilimia"; EXECUTION_ERROR, "literal_number_words"), because only handles carry
+     numbers and a check that only looks for digits cannot see figures written as words. Whole words only, after
+     removing a short list of ordinary non-numeric phrases ("one of", "no one", "moja kwa moja", "mara moja").
   3. Each <fN> becomes the value: English "KES 5,845.85"; Swahili number words ("shilingi elfu tano mia nane
      arobaini na sita").
   4. A mandatory handle the template left out is appended as "label: value"; caveats are appended as given.
@@ -28,7 +31,7 @@ from channels.sms.manager import SMSTooLongError, fits_single, sms_length, split
 from .fact_handle import FactHandle, check_validity
 from .result import RefusalCode, Refused
 
-RENDERER_VERSION = "fhp-render-1"
+RENDERER_VERSION = "fhp-render-2"   # 2: number words refused as well as digits
 USSD_LIMIT = 182
 
 _UNITS = ["sifuri", "moja", "mbili", "tatu", "nne", "tano", "sita", "saba", "nane", "tisa"]
@@ -36,6 +39,29 @@ _TENS = {1: "kumi", 2: "ishirini", 3: "thelathini", 4: "arobaini", 5: "hamsini",
          6: "sitini", 7: "sabini", 8: "themanini", 9: "tisini"}
 _CURRENCY_SW = {"KES": "shilingi", "UGX": "shilingi za Uganda", "TZS": "shilingi za Tanzania"}
 _PLACEHOLDER = re.compile(r"<(f[0-9]+)>")
+
+_NUMBER_WORDS_EN = frozenset("""
+    zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen
+    eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred hundreds thousand thousands
+    million millions billion billions half halves quarter percent percentage dozen
+""".split())
+_NUMBER_WORDS_SW = frozenset("""
+    sifuri moja mbili tatu nne tano sita saba nane tisa kumi ishirini thelathini arobaini hamsini sitini sabini
+    themanini tisini mia elfu laki milioni bilioni nusu robo asilimia nukta senti
+""".split())
+_NUMBER_WORDS = _NUMBER_WORDS_EN | _NUMBER_WORDS_SW
+# Ordinary phrases that contain a number word but state no figure. Removed before the scan (whole-word, any case).
+_NON_NUMERIC_PHRASES = re.compile(
+    r"\b(?:one of|no one|any one|each one|every one|this one|that one|the one|one another|"
+    r"moja kwa moja|mara moja|pamoja)\b", re.IGNORECASE)
+_WORD = re.compile(r"[^\W\d_]+", re.UNICODE)
+
+
+def number_words_in(text: str) -> list:
+    """Number words (EN or SW) in `text`, outside the allowed ordinary phrases. Whole words only, so "moja" inside
+    "pamoja" or "mmoja", "half" inside "behalf" and "one" inside "someone" do not count."""
+    cleaned = _NON_NUMERIC_PHRASES.sub(" ", text)
+    return [w for w in _WORD.findall(cleaned.lower()) if w in _NUMBER_WORDS]
 
 
 # ---- Swahili number words ---------------------------------------------------------------------------------------
@@ -160,9 +186,14 @@ def render(template: str, handles: Union[Mapping[str, FactHandle], Iterable[Fact
     if unknown:
         return Refused(f"The answer cites facts that were not computed: {', '.join(unknown)}.",
                        RefusalCode.EXECUTION_ERROR, tuple(unknown))
-    if re.search(r"[0-9]", _PLACEHOLDER.sub("", template)):
+    bare = _PLACEHOLDER.sub(" ", template)
+    if re.search(r"[0-9]", bare):
         return Refused("The answer text contains a number the model typed; only fact handles may carry numbers.",
                        RefusalCode.EXECUTION_ERROR, ("literal_digits",))
+    words = number_words_in(bare)
+    if words:
+        return Refused("The answer text contains a number written in words; only fact handles may carry numbers.",
+                       RefusalCode.EXECUTION_ERROR, ("literal_number_words", *sorted(set(words))))
 
     text = _PLACEHOLDER.sub(lambda m: format_value(by_id[m.group(1)], lang), template).strip()
     appended = []
