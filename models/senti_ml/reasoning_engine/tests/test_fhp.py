@@ -314,3 +314,33 @@ def test_caveats_are_system_text_and_may_contain_numbers():
     out = render("Your PAYE is <f1>.", [paye_handle()], question_date=TODAY, jurisdiction="kenya",
                  caveats=["Based on NSSF Year 4 limits."])
     assert out.text.endswith("Based on NSSF Year 4 limits.")
+
+
+# ---- regression (fhp-render-3): the product name and personal names are not number words ----------------------------
+
+@pytest.mark.parametrize("template", [
+    "Senti AI inakadiria kodi yako ni <f1>.",
+    "Your PAYE from Senti is <f1>.",
+    "Mia, kodi yako ni <f1>.",            # Mia as a name
+    "Asante Saba, kodi yako ni <f1>.",    # Saba as a name
+    "Jibu hili ni la nukta hii: <f1>.",   # nukta = moment
+])
+def test_names_and_the_brand_pass(template):
+    out = render(template, [paye_handle()], question_date=TODAY, jurisdiction="kenya")
+    assert not isinstance(out, Refused), out
+
+
+@pytest.mark.parametrize("template,must_include", [
+    ("Kodi ni elfu ishirini na senti tano, yaani <f1>.", {"elfu", "ishirini", "tano"}),
+    ("Mia moja ya kodi ni <f1>.", {"mia", "moja"}),        # capitalised but followed by a number word
+    ("Ni karibu mia, yaani <f1>.", {"mia"}),               # lowercase mia is a number
+])
+def test_amounts_in_words_are_still_refused(template, must_include):
+    r = render(template, [paye_handle()], question_date=TODAY, jurisdiction="kenya")
+    assert isinstance(r, Refused) and r.details[0] == "literal_number_words"
+    assert must_include <= set(r.details[1:])
+
+
+def test_renderer_version_is_3():
+    from models.senti_ml.reasoning_engine.fhp_render import RENDERER_VERSION
+    assert RENDERER_VERSION == "fhp-render-3"

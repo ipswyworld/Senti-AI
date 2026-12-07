@@ -31,7 +31,7 @@ from channels.sms.manager import SMSTooLongError, fits_single, sms_length, split
 from .fact_handle import FactHandle, check_validity
 from .result import RefusalCode, Refused
 
-RENDERER_VERSION = "fhp-render-2"   # 2: number words refused as well as digits
+RENDERER_VERSION = "fhp-render-3"   # 2: number words refused as well as digits; 3: "senti"/"nukta" dropped, names
 USSD_LIMIT = 182
 
 _UNITS = ["sifuri", "moja", "mbili", "tatu", "nne", "tano", "sita", "saba", "nane", "tisa"]
@@ -47,8 +47,13 @@ _NUMBER_WORDS_EN = frozenset("""
 """.split())
 _NUMBER_WORDS_SW = frozenset("""
     sifuri moja mbili tatu nne tano sita saba nane tisa kumi ishirini thelathini arobaini hamsini sitini sabini
-    themanini tisini mia elfu laki milioni bilioni nusu robo asilimia nukta senti
+    themanini tisini mia elfu laki milioni bilioni nusu robo asilimia
 """.split())
+# Not listed: "senti" (cents; also the product name "Senti") and "nukta" (decimal point; also "moment"). Neither
+# carries a figure without a number word next to it, and that number word is caught.
+# Number words that are also personal names: a capitalised one not followed by another number word is a name
+# ("Mia, kodi yako ni ..."); "Mia moja" or a lowercase "mia" is still a number.
+_ALSO_NAMES = frozenset({"mia", "robo", "saba"})
 _NUMBER_WORDS = _NUMBER_WORDS_EN | _NUMBER_WORDS_SW
 # Ordinary phrases that contain a number word but state no figure. Removed before the scan (whole-word, any case).
 _NON_NUMERIC_PHRASES = re.compile(
@@ -60,8 +65,17 @@ _WORD = re.compile(r"[^\W\d_]+", re.UNICODE)
 def number_words_in(text: str) -> list:
     """Number words (EN or SW) in `text`, outside the allowed ordinary phrases. Whole words only, so "moja" inside
     "pamoja" or "mmoja", "half" inside "behalf" and "one" inside "someone" do not count."""
-    cleaned = _NON_NUMERIC_PHRASES.sub(" ", text)
-    return [w for w in _WORD.findall(cleaned.lower()) if w in _NUMBER_WORDS]
+    tokens = _WORD.findall(_NON_NUMERIC_PHRASES.sub(" ", text))
+    found = []
+    for i, tok in enumerate(tokens):
+        low = tok.lower()
+        if low not in _NUMBER_WORDS:
+            continue
+        nxt = tokens[i + 1].lower() if i + 1 < len(tokens) else ""
+        if low in _ALSO_NAMES and tok[0].isupper() and nxt not in _NUMBER_WORDS:
+            continue
+        found.append(low)
+    return found
 
 
 # ---- Swahili number words ---------------------------------------------------------------------------------------
