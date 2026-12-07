@@ -24,7 +24,7 @@
 //! - Gross <= 0: Rejected by validation.
 //!
 //! ## Why This Implementation Is Correct
-//! Matches Tier 1 and Tier 2 band deductions exactly using the 6% rate for employee contribution up to the KES 36,000 threshold (Feb 2024 NSSF Act 2013 phase — see fee/jurisdictions/kenya/rules_2025.json's _nssf_tiers_note for why this value was chosen and what still needs confirming).
+//! Matches Tier 1 and Tier 2 band deductions exactly using the 6% rate for employee contribution up to the upper earnings limit of the NSSF phase in force on the date (fee/jurisdictions/kenya/rules_*.json: Year 2 36,000; Year 3 72,000 from 1 Feb 2025; Year 4 108,000 from 1 Feb 2026; each pack lists what is unverified).
 
 use serde::{Serialize, Deserialize};
 use chrono::NaiveDate;
@@ -70,10 +70,8 @@ impl Formula for NssfFormula {
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        // Safe: 2025-01-01 is a hardcoded, always-valid calendar date.
-        let date = input.effective_date.unwrap_or_else(|| {
-            NaiveDate::from_ymd_opt(2025, 1, 1).expect("2025-01-01 is a valid calendar date")
-        });
+        // No date given: the rules in force today (this used to default to 2025-01-01).
+        let date = input.effective_date.unwrap_or_else(senti_fee_jurisdiction::today);
         let rules = senti_fee_jurisdiction::get_rules(Jurisdiction::Kenya, date)
             .map_err(|e| ComputeError::Internal(e))?;
 
@@ -122,13 +120,18 @@ mod tests {
         let formula = NssfFormula;
         let input = NssfInput {
             gross_salary: 50000.0,
-            effective_date: None,
+            effective_date: chrono::NaiveDate::from_ymd_opt(2025, 1, 31),
         };
         let out = formula.compute(&input).unwrap();
         assert_eq!(out.gross_salary, 50000.0);
         // Real fix: max employee NSSF cap is now KES 36,000 base (Feb 2024
         // phase) x 6% = 2,160.00 - was 1,080.00 against a stale pre-Feb-2024
-        // 18,000 base. See fee/jurisdictions/kenya/rules_2025.json.
+        // 18,000 base. Pinned to the last day of the Year 2 phase (fee/jurisdictions/kenya/rules_2024-*.json).
         assert_eq!(out.nssf, 2160.0);
+        // Year 3 (1 Feb 2025, UEL 72,000) and Year 4 (1 Feb 2026, LEL 9,000 / UEL 108,000)
+        let at = |y, m, d| formula.compute(&NssfInput { gross_salary: 50000.0, effective_date: chrono::NaiveDate::from_ymd_opt(y, m, d) }).unwrap().nssf;
+        assert_eq!(at(2025, 2, 1), 3000.0);
+        assert_eq!(at(2026, 2, 1), 3000.0);
+        assert_eq!(formula.compute(&NssfInput { gross_salary: 200000.0, effective_date: chrono::NaiveDate::from_ymd_opt(2026, 2, 1) }).unwrap().nssf, 6480.0);
     }
 }

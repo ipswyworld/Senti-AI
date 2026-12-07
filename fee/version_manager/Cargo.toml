@@ -5,6 +5,7 @@ edition = "2021"
 
 [dependencies]
 senti-fee-engine = { path = "../engine" }
+senti-fee-jurisdiction = { path = "../jurisdictions" }
 chrono = { version = "0.4", features = ["serde"] }
 
 [lints]

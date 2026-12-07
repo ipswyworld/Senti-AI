@@ -90,10 +90,8 @@ impl Formula for ParFormula {
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        // Safe: 2025-01-01 is a hardcoded, always-valid calendar date.
-        let date = input.effective_date.unwrap_or_else(|| {
-            NaiveDate::from_ymd_opt(2025, 1, 1).expect("2025-01-01 is a valid calendar date")
-        });
+        // No date given: the rules in force today (this used to default to 2025-01-01).
+        let date = input.effective_date.unwrap_or_else(senti_fee_jurisdiction::today);
         let rules = senti_fee_jurisdiction::get_rules(Jurisdiction::Kenya, date)
             .map_err(|e| ComputeError::Internal(e))?;
 

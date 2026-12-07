@@ -1,0 +1,118 @@
+{
+  "jurisdiction": "Kenya",
+  "version": "KE-2026-02-01",
+  "effective_from": "2026-02-01",
+  "valid_to": null,
+  "currency": "KES",
+  "sources": [
+    {
+      "id": "FA2023",
+      "title": "Finance Act 2023 (KRA key highlights): PAYE 32.5%/35% bands from 1 Jul 2023; residential rental income tax 10% -> 7.5% from 1 Jan 2024; ToT turnover ceiling KES 25M",
+      "url": "https://kra.go.ke/popular-links/key-highlights-of-the-finance-act-2023"
+    },
+    {
+      "id": "KRA_TOT",
+      "title": "KRA, Unpacking Turnover Tax (revised Oct 2024): ToT 1.5% of gross sales effective 19 Mar 2024, Income Tax Act s.12C",
+      "url": "https://www.kra.go.ke/images/publications/Everything-About-Turnover-Tax.pdf"
+    },
+    {
+      "id": "TLAA2024",
+      "title": "KRA public notice: amendments to PAYE computation under the Tax Laws (Amendment) Act 2024, in force 27 Dec 2024 (SHIF and Housing Levy contributions deductible; affordable housing relief repealed)",
+      "url": "https://www.kra.go.ke/news-center/public-notices/2157-amendments-to-paye-computation-pursuant-to-the-tax-laws-amendment-act,-2024"
+    },
+    {
+      "id": "NSSF_Y4",
+      "title": "NSSF Year 4 (1 Feb 2026): LEL 9,000 / UEL 108,000, rate 6% each side (secondary payroll guides citing an NSSF employer notice of 18 Feb 2026)",
+      "url": "https://lawyers-ke.com/articles/nssf-year-4-contribution-rates-2026-what-every-kenyan-employer-and-employee-must-know/"
+    },
+    {
+      "id": "SHIF",
+      "title": "Social Health Insurance Act 2023: SHIF 2.75% of gross salary, minimum KES 300, replacing NHIF from 1 Oct 2024",
+      "url": null
+    },
+    {
+      "id": "AHL",
+      "title": "Affordable Housing Act 2024: levy 1.5% employee + 1.5% employer (previously Finance Act 2023 s.84)",
+      "url": null
+    },
+    {
+      "id": "KRA_WHT",
+      "title": "KRA withholding tax rates: rental income tax by tax agents 7.5% (residential, from 1 Jan 2024); commercial rent to residents 10%",
+      "url": "https://www.kra.go.ke/individual//filing-paying/types-of-taxes/individual-withholding-tax"
+    }
+  ],
+  "unverified": [
+    "tot_band_max: the KES 25M ToT ceiling is from Finance Act 2023 commentary; not checked against the Income Tax Act text",
+    "housing_levy_relief_rate/cap: 15% affordable housing relief capped at KES 9,000/month (until 26 Dec 2024) is from memory of Finance Act 2023 s.30C; not checked against the statute",
+    "not modelled: insurance relief (15% of NHIF/SHIF and insurance premiums) before 27 Dec 2024",
+    "nssf_tiers: Year 4 limits taken from secondary payroll guides citing an NSSF notice of 18 Feb 2026; the notice itself was not read",
+    "sha_rate: SHIF KES 300 minimum from memory of the SHIF regulations; not checked against the Gazette",
+    "open-ended: no check was made for Finance Act 2025/2026 changes to PAYE bands, ToT or rental rates"
+  ],
+  "notes": [
+    "NSSF Year 4. Current version."
+  ],
+  "rules": {
+    "paye_bands": [
+      {
+        "from": 0.0,
+        "to": 24000.0,
+        "rate": 0.1
+      },
+      {
+        "from": 24000.0,
+        "to": 32333.0,
+        "rate": 0.25
+      },
+      {
+        "from": 32333.0,
+        "to": 500000.0,
+        "rate": 0.3
+      },
+      {
+        "from": 500000.0,
+        "to": 800000.0,
+        "rate": 0.325
+      },
+      {
+        "from": 800000.0,
+        "to": null,
+        "rate": 0.35
+      }
+    ],
+    "personal_relief": 2400.0,
+    "nssf_tiers": [
+      {
+        "from": 0.0,
+        "to": 9000.0,
+        "employee_rate": 0.06,
+        "employer_rate": 0.06
+      },
+      {
+        "from": 9000.0,
+        "to": 108000.0,
+        "employee_rate": 0.06,
+        "employer_rate": 0.06
+      }
+    ],
+    "sha_rate": 0.0275,
+    "sha_minimum": 300.0,
+    "housing_levy_rate": 0.015,
+    "housing_levy_relief_rate": 0.0,
+    "housing_levy_relief_cap": 0.0,
+    "paye_deductions": [
+      "nssf",
+      "shif",
+      "housing_levy"
+    ],
+    "tot_rate": 0.015,
+    "tot_band_min": 1000000.0,
+    "tot_band_max": 25000000.0,
+    "vat_standard_rate": 0.16,
+    "rental_income_tax_residential": 0.075,
+    "wht_rent_commercial_resident": 0.1,
+    "par_30_limit": 0.05,
+    "par_90_limit": 0.03,
+    "sasra_core_capital_min": 10000000.0
+  }
+}

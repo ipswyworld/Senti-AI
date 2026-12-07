@@ -6,7 +6,7 @@
 //!
 //! ## Source / Regulatory Basis
 //! Kenya Social Health Insurance Act 2023. 2.75% of gross with a statutory minimum of KES 300 per month
-//! (the minimum is `sha_minimum` in fee/jurisdictions/kenya/rules_2025.json; confirm it against the current
+//! (the minimum is `sha_minimum` in the Kenya rule version in force, fee/jurisdictions/kenya/rules_*.json; confirm it against the current
 //! notice before production).
 //!
 //! ## Category
@@ -72,12 +72,16 @@ impl Formula for ShaFormula {
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        // Safe: 2025-01-01 is a hardcoded, always-valid calendar date.
-        let date = input.effective_date.unwrap_or_else(|| {
-            NaiveDate::from_ymd_opt(2025, 1, 1).expect("2025-01-01 is a valid calendar date")
-        });
+        // No date given: the rules in force today (this used to default to 2025-01-01).
+        let date = input.effective_date.unwrap_or_else(senti_fee_jurisdiction::today);
         let rules = senti_fee_jurisdiction::get_rules(Jurisdiction::Kenya, date)
             .map_err(|e| ComputeError::Internal(e))?;
+        // Before 1 Oct 2024 NHIF's banded table applied; it is not modelled, so refuse rather than answer 0.
+        if rules.sha_rate <= 0.0 {
+            return Err(ComputeError::Internal(format!(
+                "NO_RULE: SHIF did not apply on {date} (NHIF's banded contributions applied until 2024-09-30 and are not modelled)"
+            )));
+        }
 
         let sha = ((input.gross_salary * rules.sha_rate).max(rules.sha_minimum) * 100.0).round() / 100.0;
 

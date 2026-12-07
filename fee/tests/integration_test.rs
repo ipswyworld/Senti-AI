@@ -134,7 +134,7 @@ fn test_integration_round_trip() {
 
     // 5. Version Selection
     let version = senti_fee_version::select_rule_version(Jurisdiction::Kenya, chrono::NaiveDate::from_ymd_opt(2025, 6, 1).unwrap());
-    assert_eq!(version, "2025");
+    assert_eq!(version.unwrap(), "KE-2025-02-01");
     let ug_rules = senti_fee_jurisdiction::get_rules(Jurisdiction::Uganda, chrono::NaiveDate::from_ymd_opt(2025, 6, 1).unwrap()).unwrap();
     assert_eq!(ug_rules.vat_standard_rate, 0.18);
 

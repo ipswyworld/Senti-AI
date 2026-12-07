@@ -5,7 +5,6 @@ use crate::{
     extractor,
 };
 use crate::types::Intent;
-use chrono::NaiveDate;
 
 
 static INIT_REGISTRY: Once = Once::new();
@@ -1847,8 +1846,8 @@ fn execute_housing(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeRes
         None => return FeeResult::needs_data("CheckTaxHousingLevy", "I need the gross salary for Housing Levy calculation."),
     };
 
-    // Safe: 2025-01-01 is a hardcoded, always-valid calendar date.
-    let date = NaiveDate::from_ymd_opt(2025, 1, 1).expect("2025-01-01 is a valid calendar date");
+    // The rules in force today (this used to read the 2025-01-01 rules for every question).
+    let date = senti_fee_jurisdiction::today();
     let rules = match senti_fee_jurisdiction::get_rules(senti_fee_engine::Jurisdiction::Kenya, date) {
         Ok(r) => r,
         Err(e) => return FeeResult::internal_error("CheckTaxHousingLevy", &format!("{:?}", e)),

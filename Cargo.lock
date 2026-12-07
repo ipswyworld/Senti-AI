@@ -3934,6 +3934,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "senti-fee-engine",
+ "senti-fee-jurisdiction",
 ]
 
 [[package]]
