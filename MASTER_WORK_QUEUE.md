@@ -30,6 +30,14 @@ Triage moves it into a stream with an ID. Do not create new side files.
 - **PhD testbed, Phase B, done (6dadd8f4):** FHP E4 refusal codes + Clarify, E1 FactHandle, E5 validity binding (STALE_RULE / NO_RULE / OUT_OF_SCOPE), E6 EN/SW renderer under SMS 160 / USSD 182, E7 replay records. E2 and proofs out of scope.
 - **Next in the agreed order:** F-3 fee tests + A-30 engine merge, then A-45 screens, W24/W10/W12, A-06, W18, A-28.
 
+## P0 fixes from the system audit (2026-12-08; owner order D, C, B, A; A staged)
+
+- **P0-D DONE (0a6427b0):** flaky fee integration test fixed (asserted the order of a shared global log); 8/8 runs pass.
+- **P0-C DONE (e13a27ce):** POS stock, pharmacy stock and SACCO loan balances are single atomic, tenant-scoped UPDATEs (were read-then-write; the race test showed 37 of 40 concurrent deductions lost with the old pattern, 0 with the new). Credit limits: `available_credit` is never consumed today, so no double-spend path yet; add an atomic decrement when credit sales start using it.
+- **P0-B DONE for the ledger (e7ace709):** `core/src/ledger.rs` and `core/src/fx.rs` use `rust_decimal`; double entry is exact to the cent; sub-cent, negative, two-sided lines refused. **Still open:** about 46 f64 amount/balance/price fields elsewhere in `core/api/src`, and the Python business engine sends floats to the ledger (exact for 2-dp values, but should send strings).
+- **P0-A STAGE 1 DONE (d92fbc0a):** unsafe session-level RlsConnection removed; `db::rls::begin_tenant_tx` (transaction-scoped); `AppState::pg_app` (app_user when `DATABASE_URL_APP` is set, else unchanged); `GET /api/v2/tenant/users` on it; migration 122 closes `service_accounts` and `flag_evaluations` to app_user; `tests/security/rls_isolation.py` proves isolation as app_user. **Stage 2 (explicit decision, not started):** set `DATABASE_URL_APP` (app_user login + password), `FORCE ROW LEVEL SECURITY` on tenant tables, move the remaining tenant-scoped handlers to `begin_tenant_tx`, keep service-account key lookup on the owner pool, then run e2e as app_user.
+- **Still open from the original P0 list:** P0-3 (M-Pesa STK push bound to banking.payment/transfer with no approval gate), P0-5 (6 Rust CVEs: sqlx/tonic/oauth2/prometheus upgrades).
+
 ## Sources folded into this queue
 
 | Code | Source file | What it is |
