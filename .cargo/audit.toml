@@ -22,4 +22,9 @@ ignore = [
     # rkyv 0.7 out-of-bounds reads. Pulled in only via rust_decimal's optional `rkyv` feature,
     # which nothing enables. Check: cargo tree -e all --target all -i rkyv
     "RUSTSEC-2026-0235",
+
+    # libsqlite3-sys 0.30 (RUSTSEC-2026-0459). Pulled in only via sqlx-sqlite, an unused optional backend that
+    # sqlx's macro crate lists in the lockfile; this workspace uses Postgres only.
+    # Check: cargo tree -e normal,build --target all -i libsqlite3-sys   (prints no path)
+    "RUSTSEC-2026-0459",
 ]
