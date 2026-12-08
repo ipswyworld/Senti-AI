@@ -1,107 +1,40 @@
-// backend/src/db/rls.rs
-// FIX B: set_config must run inside an explicit transaction
-// Previously: set_config(..., TRUE) = transaction-local,
-//             but no transaction was open, so it reset immediately.
-// Fix: wrap in BEGIN/COMMIT, or use session-level (FALSE) with reset on return.
+// core/api/src/db/rls.rs
+//
+// P0-A (audit 2026-12-08): database row-level security, transaction-scoped.
+//
+// The tenant policies in the migrations read `current_tenant_id()` = current_setting('app.tenant_id'). This module
+// is the only place that sets it, and it only ever sets it INSIDE a transaction with set_config(..., TRUE), so the
+// setting ends with the transaction and a pooled connection can never carry one customer's tenant into the next
+// request. The previous RlsConnection set it at session level (FALSE) and its Drop only logged, so a reused
+// connection kept the previous tenant; it had no callers and is removed.
+//
+// Staged rollout (owner decision 2026-12-08):
+//   1. (this change) tenant-scoped queries go through `begin_tenant_tx` on `AppState::pg_app`. pg_app connects as
+//      the restricted `app_user` role when DATABASE_URL_APP is set; until then it is the same pool as `pg` (the
+//      owner role, which bypasses RLS), so behaviour is unchanged and every handler's WHERE tenant_id still applies.
+//   2. (separate, explicit step) set DATABASE_URL_APP, apply FORCE ROW LEVEL SECURITY to the tenant tables, and
+//      move the remaining handlers over. tests/security/rls_isolation.py proves the policies as app_user.
 
-use sqlx::{PgPool, PgConnection};
-use uuid::Uuid;
+use sqlx::{PgPool, Postgres, Transaction};
 
-/// RLS context injected into every request by the middleware.
-#[derive(Clone, Debug)]
-pub struct RlsContext {
-    pub tenant_id: String,
-    pub user_id:   Uuid,
-    pub roles:     Vec<String>,
-}
-
-/// Acquire a connection with RLS context correctly applied.
-/// Uses a session-level set_config (third arg = FALSE) so the
-/// setting persists for the lifetime of the connection, then
-/// resets it when the guard is dropped via RESET.
-pub struct RlsConnection {
-    pub conn:    sqlx::pool::PoolConnection<sqlx::Postgres>,
-    tenant_id:   String,
-    user_id:     String,
-}
-
-impl RlsConnection {
-    pub async fn acquire(
-        pool:    &PgPool,
-        context: &RlsContext,
-    ) -> Result<Self, sqlx::Error> {
-        let mut conn = pool.acquire().await?;
-
-        // FIX: Use session-level set_config (is_local = FALSE).
-        // This persists for the lifetime of the connection, not just a transaction.
-        // We reset it in Drop to avoid leaking across connection pool reuse.
-        sqlx::query(
-            "SELECT set_config('app.tenant_id', $1, FALSE), \
-                    set_config('app.user_id',   $2, FALSE)"
-        )
-        .bind(&context.tenant_id)
-        .bind(context.user_id.to_string())
-        .execute(&mut *conn)
-        .await?;
-
-        Ok(Self {
-            conn,
-            tenant_id: context.tenant_id.clone(),
-            user_id:   context.user_id.to_string(),
-        })
-    }
-
-    /// Convenience: run a query that requires RLS context.
-    pub fn as_mut(&mut self) -> &mut PgConnection {
-        &mut self.conn
-    }
-}
-
-impl Drop for RlsConnection {
-    fn drop(&mut self) {
-        // Best-effort reset when connection returns to pool.
-        // This prevents stale context leaking to the next caller.
-        // We spawn onto a blocking thread since Drop is synchronous.
-        let _conn_ptr = &mut self.conn as *mut sqlx::pool::PoolConnection<sqlx::Postgres>;
-        // In production, use a dedicated reset hook or connection lifecycle hook.
-        // Tokio runtime may not be available in Drop, so we log a trace only.
-        tracing::trace!(
-            tenant_id = %self.tenant_id,
-            user_id   = %self.user_id,
-            "RlsConnection dropped - connection returning to pool"
-        );
-    }
-}
-
-/// Alternative approach: transaction-scoped RLS.
-/// Use this when you need strong isolation guarantees within a single operation.
-/// Call this, do your work inside the transaction, then commit.
-pub async fn with_rls_transaction<F, T, E>(
-    pool:    &PgPool,
-    context: &RlsContext,
-    f:       F,
-) -> Result<T, E>
-where
-    F: for<'t> FnOnce(
-        &'t mut sqlx::Transaction<'_, sqlx::Postgres>,
-    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<T, E>> + Send + 't>>,
-    E: From<sqlx::Error>,
-{
-    let mut tx = pool.begin().await.map_err(E::from)?;
-
-    // Inside an explicit transaction, is_local = TRUE is now safe -
-    // the transaction persists for the entire block.
+/// Begin a transaction with the caller's tenant, user and role set for the policies. Commit (or drop to roll back)
+/// when done; the settings vanish with the transaction.
+pub async fn begin_tenant_tx(
+    pool: &PgPool,
+    tenant_id: &str,
+    user_id: &str,
+    role: &str,
+) -> Result<Transaction<'static, Postgres>, sqlx::Error> {
+    let mut tx = pool.begin().await?;
     sqlx::query(
         "SELECT set_config('app.tenant_id', $1, TRUE), \
-                set_config('app.user_id',   $2, TRUE)"
+                set_config('app.user_id',   $2, TRUE), \
+                set_config('app.role',      $3, TRUE)",
     )
-    .bind(&context.tenant_id)
-    .bind(context.user_id.to_string())
+    .bind(tenant_id)
+    .bind(user_id)
+    .bind(role)
     .execute(&mut *tx)
-    .await
-    .map_err(E::from)?;
-
-    let result = f(&mut tx).await?;
-    tx.commit().await.map_err(E::from)?;
-    Ok(result)
+    .await?;
+    Ok(tx)
 }

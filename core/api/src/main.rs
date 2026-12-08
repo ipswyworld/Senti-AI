@@ -109,6 +109,10 @@ pub struct AppState {
     // moment a real replica is provisioned, setting the env var alone starts actually routing
     // reads to it without touching any handler code.
     pub pg_read:   sqlx::PgPool,
+    // P0-A (audit 2026-12-08): pool for tenant-scoped queries run through db::rls::begin_tenant_tx. Connects as the
+    // restricted `app_user` role (subject to row-level security) when DATABASE_URL_APP is set; otherwise it is the
+    // same pool as `pg`, so nothing changes until that step is taken deliberately.
+    pub pg_app:    sqlx::PgPool,
     // Task #355: real tenant-shard routing, additive per shard_router.rs's
     // doc comment - shard 0 is always `pg` above, so this is zero
     // behavior change until SENTI_SHARD_COUNT > 1 is actually configured.
@@ -194,6 +198,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .min_connections(pool_min)
                 .acquire_timeout(std::time::Duration::from_millis(5000))
                 .connect_lazy(&replica_url)?
+        }
+        _ => pg.clone(),
+    };
+    let pg_app = match std::env::var("DATABASE_URL_APP") {
+        Ok(app_url) if !app_url.is_empty() => {
+            tracing::info!("DATABASE_URL_APP configured - tenant-scoped queries run as the RLS-restricted role");
+            PgPoolOptions::new()
+                .max_connections(pool_max)
+                .min_connections(pool_min)
+                .acquire_timeout(std::time::Duration::from_millis(5000))
+                .connect_lazy(&app_url)?
         }
         _ => pg.clone(),
     };
@@ -339,6 +354,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         config: config.clone(),
         pg,
         pg_read,
+        pg_app,
         shard_router,
         cell_registry,
         regional_read,

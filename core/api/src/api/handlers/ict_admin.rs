@@ -295,6 +295,11 @@ pub async fn list_tenant_users(
 ) -> Result<Json<Vec<serde_json::Value>>, AppError> {
     let tenant_id = auth.tenant_id.as_deref().ok_or_else(|| AppError::Auth("No tenant context".to_string()))?;
 
+    // P0-A: first route on the RLS path. Row-level security applies when pg_app runs as app_user; the WHERE clause
+    // stays as a second guard.
+    let mut tx = crate::db::rls::begin_tenant_tx(&state.pg_app, tenant_id, &auth.user_hash, "business")
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
     let rows = sqlx::query(
         "SELECT tm.user_hash, tm.role, u.name_display, upa.config_id \
          FROM tenant_members tm \
@@ -303,9 +308,10 @@ pub async fn list_tenant_users(
          WHERE tm.tenant_id = $1"
     )
     .bind(tenant_id)
-    .fetch_all(&state.pg)
+    .fetch_all(&mut *tx)
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
+    tx.commit().await.map_err(|e| AppError::Internal(e.to_string()))?;
 
     let users = rows.into_iter().map(|row| {
         serde_json::json!({
