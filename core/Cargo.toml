@@ -9,6 +9,8 @@ senti-chronos = { workspace = true }
 tokio       = { workspace = true }
 serde       = { workspace = true }
 serde_json  = { workspace = true }
+# P0-B: exact money arithmetic in the ledger and FX (was f64)
+rust_decimal = "1.42.1"
 uuid        = { workspace = true }
 chrono      = { workspace = true }
 thiserror   = { workspace = true }

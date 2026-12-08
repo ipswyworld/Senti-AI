@@ -864,6 +864,7 @@ dependencies = [
  "rand 0.8.6",
  "regex",
  "reqwest 0.12.28",
+ "rust_decimal",
  "semver",
  "senti-agent-registry",
  "senti-agent-runtime",
