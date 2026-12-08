@@ -128,7 +128,7 @@ def test_numeric_vat_cgt_wht_nssf_tot_emi(tmp_path, fee):
         convo("q", "For a gross monthly salary of KES 20,000, the employee's share is approximately KES 720.00/month, with"),
         # TOT: 500k is below the FEE 1M threshold -> mismatch; 5M correct
         convo("q", "Because annual turnover of KES 500,000 is at or below the KES 25,000,000 Turnover Tax (TOT) threshold, TOT applies at 3% of gross sales: KES 500,000 x 3% = KES 15,000.00 due."),
-        convo("q", "Because annual turnover of KES 5,000,000 is at or below the KES 25,000,000 Turnover Tax (TOT) threshold, TOT applies at 3% of gross sales: KES 5,000,000 x 3% = KES 150,000.00 due."),
+        convo("q", "Because annual turnover of KES 5,000,000 is at or below the KES 25,000,000 Turnover Tax (TOT) threshold, TOT applies at 1.5% of gross sales: KES 5,000,000 x 1.5% = KES 75,000.00 due."),
         convo("q", "On a KES 450,000 reducing-balance loan at 12% p.a. over 8 years, the approximate monthly installment is KES 7,313.78, for a total repayment of about KES 702,122.75 - the"),
     ]
     c = numeric(tmp_path, *rows)["checks"]

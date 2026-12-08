@@ -75,7 +75,7 @@ services:
   # actually route traffic through it (not done automatically here -
   # a deliberate, reviewable switch, not a silent default change).
   pgbouncer:
-    image: edoburu/pgbouncer:1.21.0
+    image: edoburu/pgbouncer:1.21.0-p2   # the bare 1.21.0 tag was removed upstream; same PgBouncer 1.21.0, repackaged
     <<: *default-restart
     environment:
       DATABASE_URL: "postgres://${POSTGRES_USER:-senti}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set (no default — see .env.example)}@postgres:5432/${POSTGRES_DB:-senti_v2}"

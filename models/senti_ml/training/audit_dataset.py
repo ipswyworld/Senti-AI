@@ -511,7 +511,7 @@ def make_checkers(fee: dict) -> list[Callable[[Example], list[Check]]]:
         if not m:
             return []
         base, val, rate = parse_num(m.group(1)), parse_num(m.group(4)), float(m.group(3))
-        exp = vat(base * 1.16)["vat_collected"]  # FEE vat is VAT-inclusive; feed inclusive equivalent
+        exp = vat(base, vat_inclusive=False)["vat_collected"]  # the template states the net base (VAT on top)
         return [
             Check("vat.template_amount", _close(val, exp), exp, val),
             Check("vat.template_rate_is_16pct", rate == 16.0, 16.0, rate),
