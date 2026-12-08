@@ -488,13 +488,22 @@ class POSEngine:
             vertical_data  = {"member_id": member_id, "loan_id": loan_id, "type": "repayment"},
         )
 
-        new_balance = max(Decimal("0.00"), d(loan["balance"]) - amount)
-        status      = "settled" if new_balance == Decimal("0.00") else "active"
-        await self.db.execute(
-            "UPDATE sacco_loans SET balance = $1, status = $2 WHERE loan_id = $3",
-            float(new_balance), status, uuid.UUID(loan_id),
-        )
+        await self._apply_loan_repayment(tenant_id, loan_id, amount)
         return result
+
+    async def _apply_loan_repayment(self, tenant_id: str, loan_id: str, amount: Decimal) -> Optional[dict]:
+        """P0-8: reduce the loan balance in one atomic statement. It used to write back a balance computed from a
+        value read before the sale was processed, so two simultaneous repayments left the balance reduced only
+        once. The CASE reads the balance before this update."""
+        row = await self.db.fetchrow(
+            """UPDATE sacco_loans
+                  SET balance = GREATEST(balance - $1, 0),
+                      status  = CASE WHEN balance - $1 <= 0 THEN 'settled' ELSE 'active' END
+                WHERE loan_id = $2 AND tenant_id = $3
+            RETURNING balance, status""",
+            amount, uuid.UUID(loan_id), tenant_id,
+        )
+        return dict(row) if row else None
 
     # -- GL POSTING HELPERS ----------------------------------------
 
@@ -586,17 +595,18 @@ class POSEngine:
         unit_cost:  Decimal,
         source_id:  str,
     ):
+        # P0-8: one atomic statement. This used to SELECT the quantity, subtract in Python and write the result
+        # back, so two simultaneous sales of the same product both started from the same quantity and one
+        # deduction was lost. It also matched the product in ANY tenant's stock; now only the caller's.
         row = await conn.fetchrow(
-            "SELECT quantity, unit_cost FROM inventory_stock WHERE product_id = $1 AND location = 'main'",
-            uuid.UUID(product_id),
+            """UPDATE inventory_stock SET quantity = GREATEST(quantity - $1, 0), updated_at = NOW()
+               WHERE product_id = $2 AND tenant_id = $3 AND location = 'main'
+               RETURNING quantity""",
+            qty, uuid.UUID(product_id), tenant_id,
         )
         if not row:
             return
-        new_qty = max(Decimal("0.0000"), d(row["quantity"]) - qty)
-        await conn.execute(
-            "UPDATE inventory_stock SET quantity = $1, updated_at = NOW() WHERE product_id = $2 AND location = 'main'",
-            float(new_qty), uuid.UUID(product_id),
-        )
+        new_qty = d(row["quantity"])
         await conn.execute(
             """INSERT INTO inventory_movements
                (tenant_id, product_id, location, movement_type, quantity, unit_cost, total_cost, reference_type, reference_id, balance_after)

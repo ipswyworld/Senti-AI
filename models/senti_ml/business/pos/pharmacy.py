@@ -415,14 +415,12 @@ class PharmacyEngine:
         self, tenant_id: str, drug_id: str, batch_number: str,
         qty: Decimal, source_id: str,
     ):
-        row = await self.db.fetchrow(
-            "SELECT quantity FROM pharmacy_inventory WHERE drug_id = $1 AND batch_number = $2 AND location = 'main'",
-            uuid.UUID(drug_id), batch_number,
-        )
-        new_qty = max(Decimal("0.0000"), d(row["quantity"]) - qty) if row else Decimal("0.0000")
+        # P0-8: one atomic, tenant-scoped statement (was SELECT, subtract in Python, write back: concurrent
+        # dispensing of the same batch lost deductions, and the batch matched in any tenant).
         await self.db.execute(
-            "UPDATE pharmacy_inventory SET quantity = $1, updated_at = NOW() WHERE drug_id = $2 AND batch_number = $3 AND location = 'main'",
-            float(new_qty), uuid.UUID(drug_id), batch_number,
+            """UPDATE pharmacy_inventory SET quantity = GREATEST(quantity - $1, 0), updated_at = NOW()
+               WHERE drug_id = $2 AND batch_number = $3 AND tenant_id = $4 AND location = 'main'""",
+            qty, uuid.UUID(drug_id), batch_number, tenant_id,
         )
 
     async def _controlled_balance(self, tenant_id: str, drug_id: str, batch_number: str) -> Decimal:
