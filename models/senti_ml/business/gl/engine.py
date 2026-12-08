@@ -116,8 +116,10 @@ class GLEngine:
             "lines": [
                 {
                     "account_code": ln["account_code"],
-                    "debit": float(d(ln.get("debit", 0))),
-                    "credit": float(d(ln.get("credit", 0))),
+                    # P0-B: exact decimal strings (the ledger accepts numbers or strings; floats were exact only
+                    # for 2-dp values by luck of their shortest representation)
+                    "debit": str(d(ln.get("debit", 0))),
+                    "credit": str(d(ln.get("credit", 0))),
                     "description": ln.get("description"),
                 }
                 for ln in lines

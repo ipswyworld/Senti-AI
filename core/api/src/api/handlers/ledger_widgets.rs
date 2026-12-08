@@ -21,6 +21,8 @@
 // a fabricated account.
 
 use axum::{Json, extract::State};
+use rust_decimal::prelude::ToPrimitive;
+use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sqlx::{Postgres, Row, Transaction};
 use uuid::Uuid;
@@ -85,6 +87,13 @@ fn payment_method_code(method: &str) -> Result<&'static str, AppError> {
 /// callers that apply a side effect alongside the journal entry (e.g. adjusting a customer's
 /// balance_owed) must skip that side effect when `was_replay` is true, or a retried request
 /// would double-apply the side effect even though the ledger entry itself didn't double-post.
+/// A computed money value (quantity x unit cost) rounded to cents, half away from zero.
+fn cents_from_f64(v: f64) -> Result<Decimal, AppError> {
+    Decimal::try_from(v)
+        .map(senti_core::fx::to_cents)
+        .map_err(|_| AppError::Validation("value is not a finite amount".to_string()))
+}
+
 async fn post_journal(
     tx:              &mut Transaction<'_, Postgres>,
     tenant_id:       &str,
@@ -92,12 +101,17 @@ async fn post_journal(
     source:          &str,
     debit_acct:      Uuid,
     credit_acct:     Uuid,
-    amount:          f64,
+    amount:          Decimal,
     idempotency_key: Option<&str>,
 ) -> Result<(Uuid, String, bool), AppError> {
-    if !(amount.is_finite()) || amount <= 0.0 {
+    // P0-B: exact decimal money; a sub-cent amount used to be rounded silently by the NUMERIC(18,2) column.
+    if amount <= Decimal::ZERO {
         return Err(AppError::Validation("amount must be a positive number".to_string()));
     }
+    if amount.normalize().scale() > 2 {
+        return Err(AppError::Validation("amount must have at most 2 decimal places".to_string()));
+    }
+    let amount = amount.to_string();
 
     if let Some(key) = idempotency_key {
         let existing = sqlx::query(
@@ -128,7 +142,7 @@ async fn post_journal(
     let journal_row = sqlx::query(
         "INSERT INTO gl_journal_entries \
             (tenant_id, entry_number, date, period, narration, source, reference, total_debit, total_credit) \
-         VALUES ($1, $2, CURRENT_DATE, to_char(CURRENT_DATE, 'YYYY-MM'), $3, $4, $5, $6, $6) \
+         VALUES ($1, $2, CURRENT_DATE, to_char(CURRENT_DATE, 'YYYY-MM'), $3, $4, $5, $6::numeric, $6::numeric) \
          RETURNING journal_id"
     )
     .bind(tenant_id)
@@ -136,7 +150,7 @@ async fn post_journal(
     .bind(narration)
     .bind(source)
     .bind(idempotency_key)
-    .bind(amount)
+    .bind(&amount)
     .fetch_one(&mut **tx)
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
@@ -145,11 +159,11 @@ async fn post_journal(
 
     sqlx::query(
         "INSERT INTO gl_journal_lines (journal_id, account_id, debit, credit, description, line_order) \
-         VALUES ($1, $2, $3, 0, $4, 0), ($1, $5, 0, $3, $4, 1)"
+         VALUES ($1, $2, $3::numeric, 0, $4, 0), ($1, $5, 0, $3::numeric, $4, 1)"
     )
     .bind(journal_id)
     .bind(debit_acct)
-    .bind(amount)
+    .bind(&amount)
     .bind(narration)
     .bind(credit_acct)
     .execute(&mut **tx)
@@ -170,7 +184,8 @@ pub struct PostingResponse {
 
 #[derive(Debug, Deserialize)]
 pub struct RecordSaleRequest {
-    pub amount:             f64,
+    #[serde(with = "senti_core::ledger::money")]
+    pub amount:             Decimal,
     pub payment_method:     String, // 'cash' | 'mpesa' | 'bank' | 'credit'
     pub description:        Option<String>,
     /// Required when payment_method == 'credit' - the real
@@ -240,7 +255,7 @@ pub async fn record_sale(
         )
         .bind(customer_id)
         .bind(tenant_id)
-        .bind(req.amount)
+        .bind(req.amount.to_string())
         .execute(&mut *tx)
         .await
         .map_err(|e| AppError::Internal(e.to_string()))?;
@@ -255,7 +270,8 @@ pub async fn record_sale(
 
 #[derive(Debug, Deserialize)]
 pub struct RecordDebtPaymentRequest {
-    pub amount:             f64,
+    #[serde(with = "senti_core::ledger::money")]
+    pub amount:             Decimal,
     pub payment_method:     String, // 'cash' | 'mpesa' | 'bank'
     pub customer_entity_id: String,
     /// Optional client-generated key (same pattern as record_sale, task #248) - a retried POST
@@ -296,7 +312,7 @@ pub async fn record_debt_payment(
         )
         .bind(&req.customer_entity_id)
         .bind(tenant_id)
-        .bind(req.amount)
+        .bind(req.amount.to_string())
         .execute(&mut *tx)
         .await
         .map_err(|e| AppError::Internal(e.to_string()))?;
@@ -315,7 +331,8 @@ pub async fn record_debt_payment(
 
 #[derive(Debug, Deserialize)]
 pub struct RecordExpenseRequest {
-    pub amount:              f64,
+    #[serde(with = "senti_core::ledger::money")]
+    pub amount:              Decimal,
     pub payment_method:      String,        // 'cash' | 'mpesa' | 'bank'
     /// GL expense account code, e.g. '5110' Salaries and Wages,
     /// '5020' Direct Labour (vibarua/casual/piece-rate), '5023' Fuel
@@ -491,7 +508,7 @@ async fn adjust_stock_inner(
         let cost = unit_cost.ok_or_else(|| AppError::Validation(
             "unit_cost is required to value a wastage write-off (or set unit_price on the entity)".to_string()
         ))?;
-        let value = req.quantity_delta.abs() * cost;
+        let value = cents_from_f64(req.quantity_delta.abs() * cost)?;
 
         // Try the tenant's own industry-specific wastage/shrinkage
         // account first (seeded per-template by #239); fall back to
@@ -519,7 +536,7 @@ async fn adjust_stock_inner(
             let cost = unit_cost.ok_or_else(|| AppError::Validation(
                 "unit_cost is required to post a restock purchase".to_string()
             ))?;
-            let value = req.quantity_delta * cost;
+            let value = cents_from_f64(req.quantity_delta * cost)?;
             let debit_acct  = account_id(&mut tx, tenant_id, "1050").await?; // Inventory
             let credit_code = payment_method_code(method)?;
             let credit_acct = account_id(&mut tx, tenant_id, credit_code).await?;
@@ -545,7 +562,8 @@ async fn adjust_stock_inner(
 
 #[derive(Debug, Deserialize)]
 pub struct ShiftCashdropRequest {
-    pub counted_amount: f64,
+    #[serde(with = "senti_core::ledger::money")]
+    pub counted_amount: Decimal,
     pub operator:       Option<String>,
     /// ISO8601 timestamp to reconcile from; defaults to the start of
     /// today (server time) if omitted.
@@ -584,7 +602,7 @@ pub async fn record_shift_cashdrop(
     let cash_acct = account_id(&mut tx, tenant_id, "1010").await?;
 
     let expected_row = sqlx::query(
-        "SELECT COALESCE(SUM(l.debit), 0)::float8 AS total \
+        "SELECT COALESCE(SUM(l.debit), 0)::text AS total \
          FROM gl_journal_lines l \
          JOIN gl_journal_entries j ON j.journal_id = l.journal_id \
          WHERE j.tenant_id = $1 AND j.source = 'pos' AND l.account_id = $2 AND j.created_at >= $3"
@@ -596,12 +614,16 @@ pub async fn record_shift_cashdrop(
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
 
-    let expected_amount: f64 = expected_row.try_get("total").map_err(|e| AppError::Internal(e.to_string()))?;
-    let variance = req.counted_amount - expected_amount;
+    // P0-B: summed and compared exactly; returned as JSON numbers so the response shape is unchanged.
+    let expected_text: String = expected_row.try_get("total").map_err(|e| AppError::Internal(e.to_string()))?;
+    let expected_exact: Decimal = expected_text.parse().map_err(|e| AppError::Internal(format!("expected total: {e}")))?;
+    let variance_exact = req.counted_amount - expected_exact;
+    let expected_amount = expected_exact.to_f64().unwrap_or_default();
+    let variance = variance_exact.to_f64().unwrap_or_default();
 
     let custom_attributes = serde_json::json!({
         "expected": expected_amount,
-        "counted": req.counted_amount,
+        "counted": req.counted_amount.to_f64().unwrap_or_default(),
         "variance": variance,
         "operator": req.operator,
         "since": since,
@@ -625,7 +647,7 @@ pub async fn record_shift_cashdrop(
 
     Ok(Json(ShiftCashdropResponse {
         expected_amount,
-        counted_amount: req.counted_amount,
+        counted_amount: req.counted_amount.to_f64().unwrap_or_default(),
         variance,
         reconciliation_id: reconciliation_id.to_string(),
     }))

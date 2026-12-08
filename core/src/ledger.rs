@@ -50,7 +50,7 @@ pub struct JournalLineRequest {
 fn default_currency() -> String { crate::fx::BASE_CURRENCY.to_string() }
 
 /// Serde for money: serialize as a decimal string (no float round trip); deserialize from a JSON number or string.
-mod money {
+pub mod money {
     use std::str::FromStr;
 
     use rust_decimal::Decimal;
