@@ -94,6 +94,8 @@ const WORKSPACE_ROLE_ROUTES: &[(&str, &str, &str)] = &[
     ("POST", "/api/v2/business/sandbox/reset", ADMIN),
     // point of sale: a refund takes money out of the till
     ("POST", "/api/v2/pos/sale", CASHIER),
+    // P0-3: asking a customer to pay by M-Pesa is a till action (the payer still confirms with their PIN)
+    ("POST", "/api/v2/payments/stk-push", CASHIER),
     ("POST", "/api/v2/pos/refund", MANAGER),
     // sales invoices, receipts, KRA
     ("POST", "/api/v2/business/invoices", CASHIER),

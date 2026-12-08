@@ -1,6 +1,7 @@
 pub mod registry;
 pub mod schema;
 pub mod executor;
+pub mod money;
 pub mod validator;
 pub mod sequencer;
 pub mod packs;

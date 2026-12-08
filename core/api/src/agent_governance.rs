@@ -117,9 +117,8 @@ impl AuditSink for PgAuditSink {
 /// payment. Matched on the tool key, deliberately broad: a false positive costs one approval click, a false
 /// negative costs money.
 pub fn moves_money(tool_key: &str) -> bool {
-    let k = tool_key.to_ascii_lowercase();
-    k.starts_with("payments.")
-        || ["transfer", "disburse", "payout", "stk_push", "send_money", "remit"].iter().any(|w| k.contains(w))
+    // One definition, shared with the tool executor's backstop (senti_core::tools::money).
+    senti_core::tools::money::moves_money(tool_key)
 }
 
 pub struct PermissionToolGate {

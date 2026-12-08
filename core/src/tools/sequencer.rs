@@ -47,6 +47,15 @@ impl ToolSequencer {
                 params_map.insert(k, v);
             }
 
+            // P0-3: chain steps run as Agent but do not pass through the approval gate, so a chain may never move
+            // money, whoever started it.
+            if super::money::needs_approved_agent_path(&step.tool_name) {
+                return Err(CoreError::PermissionDenied(format!(
+                    "agent chain '{}' step {} uses '{}', which moves money; chains cannot run money tools",
+                    plan.agent_id, step.step_num, step.tool_name
+                )));
+            }
+
             let tool_input = ToolInput {
                 tool_name: step.tool_name.clone(),
                 params: params_map,
