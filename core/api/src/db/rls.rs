@@ -15,7 +15,56 @@
 //   2. (separate, explicit step) set DATABASE_URL_APP, apply FORCE ROW LEVEL SECURITY to the tenant tables, and
 //      move the remaining handlers over. tests/security/rls_isolation.py proves the policies as app_user.
 
+use sqlx::postgres::PgPoolOptions;
 use sqlx::{PgPool, Postgres, Transaction};
+
+/// The caller of the request being served, set by rls_context_middleware for the duration of that request.
+#[derive(Clone, Debug, Default)]
+pub struct TenantScope {
+    pub tenant_id: String,
+    pub user_id: String,
+    pub role: String,
+}
+
+tokio::task_local! {
+    pub static REQUEST_TENANT: TenantScope;
+}
+
+/// Stage 2 (DB_ENFORCE_RLS): pool options that stamp the current request's tenant onto every connection the pool
+/// hands out, and clear it when the connection comes back. Every checkout overwrites the setting, so a connection
+/// can never carry a previous request's tenant; code outside a request (or in a task spawned from one, which does
+/// not inherit the task-local) gets an empty tenant and sees no tenant rows: it fails closed.
+pub fn tenant_stamping(options: PgPoolOptions) -> PgPoolOptions {
+    options
+        .before_acquire(|conn, _meta| {
+            Box::pin(async move {
+                let scope = REQUEST_TENANT.try_with(|s| s.clone()).unwrap_or_default();
+                sqlx::query(
+                    "SELECT set_config('app.tenant_id', $1, FALSE), \
+                            set_config('app.user_id',   $2, FALSE), \
+                            set_config('app.role',      $3, FALSE)",
+                )
+                .bind(scope.tenant_id)
+                .bind(scope.user_id)
+                .bind(scope.role)
+                .execute(&mut *conn)
+                .await?;
+                Ok(true)
+            })
+        })
+        .after_release(|conn, _meta| {
+            Box::pin(async move {
+                sqlx::query(
+                    "SELECT set_config('app.tenant_id', '', FALSE), \
+                            set_config('app.user_id',   '', FALSE), \
+                            set_config('app.role',      '', FALSE)",
+                )
+                .execute(&mut *conn)
+                .await?;
+                Ok(true)
+            })
+        })
+}
 
 /// Begin a transaction with the caller's tenant, user and role set for the policies. Commit (or drop to roll back)
 /// when done; the settings vanish with the transaction.
