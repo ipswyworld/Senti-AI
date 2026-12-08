@@ -333,7 +333,7 @@ pub fn ai_token_totals_by_model() -> Vec<(String, f64)> {
                 .find(|l| l.get_name() == "model")
                 .map(|l| l.get_value().to_string())
                 .unwrap_or_else(|| "unknown".to_string());
-            *totals.entry(model).or_insert(0.0) += metric.get_counter().get_value();
+            *totals.entry(model).or_insert(0.0) += metric.get_counter().value();   // prometheus 0.14 / protobuf 3 getter
         }
     }
 

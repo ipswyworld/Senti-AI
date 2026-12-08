@@ -2,7 +2,7 @@ use oauth2::{
     AuthorizationCode, AuthUrl, ClientId, ClientSecret,
     CsrfToken, PkceCodeChallenge, PkceCodeVerifier,
     RedirectUrl, Scope, TokenUrl, TokenResponse,
-    basic::BasicClient,
+    basic::BasicClient, EndpointNotSet, EndpointSet,
 };
 use serde::{Deserialize, Serialize};
 use crate::error::AppError;
@@ -167,7 +167,7 @@ pub async fn exchange_code(
     let token_response = client
         .exchange_code(AuthorizationCode::new(code.to_string()))
         .set_pkce_verifier(verifier)
-        .request_async(oauth2::reqwest::async_http_client)
+        .request_async(&token_http_client()?)
         .await
         .map_err(|e| AppError::Auth(format!("Token exchange failed: {}", e)))?;
 
@@ -187,17 +187,25 @@ pub async fn exchange_code(
     Ok(userinfo)
 }
 
-fn build_client(config: &OidcConfig) -> Result<BasicClient, AppError> {
-    Ok(BasicClient::new(
-        ClientId::new(config.client_id.clone()),
-        Some(ClientSecret::new(config.client_secret.clone())),
-        AuthUrl::new(config.auth_url.clone())
-            .map_err(|e| AppError::Internal(format!("Invalid auth URL: {}", e)))?,
-        Some(TokenUrl::new(config.token_url.clone())
-            .map_err(|e| AppError::Internal(format!("Invalid token URL: {}", e)))?),
-    )
-    .set_redirect_uri(
-        RedirectUrl::new(config.redirect_uri.clone())
-            .map_err(|e| AppError::Internal(format!("Invalid redirect URI: {}", e)))?
-    ))
+/// oauth2 5 tracks which endpoints are set in the client's type: auth URL and token URL are set, the rest are not.
+type OidcClient = BasicClient<EndpointSet, EndpointNotSet, EndpointNotSet, EndpointNotSet, EndpointSet>;
+
+fn build_client(config: &OidcConfig) -> Result<OidcClient, AppError> {
+    Ok(BasicClient::new(ClientId::new(config.client_id.clone()))
+        .set_client_secret(ClientSecret::new(config.client_secret.clone()))
+        .set_auth_uri(AuthUrl::new(config.auth_url.clone())
+            .map_err(|e| AppError::Internal(format!("Invalid auth URL: {}", e)))?)
+        .set_token_uri(TokenUrl::new(config.token_url.clone())
+            .map_err(|e| AppError::Internal(format!("Invalid token URL: {}", e)))?)
+        .set_redirect_uri(RedirectUrl::new(config.redirect_uri.clone())
+            .map_err(|e| AppError::Internal(format!("Invalid redirect URI: {}", e)))?))
+}
+
+/// HTTP client for the token exchange. Redirects are not followed (oauth2's own guidance: following them on the
+/// token endpoint can leak the authorization code).
+fn token_http_client() -> Result<oauth2::reqwest::Client, AppError> {
+    oauth2::reqwest::Client::builder()
+        .redirect(oauth2::reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|e| AppError::Internal(format!("OIDC HTTP client: {}", e)))
 }
