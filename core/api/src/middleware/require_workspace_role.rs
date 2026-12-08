@@ -50,7 +50,9 @@ pub async fn require_workspace_role_middleware(State(state): State<AppState>, mu
     }
     let Some(tenant_id) = claims.tenant_id.as_deref() else { return next.run(req).await };
 
-    match member_role(&state.pg, &claims.sub, tenant_id).await {
+    // Owner pool: this layer runs outside the request's RLS tenant scope, and the lookup is already bound to the
+    // verified token's own user and tenant.
+    match member_role(&state.pg_owner, &claims.sub, tenant_id).await {
         Ok(Some(role)) if workspace_roles::allows(&role, required) => {
             req.extensions_mut().insert(WorkspaceRole(role));
             next.run(req).await
