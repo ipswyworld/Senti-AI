@@ -29,7 +29,9 @@ import time
 import asyncio
 import logging
 from fastapi import FastAPI, HTTPException
-from contracts import LlmRequest, NarrationResponse, CompletionRequest, CompletionResponse
+from contracts import (LlmRequest, NarrationResponse, CompletionRequest, CompletionResponse,
+                       FhpRenderRequest, FhpRenderResponse)
+import fhp_bridge
 from dotenv import load_dotenv
 from model_backends import get_backend, ModelBackendError, CircuitBreaker, CircuitBreakerConfig
 
@@ -127,8 +129,57 @@ async def health():
     }
 
 
+async def _narrate_fhp(req: LlmRequest) -> NarrationResponse:
+    """Fact-Handle Protocol narration: the model sees handles, never values, and writes a template; the
+    deterministic renderer fills the values. If the model is unavailable or its template is refused (it typed a
+    number, cited no handle, ...), the fixed template is rendered instead, so the user still gets the figures and
+    never a figure the model wrote."""
+    fhp = req.fhp.model_dump() if hasattr(req.fhp, "model_dump") else req.fhp.dict()
+    handles = fhp_bridge.build_handles(fhp)
+
+    if not _breaker.allow_request():
+        text, status = fhp_bridge.render_fixed(req.query, fhp, handles)
+        return NarrationResponse(narration=text, model_version="fhp-fixed-template", tokens_used=0,
+                                 fhp_status=f"fallback:circuit_open" if status == "rendered" else status)
+
+    system, prompt = fhp_bridge.build_prompt_fhp(req.query, handles, fhp_bridge._lang(fhp), req.self_description)
+    last_exc: Exception = None
+    for attempt in range(MAX_RETRIES + 1):
+        try:
+            result = await backend.generate(prompt=prompt, system=system, max_tokens=req.max_tokens,
+                                            temperature=0.1, stop=["[USER", "[CONTEXT", "[FACT HANDLES"],
+                                            timeout_secs=LLM_TIMEOUT)
+            _breaker.record_success()
+            text, status = fhp_bridge.render_model_reply(req.query, fhp, handles, result.text.strip())
+            return NarrationResponse(narration=text, model_version=result.model_version,
+                                     tokens_used=result.tokens_used, fhp_status=status)
+        except ModelBackendError as e:
+            last_exc = e
+            logger.warning("%s backend error on FHP narration (attempt %d/%d): %s", backend.name, attempt + 1,
+                           MAX_RETRIES + 1, e)
+        if attempt < MAX_RETRIES:
+            await asyncio.sleep(RETRY_BASE_DELAY_S * (2 ** attempt))
+
+    _breaker.record_failure()
+    text, status = fhp_bridge.render_fixed(req.query, fhp, handles)
+    return NarrationResponse(narration=text, model_version="fhp-fixed-template", tokens_used=0,
+                             fhp_status="fallback:backend_unavailable" if status == "rendered" else status)
+
+
+@app.post("/fhp/render", response_model=FhpRenderResponse)
+async def fhp_render(req: FhpRenderRequest) -> FhpRenderResponse:
+    """Render a FEE result's headline figures for a channel with the fixed template; no model involved. Used for
+    SMS and USSD, where the text must fit the channel or be refused, never cut."""
+    fhp = req.fhp.model_dump() if hasattr(req.fhp, "model_dump") else req.fhp.dict()
+    text, status = fhp_bridge.render_fixed(req.query, fhp)
+    return FhpRenderResponse(text=text, status=status)
+
+
 @app.post("/narrate", response_model=NarrationResponse)
 async def narrate(req: LlmRequest) -> NarrationResponse:
+    if req.fhp is not None and fhp_bridge.enabled():
+        return await _narrate_fhp(req)
+
     # Circuit open: fail fast rather than piling up 30s timeouts against a
     # bank we already know is down.
     if not _breaker.allow_request():

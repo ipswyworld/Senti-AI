@@ -4,12 +4,35 @@ import json
 
 # ── REQUESTS ─────────────────────────────────────────────
 
+class FhpHandleIn(BaseModel):
+    """One FEE figure as a fact handle (fhp_bridge builds the FactHandle from the shared rule files)."""
+    id:        str = Field(..., pattern=r"^f[0-9]+$")
+    label:     str
+    unit:      str
+    value:     float
+    mandatory: bool = False
+
+class FhpFacts(BaseModel):
+    """Fact-Handle Protocol: a FEE result's figures bound to the rule version that produced them."""
+    handles:       List[FhpHandleIn] = Field(..., min_length=1)
+    rule_version:  str
+    question_date: str                    # ISO date the rule version was selected for
+    jurisdiction:  str = "kenya"
+    formula_id:    str
+    lang:          str = "en"             # "en" | "sw"
+    channel:       Optional[str] = None   # None (web) | "sms" | "ussd"
+
 class LlmRequest(BaseModel):
     query:           str
     context:         str = ""
     fee_results:     Optional[str] = None   # JSON string of FEE calculations
     self_description:Optional[str] = None   # SelfDescription.to_prompt_context()
     max_tokens:      int = Field(default=512, ge=1, le=2048)
+    fhp:             Optional[FhpFacts] = None   # when set, the model never sees the values (fhp_bridge.py)
+
+class FhpRenderRequest(BaseModel):
+    query: str
+    fhp:   FhpFacts
 
 class EmbeddingRequest(BaseModel):
     text:      str
@@ -56,6 +79,7 @@ class NarrationResponse(BaseModel):
     narration:     str
     model_version: str
     tokens_used:   int = 0
+    fhp_status:    Optional[str] = None   # "rendered" | "fallback:<why>" | "refused:<code>" when the FHP path ran
 
     @validator("narration")
     def must_not_be_empty(cls, v):
@@ -67,6 +91,10 @@ class CompletionResponse(BaseModel):
     text:          str
     model_version: str
     tokens_used:   int = 0
+
+class FhpRenderResponse(BaseModel):
+    text:   str
+    status: str   # "rendered" | "refused:<code>"
 
 class EmbeddingStoreResponse(BaseModel):
     stored: bool

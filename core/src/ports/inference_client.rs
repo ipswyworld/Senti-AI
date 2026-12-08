@@ -84,6 +84,19 @@ pub trait InferenceClient: Send + Sync {
         ctx:         &SelfDescription,
     ) -> Result<Narration, InferenceError>;
 
+    /// Fact-Handle Protocol: render a FEE result's headline figures for a channel ("sms", "ussd") with a fixed
+    /// template and the deterministic renderer, with no language model in between. The text fits the channel's
+    /// limit or this returns an error; callers must not fall back to truncating figures. Implementors without a
+    /// renderer keep the default, which reports it as unavailable.
+    async fn render_facts(
+        &self,
+        _query:      &str,
+        _fee_result: &FeeResult,
+        _channel:    &str,
+    ) -> Result<String, InferenceError> {
+        Err(InferenceError::WorkerUnavailable { worker: "fact-handle renderer".to_string() })
+    }
+
     /// Compress thread context
     async fn compress_context(
         &self,
