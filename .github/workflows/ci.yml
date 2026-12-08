@@ -392,6 +392,9 @@ jobs:
             echo "::add-mask::$val"
             echo "$v=$val" >> "$GITHUB_ENV"
           done
+          # The control_plane image compiles sqlx's checked queries: give its build the migrated test database
+          # (the job's postgres service, reached from the Docker build through the bridge gateway).
+          echo "SQLX_BUILD_DATABASE_URL=postgresql://test_user:test_pass@172.17.0.1:5432/senti_test" >> "$GITHUB_ENV"
 
       - name: Integration smoke tests
         run: |

@@ -14,3 +14,11 @@ services:
   control_plane:
     env_file:
       - configs/testing/app.env
+
+  # The CI Tests job already runs its own postgres and redis services on host ports 5432 and 6379, so the stack's
+  # copies must not publish those ports too ("port is already allocated"). Inside the compose network the services
+  # still reach them by name. `!reset` needs Docker Compose 2.24 or later.
+  postgres:
+    ports: !reset []
+  redis:
+    ports: !reset []

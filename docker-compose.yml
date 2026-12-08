@@ -352,6 +352,10 @@ services:
     build:
       context:    .
       dockerfile: docker/Dockerfile.control-plane
+      # sqlx checks the gateway's queries against a live database at compile time. CI's Tests job points this at
+      # its migrated test Postgres (same as the Build job's build-arg); leave it empty for other builds.
+      args:
+        DATABASE_URL: "${SQLX_BUILD_DATABASE_URL:-}"
     <<: *default-restart
     env_file: .env
     environment:
