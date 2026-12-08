@@ -396,9 +396,21 @@ jobs:
           # (the job's postgres service, reached from the Docker build through the bridge gateway).
           echo "SQLX_BUILD_DATABASE_URL=postgresql://test_user:test_pass@172.17.0.1:5432/senti_test" >> "$GITHUB_ENV"
 
+      # The runner ran out of disk here ("No space left on device") once the earlier steps' Rust build, the Ollama
+      # model and pip packages were joined by `compose up` building all twelve service images.
+      - name: Free disk for the integration stack
+        run: |
+          rm -rf target ~/.ollama/models
+          pip cache purge || true
+          docker system prune -af --volumes
+          df -h /
+
+      # The smoke tests only call the gateway (port 8000) and accept 5xx/404 from services that are not running, so
+      # only control_plane and the images it depends on (postgres, redis, kafka, jaeger, clamav) are started; that
+      # builds one image instead of twelve.
       - name: Integration smoke tests
         run: |
-          docker compose -f docker-compose.yml -f docker-compose.test.yml up -d
+          docker compose -f docker-compose.yml -f docker-compose.test.yml up -d control_plane
           sleep 20
           python scripts/deploy/smoke_tests.py --port 8000
           docker compose down
