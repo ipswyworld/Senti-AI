@@ -52,9 +52,13 @@ def test_backward_prune_keeps_only_relevant_edges(pilot):
         "calc_net_pay", "calculate_paye_ke", "flat_rate_tax_estimate"}
 
 
-def test_full_registry_has_51_plannable_formulas_and_no_gated_ones():
+def test_full_registry_has_45_plannable_formulas_and_no_gated_ones():
+    # 51 before A-56 unregistered six unverified generic tax formulas (gift_tax, inheritance_tax, property_tax,
+    # luxury_tax, carbon_tax, turnover_tax_incentive); none of them may come back unverified.
     metas = build_full_metas()
-    assert len(metas) == 51
+    assert len(metas) == 45
+    assert not {"gift_tax", "inheritance_tax", "property_tax", "luxury_tax", "carbon_tax",
+                "turnover_tax_incentive"} & set(metas)
     assert not EXCLUDED_FORMULAS & set(metas)
     assert EXCLUDED_FORMULAS == {"vat_input_deduction", "extra_payment_calculator", "prepayment_penalty"}
 

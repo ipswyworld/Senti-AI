@@ -247,7 +247,7 @@ services:
   # upload via this service's real clamd INSTREAM protocol before
   # writing to storage - see core/api/src/integrations/malware_scan.rs.
   clamav:
-    image: clamav/clamav:1.3
+    image: clamav/clamav:1.4.7   # 1.3 is end-of-life and its tags were removed; 1.4 is the LTS line
     <<: *default-restart
     volumes:
       - clamav-data:/var/lib/clamav
