@@ -298,11 +298,13 @@ async fn dispatch_tool(name: &str, args: &Value) -> String {
             match formula.compute_json(&input) {
                 Ok(out) => {
                     let tot = out["tot"].as_f64().unwrap_or(0.0);
+                    // The rate the formula applied (in force today), not a fixed "3.0%".
+                    let rate_pct = out["rate"].as_f64().unwrap_or(0.0) * 100.0;
                     format!(
                         "Turnover Tax (TOT) — KES {:.2} gross turnover\n\
-                         Rate: 3.0%\n\
+                         Rate: {}%\n\
                          TOT Payable: KES {:.2}",
-                        sales, tot
+                        sales, rate_pct, tot
                     )
                 }
                 Err(e) => format!("Error: {:?}", e),

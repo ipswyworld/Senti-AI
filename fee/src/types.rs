@@ -13,6 +13,13 @@ pub struct FeeResult {
     pub calculations: Vec<FeeCalculation>,
     pub formula_used: String,
     pub rate_version: u32,
+    /// The statutory rule version the figures were computed under, e.g. "KE-2026-02-01" (set by
+    /// `engine::execute` for complete results). The fact-handle renderer binds every figure to it.
+    #[serde(default)]
+    pub rule_version: Option<String>,
+    /// The date the rule version was selected for (ISO, "2026-12-08"): the question's date.
+    #[serde(default)]
+    pub as_of: Option<String>,
 }
 
 impl FeeResult {
@@ -24,6 +31,8 @@ impl FeeResult {
             calculations: Vec::new(),
             formula_used: "incomplete".to_string(),
             rate_version: 0,
+            rule_version: None,
+            as_of: None,
         }
     }
 
@@ -35,6 +44,8 @@ impl FeeResult {
             calculations: Vec::new(),
             formula_used: "incomplete".to_string(),
             rate_version: 0,
+            rule_version: None,
+            as_of: None,
         }
     }
 
@@ -50,6 +61,8 @@ impl FeeResult {
             calculations: Vec::new(),
             formula_used: "error".to_string(),
             rate_version: 0,
+            rule_version: None,
+            as_of: None,
         }
     }
 }

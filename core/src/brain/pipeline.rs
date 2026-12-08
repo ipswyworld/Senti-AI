@@ -450,6 +450,8 @@ async fn process_inner(
                     calculations: Vec::new(),
                     formula_used: tool_name.to_string(),
                     rate_version: meta.fee_rate_version,
+                    rule_version: None,
+                    as_of: None,
                 };
                 let explanation = match inference.narrate(query, Some(&narration_carrier), None, &self_desc).await {
                     Ok(narration) => narration.text,
