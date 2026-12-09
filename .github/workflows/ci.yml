@@ -428,7 +428,8 @@ jobs:
             docker compose -f docker-compose.yml -f docker-compose.test.yml logs --tail 200 control_plane
             exit 1
           fi
-          python scripts/deploy/smoke_tests.py --port 8000
+          # signed-in checks: the smoke tests mint a token with the stack's own JWT_SECRET
+          SMOKE_JWT_SECRET="$(grep '^JWT_SECRET=' .env | cut -d= -f2-)" python scripts/deploy/smoke_tests.py --port 8000
           docker compose down
 
   # ── BACKEND COVERAGE GATE (audit A-14) ─────────────────────────
