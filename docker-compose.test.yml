@@ -22,3 +22,16 @@ services:
     ports: !reset []
   redis:
     ports: !reset []
+
+  # The smoke step starts only control_plane and its dependencies, so kafka2 and kafka3 are not running and the
+  # 3-voter KRaft quorum (replication factor 3, min ISR 2) never forms: kafka stays unhealthy. For the test stack
+  # kafka runs as a single-node cluster.
+  kafka:
+    environment:
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 1
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_MIN_INSYNC_REPLICAS: 1
+    ports: !reset []
