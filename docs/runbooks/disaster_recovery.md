@@ -17,6 +17,13 @@ gap this runbook has to be honest about (see "Known gaps" at the end).
 
 ## 1. Postgres — the system of record
 
+**A-28 update (2026-12-10):** a self-contained restore drill that destroys the source and restores into a *new*
+cluster, roles and RLS included, now exists and has been run: [restore_drill.md](restore_drill.md)
+(`scripts/ops/restore_drill.sh`, measured RTO and an honest PITR inventory). It found that `pitr_drill.sh` below
+restores without `ON_ERROR_STOP`, still reports PASSED on a row-count mismatch, and never exercises roles (they are
+not in `pg_dump`); read the caveats there before relying on it. Backing out a bad migration:
+[migration_rollback.md](migration_rollback.md).
+
 **Real backup/restore drill already exists**: [`scripts/ops/pitr_drill.sh`](../../scripts/ops/pitr_drill.sh).
 Run monthly (per its own header comment). It performs a real `pg_dump` →
 AES-256-encrypted → checksummed backup, restores it into an isolated
