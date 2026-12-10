@@ -201,7 +201,9 @@ async def connect_erp(req: ConnectRequest):
 async def trigger_sync(
     connection_id:  str,
     modified_since: Optional[str] = Query(default=None),
+    tenant_id:      str = Query(...),
 ):
+    await _require_owned_connection(connection_id, tenant_id)
     config = await load_connection(connection_id)
     if not config:
         raise HTTPException(404, "Connection not found or inactive")
@@ -262,13 +264,13 @@ async def list_connections(tenant_id: str = Query(...)):
 
 
 @app.get("/erp/connections/{connection_id}/health")
-async def connection_health(connection_id: str):
+async def connection_health(connection_id: str, tenant_id: str = Query(...)):
     if not _db:
         return {"status": "unknown"}
 
     conn = await _db.fetchrow(
-        "SELECT * FROM erp_connections WHERE connection_id = $1",
-        uuid.UUID(connection_id),
+        "SELECT * FROM erp_connections WHERE connection_id = $1 AND tenant_id = $2",
+        uuid.UUID(connection_id), tenant_id,
     )
     if not conn:
         raise HTTPException(404, "Not found")
@@ -321,14 +323,29 @@ async def list_conflicts(
 
 
 @app.post("/erp/conflicts/{conflict_id}/resolve")
-async def resolve_conflict(conflict_id: str, body: dict):
+async def resolve_conflict(conflict_id: str, body: dict, tenant_id: str = Query(...)):
     resolution = body.get("resolution", "manual")
     if _db:
-        await _db.execute(
-            "UPDATE erp_conflicts SET resolution = $1, resolved_by = $2, resolved_at = NOW() WHERE conflict_id = $3",
-            resolution, body.get("resolved_by", "system"), uuid.UUID(conflict_id),
+        done = await _db.execute(
+            "UPDATE erp_conflicts SET resolution = $1, resolved_by = $2, resolved_at = NOW() "
+            "WHERE conflict_id = $3 AND tenant_id = $4",
+            resolution, body.get("resolved_by", "system"), uuid.UUID(conflict_id), tenant_id,
         )
+        if done.endswith(" 0"):
+            raise HTTPException(404, "Not found")
     return {"resolved": True, "resolution": resolution}
+
+
+async def _require_owned_connection(connection_id: str, tenant_id: str) -> None:
+    """A-60: by-id ERP routes act only on the caller's own tenant's connection (the gateway pins tenant_id)."""
+    if not _db:
+        return
+    try:
+        cid = uuid.UUID(connection_id)
+    except ValueError:
+        raise HTTPException(404, "Connection not found")
+    if not await _db.fetchval("SELECT 1 FROM erp_connections WHERE connection_id = $1 AND tenant_id = $2", cid, tenant_id):
+        raise HTTPException(404, "Connection not found or inactive")
 
 
 @app.get("/erp/canonical/{entity_type}")

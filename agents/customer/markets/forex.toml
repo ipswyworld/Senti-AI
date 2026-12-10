@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "markets"
-purpose        = "Provide forex capabilities within the markets domain."
+purpose        = "Explaining how exchange rates work, the KES against major currencies, the cost of converting money, and the risks of retail forex trading."
 responsibilities = [
     "Execute forex tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
@@ -36,5 +36,23 @@ timeout_ms    = 8000
 [[tools]]
 tool_key      = "analytics.scenario_planner"
 required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "analytics.formula"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.chart_trend"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "know.cbk_circular"
+required      = false
 max_retries   = 2
 timeout_ms    = 8000

@@ -1,6 +1,9 @@
 // core/src/ledger.rs
 // Deterministic Financial Ledger Subsystem
 
+use std::str::FromStr;
+
+use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, Row};
 use uuid::Uuid;
@@ -27,8 +30,13 @@ pub struct JournalLineRequest {
     /// before posting; gl_account_balances stays base-currency-only,
     /// same as before this change, since every consumer of it already
     /// assumes that.
-    pub debit:        f64,
-    pub credit:       f64,
+    ///
+    /// P0-B (audit 2026-12-08): exact decimals, not f64. JSON numbers and numeric strings are both accepted and
+    /// parsed from their decimal text, so 1234.56 is exactly 1234.56.
+    #[serde(with = "money")]
+    pub debit:        Decimal,
+    #[serde(with = "money")]
+    pub credit:       Decimal,
     pub description:  Option<String>,
     /// Defaults to the base currency when omitted, so every existing
     /// caller that never set this keeps behaving exactly as before —
@@ -41,6 +49,78 @@ pub struct JournalLineRequest {
 
 fn default_currency() -> String { crate::fx::BASE_CURRENCY.to_string() }
 
+/// Serde for money: serialize as a decimal string (no float round trip); deserialize from a JSON number or string.
+pub mod money {
+    use std::str::FromStr;
+
+    use rust_decimal::Decimal;
+    use serde::{de::Error, Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(v: &Decimal, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&v.to_string())
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Decimal, D::Error> {
+        match serde_json::Value::deserialize(d)? {
+            // serde_json prints a number in its shortest exact form ("1234.56"), so this is the typed decimal
+            serde_json::Value::Number(n) => {
+                let text = n.to_string();
+                Decimal::from_str(&text).or_else(|_| Decimal::from_scientific(&text)).map_err(D::Error::custom)
+            }
+            serde_json::Value::String(t) => Decimal::from_str(t.trim()).map_err(D::Error::custom),
+            serde_json::Value::Null => Ok(Decimal::ZERO),
+            other => Err(D::Error::custom(format!("expected a money amount, got {other}"))),
+        }
+    }
+}
+
+/// A journal line converted to the base currency: (line, debit, credit, rate).
+pub type ConvertedLine = (JournalLineRequest, Decimal, Decimal, Decimal);
+
+/// Validate and convert every line, then check double entry EXACTLY: after converting and rounding each line to
+/// cents, total debits must equal total credits to the cent. The f64 version summed floats and allowed a 0.001
+/// difference, which hid one-cent imbalances on large amounts (f64 cannot hold every cent above about 2^53/100) and
+/// accepted sub-cent inputs that the NUMERIC(18,2) columns then rounded silently.
+pub fn validate_and_convert(lines: &[JournalLineRequest]) -> Result<(Vec<ConvertedLine>, Decimal), String> {
+    let mut converted = Vec::with_capacity(lines.len());
+    for line in lines {
+        if line.debit.is_sign_negative() || line.credit.is_sign_negative() {
+            return Err(format!("Journal line for account '{}' has a negative amount", line.account_code));
+        }
+        if !line.debit.is_zero() && !line.credit.is_zero() {
+            return Err(format!("Journal line for account '{}' has both a debit and a credit", line.account_code));
+        }
+        let upper = line.currency.to_uppercase();
+        let is_base = upper == crate::fx::BASE_CURRENCY || upper == "KSH";
+        if is_base && (line.debit.normalize().scale() > 2 || line.credit.normalize().scale() > 2) {
+            return Err(format!(
+                "Journal line for account '{}' has an amount with more than 2 decimal places", line.account_code
+            ));
+        }
+        let (debit, debit_rate, debit_recognized) = crate::fx::convert_to_base(line.debit, &line.currency);
+        let (credit, credit_rate, credit_recognized) = crate::fx::convert_to_base(line.credit, &line.currency);
+        if !debit_recognized && !credit_recognized && !is_base {
+            return Err(format!(
+                "Journal line for account '{}' uses unrecognized currency '{}' — no conversion rate available",
+                line.account_code, line.currency
+            ));
+        }
+        converted.push((line.clone(), crate::fx::to_cents(debit), crate::fx::to_cents(credit), debit_rate.max(credit_rate)));
+    }
+    let total_debit: Decimal = converted.iter().map(|(_, d, _, _)| *d).sum();
+    let total_credit: Decimal = converted.iter().map(|(_, _, c, _)| *c).sum();
+    if total_debit != total_credit {
+        return Err(format!(
+            "Journal entry out of balance: debit={} credit={} diff={}",
+            total_debit, total_credit, (total_debit - total_credit).abs()
+        ));
+    }
+    if total_debit <= Decimal::ZERO {
+        return Err("Journal entry has zero value - nothing to post".to_string());
+    }
+    Ok((converted, total_debit))
+}
+
 pub async fn post_journal_entry(pg: &PgPool, req: JournalEntryRequest) -> Result<Uuid, String> {
     // 0. Convert every line to the base currency (core::fx) before the
     // balance check — a multi-currency journal (e.g. a USD line and a
@@ -50,34 +130,8 @@ pub async fn post_journal_entry(pg: &PgPool, req: JournalEntryRequest) -> Result
     // back unconverted with rate 1.0 and are surfaced in the error the
     // same way an out-of-balance entry already is, rather than silently
     // posting a wrong number.
-    let mut converted_lines: Vec<(JournalLineRequest, f64, f64, f64)> = Vec::with_capacity(req.lines.len());
-    for line in &req.lines {
-        let (converted_debit, debit_rate, debit_recognized) = crate::fx::convert_to_base(line.debit, &line.currency);
-        let (converted_credit, credit_rate, credit_recognized) = crate::fx::convert_to_base(line.credit, &line.currency);
-        if !debit_recognized && !credit_recognized && line.currency.to_uppercase() != crate::fx::BASE_CURRENCY {
-            return Err(format!(
-                "Journal line for account '{}' uses unrecognized currency '{}' — no conversion rate available",
-                line.account_code, line.currency
-            ));
-        }
-        // debit_rate == credit_rate always (same currency, same
-        // conversion call) — kept as one value per line.
-        converted_lines.push((line.clone(), converted_debit, converted_credit, debit_rate.max(credit_rate)));
-    }
-
-    // 1. Double-entry balance check (in base currency, post-conversion)
-    let total_debit: f64 = converted_lines.iter().map(|(_, d, _, _)| *d).sum();
-    let total_credit: f64 = converted_lines.iter().map(|(_, _, c, _)| *c).sum();
-
-    if (total_debit - total_credit).abs() > 0.001 {
-        return Err(format!(
-            "Journal entry out of balance: debit={} credit={} diff={}",
-            total_debit, total_credit, (total_debit - total_credit).abs()
-        ));
-    }
-    if total_debit <= 0.001 {
-        return Err("Journal entry has zero value - nothing to post".to_string());
-    }
+    let (converted_lines, total_debit) = validate_and_convert(&req.lines)?;
+    let total_credit = total_debit;
 
     let tenant_uuid = Uuid::parse_str(&req.tenant_id)
         .map_err(|e| format!("Invalid tenant_id format: {}", e))?;
@@ -111,7 +165,7 @@ pub async fn post_journal_entry(pg: &PgPool, req: JournalEntryRequest) -> Result
            (journal_id, tenant_id, entry_number, date, period, narration,
             reference, source, source_id, total_debit, total_credit,
             status, created_by)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'posted', $12)"#,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::numeric, $11::numeric, 'posted', $12)"#,
     )
     .bind(journal_id)
     .bind(tenant_uuid)
@@ -122,8 +176,8 @@ pub async fn post_journal_entry(pg: &PgPool, req: JournalEntryRequest) -> Result
     .bind(req.reference)
     .bind(&req.source)
     .bind(source_uuid)
-    .bind(total_debit)
-    .bind(total_credit)
+    .bind(total_debit.to_string())
+    .bind(total_credit.to_string())
     .bind(req.created_by)
     .execute(&mut *tx)
     .await
@@ -153,17 +207,17 @@ pub async fn post_journal_entry(pg: &PgPool, req: JournalEntryRequest) -> Result
         sqlx::query(
             r#"INSERT INTO gl_journal_lines
                (journal_id, account_id, debit, credit, description, line_order, original_currency, original_amount, fx_rate_to_base)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"#,
+               VALUES ($1, $2, $3::numeric, $4::numeric, $5, $6, $7, $8::numeric, $9::numeric)"#,
         )
         .bind(journal_id)
         .bind(account_id)
-        .bind(converted_debit)
-        .bind(converted_credit)
+        .bind(converted_debit.to_string())
+        .bind(converted_credit.to_string())
         .bind(ln.description.as_ref().unwrap_or(&req.narration))
         .bind(i as i32)
         .bind(ln.currency.to_uppercase())
-        .bind(if ln.debit > 0.0 { ln.debit } else { ln.credit })
-        .bind(rate)
+        .bind(if ln.debit > Decimal::ZERO { ln.debit } else { ln.credit }.to_string())
+        .bind(rate.to_string())
         .execute(&mut *tx)
         .await
         .map_err(|e| format!("Failed to insert journal line: {}", e))?;
@@ -172,19 +226,19 @@ pub async fn post_journal_entry(pg: &PgPool, req: JournalEntryRequest) -> Result
         sqlx::query(
             r#"INSERT INTO gl_account_balances
                (tenant_id, account_id, period, total_debit, total_credit, closing_balance)
-               VALUES ($1, $2, $3, $4, $5, $6)
+               VALUES ($1, $2, $3, $4::numeric, $5::numeric, $6::numeric)
                ON CONFLICT (account_id, period) DO UPDATE SET
                    total_debit     = gl_account_balances.total_debit  + EXCLUDED.total_debit,
                    total_credit    = gl_account_balances.total_credit + EXCLUDED.total_credit,
-                   closing_balance = gl_account_balances.closing_balance + ($4 - $5),
+                   closing_balance = gl_account_balances.closing_balance + ($4::numeric - $5::numeric),
                    updated_at      = NOW()"#,
         )
         .bind(tenant_uuid)
         .bind(account_id)
         .bind(&period)
-        .bind(converted_debit)
-        .bind(converted_credit)
-        .bind(converted_debit - converted_credit)
+        .bind(converted_debit.to_string())
+        .bind(converted_credit.to_string())
+        .bind((*converted_debit - *converted_credit).to_string())
         .execute(&mut *tx)
         .await
         .map_err(|e| format!("Failed to update account balance: {}", e))?;
@@ -222,7 +276,7 @@ pub async fn reverse_journal_entry(
 
     // 2. Fetch original lines
     let lines_rows = sqlx::query(
-        r#"SELECT ga.code as account_code, jl.debit, jl.credit, jl.description
+        r#"SELECT ga.code as account_code, jl.debit::text AS debit, jl.credit::text AS credit, jl.description
            FROM gl_journal_lines jl
            JOIN gl_accounts ga ON ga.account_id = jl.account_id
            WHERE jl.journal_id = $1"#,
@@ -235,8 +289,12 @@ pub async fn reverse_journal_entry(
     // 3. Swap debits and credits for reversal
     let reversal_lines: Vec<JournalLineRequest> = lines_rows.into_iter().map(|ln| {
         let account_code: String = ln.get("account_code");
-        let debit: f64 = ln.get::<Option<f64>, _>("debit").unwrap_or(0.0);
-        let credit: f64 = ln.get::<Option<f64>, _>("credit").unwrap_or(0.0);
+        // Read as text and parsed exactly (reading NUMERIC as f64 is both lossy and refused by sqlx at run time).
+        let parse = |col: &str| ln.get::<Option<String>, _>(col)
+            .and_then(|t| Decimal::from_str(&t).ok())
+            .unwrap_or(Decimal::ZERO);
+        let debit = parse("debit");
+        let credit = parse("credit");
         let description: Option<String> = ln.get("description");
 
         JournalLineRequest {
@@ -281,4 +339,76 @@ pub async fn reverse_journal_entry(
     .map_err(|e| format!("Failed to update original journal entry status: {}", e))?;
 
     Ok(reversal_id)
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+
+    fn line(code: &str, debit: &str, credit: &str) -> JournalLineRequest {
+        JournalLineRequest {
+            account_code: code.into(),
+            debit: Decimal::from_str(debit).unwrap(),
+            credit: Decimal::from_str(credit).unwrap(),
+            description: None,
+            currency: "KES".into(),
+        }
+    }
+
+    #[test]
+    fn ten_lines_of_0_10_balance_one_shilling_exactly() {
+        // f64: 0.1 summed ten times is 0.9999999999999999, not 1.0
+        let mut lines: Vec<_> = (0..10).map(|_| line("1010", "0.10", "0")).collect();
+        lines.push(line("4010", "0", "1.00"));
+        let (_, total) = validate_and_convert(&lines).unwrap();
+        assert_eq!(total, Decimal::from_str("1.00").unwrap());
+    }
+
+    #[test]
+    fn three_lines_of_33_33_are_99_99_not_100() {
+        let mut lines: Vec<_> = (0..3).map(|_| line("1010", "33.33", "0")).collect();
+        lines.push(line("4010", "0", "100.00"));
+        let err = validate_and_convert(&lines).unwrap_err();
+        assert!(err.contains("out of balance") && err.contains("diff=0.01"), "{err}");
+        lines.pop();
+        lines.push(line("4010", "0", "99.99"));
+        assert!(validate_and_convert(&lines).is_ok());
+    }
+
+    #[test]
+    fn a_one_cent_imbalance_on_a_large_amount_is_caught() {
+        // Above about 90 trillion f64 cannot represent every cent, so the old f64 sum could not see this cent.
+        let bad = vec![line("1010", "9007199254740993.01", "0"), line("4010", "0", "9007199254740993.00")];
+        assert!(validate_and_convert(&bad).unwrap_err().contains("out of balance"));
+        let ok = vec![line("1010", "9007199254740993.01", "0"), line("4010", "0", "9007199254740993.01")];
+        assert!(validate_and_convert(&ok).is_ok());
+    }
+
+    #[test]
+    fn sub_cent_negative_two_sided_and_zero_lines_are_refused() {
+        let sub = validate_and_convert(&[line("1010", "10.005", "0"), line("4010", "0", "10.005")]).unwrap_err();
+        assert!(sub.contains("2 decimal places"), "{sub}");
+        let neg = validate_and_convert(&[line("1010", "-5", "0"), line("4010", "0", "-5")]).unwrap_err();
+        assert!(neg.contains("negative"), "{neg}");
+        assert!(validate_and_convert(&[line("1010", "5", "5")]).unwrap_err().contains("both a debit and a credit"));
+        assert!(validate_and_convert(&[line("1010", "0", "0")]).unwrap_err().contains("zero value"));
+    }
+
+    #[test]
+    fn foreign_lines_are_converted_and_rounded_before_the_check() {
+        let usd = JournalLineRequest { currency: "USD".into(), ..line("1030", "10.00", "0") }; // 1,300.00 KES
+        assert!(validate_and_convert(&[usd, line("4010", "0", "1300.00")]).is_ok());
+    }
+
+    #[test]
+    fn json_numbers_and_strings_parse_to_the_exact_decimal() {
+        let l: JournalLineRequest = serde_json::from_str(
+            r#"{"account_code":"1010","debit":1234.56,"credit":"0.10","description":null}"#,
+        )
+        .unwrap();
+        assert_eq!(l.debit.to_string(), "1234.56");
+        assert_eq!(l.credit.to_string(), "0.10");
+        assert_eq!(l.currency, "KES");
+    }
 }

@@ -3,7 +3,6 @@
 
 use wasm_bindgen::prelude::*;
 use serde::{Serialize, Deserialize};
-use chrono::NaiveDate;
 
 #[derive(Serialize, Deserialize)]
 pub struct LoanInput {
@@ -143,8 +142,9 @@ pub fn calculate_nssf_kenya(gross_salary: f64) -> Result<JsValue, JsValue> {
 
 #[wasm_bindgen]
 pub fn calculate_housing_levy_kenya(gross_salary: f64) -> Result<JsValue, JsValue> {
-    // Safe: 2025-01-01 is a hardcoded, always-valid calendar date.
-    let date = NaiveDate::from_ymd_opt(2025, 1, 1).expect("2025-01-01 is a valid calendar date");
+    // wasm32 has no reliable clock: use the newest rule version held (was a fixed 2025-01-01).
+    let date = senti_fee_jurisdiction::latest_version_start(senti_fee_engine::Jurisdiction::Kenya)
+        .ok_or_else(|| JsValue::from_str("NO_RULE: no Kenya rules held"))?;
     let rules = senti_fee_jurisdiction::get_rules(senti_fee_engine::Jurisdiction::Kenya, date)
         .map_err(|e| JsValue::from_str(&format!("Failed to retrieve rules: {:?}", e)))?;
     let levy = (gross_salary * rules.housing_levy_rate * 100.0).round() / 100.0;

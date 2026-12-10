@@ -46,7 +46,7 @@ impl FromRequestParts<AppState> for ServiceAccount {
                FROM service_accounts WHERE secret_hash = $1 AND active = TRUE"#,
             secret_hash,
         )
-        .fetch_optional(&state.pg)
+        .fetch_optional(&state.pg_owner)   // key lookup happens before any tenant is known
         .await
         .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?
         .ok_or_else(|| AppError::Auth("Invalid or inactive service account key".to_string()))?;
@@ -55,7 +55,7 @@ impl FromRequestParts<AppState> for ServiceAccount {
         // codebase's other auth paths (e.g. developer.rs's API key
         // validation): auth must never block or fail on a bookkeeping
         // write.
-        let pg = state.pg.clone();
+        let pg = state.pg_owner.clone();
         let sa_id = row.service_account_id;
         tokio::spawn(async move {
             let _ = sqlx::query!("UPDATE service_accounts SET last_used_at = NOW() WHERE service_account_id = $1", sa_id)

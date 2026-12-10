@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "property"
-purpose        = "Provide landlord capabilities within the property domain."
+purpose        = "The economics of a rental (income, costs, occupancy, loan cover), the landlord's main legal duties, and tax obligations at a high level."
 responsibilities = [
     "Execute landlord tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
@@ -41,6 +41,24 @@ timeout_ms    = 8000
 
 [[tools]]
 tool_key      = "gen.excel_financial_model"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "analytics.breakeven"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.emi"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.excel_loan_schedule"
 required      = false
 max_retries   = 2
 timeout_ms    = 8000

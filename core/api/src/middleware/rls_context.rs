@@ -128,8 +128,15 @@ pub async fn rls_context_middleware(
         ).into_response();
     }
 
+    // P0-A stage 2: the request's caller, read by the tenant-stamping pool (db::rls::tenant_stamping) whenever this
+    // request checks out a connection. Has no effect on the owner pool.
+    let scope = crate::db::rls::TenantScope {
+        tenant_id: if tenant_id == "personal" { String::new() } else { tenant_id.clone() },
+        user_id: user_id.clone(),
+        role: role.clone(),
+    };
     req.extensions_mut().insert(RlsContext { tenant_id, user_id, role, branch_id });
-    next.run(req).await
+    crate::db::rls::REQUEST_TENANT.scope(scope, next.run(req)).await
 }
 
 /// Helper used in every handler that needs a DB connection with RLS.

@@ -12,10 +12,41 @@ import {
   IconCheck,
   IconTrash,
   IconPlus,
-  IconArrowRight
+  IconArrowRight,
+  IconFileInvoice,
+  IconReceipt,
+  IconReceiptTax,
 } from '@tabler/icons-react';
+import InvoicesPage from './pages/Invoices';
+import NewInvoicePage from './pages/NewInvoice';
+import InvoiceDetailPage from './pages/InvoiceDetail';
+import ReceiptsPage from './pages/Receipts';
+import KraVatPage from './pages/KraVat';
+import MembersPage from './pages/Members';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
+// Sidebar entries. `match` is the route prefix that keeps an entry highlighted on its sub-pages
+// (e.g. /invoices/new and /invoices/<id> under Invoices).
+const NAV_ITEMS = [
+  { route: '/dashboard', label: 'Workspace Dashboard', Icon: IconLayoutDashboard },
+  { route: '/chat', label: 'AI Advisory Chat', Icon: IconMessage },
+  { route: '/documents', label: 'Document Analysis', Icon: IconFiles },
+  { route: '/tasks', label: 'Approval Tasks', Icon: IconChecks },
+  { route: '/invoices', label: 'Invoices', Icon: IconFileInvoice, match: '/invoices' },
+  { route: '/receipts', label: 'Receipts', Icon: IconReceipt },
+  { route: '/kra-vat', label: 'KRA VAT Export', Icon: IconReceiptTax },
+  { route: '/team', label: 'Members & Roles', Icon: IconUsers },
+];
+
+const isActive = (item, route) => (item.match ? route === item.match || route.startsWith(`${item.match}/`) : route === item.route);
+
+function routeTitle(route) {
+  if (route === '/invoices/new') return 'New invoice';
+  if (route.startsWith('/invoices/')) return 'Invoice';
+  const titles = { '/invoices': 'Invoices', '/receipts': 'Receipts', '/kra-vat': 'KRA VAT export', '/team': 'Members & roles' };
+  return titles[route] || `${route.substring(1)} Workspace`;
+}
 
 // Real gap closed (#252, Layer 0 chat wiring for Business): this
 // previously posted {message, session_id, tenant_id, context} to
@@ -519,26 +550,17 @@ export default function App() {
             </div>
 
             <nav className="flex-grow p-3 space-y-1 overflow-y-auto">
-              <button onClick={() => setRoute('/dashboard')} className={`w-full text-left px-3 py-2.5 rounded-xl text-xs flex items-center gap-2 transition-all ${route === '/dashboard' ? 'bg-indigo-900/50 border-l-2 border-accent' : 'text-indigo-200 hover:bg-indigo-900/20'}`}>
-                <IconLayoutDashboard size={14} />
-                <span>Workspace Dashboard</span>
-              </button>
-              <button onClick={() => setRoute('/chat')} className={`w-full text-left px-3 py-2.5 rounded-xl text-xs flex items-center gap-2 transition-all ${route === '/chat' ? 'bg-indigo-900/50 border-l-2 border-accent' : 'text-indigo-200 hover:bg-indigo-900/20'}`}>
-                <IconMessage size={14} />
-                <span>AI Advisory Chat</span>
-              </button>
-              <button onClick={() => setRoute('/documents')} className={`w-full text-left px-3 py-2.5 rounded-xl text-xs flex items-center gap-2 transition-all ${route === '/documents' ? 'bg-indigo-900/50 border-l-2 border-accent' : 'text-indigo-200 hover:bg-indigo-900/20'}`}>
-                <IconFiles size={14} />
-                <span>Document Analysis</span>
-              </button>
-              <button onClick={() => setRoute('/tasks')} className={`w-full text-left px-3 py-2.5 rounded-xl text-xs flex items-center gap-2 transition-all ${route === '/tasks' ? 'bg-indigo-900/50 border-l-2 border-accent' : 'text-indigo-200 hover:bg-indigo-900/20'}`}>
-                <IconChecks size={14} />
-                <span>Approval Tasks</span>
-              </button>
-              <button onClick={() => setRoute('/team')} className={`w-full text-left px-3 py-2.5 rounded-xl text-xs flex items-center gap-2 transition-all ${route === '/team' ? 'bg-indigo-900/50 border-l-2 border-accent' : 'text-indigo-200 hover:bg-indigo-900/20'}`}>
-                <IconUsers size={14} />
-                <span>Team Members</span>
-              </button>
+              {NAV_ITEMS.map((item) => (
+                <button
+                  key={item.route}
+                  onClick={() => setRoute(item.route)}
+                  aria-current={isActive(item, route) ? 'page' : undefined}
+                  className={`w-full text-left px-3 py-2.5 rounded-xl text-xs flex items-center gap-2 transition-all ${isActive(item, route) ? 'bg-indigo-900/50 border-l-2 border-accent' : 'text-indigo-200 hover:bg-indigo-900/20'}`}
+                >
+                  <item.Icon size={14} />
+                  <span>{item.label}</span>
+                </button>
+              ))}
             </nav>
 
             <div className="p-4 border-t border-indigo-900 flex flex-col gap-2">
@@ -557,7 +579,7 @@ export default function App() {
           <main className="flex-grow flex flex-col h-full bg-indigo-50/20 overflow-y-auto">
             {/* Header */}
             <div className="h-14 bg-white border-b border-indigo-100 px-6 flex items-center justify-between shadow-sm">
-              <h2 className="font-bold text-sm text-primary uppercase tracking-wide">{route.substring(1)} Workspace</h2>
+              <h2 className="font-bold text-sm text-primary uppercase tracking-wide">{routeTitle(route)}</h2>
               <span className="text-[10px] bg-emerald-500/10 text-emerald-600 px-2 py-0.5 rounded font-bold font-mono">SASRA Configured</span>
             </div>
 
@@ -780,22 +802,17 @@ export default function App() {
                 </div>
               )}
 
-              {/* ROUTE: Team */}
-              {route === '/team' && (
-                <div className="bg-white rounded-2xl border border-indigo-100 shadow-sm p-6 space-y-4">
-                  <h3 className="font-bold text-sm text-primary">Team Management</h3>
-                  <div className="space-y-2">
-                    <div className="bg-indigo-50/10 p-3 rounded-xl border border-indigo-100/30 flex justify-between text-xs">
-                      <span>treasurer@sacco.co.ke</span>
-                      <span className="font-bold text-primary">Treasurer</span>
-                    </div>
-                    <div className="bg-indigo-50/10 p-3 rounded-xl border border-indigo-100/30 flex justify-between text-xs">
-                      <span>audit@sacco.co.ke</span>
-                      <span className="font-bold text-primary">Auditor</span>
-                    </div>
-                  </div>
-                </div>
+              {/* ROUTE: Members & roles (A-45) */}
+              {route === '/team' && <MembersPage />}
+
+              {/* ROUTE: Sales invoices, receipts, KRA VAT (A-45) */}
+              {route === '/invoices' && <InvoicesPage navigate={setRoute} />}
+              {route === '/invoices/new' && <NewInvoicePage navigate={setRoute} />}
+              {route.startsWith('/invoices/') && route !== '/invoices/new' && (
+                <InvoiceDetailPage key={route} invoiceId={route.slice('/invoices/'.length)} navigate={setRoute} />
               )}
+              {route === '/receipts' && <ReceiptsPage navigate={setRoute} />}
+              {route === '/kra-vat' && <KraVatPage />}
             </div>
           </main>
         </div>

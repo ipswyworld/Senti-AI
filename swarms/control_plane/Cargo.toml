@@ -19,6 +19,8 @@ senti-agent-registry = { path = "../../agents/registry" }
 senti-team-swarms = { path = "../team_swarm" }
 senti-platform-swarms = { path = "../platform_swarm" }
 senti-customer-swarms = { path = "../customer_swarm" }
+# W10: SwarmCoordinator reuses the mission DependencyGraph for cycle detection instead of re-implementing it.
+senti-swarm-missions = { path = "../missions" }
 anyhow = { workspace = true }
 dashmap = "6.0"
 axum = { version = "0.7", features = ["ws", "multipart"] }

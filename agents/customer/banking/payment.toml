@@ -10,7 +10,7 @@ responsibilities = [
     "Report status and results to supervising coordinator",
 ]
 skills       = ["banking.payment"]
-capabilities = ["can_reason","can_use_tools","can_store_memory"]
+capabilities = ["can_reason","can_use_tools","can_store_memory","can_transact"]   # W12: bound to payments.mpesa_stk_push (always approval-held)
 collaborators = []
 system_prompt_ref = "prompts/banking_payment.md"
 version = "1.0.0"
@@ -59,6 +59,30 @@ timeout_ms    = 8000
 
 [[tools]]
 tool_key      = "fee.forex"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.emi"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.excel_loan_schedule"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "know.cbk_circular"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "payments.mpesa_status"
 required      = false
 max_retries   = 2
 timeout_ms    = 8000

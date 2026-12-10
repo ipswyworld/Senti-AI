@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "accounting"
-purpose        = "Provide trial balance capabilities within the accounting domain."
+purpose        = "Checking that a trial balance balances, finding why it does not, spotting unusual balances, and mapping accounts to financial-statement lines."
 responsibilities = [
     "Execute trial balance tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
@@ -59,6 +59,36 @@ timeout_ms    = 8000
 
 [[tools]]
 tool_key      = "superpack.domain_knowledge"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "analytics.budget_variance"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.vat_split"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.excel_cashflow"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.word_report"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "agent.monthly_report"
 required      = false
 max_retries   = 2
 timeout_ms    = 8000

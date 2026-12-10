@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "legal"
-purpose        = "Provide document review capabilities within the legal domain."
+purpose        = "Reading legal and official documents the user uploads (contracts, demand letters, notices, leases, loan agreements, terms and conditions) and explaining what they say, what they ask of the user, and any deadlines."
 responsibilities = [
     "Execute document review tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
@@ -36,5 +36,23 @@ timeout_ms    = 8000
 [[tools]]
 tool_key      = "know.precedent_lookup"
 required      = true
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "know.regulation_lookup"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.word_letter"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.word_report"
+required      = false
 max_retries   = 2
 timeout_ms    = 8000

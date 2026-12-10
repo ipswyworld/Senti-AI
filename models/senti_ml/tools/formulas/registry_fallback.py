@@ -3,168 +3,148 @@ import random
 from datetime import datetime
 
 # TAX MODULE
-def paye_kenya_2024(gross_salary: float) -> dict:
-    PERSONAL_RELIEF = 2400.0
-    
-    # Calculate NSSF
-    if gross_salary <= 0.0:
-        nssf = 0.0
-    else:
-        LOWER_LIMIT = 6000.0
-        UPPER_LIMIT = 18000.0
-        tier1 = min(gross_salary, LOWER_LIMIT) * 0.06
-        tier2 = max(0.0, min(gross_salary, UPPER_LIMIT) - LOWER_LIMIT) * 0.06
-        nssf = tier1 + tier2
+# Queue A-30: these used to carry their own Kenya constants, and they had drifted from both engines (NSSF limits
+# 6,000/18,000, ToT 3% from KES 500,000 a year, PAYE bands on gross pay with no deductible contributions, SHIF with
+# no KES 300 minimum, unknown withholding types silently at 5%). They now delegate to ke_tax_kra, which reads the
+# versioned rule packs the Rust engine compiles in (fee/jurisdictions/kenya/rules_*.json), and follow the Rust
+# algorithms (fee/formulas/taxation/{paye,tot,vat}.rs, payroll/{nssf,sha}.rs). The output keys are unchanged.
+# tests/regression/ke_shared_rates_cross_engine_check.py compares them with the Rust algorithm on every version.
 
-    sha = gross_salary * 0.0275
-    housing = gross_salary * 0.015
-    taxable = gross_salary
+def _kra():
+    try:
+        from . import ke_tax_kra
+    except ImportError:  # loaded top-level (formulas folder on sys.path): import it as part of its package
+        import importlib
+        import sys
+        from pathlib import Path
+        tools_dir = str(Path(__file__).resolve().parents[1])
+        if tools_dir not in sys.path:
+            sys.path.append(tools_dir)
+        ke_tax_kra = importlib.import_module("formulas.ke_tax_kra")
+    return ke_tax_kra
 
-    # Apply bands
-    remaining = taxable
-    bands = [
-        (24000.0, 0.10),
-        (8333.0,  0.25),
-        (467667.0, 0.30),
-        (300000.0, 0.325),
-    ]
-    tax = 0.0
-    for band_size, rate in bands:
-        if remaining <= 0.0:
-            break
-        taxable_in_band = min(remaining, band_size)
-        tax += taxable_in_band * rate
-        remaining -= taxable_in_band
-    if remaining > 0.0:
-        tax += remaining * 0.35
 
-    net_tax = max(0.0, tax - PERSONAL_RELIEF)
-    net = max(0.0, gross_salary - net_tax - nssf - sha - housing)
+def _r2(x: float) -> float:
+    # Rust round_2: (x * 100).round() / 100, half away from zero
+    return math.floor(abs(x) * 100.0 + 0.5) / 100.0 * (1 if x >= 0 else -1)
+
+
+def paye_kenya_2024(gross_salary: float, as_of=None) -> dict:
+    kra = _kra()
+    pack = kra.select_pack("kenya", as_of)
+    rules = pack["rules"]
+    p = kra.paye_kenya_2024(gross_salary, as_of=as_of)
+    nssf = _r2(kra._nssf_employee(gross_salary, rules))
+    sha = _r2(kra._shif(gross_salary, rules))
+    housing = _r2(gross_salary * rules["housing_levy_rate"])
+    net_tax = p["net_tax"]
+    net = gross_salary - net_tax - nssf - sha - housing
     effective = (net_tax / gross_salary * 100.0) if gross_salary > 0.0 else 0.0
-
     return {
         "gross_salary": gross_salary,
-        "personal_relief": PERSONAL_RELIEF,
+        "personal_relief": rules["personal_relief"],
         "nssf_deduction": nssf,
         "sha_deduction": sha,
         "housing_levy": housing,
-        "taxable_income": taxable,
-        "gross_tax": tax,
+        "taxable_income": p["taxable_pay"],
+        "gross_tax": p["gross_tax"],
         "monthly_tax": net_tax,
-        "net_salary": net,
+        "net_salary": _r2(net),
         "effective_rate_percent": effective,
-        "formula_version": "KE-PAYE-2024-v2"
+        "formula_version": pack["version"],
+        "rule_version": pack["version"],
     }
 
-def tot_kenya_2024(monthly_revenue: float) -> dict:
-    TOT_RATE = 0.03
-    LOWER_THRESHOLD = 500000.0
-    UPPER_THRESHOLD = 25000000.0
+
+def tot_kenya_2024(monthly_revenue: float, as_of=None) -> dict:
+    """Rust TotFormula with annual_turnover = monthly x 12: outside the annual window no ToT, else monthly x rate."""
+    pack = _kra().select_pack("kenya", as_of)
+    rules = pack["rules"]
+    lo, hi = rules["tot_band_min"], rules["tot_band_max"]
     annual_revenue = monthly_revenue * 12.0
+    base = {"monthly_revenue": monthly_revenue, "annual_revenue": annual_revenue,
+            "formula_version": pack["version"], "rule_version": pack["version"]}
+    if annual_revenue < lo:
+        return {**base, "applies": False, "monthly_tax": 0.0, "annual_tax": 0.0, "rate_percent": 0.0,
+                "regime": "BELOW_TOT_THRESHOLD",
+                "due_date_note": f"Revenue below KES {lo:,.0f}/year. No TOT."}
+    if hi is not None and annual_revenue > hi:
+        return {**base, "applies": False, "monthly_tax": 0.0, "annual_tax": 0.0, "rate_percent": 0.0,
+                "regime": "ABOVE_TOT_THRESHOLD_USE_CORPORATE",
+                "due_date_note": f"Revenue above KES {hi:,.0f}/year. Income tax applies instead."}
+    monthly_tax = _r2(monthly_revenue * rules["tot_rate"])
+    return {**base, "applies": True, "monthly_tax": monthly_tax, "annual_tax": _r2(monthly_tax * 12.0),
+            "rate_percent": rules["tot_rate"] * 100.0, "regime": "TURNOVER_TAX",
+            "due_date_note": "Pay by 20th of next month via KRA iTax."}
 
-    if annual_revenue < LOWER_THRESHOLD:
-        return {
-            "monthly_revenue": monthly_revenue,
-            "annual_revenue": annual_revenue,
-            "applies": False,
-            "monthly_tax": 0.0,
-            "annual_tax": 0.0,
-            "rate_percent": 0.0,
-            "regime": "BELOW_TOT_THRESHOLD",
-            "due_date_note": "Revenue below KES 500K/year. No TOT.",
-            "formula_version": "KE-TOT-2024-v1"
-        }
-    if annual_revenue > UPPER_THRESHOLD:
-        return {
-            "monthly_revenue": monthly_revenue,
-            "annual_revenue": annual_revenue,
-            "applies": False,
-            "monthly_tax": 0.0,
-            "annual_tax": 0.0,
-            "rate_percent": 0.0,
-            "regime": "ABOVE_TOT_THRESHOLD_USE_CORPORATE",
-            "due_date_note": "Revenue above KES 25M/year. Corporate tax (30%) applies.",
-            "formula_version": "KE-TOT-2024-v1"
-        }
-    monthly_tax = monthly_revenue * TOT_RATE
-    return {
-        "monthly_revenue": monthly_revenue,
-        "annual_revenue": annual_revenue,
-        "applies": True,
-        "monthly_tax": monthly_tax,
-        "annual_tax": monthly_tax * 12.0,
-        "rate_percent": TOT_RATE * 100.0,
-        "regime": "TURNOVER_TAX",
-        "due_date_note": "Pay by 20th of next month via KRA iTax. Paybill: 572572.",
-        "formula_version": "KE-TOT-2024-v1"
-    }
 
-def vat_kenya(amount: float, vat_inclusive: bool) -> dict:
-    rate = 0.16
+def vat_kenya(amount: float, vat_inclusive: bool, as_of=None) -> dict:
+    pack = _kra().select_pack("kenya", as_of)
+    rate = pack["rules"]["vat_standard_rate"]
     if vat_inclusive:
-        net = amount / (1.0 + rate)
-        vat = amount - net
+        net = _r2(amount / (1.0 + rate))
+        vat = _r2(amount - net)
         gross = amount
     else:
-        vat = amount * rate
+        vat = _r2(amount * rate)    # Rust vat_kenya: VAT-exclusive amount
         net = amount
-        gross = amount + vat
+        gross = _r2(amount + vat)
     return {
         "net_amount": net,
         "vat_amount": vat,
         "gross_amount": gross,
-        "rate_percent": rate * 100.0
+        "rate_percent": rate * 100.0,
+        "rule_version": pack["version"],
     }
 
-def withholding_tax(amount: float, payment_type: str, is_resident: bool) -> dict:
-    rates = {
-        "professional": (0.05 if is_resident else 0.20),
-        "management": (0.05 if is_resident else 0.20),
-        "consultancy": (0.05 if is_resident else 0.20),
-        "rent": (0.10 if is_resident else 0.30),
-        "dividend": (0.05 if is_resident else 0.15),
-        "interest": (0.15 if is_resident else 0.15),
-        "royalties": (0.05 if is_resident else 0.20)
-    }
-    rate = rates.get(payment_type.lower(), 0.05)
+
+def withholding_tax(amount: float, payment_type: str, is_resident: bool, as_of=None) -> dict:
+    """Rates from the rule pack (ke_tax_kra.withholding_tax_kenya). An unknown payment type raises ValueError; it
+    used to be withheld at 5% without saying so."""
+    r = _kra().withholding_tax_kenya(amount, payment_type, as_of=as_of, resident=is_resident)
+    rate = float(r["wht_rate"].rstrip("%")) / 100.0
     tax = amount * rate
     return {
         "gross_amount": amount,
         "tax_rate_percent": rate * 100.0,
         "withholding_tax": tax,
-        "net_amount": amount - tax
+        "net_amount": amount - tax,
+        "rule_version": r["rule_version"],
     }
 
-def nssf_kenya_2024(gross_salary: float) -> dict:
-    if gross_salary <= 0.0:
-        ded = 0.0
-    else:
-        LOWER_LIMIT = 6000.0
-        UPPER_LIMIT = 18000.0
-        tier1 = min(gross_salary, LOWER_LIMIT) * 0.06
-        tier2 = max(0.0, min(gross_salary, UPPER_LIMIT) - LOWER_LIMIT) * 0.06
-        ded = tier1 + tier2
+
+def nssf_kenya_2024(gross_salary: float, as_of=None) -> dict:
+    kra = _kra()
+    pack = kra.select_pack("kenya", as_of)
+    ded = _r2(kra._nssf_employee(max(gross_salary, 0.0), pack["rules"]))
     return {
         "gross_salary": gross_salary,
         "nssf_deduction": ded,
         "employer_contribution": ded,
-        "total_contribution": ded * 2.0
+        "total_contribution": ded * 2.0,
+        "rule_version": pack["version"],
     }
 
-def sha_kenya_2024(gross_salary: float) -> dict:
-    ded = gross_salary * 0.0275
+
+def sha_kenya_2024(gross_salary: float, as_of=None) -> dict:
+    """SHIF with its KES 300 minimum; refused (RuleNotApplicableError, NO_RULE) before 1 Oct 2024."""
+    r = _kra().calc_shif_deduction(gross_salary, as_of=as_of)
     return {
         "gross_salary": gross_salary,
-        "sha_deduction": ded
+        "sha_deduction": r["shif_deduction"],
+        "rule_version": r["rule_version"],
     }
 
-def housing_levy_kenya(gross_salary: float) -> dict:
-    ded = gross_salary * 0.015
+
+def housing_levy_kenya(gross_salary: float, as_of=None) -> dict:
+    pack = _kra().select_pack("kenya", as_of)
+    ded = _r2(gross_salary * pack["rules"]["housing_levy_rate"])
     return {
         "gross_salary": gross_salary,
         "housing_levy": ded,
         "employer_contribution": ded,
-        "total_levy": ded * 2.0
+        "total_levy": ded * 2.0,
+        "rule_version": pack["version"],
     }
 
 # INTEREST MODULE

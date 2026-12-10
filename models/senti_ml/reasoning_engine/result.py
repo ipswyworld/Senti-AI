@@ -1,7 +1,7 @@
 """
 R-8: the result type of the decision layer D.
 
-    R = Answer(value, confidence) | Refused(reason, code)
+    R = Answer(value, confidence) | Refused(reason, code) | Clarify(question, options)
 
 Per SENTI_REASONING_ENGINE.md, an answer's confidence (how likely the VALUE is
 correct) and a refusal are different kinds of claim, so they are different
@@ -12,6 +12,10 @@ the type; there is no way to read a "value" off a refusal by accident.
 human-readable sentence. Optional ``details`` carries structured specifics
 (e.g. the concepts that are missing) so a caller can ask a follow-up question
 without parsing prose.
+
+FHP (Fact-Handle Protocol, E4): STALE_RULE, NO_RULE and OUT_OF_SCOPE are rule-level refusals raised when a fact's
+rule version does not cover the question's date or jurisdiction; :class:`Clarify` is not a refusal but a request
+for one missing choice, with the options to offer. The original five codes are unchanged.
 
 Note: the design doc's ``Refused(reason, rho)`` also mentions a certainty rho
 that refusing is correct. That is not modelled here; the requested contract is
@@ -34,6 +38,10 @@ class RefusalCode(str, Enum):
     MISSING_INPUTS = "missing_inputs"      # a route exists but required facts are absent
     LOW_CONFIDENCE = "low_confidence"      # a value exists but confidence is below the floor
     EXECUTION_ERROR = "execution_error"    # a planned formula failed or returned a non-number
+    # FHP (E4): rule validity
+    STALE_RULE = "stale_rule"              # the fact was computed under a rule version not in force on the question's date
+    NO_RULE = "no_rule"                    # no rule version covers the question's date or jurisdiction at all
+    OUT_OF_SCOPE = "out_of_scope"          # the question is outside what the fact (or the system) covers, e.g. another jurisdiction
 
 
 @dataclass(frozen=True)
@@ -82,7 +90,27 @@ class Refused:
                 "details": list(self.details)}
 
 
-Result = Union[Answer, Refused]
+@dataclass(frozen=True)
+class Clarify:
+    """Ask the user one question before answering: `ask_user` is the prompt, `options` the choices to offer
+    (at least two), `about` the slot being clarified (e.g. "rent_type"). Not a refusal: answering it resumes."""
+    ask_user: str
+    options: Tuple[str, ...]
+    about: str = ""
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.ask_user, str) or not self.ask_user.strip():
+            raise ValueError("Clarify.ask_user must be non-empty text")
+        opts = tuple(self.options)
+        if len(opts) < 2 or any(not isinstance(o, str) or not o.strip() for o in opts) or len(set(opts)) != len(opts):
+            raise ValueError("Clarify.options must be at least two distinct non-empty strings")
+        object.__setattr__(self, "options", opts)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {"type": "clarify", "ask_user": self.ask_user, "options": list(self.options), "about": self.about}
+
+
+Result = Union[Answer, Refused, Clarify]
 
 
 def is_answer(result: Result) -> bool:

@@ -26,14 +26,6 @@
       "expires": "2026-12-29"
     },
     {
-      "id": "GHSA-5p2g-fcmc-qvqq",
-      "scope": "node",
-      "package": "image-size",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
       "id": "GHSA-8344-3jmq-59r6",
       "scope": "node",
       "package": "@xmldom/xmldom",
@@ -74,22 +66,6 @@
       "expires": "2026-12-29"
     },
     {
-      "id": "GHSA-f88m-g3jw-g9cj",
-      "scope": "node",
-      "package": "sharp",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-fx2h-pf6j-xcff",
-      "scope": "node",
-      "package": "vite",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
       "id": "GHSA-j759-j44w-7fr8",
       "scope": "node",
       "package": "@xmldom/xmldom",
@@ -98,25 +74,9 @@
       "expires": "2026-12-29"
     },
     {
-      "id": "GHSA-rgj7-g3m4-5g8c",
-      "scope": "node",
-      "package": "sharp",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
       "id": "GHSA-w2rr-34g9-rvrj",
       "scope": "node",
       "package": "@xmldom/xmldom",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-w3rx-r6r6-pgpr",
-      "scope": "node",
-      "package": "image-size",
       "tracked": "A-05b",
       "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
       "expires": "2026-12-29"
@@ -143,6 +103,262 @@
       "package": "@xmldom/xmldom",
       "tracked": "A-05b",
       "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-vc2v-76pw-4v95",
+      "scope": "node",
+      "package": "compression",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-qr28-fpjm-wq7f",
+      "scope": "node",
+      "package": "decode-uri-component",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-5p2g-fcmc-qvqq",
+      "scope": "node",
+      "package": "image-size",
+      "tracked": "A-05b",
+      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-w3rx-r6r6-pgpr",
+      "scope": "node",
+      "package": "image-size",
+      "tracked": "A-05b",
+      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-4528-x5fx-h6hg",
+      "scope": "node",
+      "package": "joi",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-2g46-22mc-6gwp",
+      "scope": "node",
+      "package": "node-forge",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-5x38-2vff-x55p",
+      "scope": "node",
+      "package": "node-forge",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-6qrw-m8cv-hcxf",
+      "scope": "node",
+      "package": "node-forge",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-7wch-p9px-956x",
+      "scope": "node",
+      "package": "node-forge",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-8hrf-8g6f-7xwp",
+      "scope": "node",
+      "package": "node-forge",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-hqq3-7jhf-c5jx",
+      "scope": "node",
+      "package": "node-forge",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-jc66-7q78-782g",
+      "scope": "node",
+      "package": "node-forge",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-rhr8-3pm8-cq29",
+      "scope": "node",
+      "package": "node-forge",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-x8j4-g9rr-8j87",
+      "scope": "node",
+      "package": "react-router",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-f88m-g3jw-g9cj",
+      "scope": "node",
+      "package": "sharp",
+      "tracked": "A-05b",
+      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-rgj7-g3m4-5g8c",
+      "scope": "node",
+      "package": "sharp",
+      "tracked": "A-05b",
+      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-wq5f-xc86-pv6w",
+      "scope": "node",
+      "package": "sharp",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-pqg4-j6r4-53mv",
+      "scope": "node",
+      "package": "shell-quote",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-68fv-2mgg-jv7q",
+      "scope": "node",
+      "package": "source-map-js",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-5gmw-xhrv-c9v3",
+      "scope": "node",
+      "package": "tinypool",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-85c8-ppgw-ccpr",
+      "scope": "node",
+      "package": "tinypool",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-2m5v-pch6-74hx",
+      "scope": "node",
+      "package": "undici",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-4w7w-5xrc-9h26",
+      "scope": "node",
+      "package": "undici",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-qrxm-fqhp-jwvm",
+      "scope": "node",
+      "package": "undici",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-xjj6-f33q-929c",
+      "scope": "node",
+      "package": "undici",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-587h-7wmj-h5pm",
+      "scope": "node",
+      "package": "vite",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-fx2h-pf6j-xcff",
+      "scope": "node",
+      "package": "vite",
+      "tracked": "A-05b",
+      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "GHSA-37g9-w4hg-h9qr",
+      "scope": "node",
+      "package": "ws",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "PYSEC-2026-3716",
+      "scope": "python",
+      "package": "datasets 2.19.0",
+      "tracked": "A-04c",
+      "reason": "Training-only requirements (never scanned before this gate). Bump when the training pipeline is next run.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "PYSEC-2026-107",
+      "scope": "python",
+      "package": "orjson 3.10.3",
+      "tracked": "A-04c",
+      "reason": "Training-only requirements (never scanned before this gate). Bump when the training pipeline is next run.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "PYSEC-2026-4164",
+      "scope": "python",
+      "package": "sentence-transformers",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
+      "expires": "2026-12-29"
+    },
+    {
+      "id": "PYSEC-2026-1856",
+      "scope": "python",
+      "package": "torch",
+      "tracked": "A-05b",
+      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
       "expires": "2026-12-29"
     },
     {
@@ -282,14 +498,6 @@
       "expires": "2026-12-29"
     },
     {
-      "id": "PYSEC-2026-107",
-      "scope": "python",
-      "package": "orjson 3.10.3",
-      "tracked": "A-04c",
-      "reason": "Training-only requirements (never scanned before this gate). Bump when the training pipeline is next run.",
-      "expires": "2026-12-29"
-    },
-    {
       "id": "PYSEC-2026-139",
       "scope": "python",
       "package": "torch 2.3.0",
@@ -311,54 +519,6 @@
       "package": "torch 2.3.0",
       "tracked": "A-04b",
       "reason": "torch 2.3.0 -> 2.11+ needs sentence-transformers and the GPU/CUDA image tested together.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "PYSEC-2026-3716",
-      "scope": "python",
-      "package": "datasets 2.19.0",
-      "tracked": "A-04c",
-      "reason": "Training-only requirements (never scanned before this gate). Bump when the training pipeline is next run.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "RUSTSEC-2024-0437",
-      "scope": "rust",
-      "package": "protobuf 2.28.0",
-      "tracked": "A-03b",
-      "reason": "Needs a Cargo.toml dependency upgrade (sqlx 0.8 / oauth2 5 / clickhouse / tonic / prometheus 0.14) and a running Postgres to compile-check the backend crate.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "RUSTSEC-2026-0098",
-      "scope": "rust",
-      "package": "rustls-webpki 0.101.7",
-      "tracked": "A-03b",
-      "reason": "Needs a Cargo.toml dependency upgrade (sqlx 0.8 / oauth2 5 / clickhouse / tonic / prometheus 0.14) and a running Postgres to compile-check the backend crate.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "RUSTSEC-2026-0099",
-      "scope": "rust",
-      "package": "rustls-webpki 0.101.7",
-      "tracked": "A-03b",
-      "reason": "Needs a Cargo.toml dependency upgrade (sqlx 0.8 / oauth2 5 / clickhouse / tonic / prometheus 0.14) and a running Postgres to compile-check the backend crate.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "RUSTSEC-2026-0104",
-      "scope": "rust",
-      "package": "rustls-webpki 0.101.7",
-      "tracked": "A-03b",
-      "reason": "Needs a Cargo.toml dependency upgrade (sqlx 0.8 / oauth2 5 / clickhouse / tonic / prometheus 0.14) and a running Postgres to compile-check the backend crate.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "RUSTSEC-2026-0258",
-      "scope": "rust",
-      "package": "h2 0.3.27",
-      "tracked": "A-03b",
-      "reason": "Needs a Cargo.toml dependency upgrade (sqlx 0.8 / oauth2 5 / clickhouse / tonic / prometheus 0.14) and a running Postgres to compile-check the backend crate.",
       "expires": "2026-12-29"
     }
   ]

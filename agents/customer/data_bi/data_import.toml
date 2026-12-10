@@ -44,3 +44,27 @@ tool_key      = "gen.chart_trend"
 required      = false
 max_retries   = 2
 timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "analytics.formula"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.chart_bar"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.chart_pie"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.csv_export"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000

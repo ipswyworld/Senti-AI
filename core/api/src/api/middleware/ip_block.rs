@@ -44,7 +44,7 @@ pub async fn apply(
         "SELECT EXISTS(SELECT 1 FROM blocked_ips WHERE ip = $1 AND blocked_until > NOW())",
     )
     .bind(&ip)
-    .fetch_one(&state.pg)
+    .fetch_one(&state.pg_owner)   // platform-wide blocklist, checked before any tenant scope
     .await
     .unwrap_or(false); // a DB error here must never itself become a denial-of-service - fail open
 

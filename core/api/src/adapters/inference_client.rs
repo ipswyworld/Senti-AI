@@ -273,6 +273,11 @@ struct LlmRequest<'a> {
     fee_results:      Option<String>,
     self_description: Option<String>,
     max_tokens:       u32,
+    /// Fact-Handle Protocol: the FEE figures as handles bound to the rule version that produced them. When present,
+    /// llm_worker shows the model only each handle's id/label/rule (never the value), asks it for a template that cites
+    /// <fN>, and fills the values in with the deterministic renderer.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fhp:              Option<FhpFacts>,
 }
 
 #[derive(Deserialize)]
@@ -280,6 +285,91 @@ struct LlmResponse {
     narration:     String,
     model_version: String,
     tokens_used:   u32,
+    /// "rendered" / "fallback:<why>" / "refused:<code>" when the fact-handle path ran; absent otherwise.
+    #[serde(default)]
+    fhp_status:    Option<String>,
+}
+
+/// One FEE figure as a fact handle (the worker builds the full FactHandle from the shared rule files).
+#[derive(Serialize, Clone)]
+struct FhpHandleIn {
+    id:        String,
+    label:     String,
+    unit:      String,
+    value:     f64,
+    mandatory: bool,
+}
+
+/// What llm_worker needs to bind, check and render a FEE result's figures.
+#[derive(Serialize, Clone)]
+struct FhpFacts {
+    handles:       Vec<FhpHandleIn>,
+    rule_version:  String,
+    question_date: String,
+    jurisdiction:  String,
+    formula_id:    String,
+    lang:          String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    channel:       Option<String>,
+}
+
+#[derive(Serialize)]
+struct FhpRenderRequest<'a> {
+    query: &'a str,
+    fhp:   FhpFacts,
+}
+
+#[derive(Deserialize)]
+struct FhpRenderResponse {
+    text:   String,
+    status: String,
+}
+
+/// The figures an answer to this intent is not complete without (rendered even if the model leaves them out, and the
+/// only ones an SMS carries). Labels are the ones fee::engine gives its calculation rows.
+fn headline_labels(intent: &str) -> &'static [&'static str] {
+    match intent {
+        "CheckTaxPaye"        => &["PAYE", "Take-home pay"],
+        "CheckTaxTot"         => &["TOT"],
+        "CheckTaxVat"         => &["VAT"],
+        "CheckTaxNssf"        => &["Employee NSSF"],
+        "CheckTaxSha"         => &["SHA"],
+        "CheckTaxHousingLevy" => &["Housing Levy"],
+        "CalculateLoanEmi"    => &["Monthly EMI"],
+        "BuildBudget"         => &["Remaining"],
+        "CalculatePar"        => &["PAR"],
+        "CashRunway"          => &["P50 runway"],
+        _                     => &[],
+    }
+}
+
+/// The FEE result as fact handles, or None when it cannot be bound (incomplete, no rule version, no figures).
+fn fhp_facts(fee: &FeeResult, query: &str, channel: Option<&str>) -> Option<FhpFacts> {
+    if !fee.is_complete || fee.calculations.is_empty() {
+        return None;
+    }
+    let rule_version = fee.rule_version.clone()?;
+    let question_date = fee.as_of.clone()?;
+    let heads = headline_labels(&fee.intent);
+    let mut handles: Vec<FhpHandleIn> = fee.calculations.iter().enumerate().map(|(i, c)| FhpHandleIn {
+        id:        format!("f{}", i + 1),
+        label:     c.label.clone(),
+        unit:      c.unit.clone(),
+        value:     c.value,
+        mandatory: heads.contains(&c.label.as_str()),
+    }).collect();
+    if !handles.iter().any(|h| h.mandatory) {
+        handles[0].mandatory = true;
+    }
+    Some(FhpFacts {
+        handles,
+        rule_version,
+        question_date,
+        jurisdiction: "kenya".to_string(),
+        formula_id:   fee.formula_used.clone(),
+        lang:         senti_core::brain::intent::language::detect(query),
+        channel:      channel.map(str::to_string),
+    })
 }
 
 // Layer 10: mirrors llm_worker.py's new CompletionRequest/CompletionResponse
@@ -568,6 +658,7 @@ impl InferenceClient for HttpInferenceClient {
             fee_results:      fee_text,
             self_description: Some(ctx.to_prompt_context()),
             max_tokens:       512,
+            fhp:              fee_result.and_then(|f| fhp_facts(f, query, None)),
         };
 
         if self.llm_breaker.is_open().await {
@@ -596,6 +687,9 @@ impl InferenceClient for HttpInferenceClient {
         AI_TOKENS_TOTAL.with_label_values(&[&resp.model_version]).inc_by(resp.tokens_used as f64);
         // Real AI Audit Trail (task #307) - durable per-call row alongside the aggregate counter above.
         self.log_inference("llm_worker", &resp.model_version, resp.tokens_used as i64, "ok", started.elapsed().as_millis() as i64);
+        if let Some(status) = &resp.fhp_status {
+            tracing::info!(fhp_status = %status, "narration went through the fact-handle renderer");
+        }
 
         Ok(Narration {
             text:          resp.narration,
@@ -728,6 +822,28 @@ impl InferenceClient for HttpInferenceClient {
     /// backend behind both), just a caller-supplied system prompt
     /// instead of the hardcoded narration persona, and hitting
     /// llm_worker's new /complete endpoint instead of /narrate.
+    async fn render_facts(
+        &self,
+        query:      &str,
+        fee_result: &FeeResult,
+        channel:    &str,
+    ) -> Result<String, InferenceError> {
+        let fhp = fhp_facts(fee_result, query, Some(channel)).ok_or_else(|| InferenceError::InvalidResponse(
+            "FEE result has no figures bound to a rule version".to_string()))?;
+        if self.llm_breaker.is_open().await {
+            return Err(InferenceError::WorkerUnavailable { worker: self.llm_url.clone() });
+        }
+        // No language model on this path: a fixed template per language, filled by the renderer.
+        let url = format!("{}/fhp/render", self.llm_url);
+        let resp: FhpRenderResponse = self
+            .post_with_timeout(&url, &FhpRenderRequest { query, fhp }, Duration::from_secs(10))
+            .await?;
+        if resp.status != "rendered" {
+            return Err(InferenceError::InvalidResponse(format!("fact-handle render {}: {}", resp.status, resp.text)));
+        }
+        Ok(resp.text)
+    }
+
     async fn complete(
         &self,
         system_prompt: &str,

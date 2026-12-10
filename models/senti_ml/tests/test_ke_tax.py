@@ -11,6 +11,7 @@ threshold.
 Run:  pytest models/senti_ml/tests/test_ke_tax.py -v
 """
 import sys
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -29,32 +30,39 @@ vat = D["vat_kenya"]
 tot = D["turnover_tax_kenya"]
 
 
-# ---- PAYE (Kenya 2024) known values on taxable pay ----
+# ---- PAYE known values (rules versioned by date; NSSF Year 4 version from 2026-02-01) ----
+# NSSF, SHIF and the housing levy are deducted before the bands (Tax Laws (Amendment) Act 2024), worked by hand in
+# test_kra_known_values.py: 50,000 -> taxable 44,875 -> 5,845.85; 100,000 -> taxable 89,750 -> 19,308.35.
+Y4 = date(2026, 2, 1)
+
+
 @pytest.mark.parametrize("gross,expected_net", [
     (24000, 0.0),        # relief cancels the 10% band
-    (50000, 7383.35),
-    (100000, 22383.35),
+    (50000, 5845.85),
+    (100000, 19308.35),
 ])
 def test_paye_known_values(gross, expected_net):
-    assert paye(gross)["net_tax"] == pytest.approx(expected_net, abs=0.5)
+    assert paye(gross, as_of=Y4)["net_tax"] == pytest.approx(expected_net, abs=0.5)
 
 
 def test_paye_top_marginal_rate_is_35pct():
-    a, b = paye(2_000_000)["gross_tax"], paye(2_000_001)["gross_tax"]
+    # band arithmetic only: with deductions on, the marginal rate is 35% x (1 - 2.75% SHIF - 1.5% levy)
+    a = paye(2_000_000, as_of=Y4, apply_deductions=False)["gross_tax"]
+    b = paye(2_000_001, as_of=Y4, apply_deductions=False)["gross_tax"]
     assert (b - a) == pytest.approx(0.35, abs=0.01)
 
 
 def test_paye_monotonic_and_nonnegative():
     xs = [0, 24000, 32333, 100000, 500000, 800000, 2_000_000]
-    taxes = [paye(x)["net_tax"] for x in xs]
+    taxes = [paye(x, as_of=Y4)["net_tax"] for x in xs]
     assert all(t >= 0 for t in taxes)
     assert all(taxes[i] <= taxes[i + 1] + 1e-6 for i in range(len(taxes) - 1))
 
 
-# ---- NSSF 2024 ----
+# ---- NSSF Year 2 (7,000 / 36,000), in force until 2025-01-31 ----
 @pytest.mark.parametrize("salary,expected", [(7000, 420.0), (36000, 2160.0), (100000, 2160.0)])
 def test_nssf_tiers(salary, expected):
-    assert nssf(salary)["total_employee_deduction"] == pytest.approx(expected, abs=0.01)
+    assert nssf(salary, as_of=date(2025, 1, 31))["total_employee_deduction"] == pytest.approx(expected, abs=0.01)
 
 
 # ---- SHIF (fix: 2.75% with 300 floor) ----
@@ -75,7 +83,7 @@ def test_housing_levy_employee():
 # ---- VAT (fix: inclusive-consistent) ----
 def test_vat_self_consistent():
     # FIX: gross - net == vat_collected. 1,160 incl -> VAT 160, net 1,000.
-    r = vat(1160)
+    r = vat(1160, vat_inclusive=True)   # the default is now VAT-exclusive (owner decision, A-31)
     assert r["revenue_excl_vat"] == pytest.approx(1000.0, abs=0.01)
     assert r["vat_collected"] == pytest.approx(160.0, abs=0.01)
     assert (r["gross_revenue"] - r["revenue_excl_vat"]) == pytest.approx(r["vat_collected"], abs=0.01)
@@ -85,4 +93,6 @@ def test_vat_self_consistent():
 def test_tot_threshold_is_1m():
     assert tot(700000)["applicable"] is False          # below 1M -> not liable (FIX)
     assert tot(1_500_000)["applicable"] is True
-    assert tot(1_500_000)["annual_tax"] == pytest.approx(45000.0, abs=0.01)  # 3%
+    # 3% until 2024-03-18, 1.5% from 2024-03-19 (KRA ToT guide, Oct 2024)
+    assert tot(1_500_000, as_of=date(2024, 3, 1))["annual_tax"] == pytest.approx(45000.0, abs=0.01)
+    assert tot(1_500_000, as_of=date(2024, 3, 19))["annual_tax"] == pytest.approx(22500.0, abs=0.01)

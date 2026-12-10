@@ -75,7 +75,7 @@ Which calls should use the queue (not yet wired; requires product + backend agre
 
 - Business: `POST /workspace/ledger/sale`, `/ledger/adjust-stock` (server already dedupes on `idempotency_key`).
 - Personal: `POST /me/transactions` is NOT yet idempotent server-side. Do not queue it until the handler accepts and dedupes an idempotency key, otherwise a replay after a lost response would duplicate the expense. Chat messages are not queued (replaying a question hours later is surprising); show "not sent, tap to retry" instead.
-- Never queue: login/register, anything approving or rejecting (needs fresh server state), payment initiation (MoMo/NairobiPay push): those must be online and explicit.
+- Never queue: login/register, anything approving or rejecting (needs fresh server state), payment initiation (mobile-money push): those must be online and explicit.
 
 ## 6. Conflict handling with the API's 409
 

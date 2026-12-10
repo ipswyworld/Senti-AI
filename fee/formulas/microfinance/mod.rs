@@ -898,7 +898,8 @@ impl Formula for MicrofinanceFlatRateEffectiveFormula {
         // Approximate standard formula: r_eff = 2 * n * r_flat / (n + 1)
         let n = input.payments;
         let r_eff = (2.0 * n * input.flat_rate) / (n + 1.0);
-        Ok(ValueOutput { value: round_2(r_eff) })
+        // a decimal rate: round_2 would turn 22.15% (0.2215) into 0.22, so keep 6 decimals (queue F-3)
+        Ok(ValueOutput { value: (r_eff * 1_000_000.0).round() / 1_000_000.0 })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {

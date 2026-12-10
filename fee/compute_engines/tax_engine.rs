@@ -25,10 +25,8 @@ pub struct TaxEngineOutput {
 }
 
 pub fn compute_taxes(input: &TaxEngineInput) -> Result<TaxEngineOutput, String> {
-    // Safe: 2025-01-01 is a hardcoded, always-valid calendar date.
-    let date = input.effective_date.unwrap_or_else(|| {
-        NaiveDate::from_ymd_opt(2025, 1, 1).expect("2025-01-01 is a valid calendar date")
-    });
+    // No date given: the rules in force today (this used to default to 2025-01-01).
+    let date = input.effective_date.unwrap_or_else(senti_fee_jurisdiction::today);
     
     // In this engine, we load the rules to verify they exist
     let _rules = senti_fee_jurisdiction::get_rules(input.jurisdiction, date)?;

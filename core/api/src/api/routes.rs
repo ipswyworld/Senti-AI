@@ -2,7 +2,7 @@ use axum::{Router, routing::{get, post, put, delete, patch}};
 use axum::middleware as axum_middleware;
 use crate::AppState;
 use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments, momo, workspace_config, ledger_widgets, template_synthesis, branches as branches_handler, loan_origination, loan_fairness, analytics, service_accounts, settlement, reconciliation, billing};
-use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, scheduled_goals, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, agent_ops, channels_api, channels_portal, runtime_ops, ops, ai_drift};
+use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, scheduled_goals, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, channels_api, channels_portal, ops, ai_drift};
 use super::{team, admin, proxy, workspace, my_day, command_palette, work_inbox, decision_log, knowledge_hub, activity_timeline};
 
 
@@ -430,22 +430,10 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/agents/schedules",                  post(crate::agent_scheduler::create_agent_schedule).get(crate::agent_scheduler::list_agent_schedules))
         .route("/api/v2/agents/schedules/:id",              delete(crate::agent_scheduler::disable_agent_schedule))
         .route("/api/v2/agents/approvals/:request_id/execute", post(crate::agent_governance::execute_approved_tool))
-        // Task #161: SentiAgentSystem::boot() + a real caller for
-        // agents/lifecycle/monitoring/security (see agent_ops.rs).
-        .route("/api/v2/agents/system/status",              get(agent_ops::system_status))
-        .route("/api/v2/agents/:key/lifecycle",              get(agent_ops::get_lifecycle))
-        .route("/api/v2/agents/:key/lifecycle/transition",   post(agent_ops::transition_lifecycle))
-        .route("/api/v2/agents/:key/monitoring",             get(agent_ops::get_monitoring))
-        .route("/api/v2/agents/:key/monitoring/alerts",      post(agent_ops::raise_alert))
-        .route("/api/v2/agents/:key/security/authorize",     post(agent_ops::authorize))
-        // Layer 18: runtime/'s pool_manager/scheduler/resource_manager
-        // finally have a real caller (see runtime_ops.rs).
-        .route("/api/v2/runtime/dispatch",                   post(runtime_ops::dispatch))
-        .route("/api/v2/runtime/pool/stats",                  get(runtime_ops::all_pool_stats))
-        .route("/api/v2/runtime/pool/:agent_role/stats",       get(runtime_ops::pool_stats))
-        .route("/api/v2/runtime/pool/:agent_role/return/:slot_id", post(runtime_ops::return_slot))
-        .route("/api/v2/runtime/quota/:tenant_id",            get(runtime_ops::get_quota).post(runtime_ops::set_quota))
-        .route("/api/v2/runtime/monitoring/alerts",           get(runtime_ops::monitoring_alerts))
+        // W24/W10: mission dispatch (one agent or a swarm), on demand through the governed invoke path
+        .route("/api/v2/missions",                          post(crate::agent_missions::dispatch_mission).get(crate::agent_missions::list_missions))
+        .route("/api/v2/missions/:id",                      get(crate::agent_missions::get_mission))
+        .route("/api/v2/missions/:id/cancel",               post(crate::agent_missions::cancel_mission))
         // Reliability (task #322): real Cloud SQL replica-promotion trigger,
         // closing disaster_recovery.md's manual runbook step 2. Gated to
         // superadmin/sre/cto staff roles inside the handler itself.
@@ -650,6 +638,8 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/tenant/users",                       get(ict_admin::list_tenant_users))
         .route("/api/v2/tenant/users/:hash/assign-portal",   post(ict_admin::assign_portal))
         .route("/api/v2/tenant/users/invite",                post(ict_admin::invite_user))
+        .route("/api/v2/tenant/users/:hash/role",            patch(ict_admin::change_member_role))
+        .route("/api/v2/tenant/users/:hash",                 delete(ict_admin::remove_member))
         .route("/api/v2/tenant/branding",                    get(ict_admin::get_branding))
         .route("/api/v2/tenant/branding",                    put(ict_admin::update_branding))
         .route("/api/v2/tenant/roles",                       get(ict_admin::list_roles))
@@ -823,6 +813,17 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/business/suppliers/invoices",        post(business::proxy_supplier_invoice_create))
         .route("/api/v2/business/suppliers/invoices/:id/approve", post(business::proxy_supplier_invoice_approve))
         .route("/api/v2/business/suppliers/ap-aging",        get(business::proxy_supplier_ap_aging))
+        // ── A-45: SALES INVOICES, RECEIPTS, KRA VAT EXPORT ─────────────
+        .route("/api/v2/business/invoices",                  post(business::proxy_invoice_create).get(business::proxy_invoice_list))
+        .route("/api/v2/business/invoices/ar-aging",         get(business::proxy_invoice_ar_aging))
+        .route("/api/v2/business/invoices/:id",              get(business::proxy_invoice_get))
+        .route("/api/v2/business/invoices/:id/issue",        post(business::proxy_invoice_issue))
+        .route("/api/v2/business/invoices/:id/payments",     post(business::proxy_invoice_payment))
+        .route("/api/v2/business/invoices/:id/void",         post(business::proxy_invoice_void))
+        .route("/api/v2/business/receipts/send",             post(business::proxy_receipt_send))
+        .route("/api/v2/business/receipts",                  get(business::proxy_receipt_list))
+        .route("/api/v2/business/kra/vat-summary",           get(business::proxy_kra_vat_summary))
+        .route("/api/v2/business/kra/vat-export",            get(business::proxy_kra_vat_export))
 
         // ── PAYMENT LINKS ─────────────────────────────────────────────
         .route("/api/v2/business/payment-links",             post(business::proxy_payment_link_create).get(business::proxy_payment_link_list))
@@ -988,6 +989,12 @@ pub fn build(state: AppState) -> Router {
         .layer(axum_middleware::from_fn_with_state(
             state.clone(),
             crate::middleware::require_staff::require_staff_middleware,
+        ))
+        // A-45 owner RBAC: the caller's role inside their workspace (tenant_members.role) must meet the minimum
+        // named for the route in middleware/workspace_roles.rs (invites, payroll approval, ledger, refunds, ...).
+        .layer(axum_middleware::from_fn_with_state(
+            state.clone(),
+            crate::middleware::require_workspace_role::require_workspace_role_middleware,
         ))
         .layer(axum_middleware::from_fn(
             crate::middleware::session_audit::session_audit_middleware,

@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "education"
-purpose        = "Provide fee collection capabilities within the education domain."
+purpose        = "Tracking fees billed and collected, balances by learner or class, collection rates, payment plans and reminder wording."
 responsibilities = [
     "Execute fee collection tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
@@ -35,6 +35,18 @@ timeout_ms    = 8000
 
 [[tools]]
 tool_key      = "analytics.kpi_calculator"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.budget"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.chart_trend"
 required      = false
 max_retries   = 2
 timeout_ms    = 8000

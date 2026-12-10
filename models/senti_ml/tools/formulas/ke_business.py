@@ -41,14 +41,24 @@ def cash_runway(current_balance: float, monthly_burn: float, currency: str = "KE
       "formatted": f" CASH RUNWAY\nCurrent balance: {currency} {current_balance:,.0f}\nMonthly burn: {currency} {monthly_burn:,.0f}\n\nRunway: {months:.1f} months\nMoney runs out: {zero_date}"
     }
 
-def calc_corporate_tax(net_profit: float, resident: bool = True, currency: str = "KES") -> dict:
-    rate = 0.30 if resident else 0.375
+def calc_corporate_tax(net_profit: float, resident: bool = True, currency: str = "KES", as_of=None) -> dict:
+    """Kenya corporate income tax at the resident (30%) or non-resident permanent-establishment (37.5%) rate of the
+    rule version in force (fee/jurisdictions/kenya/rules_*.json, shared with the Rust engine; queue A-30).
+    Same algorithm as Rust corporate_income_tax / taxation::kenya_corporate_income_tax (a loss gives 0)."""
+    try:  # imported as formulas.ke_business (fee_engine service) or top-level (formula_registry adds this folder)
+        from .rule_versions import select_pack
+    except ImportError:
+        from rule_versions import select_pack
+    pack = select_pack("kenya", as_of)
+    rules = pack["rules"]
+    rate = rules["corporate_tax_rate_resident"] if resident else rules["corporate_tax_rate_non_resident"]
     tax = max(0, net_profit * rate)
     return {
         "net_profit": net_profit,
         "tax_rate": rate,
         "tax_payable": round(tax, 2),
-        "formatted": f" CORPORATE TAX\nNet Profit: {currency} {net_profit:,.0f}\nRate: {rate*100}%\nTax Due: {currency} {tax:,.0f}"
+        "rule_version": pack["version"],
+        "formatted": f" CORPORATE TAX\nNet Profit: {currency} {net_profit:,.0f}\nRate: {rate*100:g}%\nTax Due: {currency} {tax:,.0f}"
     }
 
 def calc_wear_and_tear_class_1(asset_value: float, currency: str = "KES") -> dict:

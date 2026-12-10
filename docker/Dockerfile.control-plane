@@ -2,20 +2,21 @@
 # Production-hardened Rust container
 
 # Build stage
-FROM rust:1.82-slim-bookworm AS builder
+# Newer toolchain than 1.82: the lockfile's dependencies need a recent rustc.
+FROM rust:1.90-slim-bookworm AS builder
 WORKDIR /app
 
-# Only copy dependency files first (layer caching)
-COPY Cargo.toml Cargo.lock ./
-COPY core/Cargo.toml ./core/Cargo.toml
-COPY core/api/Cargo.toml ./core/api/Cargo.toml
-RUN mkdir -p core/src core/api/src && echo "fn main(){}" > core/src/lib.rs && echo "fn main(){}" > core/api/src/main.rs
-RUN cargo build --release --bin backend
+# rdkafka (cmake-build) compiles librdkafka from source; tonic-build needs protoc.
+RUN apt-get update && apt-get install -y --no-install-recommends     build-essential cmake pkg-config protobuf-compiler     libssl-dev libcurl4-openssl-dev libsasl2-dev zlib1g-dev     && rm -rf /var/lib/apt/lists/*
 
-# Build the actual binary
-COPY core/src ./core/src 
-COPY core/api/src ./core/api/src 
-RUN touch core/api/src/main.rs && cargo build --release --bin backend
+# The root Cargo.toml is a workspace of ~45 members, and cargo must load every member's manifest,
+# so the whole tree is copied (see .dockerignore for what is excluded). The earlier
+# manifest-only layer for core/ and core/api/ could not resolve the other members.
+# sqlx query! macros are checked against this database at compile time (test credentials, builder
+# stage only; the runtime stage below never sees it). CI starts a throwaway Postgres for this.
+ARG DATABASE_URL
+COPY . .
+RUN cargo build --release --bin backend
 
 # ── Runtime stage ──────────────────────────────────────────────
 FROM debian:bookworm-slim AS runtime

@@ -35,6 +35,17 @@ COPY --from=builder /install /usr/local/lib/python3.11/site-packages/
 WORKDIR /app
 COPY brain/shujaa/ml_workers/ ./
 
+# Fact-Handle Protocol (fhp_bridge.py, used by llm_worker's /narrate and /fhp/render): the renderer, handles and
+# replay records, the shared statutory rule files they bind figures to, and the SMS length rules. Only these files:
+# the rest of senti_ml is not needed and is not copied. All stdlib; no extra requirements.
+COPY models/senti_ml/__init__.py                      ./senti_ml/__init__.py
+COPY models/senti_ml/reasoning_engine/                ./senti_ml/reasoning_engine/
+COPY models/senti_ml/tools/__init__.py                ./senti_ml/tools/__init__.py
+COPY models/senti_ml/tools/formulas/__init__.py       ./senti_ml/tools/formulas/__init__.py
+COPY models/senti_ml/tools/formulas/rule_versions.py  ./senti_ml/tools/formulas/rule_versions.py
+COPY fee/jurisdictions/                               ./fee/jurisdictions/
+COPY channels/sms/                                    ./channels/sms/
+
 RUN chown -R shujaa:shujaa /app && chmod -R 550 /app
 USER shujaa
 

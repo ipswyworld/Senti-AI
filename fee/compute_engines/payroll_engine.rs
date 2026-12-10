@@ -28,10 +28,8 @@ pub struct PayrollOutput {
 }
 
 pub fn calculate_net_pay(input: &PayrollInput) -> Result<PayrollOutput, String> {
-    // Safe: 2025-01-01 is a hardcoded, always-valid calendar date.
-    let date = input.effective_date.unwrap_or_else(|| {
-        NaiveDate::from_ymd_opt(2025, 1, 1).expect("2025-01-01 is a valid calendar date")
-    });
+    // No date given: the rules in force today (this used to default to 2025-01-01).
+    let date = input.effective_date.unwrap_or_else(senti_fee_jurisdiction::today);
     
     // Total gross pay = gross base salary + allowances
     let gross_pay = input.gross_salary + input.allowances;

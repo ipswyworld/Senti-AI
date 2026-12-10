@@ -32,6 +32,11 @@ COPY --from=builder /install /usr/local/lib/python3.11/site-packages/
 
 WORKDIR /app
 COPY models/senti_ml/ ./senti_ml/
+# Statutory rule versions shared with the Rust fee engine (tools/formulas/rule_versions.py reads them from
+# /app/fee/jurisdictions). Only the JSON is needed, but the folder is small.
+COPY fee/jurisdictions/ ./fee/jurisdictions/
+# The SMS channel's length rules, used by the fact-handle renderer (reasoning_engine/fhp_render.py).
+COPY channels/ ./channels/
 # connectors/ (BankConnector/ERPConnector implementations — equity_jenga,
 # kcb_buni, open_banking, etc.) lives at the repo root, not under
 # models/senti_ml/, but several workers import it via

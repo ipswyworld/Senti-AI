@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "healthcare_finance"
-purpose        = "Provide insurance claims capabilities within the healthcare_finance domain."
+purpose        = "Claims to the Social Health Authority (SHA) and private medical insurers: claim preparation, rejection analysis, pre-authorisation, and the money owed by each payer."
 responsibilities = [
     "Execute insurance claims tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
@@ -41,6 +41,18 @@ timeout_ms    = 8000
 
 [[tools]]
 tool_key      = "gen.excel_financial_model"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "analytics.budget_variance"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.sha"
 required      = false
 max_retries   = 2
 timeout_ms    = 8000

@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "erp"
-purpose        = "Provide attendance capabilities within the erp domain."
+purpose        = "Attendance records, overtime, absence and lateness patterns, shift rosters and the pay effect of time worked."
 responsibilities = [
     "Execute attendance tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
@@ -35,6 +35,30 @@ timeout_ms    = 8000
 
 [[tools]]
 tool_key      = "doc.ocr"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "analytics.budget_variance"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.vat"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.paye"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.excel_budget"
 required      = false
 max_retries   = 2
 timeout_ms    = 8000

@@ -63,11 +63,25 @@ pub async fn list_connections(
     Ok(Json(connections))
 }
 
+/// 404 unless the connection is the caller's own or their workspace's (A-60: these two handlers ignored the caller).
+async fn require_own_connection(state: &AppState, claims: &Claims, connection_id: Uuid) -> Result<(), AppError> {
+    let owned: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM mcp_connections WHERE connection_id = $1 \
+         AND (user_hash = $2 OR (tenant_id IS NOT NULL AND tenant_id = $3)))",
+    )
+    .bind(connection_id).bind(&claims.sub).bind(claims.tenant_id.as_deref())
+    .fetch_one(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    if owned { Ok(()) } else { Err(AppError::NotFound(format!("connection {connection_id} not found"))) }
+}
+
 pub async fn deregister_connection(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Path(connection_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
+    require_own_connection(&state, &claims, connection_id).await?;
     registry::deregister_connection(connection_id, &state.pg)
         .await
         .map_err(|e| AppError::Internal(e.to_string()))?;
@@ -76,9 +90,10 @@ pub async fn deregister_connection(
 
 pub async fn trigger_discovery(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     Path(connection_id): Path<Uuid>,
 ) -> Result<Json<discovery::DiscoveryOutcome>, AppError> {
+    require_own_connection(&state, &claims, connection_id).await?;
     let outcome = discovery::discover_and_store(connection_id, &state.pg)
         .await
         .map_err(|e| AppError::Internal(e.to_string()))?;

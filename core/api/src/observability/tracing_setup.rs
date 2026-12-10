@@ -1,7 +1,7 @@
 use tracing_subscriber::{
     layer::SubscriberExt, util::SubscriberInitExt, EnvFilter, fmt,
 };
-use opentelemetry::{global, KeyValue};
+use opentelemetry::{global, trace::TracerProvider as _, KeyValue};
 use opentelemetry_sdk::{trace as sdktrace, Resource};
 use opentelemetry_otlp::WithExportConfig;
 
@@ -21,18 +21,22 @@ fn init_otlp_tracer(service_name: &str) -> Option<sdktrace::Tracer> {
         .tonic()
         .with_endpoint(otlp_endpoint);
 
-    opentelemetry_otlp::new_pipeline()
+    // opentelemetry-otlp 0.17 (P0-5 upgrade off tonic 0.11) returns a TracerProvider from install_batch; the tracer
+    // comes from it, and the provider is registered globally so spans are flushed through it.
+    let provider = opentelemetry_otlp::new_pipeline()
         .tracing()
         .with_exporter(exporter)
         .with_trace_config(
-            sdktrace::config()
+            sdktrace::Config::default()
                 .with_sampler(sdktrace::Sampler::AlwaysOn)
                 .with_id_generator(sdktrace::RandomIdGenerator::default())
                 .with_resource(Resource::new(vec![KeyValue::new("service.name", service_name.to_string())])),
         )
         .install_batch(opentelemetry_sdk::runtime::Tokio)
         .map_err(|e| tracing::warn!("OTLP tracer pipeline failed to install ({}) — continuing with logging-only tracing, no cross-service spans", e))
-        .ok()
+        .ok()?;
+    global::set_tracer_provider(provider.clone());
+    Some(provider.tracer(service_name.to_string()))
 }
 
 pub fn init(env: &str) {

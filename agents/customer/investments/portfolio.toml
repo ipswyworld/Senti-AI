@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "investments"
-purpose        = "Provide portfolio capabilities within the investments domain."
+purpose        = "Organising the holdings the user lists, computing their returns, mix and concentration, and explaining the risks that mix carries."
 responsibilities = [
     "Execute portfolio tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
@@ -41,6 +41,24 @@ timeout_ms    = 8000
 
 [[tools]]
 tool_key      = "gen.chart_trend"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "analytics.formula"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.forex"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "know.cbk_circular"
 required      = false
 max_retries   = 2
 timeout_ms    = 8000

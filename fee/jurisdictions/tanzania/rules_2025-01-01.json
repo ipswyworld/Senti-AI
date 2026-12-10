@@ -1,0 +1,94 @@
+{
+  "jurisdiction": "Tanzania",
+  "version": "TZ-2025-01-01",
+  "effective_from": "2025-01-01",
+  "valid_to": null,
+  "currency": "TZS",
+  "sources": [
+    {
+      "id": "TRA_PAYE",
+      "title": "Income Tax Act 2004 (Cap 332), First Schedule, resident individual monthly rates (Mainland); RSM Tanzania Tax Guide 2025/26",
+      "url": "https://www.rsm.global/tanzania/sites/default/files/media/documents/RSMTZ_Tanzania%20Tax%20Guide%202025-26.pdf"
+    },
+    {
+      "id": "TZ_LEVIES",
+      "title": "Vocational Education and Training Act (SDL 3.5%, employers with 10+ employees); Workers Compensation Act (WCF); NSSF Act (20%)",
+      "url": "https://tawala.co.tz/blog/sdl-wcf-rates-tanzania"
+    }
+  ],
+  "unverified": [
+    "all figures: from secondary tax guides and payroll vendors, not from TRA publications",
+    "nssf_tiers: total 20% is consistent across sources; the 10% employee / 10% employer split is the common practice but sources say the employer may recover up to 10%",
+    "employer_levies.WCF: 0.5% for private employers per most sources; some cite 0.6%",
+    "paye_deductions: employee NSSF treated as deductible before PAYE (approved retirement fund contribution); not checked against the Act",
+    "scope: Mainland only; Zanzibar has its own PAYE schedule and is NOT covered",
+    "open-ended: no check was made for Finance Act 2025/2026 changes"
+  ],
+  "notes": [
+    "Resident individuals, monthly. Bands: nil to 270,000; 8% to 520,000; 20% to 760,000; 25% to 1,000,000; 30% above.",
+    "Earliest version held. Dates before 2025-01-01 have no rule (NO_RULE), although these bands date from 2022."
+  ],
+  "rules": {
+    "paye_bands": [
+      {
+        "from": 0.0,
+        "to": 270000.0,
+        "rate": 0.0
+      },
+      {
+        "from": 270000.0,
+        "to": 520000.0,
+        "rate": 0.08
+      },
+      {
+        "from": 520000.0,
+        "to": 760000.0,
+        "rate": 0.2
+      },
+      {
+        "from": 760000.0,
+        "to": 1000000.0,
+        "rate": 0.25
+      },
+      {
+        "from": 1000000.0,
+        "to": null,
+        "rate": 0.3
+      }
+    ],
+    "personal_relief": 0.0,
+    "nssf_tiers": [
+      {
+        "from": 0.0,
+        "to": 1000000000000000.0,
+        "employee_rate": 0.1,
+        "employer_rate": 0.1
+      }
+    ],
+    "sha_rate": 0.0,
+    "sha_minimum": 0.0,
+    "housing_levy_rate": 0.0,
+    "paye_deductions": [
+      "nssf"
+    ],
+    "tot_rate": 0.0,
+    "vat_standard_rate": 0.18,
+    "employer_levies": [
+      {
+        "name": "SDL",
+        "rate": 0.035,
+        "base": "gross_emoluments",
+        "condition": "employers with 10 or more employees"
+      },
+      {
+        "name": "WCF",
+        "rate": 0.005,
+        "base": "gross_emoluments",
+        "condition": "private-sector employers"
+      }
+    ],
+    "par_30_limit": 0.05,
+    "par_90_limit": 0.03,
+    "sasra_core_capital_min": 0.0
+  }
+}

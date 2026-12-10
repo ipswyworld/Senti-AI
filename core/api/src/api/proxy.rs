@@ -27,10 +27,38 @@ fn downstream_url(var: &str, default: &str) -> String {
 
 static FEE_ENGINE_URL: LazyLock<String> = LazyLock::new(|| downstream_url("FEE_ENGINE_URL", "http://fee_engine:8300"));
 static CURRENCY_URL: LazyLock<String> = LazyLock::new(|| downstream_url("CURRENCY_URL", "http://currency_worker:8311"));
-static MPESA_URL: LazyLock<String> = LazyLock::new(|| downstream_url("MPESA_URL", "http://mpesa_worker:8312"));
 static SUBSCRIPTIONS_URL: LazyLock<String> = LazyLock::new(|| downstream_url("SUBSCRIPTIONS_URL", "http://subscriptions_worker:8313"));
 static MARKETS_URL: LazyLock<String> = LazyLock::new(|| downstream_url("MARKETS_URL", "http://markets_worker:8315"));
 static BUSINESS_ENGINE_URL: LazyLock<String> = LazyLock::new(|| downstream_url("BUSINESS_ENGINE_URL", "http://business_engine:8320"));
+
+/// A-60: the business engine trusts the `tenant_id` in the body. Pin it to the verified caller's workspace (staff are
+/// forwarded as sent; tenant-less callers have no business workspace).
+fn pin_business_tenant(ctx: &crate::middleware::rls_context::RlsContext, mut body: Value) -> Result<Value, Response> {
+    if ctx.role == "staff" {
+        return Ok(body);
+    }
+    if ctx.tenant_id.is_empty() || ctx.tenant_id == "personal" {
+        return Err((StatusCode::FORBIDDEN, Json(serde_json::json!({
+            "error": "forbidden", "message": "Business features need a business or institutional workspace"})))
+            .into_response());
+    }
+    match body.as_object_mut() {
+        Some(obj) => { obj.insert("tenant_id".to_string(), Value::String(ctx.tenant_id.clone())); Ok(body) }
+        None => Err((StatusCode::BAD_REQUEST, Json(serde_json::json!({
+            "error": "validation", "message": "request body must be a JSON object"}))).into_response()),
+    }
+}
+
+/// Headers forwarded downstream: the caller's Authorization, plus the verified caller (A-60 follow-up). A client-sent
+/// X-Tenant-Id used to be forwarded as is, so a caller could claim any tenant to the fee, currency and markets workers.
+fn forwarded_headers(incoming: &HeaderMap, ctx: &crate::middleware::rls_context::RlsContext) -> HeaderMap {
+    let mut out = HeaderMap::new();
+    if let Some(auth) = incoming.get("Authorization") {
+        out.insert("Authorization", auth.clone());
+    }
+    crate::api::handlers::business::bind_caller(&mut out, ctx);
+    out
+}
 
 /// Generic proxy: forward JSON body to a downstream service.
 async fn proxy_post(
@@ -38,18 +66,14 @@ async fn proxy_post(
     path:           &str,
     body:           Value,
     headers:        &HeaderMap,
+    ctx:            &crate::middleware::rls_context::RlsContext,
 ) -> Response {
     let client = Client::new();
     let url    = format!("{}{}", downstream_url, path);
 
     let mut req = client.post(&url).json(&body);
-
-    // Forward auth headers if present
-    if let Some(auth) = headers.get("Authorization") {
-        req = req.header("Authorization", auth);
-    }
-    if let Some(tid) = headers.get("X-Tenant-Id") {
-        req = req.header("X-Tenant-Id", tid);
+    for (name, value) in forwarded_headers(headers, ctx).iter() {
+        req = req.header(name.as_str(), value.as_bytes());
     }
 
     match req.send().await {
@@ -74,13 +98,13 @@ async fn proxy_get(
     path:           &str,
     query:          &HashMap<String, String>,
     headers:        &HeaderMap,
+    ctx:            &crate::middleware::rls_context::RlsContext,
 ) -> Response {
     let client = Client::new();
     let url    = format!("{}{}", downstream_url, path);
     let mut req = client.get(&url).query(query);
-
-    if let Some(auth) = headers.get("Authorization") {
-        req = req.header("Authorization", auth);
+    for (name, value) in forwarded_headers(headers, ctx).iter() {
+        req = req.header(name.as_str(), value.as_bytes());
     }
 
     match req.send().await {
@@ -102,140 +126,118 @@ async fn proxy_get(
 // These were in OpenAPI + SDK but missing from routes.rs
 
 pub async fn proxy_fee_paye(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&FEE_ENGINE_URL, "/api/v2/fee/paye", body, &headers).await
+    proxy_post(&FEE_ENGINE_URL, "/api/v2/fee/paye", body, &headers, &ctx).await
 }
 
 pub async fn proxy_fee_emi(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&FEE_ENGINE_URL, "/api/v2/fee/emi", body, &headers).await
+    proxy_post(&FEE_ENGINE_URL, "/api/v2/fee/emi", body, &headers, &ctx).await
 }
 
 pub async fn proxy_fee_par(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&FEE_ENGINE_URL, "/api/v2/fee/par", body, &headers).await
+    proxy_post(&FEE_ENGINE_URL, "/api/v2/fee/par", body, &headers, &ctx).await
 }
 
 pub async fn proxy_fee_vat(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&FEE_ENGINE_URL, "/api/v2/fee/vat", body, &headers).await
+    proxy_post(&FEE_ENGINE_URL, "/api/v2/fee/vat", body, &headers, &ctx).await
 }
 
 pub async fn proxy_fee_tot(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&FEE_ENGINE_URL, "/api/v2/fee/tot", body, &headers).await
+    proxy_post(&FEE_ENGINE_URL, "/api/v2/fee/tot", body, &headers, &ctx).await
 }
 
 pub async fn proxy_fee_nhif(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&FEE_ENGINE_URL, "/api/v2/fee/nhif", body, &headers).await
+    proxy_post(&FEE_ENGINE_URL, "/api/v2/fee/nhif", body, &headers, &ctx).await
 }
 
 pub async fn proxy_fee_nssf(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&FEE_ENGINE_URL, "/api/v2/fee/nssf", body, &headers).await
+    proxy_post(&FEE_ENGINE_URL, "/api/v2/fee/nssf", body, &headers, &ctx).await
 }
 
 pub async fn proxy_fee_housing_levy(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&FEE_ENGINE_URL, "/api/v2/fee/housing-levy", body, &headers).await
+    proxy_post(&FEE_ENGINE_URL, "/api/v2/fee/housing-levy", body, &headers, &ctx).await
 }
 
 pub async fn proxy_fee_payroll(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&FEE_ENGINE_URL, "/api/v2/fee/payroll", body, &headers).await
+    proxy_post(&FEE_ENGINE_URL, "/api/v2/fee/payroll", body, &headers, &ctx).await
 }
 
 pub async fn proxy_fee_capital_adequacy(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&BUSINESS_ENGINE_URL, "/api/v2/capital-adequacy/calculate", body, &headers).await
+    proxy_post(&BUSINESS_ENGINE_URL, "/api/v2/capital-adequacy/calculate", body, &headers, &ctx).await
 }
 
 // -- CURRENCY ROUTES -------------------------------------------
 
 pub async fn proxy_currency_convert(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&CURRENCY_URL, "/convert", body, &headers).await
+    proxy_post(&CURRENCY_URL, "/convert", body, &headers, &ctx).await
 }
 
 pub async fn proxy_currency_rates(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Query(query): Query<HashMap<String, String>>,
 ) -> Response {
-    proxy_get(&CURRENCY_URL, "/rates", &query, &headers).await
+    proxy_get(&CURRENCY_URL, "/rates", &query, &headers, &ctx).await
 }
 
 pub async fn proxy_currency_supported(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
 ) -> Response {
-    proxy_get(&CURRENCY_URL, "/currencies", &HashMap::new(), &headers).await
+    proxy_get(&CURRENCY_URL, "/currencies", &HashMap::new(), &headers, &ctx).await
 }
 
-// -- MPESA / PAYMENT ROUTES -----------------------------------
 
-pub async fn proxy_mpesa_stk_push(
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
-    proxy_post(&MPESA_URL, "/api/v2/mpesa/stk-push", body, &headers).await
-}
 
-pub async fn proxy_mpesa_b2c(
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
-    proxy_post(&MPESA_URL, "/api/v2/mpesa/b2c", body, &headers).await
-}
-
-pub async fn proxy_mpesa_status(
-    Path(checkout_id): Path<String>,
-    headers:           HeaderMap,
-) -> Response {
-    proxy_get(
-        &MPESA_URL,
-        &format!("/api/v2/mpesa/status/{}", checkout_id),
-        &HashMap::new(),
-        &headers,
-    ).await
-}
 
 // -- MARKETS ROUTES --------------------------------------------
 
-pub async fn proxy_markets_prices(
-    Path(symbol):    Path<String>,
-    Query(query):    Query<HashMap<String, String>>,
-    headers:         HeaderMap,
-) -> Response {
-    proxy_get(
-        &MARKETS_URL,
-        &format!("/prices/{}", symbol),
-        &query, &headers,
-    ).await
-}
 
 pub async fn proxy_markets_technical(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     Path(symbol):    Path<String>,
     Query(query):    Query<HashMap<String, String>>,
     headers:         HeaderMap,
@@ -243,78 +245,75 @@ pub async fn proxy_markets_technical(
     proxy_get(
         &MARKETS_URL,
         &format!("/analysis/technical/{}", symbol),
-        &query, &headers,
-    ).await
+        &query, &headers, &ctx).await
 }
 
 pub async fn proxy_markets_news(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     Query(query): Query<HashMap<String, String>>,
     headers:      HeaderMap,
 ) -> Response {
-    proxy_get(&MARKETS_URL, "/intelligence/news", &query, &headers).await
+    proxy_get(&MARKETS_URL, "/intelligence/news", &query, &headers, &ctx).await
 }
 
 pub async fn proxy_markets_backtest(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&MARKETS_URL, "/strategy/backtest", body, &headers).await
+    proxy_post(&MARKETS_URL, "/strategy/backtest", body, &headers, &ctx).await
 }
 
 pub async fn proxy_markets_screener(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&MARKETS_URL, "/screener/scan", body, &headers).await
+    proxy_post(&MARKETS_URL, "/screener/scan", body, &headers, &ctx).await
 }
 
 pub async fn proxy_markets_trade_plan(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&MARKETS_URL, "/tradeplanner/generate", body, &headers).await
+    proxy_post(&MARKETS_URL, "/tradeplanner/generate", body, &headers, &ctx).await
 }
 
-pub async fn proxy_markets_ai_analyze(
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
-    proxy_post(&MARKETS_URL, "/ai/analyze", body, &headers).await
-}
 
 // -- BUSINESS ENGINE ROUTES ------------------------------------
 
-pub async fn proxy_business_pos_sale(
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
-    proxy_post(&BUSINESS_ENGINE_URL, "/api/v2/pos/sale", body, &headers).await
-}
 
 pub async fn proxy_business_payroll(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&BUSINESS_ENGINE_URL, "/api/v2/payroll/run", body, &headers).await
+    match pin_business_tenant(&ctx, body) {
+        Ok(body) => proxy_post(&BUSINESS_ENGINE_URL, "/api/v2/payroll/run", body, &headers, &ctx).await,
+        Err(resp) => resp,
+    }
 }
 
-pub async fn proxy_business_gl_trial_balance(
-    Query(query): Query<HashMap<String, String>>,
-    headers:      HeaderMap,
-) -> Response {
-    proxy_get(&BUSINESS_ENGINE_URL, "/api/v2/gl/trial-balance", &query, &headers).await
-}
 
 pub async fn proxy_business_expense_claims(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&BUSINESS_ENGINE_URL, "/api/v2/expense-claims", body, &headers).await
+    match pin_business_tenant(&ctx, body) {
+        Ok(body) => proxy_post(&BUSINESS_ENGINE_URL, "/api/v2/expense-claims", body, &headers, &ctx).await,
+        Err(resp) => resp,
+    }
 }
 
 pub async fn proxy_business_payment_links(
+    axum::Extension(ctx): axum::Extension<crate::middleware::rls_context::RlsContext>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    proxy_post(&BUSINESS_ENGINE_URL, "/api/v2/payment-links", body, &headers).await
+    match pin_business_tenant(&ctx, body) {
+        Ok(body) => proxy_post(&BUSINESS_ENGINE_URL, "/api/v2/payment-links", body, &headers, &ctx).await,
+        Err(resp) => resp,
+    }
 }

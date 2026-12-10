@@ -18,14 +18,17 @@ except (ImportError, ModuleNotFoundError):
 
 load_dotenv()
 
+# A-06: channel credentials resolve through SECRETS_PROVIDER (env by default; file / gcp / vault), <NAME>_FILE honoured.
+from ..common.secret_loader import get_secret  # noqa: E402
+
 KAFKA_BROKERS       = os.getenv("KAFKA_BROKERS", "localhost:9092")
-TELEGRAM_BOT_TOKEN  = os.getenv("TELEGRAM_BOT_TOKEN", "")
-SENDGRID_API_KEY    = os.getenv("SENDGRID_API_KEY", "")
-AT_API_KEY          = os.getenv("AT_API_KEY", "")
+TELEGRAM_BOT_TOKEN  = get_secret("TELEGRAM_BOT_TOKEN")
+SENDGRID_API_KEY    = get_secret("SENDGRID_API_KEY")
+AT_API_KEY          = get_secret("AT_API_KEY")
 AT_USERNAME         = os.getenv("AT_USERNAME", "sandbox")
-FCM_SERVER_KEY      = os.getenv("FCM_SERVER_KEY", "")
+FCM_SERVER_KEY      = get_secret("FCM_SERVER_KEY")
 SENTI_API_URL       = os.getenv("SENTI_API_URL", "http://localhost:8000")
-WHATSAPP_TOKEN      = os.getenv("WHATSAPP_TOKEN", "")
+WHATSAPP_TOKEN      = get_secret("WHATSAPP_TOKEN")
 WHATSAPP_PHONE_NUMBER_ID = os.getenv("WHATSAPP_PHONE_NUMBER_ID", "")
 
 logger = logging.getLogger("notification_dispatcher")

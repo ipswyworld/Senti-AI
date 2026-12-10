@@ -75,7 +75,7 @@ def test_every_seed_concept_is_complete(reg):
 def test_tax_and_loan_categories_present(reg):
     cats = {c.category for c in reg}
     assert {"Tax", "Loan", "Payroll", "FinancialState"} <= cats
-    assert reg.require("gift_tax.value").category == "Tax"
+    assert reg.require("excise_duty.price").category == "Tax"
     assert reg.require("loan_to_value_ratio.ltv").category == "Loan"
 
 

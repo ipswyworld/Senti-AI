@@ -6,7 +6,9 @@
 //
 //   PgAuditSink        writes one agent_run_audit row per event. The engine writes ToolAllowed BEFORE a tool
 //                      runs and refuses to run it if this write fails.
-//   PermissionToolGate decides Allow / RequiresApproval per tool call from the agent's definition.
+//   PermissionToolGate decides Allow / RequiresApproval / Deny per tool call from the agent's definition and the
+//                      tool's tier (W12): Action-tier tools (money, external effects) are ALWAYS held, and refused
+//                      outright to an agent that does not declare `can_act` / `can_transact`.
 //   usage helpers      per-tenant (or per-personal-user) daily estimated-token budget.
 //   approvals          a held tool call becomes an approval_requests row; once a DIFFERENT person approves it
 //                      (existing maker-checker flow), the requester executes it exactly once.
@@ -117,19 +119,33 @@ impl AuditSink for PgAuditSink {
 /// payment. Matched on the tool key, deliberately broad: a false positive costs one approval click, a false
 /// negative costs money.
 pub fn moves_money(tool_key: &str) -> bool {
-    let k = tool_key.to_ascii_lowercase();
-    k.starts_with("payments.")
-        || ["transfer", "disburse", "payout", "stk_push", "send_money", "remit"].iter().any(|w| k.contains(w))
+    // One definition, shared with the tool executor's backstop (senti_core::tools::money).
+    senti_core::tools::money::moves_money(tool_key)
 }
 
 pub struct PermissionToolGate {
     /// `permissions.requires_approval` from the agent's definition: every action this agent takes is held.
     pub agent_requires_approval: bool,
+    /// `capabilities` from the agent's definition (W12): `can_act` / `can_transact` unlock Action-tier tools, which
+    /// are then still held for approval every time. Empty for tenant (studio) agents.
+    pub capabilities: Vec<String>,
 }
 
 #[async_trait]
 impl ToolGate for PermissionToolGate {
     async fn decide(&self, tool_key: &str, _params: &Value, _task: &AgentTask) -> GateDecision {
+        use senti_core::tools::tiers;
+        // W12: an Action-tier tool the agent has not declared it may use is refused, not queued for approval.
+        if let Some(problem) = tiers::capability_problem(tool_key, &self.capabilities) {
+            return GateDecision::Deny(problem);
+        }
+        if tiers::tier_of(tool_key) == tiers::ToolTier::Action {
+            return GateDecision::RequiresApproval(if moves_money(tool_key) {
+                format!("'{}' moves money, so a second person must approve it", tool_key)
+            } else {
+                format!("'{}' acts outside Senti, so a second person must approve it", tool_key)
+            });
+        }
         if moves_money(tool_key) {
             return GateDecision::RequiresApproval(format!("'{}' moves money, so a second person must approve it", tool_key));
         }
@@ -171,6 +187,7 @@ pub async fn begin_governed_run(
     claims: &Claims,
     agent_key: &str,
     agent_requires_approval: bool,
+    agent_capabilities: &[String],
 ) -> Result<(std::sync::Arc<senti_agent_base::execution::Governance>, String), AppError> {
     let tenant = tenant_key(claims);
     let token_budget = run_token_budget(&state.pg, &tenant).await
@@ -183,7 +200,7 @@ pub async fn begin_governed_run(
             max_steps: senti_agent_base::execution::DEFAULT_MAX_STEPS,
             max_tokens: token_budget,
         },
-        gate: std::sync::Arc::new(PermissionToolGate { agent_requires_approval }),
+        gate: std::sync::Arc::new(PermissionToolGate { agent_requires_approval, capabilities: agent_capabilities.to_vec() }),
         audit: std::sync::Arc::new(PgAuditSink::new(state.pg.clone(), tenant.clone(), agent_key.to_string())),
     });
     Ok((governance, tenant))
@@ -237,6 +254,10 @@ pub fn studio_tool_problem(tool_key: &str, caller_tier: &str) -> Option<String> 
     };
     if tool_key.starts_with("team.") || tool_key.starts_with("platform.") {
         return Some(format!("'{tool_key}' is an internal Senti tool and cannot be given to a tenant agent"));
+    }
+    // W12: a studio agent declares no capabilities, so it can never be cleared to act (move money, file, dispatch).
+    if senti_core::tools::tiers::tier_of(tool_key) == senti_core::tools::tiers::ToolTier::Action {
+        return Some(format!("'{tool_key}' is an action tool (it moves money or acts outside Senti) and cannot be given to a tenant agent"));
     }
     let ok = match def.schema.requires_tier {
         UserTierRequired::Any => true,
@@ -305,6 +326,10 @@ pub async fn execute_approved_tool(
     if !senti_agent_registry::permissions::caller_may_invoke(def.permissions.tier_required.as_deref(), &claims.tier) {
         return Err(AppError::Forbidden(format!("agent '{}' is not available to your account tier", agent_key)));
     }
+    // W12: the agent must still declare the capability the tool's tier needs.
+    if let Some(problem) = senti_core::tools::tiers::capability_problem(&tool_key, &def.capabilities) {
+        return Err(AppError::Forbidden(problem));
+    }
 
     let sink = PgAuditSink::new(state.pg.clone(), tenant.clone(), agent_key.clone());
     let run_id = request_id.to_string();
@@ -357,19 +382,60 @@ mod tests {
 
     #[tokio::test]
     async fn an_agent_that_requires_approval_holds_every_tool() {
-        let gate = PermissionToolGate { agent_requires_approval: true };
+        let gate = PermissionToolGate { agent_requires_approval: true, capabilities: vec![] };
         let d = gate.decide("fee.vat", &json!({}), &AgentTask::new("x")).await;
         assert!(matches!(d, GateDecision::RequiresApproval(_)));
     }
 
     #[tokio::test]
     async fn an_ordinary_agent_runs_ordinary_tools_but_not_money_tools() {
-        let gate = PermissionToolGate { agent_requires_approval: false };
+        let gate = PermissionToolGate { agent_requires_approval: false, capabilities: vec!["can_transact".into()] };
         assert_eq!(gate.decide("fee.vat", &json!({}), &AgentTask::new("x")).await, GateDecision::Allow);
         assert!(matches!(
             gate.decide("payments.mpesa_stk_push", &json!({}), &AgentTask::new("x")).await,
             GateDecision::RequiresApproval(_)
         ));
+    }
+
+    #[tokio::test]
+    async fn an_agent_without_the_action_capability_is_refused_action_tools_not_queued() {
+        let task = AgentTask::new("x");
+        let plain = PermissionToolGate { agent_requires_approval: false, capabilities: vec!["can_reason".into(), "can_use_tools".into()] };
+        assert!(matches!(plain.decide("payments.mpesa_stk_push", &json!({}), &task).await, GateDecision::Deny(_)));
+        // an unregistered tool key is Action (fail closed): refused without can_act ...
+        assert!(matches!(plain.decide("kra.file_vat_return", &json!({}), &task).await, GateDecision::Deny(_)));
+        // ... and, with can_act, held for a person rather than run
+        let actor = PermissionToolGate { agent_requires_approval: false, capabilities: vec!["can_act".into()] };
+        assert!(matches!(actor.decide("kra.file_vat_return", &json!({}), &task).await, GateDecision::RequiresApproval(_)));
+        // can_act does not unlock money tools: that needs can_transact
+        assert!(matches!(actor.decide("payments.mpesa_stk_push", &json!({}), &task).await, GateDecision::Deny(_)));
+        // read-only and calculation tools are untouched by the tier rule
+        assert_eq!(plain.decide("know.tax_rate_lookup", &json!({}), &task).await, GateDecision::Allow);
+        assert_eq!(plain.decide("fee.vat", &json!({}), &task).await, GateDecision::Allow);
+    }
+
+    /// W12 binding rule over the REAL 404-agent catalog: every agent bound to an Action-tier tool declares the
+    /// capability that tool needs. Without it the gate refuses the tool, so a binding without the capability is dead.
+    #[test]
+    fn every_agent_bound_to_an_action_tool_declares_the_capability_it_needs() {
+        let agents = senti_core::tools::platform_state::AGENT_REGISTRY.all();
+        if agents.is_empty() {
+            eprintln!("skipping: the agents/ directory was not found from this working directory");
+            return;
+        }
+        let mut problems = Vec::new();
+        for def in &agents {
+            for t in &def.tools {
+                // ghost keys (bound but never registered) fail at execution anyway; this rule is about real tools
+                if senti_core::tools::registry::TOOL_REGISTRY.get(&t.tool_key).is_none() {
+                    continue;
+                }
+                if let Some(p) = senti_core::tools::tiers::capability_problem(&t.tool_key, &def.capabilities) {
+                    problems.push(format!("{}: {}", def.key, p));
+                }
+            }
+        }
+        assert!(problems.is_empty(), "agents bound to action tools without the capability:\n{}", problems.join("\n"));
     }
 
     // ---- against a real Postgres (skipped when DATABASE_URL is unset or the migration is not applied) ----
@@ -522,6 +588,9 @@ mod tests {
         assert!(studio_tool_problem("fee.no_such_tool", "business").is_some());
         // an ordinary calculator is fine for everyone
         assert!(studio_tool_problem("fee.vat", "personal").is_none());
+        // W12: action tools (money, external effects) are never given to a tenant agent, at any tier
+        assert!(studio_tool_problem("payments.mpesa_stk_push", "institutional").is_some());
+        assert!(studio_tool_problem("payments.mpesa_status", "personal").is_none(), "a status lookup is read-only");
         // agent.* chains are registered as Business-tier: refused to a personal caller, allowed to business and above
         assert!(studio_tool_problem("agent.tax_filing", "personal").is_some());
         assert!(studio_tool_problem("agent.tax_filing", "business").is_none());

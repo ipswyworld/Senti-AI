@@ -5,9 +5,19 @@ from typing import Optional
 import asyncpg
 import httpx
 
+from ...common.secret_loader import get_secret
+
 logger = logging.getLogger("gl_engine")
 
 CONTROL_PLANE_URL = os.getenv("CONTROL_PLANE_URL", "http://localhost:8000")
+# /internal/ledger/* require a service-account key (core/api/src/auth/service_account.rs). This engine never sent one,
+# so every ledger post from POS, payroll, treasury and invoicing was refused with 401.
+# A-06: resolved through SECRETS_PROVIDER (env by default; file / gcp / vault), LEDGER_SERVICE_ACCOUNT_KEY_FILE honoured.
+LEDGER_SERVICE_ACCOUNT_KEY = get_secret("LEDGER_SERVICE_ACCOUNT_KEY")
+
+
+def _ledger_headers() -> dict:
+    return {"X-Service-Account-Key": LEDGER_SERVICE_ACCOUNT_KEY} if LEDGER_SERVICE_ACCOUNT_KEY else {}
 PENNY = Decimal("0.01")
 
 
@@ -109,8 +119,10 @@ class GLEngine:
             "lines": [
                 {
                     "account_code": ln["account_code"],
-                    "debit": float(d(ln.get("debit", 0))),
-                    "credit": float(d(ln.get("credit", 0))),
+                    # P0-B: exact decimal strings (the ledger accepts numbers or strings; floats were exact only
+                    # for 2-dp values by luck of their shortest representation)
+                    "debit": str(d(ln.get("debit", 0))),
+                    "credit": str(d(ln.get("credit", 0))),
                     "description": ln.get("description"),
                 }
                 for ln in lines
@@ -124,6 +136,7 @@ class GLEngine:
         async with httpx.AsyncClient() as client:
             resp = await client.post(
                 f"{CONTROL_PLANE_URL}/internal/ledger/post",
+                headers=_ledger_headers(),
                 json=payload,
                 timeout=10.0,
             )
@@ -145,6 +158,7 @@ class GLEngine:
         async with httpx.AsyncClient() as client:
             resp = await client.post(
                 f"{CONTROL_PLANE_URL}/internal/ledger/reverse",
+                headers=_ledger_headers(),
                 json=payload,
                 timeout=10.0,
             )

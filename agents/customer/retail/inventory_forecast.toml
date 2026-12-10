@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "retail"
-purpose        = "Provide inventory forecast capabilities within the retail domain."
+purpose        = "Deciding how much to order and when, from the user's own past sales, lead times and seasonality."
 responsibilities = [
     "Execute inventory forecast tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
@@ -41,6 +41,24 @@ timeout_ms    = 8000
 
 [[tools]]
 tool_key      = "gen.chart_trend"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "analytics.breakeven"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.vat"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.tot"
 required      = false
 max_retries   = 2
 timeout_ms    = 8000

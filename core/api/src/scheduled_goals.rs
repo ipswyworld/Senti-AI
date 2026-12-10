@@ -188,8 +188,36 @@ async fn poll_and_run_due_goals(state: &AppState) -> Result<(), AppError> {
 }
 
 async fn run_one_scheduled_goal(state: &AppState, row: &ScheduledGoalRow, now: chrono::DateTime<chrono::Utc>) {
-    let claims = Claims::new_business(&row.created_by, &row.tenant_id);
+    // Next occurrence from the row's own Recurrence. A bad recurrence falls back to tomorrow so a broken schedule
+    // keeps recording failures on a daily cadence instead of spin-looping every poll.
+    let recurrence: Result<Recurrence, _> = serde_json::from_value(row.recurrence.clone());
+    let next_run_at = match recurrence {
+        Ok(r) => match r.next_after(now.date_naive()) {
+            Ok(next_date) => next_date.and_time(now.time()).and_utc(),
+            Err(_) => now + chrono::Duration::days(1),
+        },
+        Err(_) => now + chrono::Duration::days(1),
+    };
 
+    // CLAIM FIRST (A-64): advance next_run_at in one conditional UPDATE and run only if this call changed the row.
+    // The poller used to SELECT due rows and run them unclaimed, so two API instances both started the same goal
+    // for one occurrence. Trade-off: at-most-once per occurrence (a crash mid-run skips that occurrence).
+    let claimed = sqlx::query(
+        "UPDATE scheduled_goals SET next_run_at = $2, last_run_at = $1, updated_at = NOW()          WHERE schedule_id = $3 AND is_active = TRUE AND next_run_at <= $1",
+    )
+    .bind(now).bind(next_run_at).bind(row.schedule_id)
+    .execute(&state.pg)
+    .await;
+    match claimed {
+        Ok(r) if r.rows_affected() == 1 => {}
+        Ok(_) => return, // another instance already took this occurrence
+        Err(e) => {
+            tracing::error!("scheduled_goals: could not claim schedule_id={}: {}", row.schedule_id, e);
+            return;
+        }
+    }
+
+    let claims = Claims::new_business(&row.created_by, &row.tenant_id);
     let run_result = digital_workers::start_persona_goal_internal(
         state.clone(), claims, &row.persona_key, &row.goal_template,
     ).await;
@@ -205,26 +233,10 @@ async fn run_one_scheduled_goal(state: &AppState, row: &ScheduledGoalRow, now: c
         );
     }
 
-    // Advance next_run_at via the row's own real Recurrence, regardless
-    // of whether this run succeeded - a persistently-failing schedule
-    // (e.g. revoked role) should keep recording failures on its normal
-    // cadence, not spin-loop re-attempting every poll interval.
-    let recurrence: Result<Recurrence, _> = serde_json::from_value(row.recurrence.clone());
-    let next_run_at = match recurrence {
-        Ok(r) => match r.next_after(now.date_naive()) {
-            Ok(next_date) => next_date.and_time(now.time()).and_utc(),
-            Err(_) => now + chrono::Duration::days(1), // real fallback: don't wedge the schedule permanently
-        },
-        Err(_) => now + chrono::Duration::days(1),
-    };
-
-    let _ = sqlx::query!(
-        r#"UPDATE scheduled_goals
-           SET last_run_at = $1, last_run_status = $2, last_run_error = $3,
-               next_run_at = $4, updated_at = NOW()
-           WHERE schedule_id = $5"#,
-        now, status, error, next_run_at, row.schedule_id,
+    let _ = sqlx::query(
+        "UPDATE scheduled_goals SET last_run_status = $1, last_run_error = $2, updated_at = NOW() WHERE schedule_id = $3",
     )
+    .bind(status).bind(error).bind(row.schedule_id)
     .execute(&state.pg)
     .await;
 }

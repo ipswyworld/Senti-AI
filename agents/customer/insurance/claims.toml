@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "insurance"
-purpose        = "Provide claims capabilities within the insurance domain."
+purpose        = "Explaining how to make a claim, what documents insurers usually need, how to read a claim decision, and tracking claim figures."
 responsibilities = [
     "Execute claims tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
@@ -47,6 +47,18 @@ timeout_ms    = 8000
 
 [[tools]]
 tool_key      = "analytics.kpi_calculator"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "know.regulation_lookup"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.pdf_summary"
 required      = false
 max_retries   = 2
 timeout_ms    = 8000

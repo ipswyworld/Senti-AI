@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "business_advisory"
-purpose        = "Provide business health capabilities within the business_advisory domain."
+purpose        = "A quick, honest diagnosis of a business's profitability, cash and break-even position from its own figures, with the few things that matter most."
 responsibilities = [
     "Execute business health tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
@@ -41,6 +41,30 @@ timeout_ms    = 8000
 
 [[tools]]
 tool_key      = "gen.pdf_summary"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "analytics.breakeven"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "analytics.scenario_planner"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.pptx_exec_summary"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "agent.board_pack"
 required      = false
 max_retries   = 2
 timeout_ms    = 8000

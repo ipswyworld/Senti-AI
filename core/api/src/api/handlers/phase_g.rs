@@ -50,12 +50,30 @@ async fn forward_request(
 }
 
 async fn proxy_to(url: &str, req: axum::extract::Request) -> Result<impl IntoResponse, AppError> {
+    // A-60: the bank-import worker trusts the `user_hash` it is given and the ERP service trusts `tenant_id`, so a
+    // logged-in user could import into, or read and sync, someone else's data. Both are pinned to the verified caller.
+    let ctx = req.extensions().get::<crate::middleware::rls_context::RlsContext>().cloned()
+        .ok_or_else(|| AppError::Auth("missing request context".to_string()))?;
     let method = req.method().clone();
     let headers = req.headers().clone();
+    let content_type = headers.get(axum::http::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let body_bytes = axum::body::to_bytes(req.into_body(), 50 * 1024 * 1024).await
         .map_err(|e| AppError::Validation(e.to_string()))?;
-    
-    forward_request(method, url, headers, body_bytes).await
+    if ctx.role == "staff" {
+        return forward_request(method, url, headers, body_bytes).await;
+    }
+    let (field, value) = if url.contains(":8317/") {
+        ("user_hash", ctx.user_id.clone())
+    } else {
+        if ctx.tenant_id.is_empty() || ctx.tenant_id == "personal" {
+            return Err(AppError::Forbidden("ERP connections need a business or institutional workspace".to_string()));
+        }
+        ("tenant_id", ctx.tenant_id.clone())
+    };
+    let (url, body_bytes) = super::business::pin_field(url, &content_type, body_bytes, field, &value)
+        .map_err(AppError::Forbidden)?;
+    forward_request(method, &url, headers, body_bytes).await
 }
 
 pub async fn proxy_bank_import(req: axum::extract::Request) -> Result<impl IntoResponse, AppError> {

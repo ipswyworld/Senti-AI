@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "insurance"
-purpose        = "Provide premium analysis capabilities within the insurance domain."
+purpose        = "How premiums are built (rate, sum insured, loadings, discounts, levies) and how a portfolio's premium relates to its claims."
 responsibilities = [
     "Execute premium analysis tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
@@ -47,6 +47,18 @@ timeout_ms    = 8000
 
 [[tools]]
 tool_key      = "analytics.kpi_calculator"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "know.regulation_lookup"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.pdf_summary"
 required      = false
 max_retries   = 2
 timeout_ms    = 8000

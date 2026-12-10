@@ -1,6 +1,9 @@
 pub mod registry;
 pub mod schema;
 pub mod executor;
+pub mod money;
+// W12: read-only / calculation / action tiers and the agent capabilities action tools need.
+pub mod tiers;
 pub mod validator;
 pub mod sequencer;
 pub mod packs;

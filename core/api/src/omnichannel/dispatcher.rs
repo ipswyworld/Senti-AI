@@ -81,6 +81,23 @@ pub async fn dispatch(
         &state.pg, &state.redis,
     ).await.map_err(AppError::Core)?;
 
+    // SMS / USSD: a computed answer goes through the fact-handle renderer, which writes the headline figures in the
+    // user's language and either fits the channel or refuses. It used to be the engine's multi-line text cut at
+    // 150 characters, which could drop a figure or keep only part of one.
+    if matches!(event.channel_type.as_str(), "sms" | "ussd") {
+        if let Some(fee) = result.exec_state.fee_result.as_ref().filter(|f| f.is_complete) {
+            let fee_used = result.response.confidence.fee_used;
+            let response_text = match state.inference.render_facts(&query, fee, &event.channel_type).await {
+                Ok(text) => text,
+                Err(e) => {
+                    tracing::warn!(channel = %event.channel_type, error = %e, "fact-handle render failed; not sending truncated figures");
+                    "Samahani, jibu hili haliwezi kutumwa kwa SMS kikamilifu. Tafadhali tumia app.senti.ai. / Sorry, this answer does not fit in an SMS; please use app.senti.ai.".to_string()
+                }
+            };
+            return Ok(DispatchResult { response_text, fee_used, file_url: None });
+        }
+    }
+
     let response_text = result.response.fact_section
         .as_ref().map(|f| f.summary.clone())
         .or(result.response.explanation.clone())

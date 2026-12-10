@@ -31,31 +31,13 @@ senti-agent-registry = { path = "../../agents/registry" }
 # agents/runtime — this is a normal diamond dependency, same rationale
 # as the agent-base/agent-registry comment above.
 senti-swarm-missions = { path = "../../swarms/missions" }
-# Task #161 fix: SentiAgentSystem::boot() (swarms/control_plane) had its
-# own doc comment stating "Called once from main.rs at control-plane
-# startup" — confirmed directly (grep + graphify call-graph, zero
-# results both ways) that nothing ever called it. core/api/src/main.rs
-# now does. agents/lifecycle, agents/monitoring, agents/security were
-# separately confirmed Tier 0 orphaned (zero Cargo dependents anywhere
-# in the workspace, not just "never called") — added here too, with a
-# minimal real HTTP surface in core/api/src/agent_ops.rs, closing both
-# halves of #161 in one pass.
+# W24/W10 (2026-12): agent_missions.rs runs dispatched missions through the control plane's SwarmCoordinator,
+# MissionDispatchState table, SwarmSupervisor and MissionPlanner (on demand; nothing is booted). senti_core already
+# depends on this crate, so this adds no new build.
 senti-swarm-control = { path = "../../swarms/control_plane" }
-senti-agent-lifecycle = { path = "../../agents/lifecycle" }
-senti-agent-monitoring = { path = "../../agents/monitoring" }
-senti-agent-security = { path = "../../agents/security" }
-# Layer 18 fix: runtime/src/lib.rs's own doc-comment previously admitted
-# "not wired into a live HTTP path today" - the whole crate was dormant,
-# same "System B" status as agents/runtime. core/api/src/runtime_ops.rs
-# is the real fix: registers a real pool per real agent role (from
-# swarm_system.registry, task #161) at boot and exposes real dispatch/
-# stats/quota endpoints, so runtime/'s pool_manager, scheduler, and
-# resource_manager finally have a live caller.
-senti-fleet-runtime = { path = "../../runtime" }
-# TaskPriority (used in DispatchRequest.priority) is defined in
-# senti-agent-runtime, not re-exported by senti-fleet-runtime's lib.rs -
-# needed directly to construct a real DispatchRequest in runtime_ops.rs.
-senti-agent-runtime = { path = "../../agents/runtime" }
+# W23/W20 (2026-12): senti-swarm-control, senti-agent-{lifecycle,monitoring,security}, senti-fleet-runtime
+# and senti-agent-runtime were only used by the removed agent_ops.rs/runtime_ops.rs routes and the
+# resident SentiAgentSystem boot. senti_core still uses some of them for the platform.* tools.
 async-trait = { workspace = true }
 tokio = { workspace = true }
 serde = { workspace = true }
@@ -71,7 +53,7 @@ rand_core    = { version = "0.6" }
 webauthn-rs  = { version = "0.5", features = [
     "danger-allow-state-serialisation"
 ] }
-oauth2       = { version = "4" }
+oauth2       = { version = "5", default-features = false, features = ["reqwest", "rustls-tls"] }   # P0-5: 4 pulled reqwest 0.11 / rustls 0.21
 url          = { version = "2" }
 reqwest   = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 urlencoding = "2.1"
@@ -111,10 +93,10 @@ tower-http = { version = "0.6", features = ["trace", "request-id", "util", "cors
 # pre-existing, separately-tracked gap) — treat this pairing as the first
 # thing to re-check if `cargo check` ever reaches this crate and errors
 # on an opentelemetry/otlp API mismatch.
-opentelemetry = { version = "0.23", features = ["trace"] }
-opentelemetry_sdk = { version = "0.23", features = ["trace", "rt-tokio"] }
-opentelemetry-otlp = { version = "0.16", features = ["grpc-tonic", "trace"] }
-tracing-opentelemetry = { version = "0.24" }
+opentelemetry = { version = "0.24", features = ["trace"] }
+opentelemetry_sdk = { version = "0.24", features = ["trace", "rt-tokio"] }
+opentelemetry-otlp = { version = "0.17", features = ["grpc-tonic", "trace"] }   # P0-5: 0.16 pulled tonic 0.11 / h2 0.3
+tracing-opentelemetry = { version = "0.25" }
 
 # AI-native Collaboration: real CRDT co-editing backend. `yrs` is the
 # Rust port of Yjs — same version-risk category as the OTel trio above
@@ -134,9 +116,9 @@ sqlx = { version = "0.8", features = [ "runtime-tokio", "postgres", "chrono", "u
 # this needs bigdecimal's own (optional) serde feature turned on too.
 bigdecimal = { version = "0.4", features = ["serde"] }
 deadpool-redis = { workspace = true }
-prometheus = { version = "0.13" }
+prometheus = { version = "0.14" }   # P0-5: 0.13 pulled protobuf 2 (RUSTSEC-2024-0437)
 lazy_static = { version = "1" }
-clickhouse = { version = "0.11", features = ["tls"] }
+clickhouse = { version = "0.13", features = ["rustls-tls"] }   # P0-5: 0.11 pulled hyper 0.14 / h2 0.3
 rdkafka = { version = "0.36", features = ["cmake-build"] }
 rust_decimal = "1.42.1"
 
@@ -156,8 +138,8 @@ async-graphql-derive = "=7.0.11"
 
 # gRPC half of #94 — real tonic server (core/api/src/bin/grpc_server.rs),
 # proto compiled at build time via build.rs (tonic-build, below).
-tonic = { version = "0.11" }
-prost = { version = "0.12" }
+tonic = { version = "0.12" }
+prost = { version = "0.13" }
 
 # Track A5: real-time market tick streaming — outbound WebSocket client
 # to Twelve Data's price feed (core/api/src/markets/mod.rs). Version
@@ -169,7 +151,7 @@ prost = { version = "0.12" }
 tokio-tungstenite = { version = "0.24", features = ["rustls-tls-webpki-roots"] }
 
 [build-dependencies]
-tonic-build = { version = "0.11" }
+tonic-build = { version = "0.12" }
 
 
 [lints]

@@ -4,6 +4,17 @@
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+// In-memory stand-in for the platform keystore (react-native-keychain), keyed by service.
+jest.mock('react-native-keychain', () => {
+  const store = new Map();
+  return {
+    ACCESSIBLE: { WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'AccessibleWhenUnlockedThisDeviceOnly' },
+    setGenericPassword: jest.fn(async (username, password, opts = {}) => { store.set(opts.service || 'default', { username, password }); return { service: opts.service }; }),
+    getGenericPassword: jest.fn(async (opts = {}) => store.get(opts.service || 'default') || false),
+    resetGenericPassword: jest.fn(async (opts = {}) => store.delete(opts.service || 'default')),
+    __store: store,
+  };
+});
 jest.mock('@react-native-community/netinfo', () =>
   require('@react-native-community/netinfo/jest/netinfo-mock.js'),
 );

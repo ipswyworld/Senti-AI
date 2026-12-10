@@ -1,4 +1,6 @@
 mod config;
+// A-06: boot-time secret loading (SECRETS_PROVIDER=env|file|gcp|vault) - see secrets/mod.rs.
+mod secrets;
 mod error;
 mod context_loader;
 mod middleware;
@@ -66,16 +68,12 @@ mod agent_governance;
 mod agent_memory;
 mod agent_scheduler;
 mod agent_invocation;
-// Task #161: SentiAgentSystem::boot() + a real caller for
-// agents/lifecycle/monitoring/security — see agent_ops.rs's own header.
-mod agent_ops;
+// W24/W10: mission dispatch run through swarms/control_plane's orchestrators.
+mod agent_missions;
 // Layer 14: channels/api/ (the real "api" ChannelType, never populated)
 // and channels/portal/ (real tenant self-service channel config).
 mod channels_api;
 mod channels_portal;
-// Layer 18: runtime/'s pool_manager/scheduler/resource_manager finally
-// have a real caller - see runtime_ops.rs's own header.
-mod runtime_ops;
 // apps/web/personal redesign: real self-service Settings surface
 // (Memory/Personalization/Security/Notifications) - see me.rs's own header.
 mod me;
@@ -115,6 +113,13 @@ pub struct AppState {
     // moment a real replica is provisioned, setting the env var alone starts actually routing
     // reads to it without touching any handler code.
     pub pg_read:   sqlx::PgPool,
+    // P0-A (audit 2026-12-08): pool for tenant-scoped queries run through db::rls::begin_tenant_tx. Connects as the
+    // restricted `app_user` role (subject to row-level security) when DATABASE_URL_APP is set; otherwise it is the
+    // same pool as `pg`, so nothing changes until that step is taken deliberately.
+    pub pg_app:    sqlx::PgPool,
+    // Always the owner role (bypasses RLS). For work that is legitimately cross-tenant or happens before the caller
+    // is known: background loops, service-account key lookup, sign-in. Same pool as `pg` unless DB_ENFORCE_RLS is on.
+    pub pg_owner:  sqlx::PgPool,
     // Task #355: real tenant-shard routing, additive per shard_router.rs's
     // doc comment - shard 0 is always `pg` above, so this is zero
     // behavior change until SENTI_SHARD_COUNT > 1 is actually configured.
@@ -136,21 +141,9 @@ pub struct AppState {
     pub storage:   integrations::storage::StorageClient,
     pub encryption: crate::security::envelope_encryption::EncryptionState,
     pub agent_registry: crate::api::agent::RegistryState,
-    // Task #161: SentiAgentSystem::boot() previously had zero callers
-    // anywhere (its own doc comment claimed "called once from main.rs
-    // at control-plane startup" — confirmed false). agent_lifecycle/
-    // agent_monitoring/agent_security were separately confirmed Tier 0
-    // orphaned (zero Cargo dependents in the whole workspace). All four
-    // now real, live, and reachable via core/api/src/agent_ops.rs.
-    pub swarm_system:    Arc<senti_swarm_control::SentiAgentSystem>,
-    pub agent_lifecycle: Arc<senti_agent_lifecycle::store::LifecycleStore>,
-    pub agent_monitoring: Arc<senti_agent_monitoring::store::MonitoringStore>,
-    pub agent_security:  Arc<senti_agent_security::engine::SecurityEngine>,
-    // Layer 18 fix: runtime/'s pool_manager/scheduler/resource_manager
-    // finally have a live caller - see core/api/src/runtime_ops.rs.
-    pub fleet_pool:      Arc<senti_fleet_runtime::AgentPoolManager>,
-    pub fleet_resources: Arc<senti_fleet_runtime::FleetResourceManager>,
-    pub fleet_scheduler: Arc<senti_fleet_runtime::FleetScheduler>,
+    // W23/W20 (2026-12): no resident agent system is booted. Agents are hydrated on demand from
+    // AGENT_REGISTRY when invoked or scheduled (agent_invocation::run_platform_agent). The old
+    // SentiAgentSystem boot kept 207 no-op agents and per-role pools in memory that nothing used.
 }
 
 #[tokio::main]
@@ -167,11 +160,24 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // missing production config.
     dotenvy::dotenv().ok();
 
+    // A-06: load every secret from the configured provider (env by default; file / gcp / vault) into the process
+    // environment before anything reads configuration. Refuses to boot production on SECRETS_PROVIDER=env without
+    // ALLOW_ENV_SECRETS=1, on a missing required secret, or on a .env.example placeholder value. Names only, never
+    // values, are reported. Tracing is not up yet, so a failure goes to stderr.
+    let secrets_report = match secrets::load_boot_secrets().await {
+        Ok(report) => report,
+        Err(e) => {
+            eprintln!("FATAL: {e}");
+            return Err(e.into());
+        }
+    };
+
     // Load config
     let config = Arc::new(Config::from_env());
 
     // Initialize logging
     observability::tracing_setup::init(&config.env);
+    secrets_report.log();
 
     // DATABASE_URL/REDIS_URL fall back to a fixed local-dev connection string outside
     // production (must match whatever local Postgres/Redis is actually configured with —
@@ -180,7 +186,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // an unset value is a fatal misconfiguration, not a fallback opportunity.
     let database_url = config::require_secret_in_prod(&config.env, "DATABASE_URL", ||
         "postgres://senti:senti_dev_password@localhost:5432/senti_db".to_string());
-    tracing::info!("Using DATABASE_URL: {}", database_url);
+    // The URL carries the database password: log it redacted.
+    tracing::info!("Using DATABASE_URL: {}", secrets::redact_url(&database_url));
 
     // Connect lazily so compilation check works even if DB is offline.
     // Pool size real fix: this was hardcoded to 5, a dev-laptop number,
@@ -215,6 +222,26 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         _ => pg.clone(),
     };
+    let pg_app = match std::env::var("DATABASE_URL_APP") {
+        Ok(app_url) if !app_url.is_empty() => {
+            tracing::info!("DATABASE_URL_APP configured - tenant-scoped queries run as the RLS-restricted role");
+            db::rls::tenant_stamping(PgPoolOptions::new())
+                .max_connections(pool_max)
+                .min_connections(pool_min)
+                .acquire_timeout(std::time::Duration::from_millis(5000))
+                .connect_lazy(&app_url)?
+        }
+        _ => pg.clone(),
+    };
+    // P0-A stage 2: DB_ENFORCE_RLS=1 (with DATABASE_URL_APP set) makes every request use the RLS-restricted,
+    // tenant-stamped pool. Background loops keep the owner pool (they work across tenants by design).
+    let enforce_rls = std::env::var("DB_ENFORCE_RLS").map(|v| v == "1" || v.eq_ignore_ascii_case("true")).unwrap_or(false)
+        && std::env::var("DATABASE_URL_APP").map(|v| !v.is_empty()).unwrap_or(false);
+    if enforce_rls {
+        tracing::warn!("DB_ENFORCE_RLS on: requests run as the RLS-restricted role; background jobs use the owner role");
+    }
+    let pg_owner = pg.clone();
+    let pg = if enforce_rls { pg_app.clone() } else { pg };
 
     // Task #355: real tenant-shard routing (see db::shard_router's doc
     // comment) - shard 0 is always `pg`, so this is a no-op today unless
@@ -255,7 +282,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         // Real AI Audit Trail (task #307) - pool threaded through so every
         // real inference call gets a durable ai_inference_log row alongside
         // the existing Prometheus counters.
-        Arc::new(adapters::HttpInferenceClient::from_env_with_pool(Some(pg.clone())))
+        Arc::new(adapters::HttpInferenceClient::from_env_with_pool(Some(pg_owner.clone())))
     } else {
         // Audit P0-2 / A-01 (SENTI_V2_MULTI_PERSONA_AUDIT Part R3): the stub
         // answers every conversational query with the literal string
@@ -302,7 +329,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let secrets = integrations::secrets::SecretsManager::from_env();
     let storage = integrations::storage::StorageClient::from_env();
-    let encryption = crate::security::envelope_encryption::init_encryption(pg.clone())
+    let encryption = crate::security::envelope_encryption::init_encryption(pg_owner.clone())
         .await
         .expect("Failed to initialize envelope encryption");
     let agent_registry = Arc::new(crate::api::agent::NodeRegistry::new());
@@ -314,7 +341,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // pattern (confirmed during this work to not actually exist anywhere
     // despite several call sites already assuming it does — a separate,
     // pre-existing gap, not addressed by this spawn).
-    tokio::spawn(compliance::retention::run_retention_scheduler_loop(pg.clone()));
+    tokio::spawn(compliance::retention::run_retention_scheduler_loop(pg_owner.clone()));
 
     // Real fix: core/api/src/kafka/ was producer-only (real events, real
     // publishing, zero consumers) before this - every published event
@@ -323,11 +350,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // topics most worth a queryable history of (see kafka/consumer.rs).
     // Non-fatal if Kafka is unreachable - logs and returns, same as the
     // producer's own fallback above.
-    tokio::spawn(kafka::run_audit_sink_consumer_loop(pg.clone(), config.kafka_brokers.clone(), kafka.clone()));
+    tokio::spawn(kafka::run_audit_sink_consumer_loop(pg_owner.clone(), config.kafka_brokers.clone(), kafka.clone()));
 
     // Real automated secret-rotation detection - closes the "no
     // automated/scheduled rotation" audit gap. Checked hourly.
-    tokio::spawn(data_platform::poll_overdue_rotations(pg.clone(), 3600));
+    tokio::spawn(data_platform::poll_overdue_rotations(pg_owner.clone(), 3600));
 
     // Task #161: SentiAgentSystem::boot() finally called for real. Same
     // candidate-path search agent_invocation.rs already uses for the
@@ -353,37 +380,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
-    let agents_dir = agent_invocation::resolve_agents_dir()
-        .unwrap_or_else(|| std::path::PathBuf::from("agents"));
-    tracing::info!("Booting SentiAgentSystem from {}", agents_dir.display());
-    let swarm_system = Arc::new(senti_swarm_control::SentiAgentSystem::boot(&agents_dir).await?);
-    tracing::info!(
-        "SentiAgentSystem booted: {} registry definitions, {} team_swarm agents, {} platform_swarm agents",
-        swarm_system.registry.len(), swarm_system.team_swarm.agents.len(), swarm_system.platform_swarm.agents.len(),
-    );
-    let agent_lifecycle = Arc::new(senti_agent_lifecycle::store::LifecycleStore::new());
-    let agent_monitoring = Arc::new(senti_agent_monitoring::store::MonitoringStore::new());
-    let agent_security = Arc::new(senti_agent_security::engine::SecurityEngine::new());
-
-    // Layer 18 fix: register a real pool per real agent role, from the
-    // real registry SentiAgentSystem::boot() just populated - the whole
-    // point of runtime/CHARTER.md's "10,000 Tax Agent instances" design
-    // is one bounded pool per role, not one pool for the whole fleet.
-    // Default capacity is deliberately conservative (10 per role) -
-    // real tuning per role is a separate, later concern once real
-    // traffic data exists to tune against.
-    let fleet_pool = Arc::new(senti_fleet_runtime::AgentPoolManager::new());
-    for def in swarm_system.registry.all() {
-        fleet_pool.register_role(&def.key, 10);
-    }
-    tracing::info!("Fleet pool registered {} agent-role pools (capacity 10 each)", swarm_system.registry.len());
-    let fleet_resources = Arc::new(senti_fleet_runtime::FleetResourceManager::with_default_limit(5));
-    let fleet_scheduler = Arc::new(senti_fleet_runtime::FleetScheduler::new((*fleet_pool).clone(), (*fleet_resources).clone()));
-
     let state = AppState {
         config: config.clone(),
         pg,
         pg_read,
+        pg_app,
+        pg_owner,
         shard_router,
         cell_registry,
         regional_read,
@@ -397,13 +399,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         storage,
         encryption,
         agent_registry,
-        swarm_system,
-        agent_lifecycle,
-        agent_monitoring,
-        agent_security,
-        fleet_pool,
-        fleet_resources,
-        fleet_scheduler,
     };
 
     // Final Remediation Part 6 (task #168): start the real scheduled-goals
@@ -412,18 +407,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // per-request path. 60s poll interval: fine-grained enough for
     // real business-hour scheduling (the smallest real Recurrence unit
     // is Daily), coarse enough not to hammer Postgres.
-    tokio::spawn(scheduled_goals::run_scheduler_loop(state.clone(), 60));
-    tokio::spawn(workflows::run_workflow_scheduler_loop(state.clone(), 60));
-    tokio::spawn(agent_scheduler::run_agent_scheduler_loop(state.clone(), 60));
-    tokio::spawn(ai_drift::run_drift_check_loop(state.clone()));
-    tokio::spawn(db::cell_registry::run_cell_health_loop(state.cell_registry.clone(), state.pg.clone()));
+    // Background loops work across tenants: they get the state with the owner pool as `pg` (identical to `state`
+    // unless DB_ENFORCE_RLS is on).
+    let bg_state = { let mut s = state.clone(); s.pg = s.pg_owner.clone(); s };
+    tokio::spawn(scheduled_goals::run_scheduler_loop(bg_state.clone(), 60));
+    tokio::spawn(workflows::run_workflow_scheduler_loop(bg_state.clone(), 60));
+    tokio::spawn(agent_scheduler::run_agent_scheduler_loop(bg_state.clone(), 60));
+    tokio::spawn(ai_drift::run_drift_check_loop(bg_state.clone()));
+    tokio::spawn(db::cell_registry::run_cell_health_loop(state.cell_registry.clone(), state.pg_owner.clone()));
 
     // Track A5: real-time market tick streaming - same
     // clone-AppState-into-a-background-task pattern as the loop above.
     // Real, working connection logic when TWELVEDATA_API_KEY is set;
     // logs one warning and returns immediately (no retry loop) when it
     // isn't - see markets/mod.rs's own header for the full rationale.
-    tokio::spawn(markets::run_tick_stream_loop(state.clone()));
+    tokio::spawn(markets::run_tick_stream_loop(bg_state.clone()));
 
     // Build routes using api::routes::build
     let app = api::routes::build(state);

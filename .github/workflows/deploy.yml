@@ -38,11 +38,14 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  SERVICES: >-
-    bank-import business-engine control-plane currency-service
-    docgen-service erp-engine fee-engine markets-service ml-worker
-    mpesa-service scheduled-jobs search-service subscriptions
-    validation-service
+  # A-55: "<name in the k8s manifests>:<image CI builds>". The manifests reference gcr.io/senti-prod/<name>; CI pushes
+  # ghcr.io/<owner>/senti/<image>:sha-<full sha>. mpesa-service and search-service have manifests but no CI build, so
+  # they are not bumped here (they stay unset until an image exists for them).
+  SERVICE_MAP: >-
+    bank-import:bank-import business-engine:business-engine control-plane:control-plane
+    currency-service:currency docgen-service:docgen erp-engine:erp-engine fee-engine:fee-engine
+    markets-service:markets ml-worker:ml-worker scheduled-jobs:scheduled-jobs subscriptions:subscriptions
+    validation-service:validation-service
 
 jobs:
   deploy-staging:
@@ -76,8 +79,11 @@ jobs:
       - name: Bump image tags in overlays/staging
         working-directory: infrastructure/kustomize/overlays/staging
         run: |
-          for svc in $SERVICES; do
-            kustomize edit set image "gcr.io/senti-prod/${svc}=gcr.io/senti-prod/${svc}:${{ steps.tag.outputs.tag }}"
+          owner="${GITHUB_REPOSITORY_OWNER,,}"   # ghcr image names must be lower case
+          tag="${{ steps.tag.outputs.tag }}"; tag="sha-${tag#sha-}"   # CI tags images sha-<full sha>
+          for pair in $SERVICE_MAP; do
+            k8s="${pair%%:*}"; image="${pair##*:}"
+            kustomize edit set image "gcr.io/senti-prod/${k8s}=${REGISTRY}/${owner}/senti/${image}:${tag}"
           done
 
       - name: Commit and push
@@ -126,8 +132,11 @@ jobs:
       - name: Bump image tags in overlays/production
         working-directory: infrastructure/kustomize/overlays/production
         run: |
-          for svc in $SERVICES; do
-            kustomize edit set image "gcr.io/senti-prod/${svc}=gcr.io/senti-prod/${svc}:${{ steps.tag.outputs.tag }}"
+          owner="${GITHUB_REPOSITORY_OWNER,,}"   # ghcr image names must be lower case
+          tag="${{ steps.tag.outputs.tag }}"; tag="sha-${tag#sha-}"   # CI tags images sha-<full sha>
+          for pair in $SERVICE_MAP; do
+            k8s="${pair%%:*}"; image="${pair##*:}"
+            kustomize edit set image "gcr.io/senti-prod/${k8s}=${REGISTRY}/${owner}/senti/${image}:${tag}"
           done
 
       - name: Commit and push

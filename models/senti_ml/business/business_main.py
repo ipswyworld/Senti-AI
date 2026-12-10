@@ -6,7 +6,8 @@ from datetime import date
 from decimal import Decimal
 from typing import Optional
 import asyncpg
-from fastapi import FastAPI, Query, HTTPException
+from fastapi import FastAPI, Query, HTTPException, Header
+from fastapi.responses import Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from dotenv import load_dotenv
@@ -29,6 +30,9 @@ from .sandbox_engine import SandboxEngine
 from .webhook_simulator_engine import WebhookSimulatorEngine
 from .session_audit_engine import SessionAuditEngine
 from .data_lineage_engine import DataLineageEngine
+from .invoice_engine import InvoiceEngine, InvoiceError, InvoiceNotFound
+from .receipt_engine import ReceiptEngine, ReceiptError, ReceiptSourceNotFound
+from .kra_export import KraExportEngine, ExportError
 
 logger       = logging.getLogger("sentibusiness")
 DATABASE_URL = os.getenv("DATABASE_URL", "")
@@ -57,12 +61,16 @@ _sandbox:  Optional[SandboxEngine] = None
 _webhook_sim: Optional[WebhookSimulatorEngine] = None
 _session_audit: Optional[SessionAuditEngine] = None
 _data_lineage: Optional[DataLineageEngine] = None
+_invoices: Optional[InvoiceEngine] = None
+_receipts: Optional[ReceiptEngine] = None
+_kra: Optional[KraExportEngine] = None
 
 
 @app.on_event("startup")
 async def startup():
     global _db, _gl, _pos, _pharmacy, _clinic, _payroll, _treasury, _credit
     global _expense, _ocr, _budget, _supplier, _payment_links, _sandbox, _webhook_sim, _session_audit, _data_lineage
+    global _invoices, _receipts, _kra
     if DATABASE_URL:
         _db      = await asyncpg.create_pool(DATABASE_URL, min_size=3, max_size=15)
         _gl      = GLEngine(_db)
@@ -81,6 +89,9 @@ async def startup():
         _webhook_sim = WebhookSimulatorEngine(_db)
         _session_audit = SessionAuditEngine(_db)
         _data_lineage = DataLineageEngine(_db)
+        _invoices = InvoiceEngine(_db, _gl)
+        _receipts = ReceiptEngine(_db, _invoices)
+        _kra = KraExportEngine(_db)
     logger.info("SentiBusiness Engine started - port 8320")
 
 
@@ -153,8 +164,30 @@ async def open_session(body: dict):
     return {"session_id": session_id}
 
 
+# A-60: these routes act on a record by its id alone. The gateway now always sends the caller's own tenant_id, so
+# each one first checks the record belongs to that tenant (404 otherwise, so ids of other tenants are not confirmable).
+_OWNED_TABLES = {
+    "pos_sessions": "session_id",
+    "fnb_orders": "order_id",
+    "payroll_runs": "run_id",
+    "webhook_simulator_events": "sim_id",
+}
+
+
+async def _require_owned(table: str, record_id: str, tenant_id: str) -> None:
+    id_col = _OWNED_TABLES[table]   # table and column come from the fixed map above, never from input
+    try:
+        rid = uuid.UUID(record_id)
+    except ValueError:
+        raise HTTPException(404, "not found")
+    found = await _db.fetchval(f"SELECT 1 FROM {table} WHERE {id_col} = $1 AND tenant_id = $2", rid, tenant_id)
+    if not found:
+        raise HTTPException(404, "not found")
+
+
 @app.post("/pos/sessions/{session_id}/close")
-async def close_session(session_id: str, body: dict):
+async def close_session(session_id: str, body: dict, tenant_id: str = Query(...)):
+    await _require_owned("pos_sessions", session_id, tenant_id)
     return await _pos.close_session(session_id, Decimal(str(body.get("closing_float", 0))), body.get("notes"))
 
 
@@ -204,7 +237,8 @@ async def fnb_open_table(table_id: str, body: dict):
 
 
 @app.post("/pos/fnb/orders/{order_id}/items")
-async def fnb_add_items(order_id: str, body: dict):
+async def fnb_add_items(order_id: str, body: dict, tenant_id: str = Query(...)):
+    await _require_owned("fnb_orders", order_id, tenant_id)
     return await _pos.fnb_add_items(order_id, body["items"])
 
 
@@ -645,7 +679,8 @@ async def create_payroll_run(body: dict):
 
 
 @app.post("/payroll/runs/{run_id}/approve")
-async def approve_payroll(run_id: str, body: dict):
+async def approve_payroll(run_id: str, body: dict, tenant_id: str = Query(...)):
+    await _require_owned("payroll_runs", run_id, tenant_id)
     journal_id = await _payroll.approve_and_post(run_id, body.get("approved_by", "system"))
     return {"run_id": run_id, "journal_id": journal_id, "status": "approved"}
 
@@ -660,7 +695,8 @@ async def list_payroll_runs(tenant_id: str = Query(...)):
 
 
 @app.get("/payroll/runs/{run_id}/slips")
-async def get_payroll_slips(run_id: str):
+async def get_payroll_slips(run_id: str, tenant_id: str = Query(...)):
+    await _require_owned("payroll_runs", run_id, tenant_id)
     rows = await _db.fetch(
         """SELECT ps.*, e.first_name, e.last_name, e.employee_number, e.kra_pin
            FROM payroll_slips ps
@@ -1182,7 +1218,8 @@ async def webhook_sim_create(body: dict):
         raise HTTPException(400, str(e))
 
 @app.post("/business/webhooks/simulator/events/{sim_id}/deliver")
-async def webhook_sim_deliver(sim_id: str):
+async def webhook_sim_deliver(sim_id: str, tenant_id: str = Query(...)):
+    await _require_owned("webhook_simulator_events", sim_id, tenant_id)
     try:
         return await _webhook_sim.deliver_event(sim_id)
     except Exception as e:
@@ -1255,3 +1292,110 @@ async def data_lineage_trace(output_id: str, tenant_id: str = Query(...)):
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8320, log_level="info")
+
+
+# ── A-45: SALES INVOICES, RECEIPTS, KRA VAT EXPORT ──────────────
+# tenant_id is pinned by the gateway (core/api business.rs proxy_to); x-senti-user-id is the verified caller.
+
+def _business_error(exc: Exception):
+    if isinstance(exc, (InvoiceNotFound, ReceiptSourceNotFound)):
+        raise HTTPException(404, "not found")
+    if isinstance(exc, (InvoiceError, ReceiptError, ExportError)):
+        raise HTTPException(400, str(exc))
+    if isinstance(exc, ValueError):  # ledger refused the entry (GLEngine raises ValueError)
+        raise HTTPException(502, str(exc))
+    raise exc
+
+
+@app.post("/business/invoices")
+async def invoice_create(body: dict, x_senti_user_id: Optional[str] = Header(default=None)):
+    try:
+        return await _invoices.create_invoice(body["tenant_id"], body, created_by=x_senti_user_id)
+    except KeyError:
+        raise HTTPException(400, "tenant_id required")
+    except Exception as e:
+        _business_error(e)
+
+
+@app.get("/business/invoices")
+async def invoice_list(tenant_id: str = Query(...), status: Optional[str] = Query(default=None),
+                       limit: int = Query(default=100)):
+    return await _invoices.list_invoices(tenant_id, status, limit)
+
+
+@app.get("/business/invoices/ar-aging")
+async def invoice_ar_aging(tenant_id: str = Query(...), as_of: Optional[str] = Query(default=None)):
+    try:
+        return await _invoices.ar_aging(tenant_id, date.fromisoformat(as_of) if as_of else None)
+    except ValueError:
+        raise HTTPException(400, "as_of must be YYYY-MM-DD")
+
+
+@app.get("/business/invoices/{invoice_id}")
+async def invoice_get(invoice_id: str, tenant_id: str = Query(...)):
+    try:
+        return await _invoices.get_invoice(tenant_id, invoice_id)
+    except Exception as e:
+        _business_error(e)
+
+
+@app.post("/business/invoices/{invoice_id}/issue")
+async def invoice_issue(invoice_id: str, body: dict, x_senti_user_id: Optional[str] = Header(default=None)):
+    try:
+        when = date.fromisoformat(body["invoice_date"]) if body.get("invoice_date") else None
+        return await _invoices.issue_invoice(body["tenant_id"], invoice_id, issued_by=x_senti_user_id,
+                                             invoice_date=when)
+    except Exception as e:
+        _business_error(e)
+
+
+@app.post("/business/invoices/{invoice_id}/payments")
+async def invoice_payment(invoice_id: str, body: dict, x_senti_user_id: Optional[str] = Header(default=None)):
+    try:
+        return await _invoices.record_payment(body["tenant_id"], invoice_id, body, recorded_by=x_senti_user_id)
+    except Exception as e:
+        _business_error(e)
+
+
+@app.post("/business/invoices/{invoice_id}/void")
+async def invoice_void(invoice_id: str, body: dict, x_senti_user_id: Optional[str] = Header(default=None)):
+    try:
+        return await _invoices.void_invoice(body["tenant_id"], invoice_id, body.get("reason", ""),
+                                            voided_by=x_senti_user_id)
+    except Exception as e:
+        _business_error(e)
+
+
+@app.post("/business/receipts/send")
+async def receipt_send(body: dict, x_senti_user_id: Optional[str] = Header(default=None)):
+    try:
+        return await _receipts.send_receipt(body["tenant_id"], body, requested_by=x_senti_user_id)
+    except Exception as e:
+        _business_error(e)
+
+
+@app.get("/business/receipts")
+async def receipt_list(tenant_id: str = Query(...), source_id: str = Query(...)):
+    try:
+        return await _receipts.list_deliveries(tenant_id, source_id)
+    except ValueError:
+        raise HTTPException(400, "source_id must be a UUID")
+
+
+@app.get("/business/kra/vat-summary")
+async def kra_vat_summary(tenant_id: str = Query(...), period: str = Query(...)):
+    try:
+        data = await _kra.build(tenant_id, period)
+    except Exception as e:
+        _business_error(e)
+    return {"period": period, **data["summary"]}
+
+
+@app.get("/business/kra/vat-export")
+async def kra_vat_export(tenant_id: str = Query(...), period: str = Query(...), register: str = Query(...)):
+    try:
+        text = await _kra.export_csv(tenant_id, period, register)
+    except Exception as e:
+        _business_error(e)
+    return Response(content=text, media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="vat_{register}_{period}.csv"'})

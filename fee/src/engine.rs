@@ -5,7 +5,6 @@ use crate::{
     extractor,
 };
 use crate::types::Intent;
-use chrono::NaiveDate;
 
 
 static INIT_REGISTRY: Once = Once::new();
@@ -1278,8 +1277,11 @@ pub fn init_formulas() {
 pub fn execute(query: &str, intent: &Intent, rate_version: u32) -> FeeResult {
     init_formulas();
     let inputs = extractor::extract(query);
+    // Every formula below is computed with no explicit date, i.e. under the rules in force today. Record which
+    // version that is, so the answer's figures can be bound to it (fact handles, replay records).
+    let as_of = senti_fee_jurisdiction::today();
 
-    match intent {
+    let mut result = match intent {
         Intent::CheckTaxPaye => execute_paye(query, &inputs, rate_version),
         Intent::CheckTaxTot  => execute_tot(&inputs, rate_version),
         Intent::CheckTaxVat  => execute_vat(&inputs, rate_version),
@@ -1291,7 +1293,14 @@ pub fn execute(query: &str, intent: &Intent, rate_version: u32) -> FeeResult {
         Intent::CalculatePar        => execute_par(&inputs, rate_version),
         Intent::CashRunway          => execute_runway(&inputs, rate_version),
         _ => FeeResult::incomplete(&intent.as_str()),
+    };
+    if result.is_complete {
+        if let Ok(pack) = senti_fee_jurisdiction::select_pack(senti_fee_engine::Jurisdiction::Kenya, as_of) {
+            result.rule_version = Some(pack.version);
+            result.as_of = Some(as_of.to_string());
+        }
     }
+    result
 }
 
 /// Look up a registered formula by id, converting a missing registration
@@ -1414,6 +1423,8 @@ fn execute_paye(_query: &str, inputs: &extractor::QueryInputs, rate_version: u32
         ],
         formula_used: "paye_kenya".to_string(),
         rate_version,
+        rule_version: None,
+        as_of: None,
     }
 }
 
@@ -1444,12 +1455,15 @@ fn execute_tot(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
         Err(e) => return e,
     };
     let tot = out_f64(&out, "tot", "tot_kenya");
+    // The rate in force on the date (1.5% since 19 Mar 2024, 3% before). This text used to say "3.0%" whatever
+    // rate the formula had applied.
+    let rate_pct = out.get("rate").and_then(|v| v.as_f64()).unwrap_or(0.0) * 100.0;
 
     let answer = format!(
         "Turnover Tax (TOT) — KES {:.2} gross turnover\n\
-         Rate: 3.0%\n\
+         Rate: {}%\n\
          TOT Payable: KES {:.2}",
-        revenue, tot
+        revenue, rate_pct, tot
     );
 
     FeeResult {
@@ -1458,10 +1472,12 @@ fn execute_tot(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
         answer: Some(answer),
         calculations: vec![
             FeeCalculation { label: "Revenue".to_string(), value: revenue, unit: "KES".to_string() },
-            FeeCalculation { label: "TOT (3%)".to_string(), value: tot, unit: "KES".to_string() },
+            FeeCalculation { label: "TOT".to_string(), value: tot, unit: "KES".to_string() },
         ],
         formula_used: "tot_kenya".to_string(),
         rate_version,
+        rule_version: None,
+        as_of: None,
     }
 }
 
@@ -1532,6 +1548,8 @@ fn execute_emi(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
         ],
         formula_used: "loan_emi".to_string(),
         rate_version,
+        rule_version: None,
+        as_of: None,
     }
 }
 
@@ -1601,6 +1619,8 @@ fn execute_budget(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResu
         ],
         formula_used: "monthly_budget".to_string(),
         rate_version,
+        rule_version: None,
+        as_of: None,
     }
 }
 
@@ -1647,6 +1667,8 @@ fn execute_par(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
         ],
         formula_used: "par_ratio".to_string(),
         rate_version,
+        rule_version: None,
+        as_of: None,
     }
 }
 
@@ -1704,6 +1726,8 @@ fn execute_runway(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResu
         ],
         formula_used: "cash_runway_monte_carlo".to_string(),
         rate_version,
+        rule_version: None,
+        as_of: None,
     }
 }
 
@@ -1750,6 +1774,8 @@ fn execute_vat(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
         ],
         formula_used: "vat_kenya".to_string(),
         rate_version,
+        rule_version: None,
+        as_of: None,
     }
 }
 
@@ -1794,6 +1820,8 @@ fn execute_nssf(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult
         ],
         formula_used: "nssf_kenya".to_string(),
         rate_version,
+        rule_version: None,
+        as_of: None,
     }
 }
 
@@ -1838,6 +1866,8 @@ fn execute_sha(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
         ],
         formula_used: "sha_kenya".to_string(),
         rate_version,
+        rule_version: None,
+        as_of: None,
     }
 }
 
@@ -1847,8 +1877,8 @@ fn execute_housing(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeRes
         None => return FeeResult::needs_data("CheckTaxHousingLevy", "I need the gross salary for Housing Levy calculation."),
     };
 
-    // Safe: 2025-01-01 is a hardcoded, always-valid calendar date.
-    let date = NaiveDate::from_ymd_opt(2025, 1, 1).expect("2025-01-01 is a valid calendar date");
+    // The rules in force today (this used to read the 2025-01-01 rules for every question).
+    let date = senti_fee_jurisdiction::today();
     let rules = match senti_fee_jurisdiction::get_rules(senti_fee_engine::Jurisdiction::Kenya, date) {
         Ok(r) => r,
         Err(e) => return FeeResult::internal_error("CheckTaxHousingLevy", &format!("{:?}", e)),
@@ -1872,5 +1902,7 @@ fn execute_housing(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeRes
         ],
         formula_used: "housing_levy_ke_2023".to_string(),
         rate_version,
+        rule_version: None,
+        as_of: None,
     }
 }

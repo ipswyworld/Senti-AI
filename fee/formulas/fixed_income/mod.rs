@@ -10,6 +10,36 @@ fn round_2(val: f64) -> f64 {
     (val * 100.0).round() / 100.0
 }
 
+/// Rounding for outputs whose unit is a decimal `rate` (0.0667 = 6.67%). `round_2` on a fraction rounds to whole
+/// percent (6.67% -> 0.07), so rate outputs keep 6 decimals (a hundredth of a basis point) instead (queue F-3).
+fn round_rate(val: f64) -> f64 {
+    (val * 1_000_000.0).round() / 1_000_000.0
+}
+
+/// Unrounded Macaulay duration (annual coupons), shared by the Macaulay and modified duration formulas so modified
+/// duration is not computed from an already-rounded Macaulay figure (queue F-3).
+fn macaulay_duration_raw(input: &BondPricingInput) -> f64 {
+    let f = input.face_value;
+    let c = f * input.coupon_rate;
+    let y = input.yield_to_maturity;
+    let n = input.years_to_maturity.round() as usize;
+    if n == 0 {
+        return 0.0;
+    }
+    let mut sum_weighted_pv = 0.0;
+    let mut sum_pv = 0.0;
+    for t in 1..=n {
+        let coupon_pmt = if t == n { c + f } else { c };
+        let pv = coupon_pmt / (1.0 + y).powf(t as f64);
+        sum_pv += pv;
+        sum_weighted_pv += (t as f64) * pv;
+    }
+    if sum_pv <= 0.0 {
+        return 0.0;
+    }
+    sum_weighted_pv / sum_pv
+}
+
 fn require_percentage(val: f64, name: &str) -> Result<(), ValidationError> {
     senti_fee_validators::require_range(val, 0.0, 1.0, name)
 }
@@ -190,7 +220,7 @@ impl Formula for BondYieldToMaturityApproxFormula {
         let num = c + (f - p) / n;
         let den = (f + p) / 2.0;
 
-        Ok(ValueOutput { value: round_2(num / den) })
+        Ok(ValueOutput { value: round_rate(num / den) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -337,7 +367,7 @@ impl Formula for BondDurationModifiedFormula {
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        let mac_dur = BondDurationMacaulayFormula.compute(input)?.value;
+        let mac_dur = macaulay_duration_raw(input);
         let mod_dur = mac_dur / (1.0 + input.yield_to_maturity);
         Ok(ValueOutput { value: round_2(mod_dur) })
     }
@@ -590,7 +620,7 @@ impl Formula for BondCurrentYieldFormula {
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
         let coupon = input.face_value * input.coupon_rate;
-        Ok(ValueOutput { value: round_2(coupon / input.price) })
+        Ok(ValueOutput { value: round_rate(coupon / input.price) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -633,7 +663,7 @@ impl Formula for BondNominalYieldFormula {
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        Ok(ValueOutput { value: round_2(input.coupon_rate) })
+        Ok(ValueOutput { value: round_rate(input.coupon_rate) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -697,7 +727,7 @@ impl Formula for BondYieldToCallApproxFormula {
         let num = c + (cp - p) / n;
         let den = (cp + p) / 2.0;
 
-        Ok(ValueOutput { value: round_2(num / den) })
+        Ok(ValueOutput { value: round_rate(num / den) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -1202,7 +1232,7 @@ impl Formula for BondSpotRateBootstrappingFormula {
             return Err(ComputeError::Internal("Derived price is negative. Bootstrapping failed.".to_string()));
         }
         let spot = (payout / clean_cash).powf(1.0 / input.periods_to_maturity) - 1.0;
-        Ok(ValueOutput { value: round_2(spot) })
+        Ok(ValueOutput { value: round_rate(spot) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -1261,7 +1291,7 @@ impl Formula for BondForwardRateOnePeriodFormula {
         let num = (1.0 + input.long_spot_rate).powf(input.long_periods);
         let den = (1.0 + input.short_spot_rate).powf(input.short_periods);
         let fwd = (num / den).powf(1.0 / diff) - 1.0;
-        Ok(ValueOutput { value: round_2(fwd) })
+        Ok(ValueOutput { value: round_rate(fwd) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -1423,10 +1453,19 @@ impl Formula for BondPriceZeroCouponFormula {
 // 26. Bond Yield Zero Coupon
 // ────────────────────────────────────────────────────────
 
+/// Zero-coupon yield input. The formula used to take `BondPricingInput` and read the bond's PRICE out of its
+/// `coupon_rate` field (queue F-3); it now has its own fields.
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct ZeroCouponYieldInput {
+    pub face_value: f64,
+    pub price: f64,
+    pub years_to_maturity: f64,
+}
+
 pub struct BondYieldZeroCouponFormula;
 
 impl Formula for BondYieldZeroCouponFormula {
-    type Input = BondPricingInput;
+    type Input = ZeroCouponYieldInput;
     type Output = ValueOutput;
 
     fn metadata(&self) -> FormulaMetadata {
@@ -1437,7 +1476,7 @@ impl Formula for BondYieldZeroCouponFormula {
             version: "1.0.0",
             effective_date: None,
             deterministic: true,
-            input_units: &["amount", "amount", "unused", "years"],
+            input_units: &["amount", "amount", "years"],
             output_unit: "rate",
             requires: &[],
         }
@@ -1445,14 +1484,14 @@ impl Formula for BondYieldZeroCouponFormula {
 
     fn validate(&self, input: &Self::Input) -> Result<(), ValidationError> {
         senti_fee_validators::require_greater_than_zero(input.face_value, "face_value")?;
-        senti_fee_validators::require_greater_than_zero(input.coupon_rate, "current_price")?;
-        senti_fee_validators::require_greater_than_zero(input.years_to_maturity, "periods")?;
+        senti_fee_validators::require_greater_than_zero(input.price, "price")?;
+        senti_fee_validators::require_greater_than_zero(input.years_to_maturity, "years_to_maturity")?;
         Ok(())
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        let r = (input.face_value / input.coupon_rate).powf(1.0 / input.years_to_maturity) - 1.0;
-        Ok(ValueOutput { value: round_2(r) })
+        let r = (input.face_value / input.price).powf(1.0 / input.years_to_maturity) - 1.0;
+        Ok(ValueOutput { value: round_rate(r) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -1461,7 +1500,7 @@ impl Formula for BondYieldZeroCouponFormula {
             "Yield = (Face / Price)^(1/N) - 1",
             "Fixed income pricing standard"
         )
-        .with_step("Implicit Yield", "Power root yield", format!("({} / {})^(1/{}) - 1", input.face_value, input.coupon_rate, input.years_to_maturity), format!("{}", output.value))
+        .with_step("Implicit Yield", "Power root yield", format!("({} / {})^(1/{}) - 1", input.face_value, input.price, input.years_to_maturity), format!("{}", output.value))
     }
 }
 

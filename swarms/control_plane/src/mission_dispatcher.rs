@@ -24,7 +24,43 @@ pub enum MissionDispatchState {
     Cancelled,
 }
 
-fn is_valid_transition(from: MissionDispatchState, to: MissionDispatchState) -> bool {
+impl MissionDispatchState {
+    pub const ALL: [MissionDispatchState; 7] = [
+        MissionDispatchState::Queued, MissionDispatchState::Dispatched, MissionDispatchState::Running,
+        MissionDispatchState::Paused, MissionDispatchState::Completed, MissionDispatchState::Failed,
+        MissionDispatchState::Cancelled,
+    ];
+
+    /// The lowercase name used when the state is stored (core/api `agent_missions.status`).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            MissionDispatchState::Queued => "queued",
+            MissionDispatchState::Dispatched => "dispatched",
+            MissionDispatchState::Running => "running",
+            MissionDispatchState::Paused => "paused",
+            MissionDispatchState::Completed => "completed",
+            MissionDispatchState::Failed => "failed",
+            MissionDispatchState::Cancelled => "cancelled",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|st| st.as_str() == s)
+    }
+
+    pub fn is_terminal(self) -> bool {
+        matches!(self, MissionDispatchState::Completed | MissionDispatchState::Cancelled)
+    }
+
+    /// Every state from which `to` may be entered. A store that persists missions (core/api) uses this to guard its
+    /// conditional UPDATEs, so the same transition table governs the in-memory dispatcher and the database.
+    pub fn sources_of(to: MissionDispatchState) -> Vec<MissionDispatchState> {
+        Self::ALL.into_iter().filter(|from| is_valid_transition(*from, to)).collect()
+    }
+}
+
+/// The mission transition table. Public so persistent stores enforce exactly the rules this dispatcher does.
+pub fn is_valid_transition(from: MissionDispatchState, to: MissionDispatchState) -> bool {
     use MissionDispatchState::*;
     match from {
         Queued => matches!(to, Dispatched | Cancelled),
@@ -141,6 +177,19 @@ mod tests {
         d.queue_mission(id).await.unwrap();
         d.cancel_mission(id).await.unwrap();
         assert!(d.dispatch_mission(id).await.is_err());
+    }
+
+    #[test]
+    fn states_round_trip_and_sources_follow_the_transition_table() {
+        for st in MissionDispatchState::ALL {
+            assert_eq!(MissionDispatchState::parse(st.as_str()), Some(st));
+        }
+        assert_eq!(MissionDispatchState::parse("nope"), None);
+        use MissionDispatchState::*;
+        assert_eq!(MissionDispatchState::sources_of(Cancelled), vec![Queued, Dispatched, Running, Paused]);
+        assert_eq!(MissionDispatchState::sources_of(Running), vec![Dispatched, Paused]);
+        assert!(MissionDispatchState::sources_of(Queued).contains(&Failed));
+        assert!(Completed.is_terminal() && Cancelled.is_terminal() && !Failed.is_terminal());
     }
 
     #[tokio::test]

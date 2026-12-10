@@ -26,6 +26,9 @@ COPY --from=builder /install /usr/local/lib/python3.11/site-packages/
 WORKDIR /app
 COPY models/senti_ml/fee_engine/      ./senti_ml/fee_engine/
 COPY models/senti_ml/tools/formulas/   ./senti_ml/core_formulas/
+# Statutory rule versions shared with the Rust fee engine (tools/formulas/rule_versions.py reads them from
+# /app/fee/jurisdictions). Only the JSON is needed, but the folder is small.
+COPY fee/jurisdictions/ ./fee/jurisdictions/
 COPY models/senti_ml/__init__.py      ./senti_ml/__init__.py
 
 RUN chown -R fee:fee /app && chmod -R 550 /app

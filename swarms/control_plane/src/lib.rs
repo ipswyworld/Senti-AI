@@ -49,7 +49,8 @@ pub use types::{ScheduleType, Priority, SwarmType, CustomerSwarm, MissionState, 
 pub use errors::SwarmControlError;
 pub use telemetry::SwarmTelemetry;
 pub use config::SwarmConfig;
-pub use coordinator::SwarmCoordinator;
+pub use coordinator::{SwarmCoordinator, CoordinatedTask, CoordinationError, CoordinationPlan, MAX_DELEGATION_DEPTH, MAX_MISSION_TASKS};
+pub use mission_dispatcher::MissionDispatchState;
 pub use priority::SwarmPriorityManager;
 pub use scheduler::SwarmScheduler;
 pub use recovery::SwarmRecoveryManager;

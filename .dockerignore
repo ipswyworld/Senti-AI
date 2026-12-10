@@ -1,0 +1,6 @@
+# Keep the build context small; none of this is needed to build any image.
+.git
+**/target
+**/node_modules
+graphify-out
+senti-obsidian

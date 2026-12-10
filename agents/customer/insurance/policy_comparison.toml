@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "insurance"
-purpose        = "Provide policy comparison capabilities within the insurance domain."
+purpose        = "Laying out two or more insurance quotes or policies side by side on cover, limits, exclusions, excess, waiting periods and price, from documents or details the user provides."
 responsibilities = [
     "Execute policy comparison tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
@@ -47,6 +47,18 @@ timeout_ms    = 8000
 
 [[tools]]
 tool_key      = "analytics.kpi_calculator"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "know.regulation_lookup"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "gen.pdf_summary"
 required      = false
 max_retries   = 2
 timeout_ms    = 8000

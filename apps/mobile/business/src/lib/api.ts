@@ -13,11 +13,12 @@
 // constant below rather than an env-var read that would silently no-op
 // without native setup. Swap this for react-native-config once this
 // app gets the same native scaffolding treatment personal did.
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createSecureTokenStore } from './secureToken';
 
 export const API_BASE_URL = 'http://10.0.2.2:8000'; // Android emulator loopback to host; override for device/iOS testing
 
-const TOKEN_KEY = 'senti_business_token';
+// The session token lives in the platform keystore, not AsyncStorage (see secureToken.ts).
+const tokenStore = createSecureTokenStore('senti.business.session', 'senti_business_token');
 
 export class ApiError extends Error {
   status: number;
@@ -28,9 +29,9 @@ export class ApiError extends Error {
   }
 }
 
-export const getToken = () => AsyncStorage.getItem(TOKEN_KEY);
-export const setToken = (token: string) => AsyncStorage.setItem(TOKEN_KEY, token);
-export const clearToken = () => AsyncStorage.removeItem(TOKEN_KEY);
+export const getToken = tokenStore.getToken;
+export const setToken = tokenStore.setToken;
+export const clearToken = tokenStore.clearToken;
 
 async function sentiFetch(path: string, options: RequestInit = {}): Promise<any> {
   const token = await getToken();

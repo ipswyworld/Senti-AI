@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "retail"
-purpose        = "Provide promotion capabilities within the retail domain."
+purpose        = "Planning and evaluating discounts, bundles and offers: the extra sales needed to pay for a discount, the margin effect, and whether a past promotion worked."
 responsibilities = [
     "Execute promotion tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
@@ -41,6 +41,24 @@ timeout_ms    = 8000
 
 [[tools]]
 tool_key      = "gen.chart_trend"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "analytics.breakeven"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.vat"
+required      = false
+max_retries   = 2
+timeout_ms    = 8000
+
+[[tools]]
+tool_key      = "fee.tot"
 required      = false
 max_retries   = 2
 timeout_ms    = 8000

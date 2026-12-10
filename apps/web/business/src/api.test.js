@@ -3,6 +3,10 @@ import { authHeader, callsTo, jsonResponse, mockFetch } from '../../test-utils/f
 import {
   ApiError,
   approveRequest,
+  changeMemberRole,
+  downloadVatExport,
+  issueInvoice,
+  parseErrorBody,
   authMe,
   getToken,
   listApprovals,
@@ -129,5 +133,60 @@ describe('request shaping', () => {
     const [[, init]] = callsTo(fetchMock, '/api/v2/workspace/ledger/sale');
     expect(init.method).toBe('POST');
     expect(JSON.parse(init.body)).toEqual(input);
+  });
+});
+
+describe('A-45 error shapes and requests', () => {
+  it('the workspace role gate keeps its message, code and roles (it used to surface "workspace_role_required")', async () => {
+    mockFetch({ '/x': jsonResponse({
+      error: 'workspace_role_required',
+      message: 'This needs the accountant role or higher in this workspace; you are cashier.',
+      required_role: 'accountant',
+      your_role: 'cashier',
+    }, { status: 403 }) });
+    const err = await sentiFetch('/x').catch((e) => e);
+    expect(err).toMatchObject({
+      status: 403,
+      code: 'workspace_role_required',
+      requiredRole: 'accountant',
+      yourRole: 'cashier',
+      message: 'This needs the accountant role or higher in this workspace; you are cashier.',
+    });
+  });
+
+  it('business engine (FastAPI) errors read their detail', async () => {
+    mockFetch({ '/a': jsonResponse({ detail: 'a line discount cannot exceed the line amount' }, { status: 400 }) });
+    expect((await sentiFetch('/a').catch((e) => e)).message).toBe('a line discount cannot exceed the line amount');
+    expect(parseErrorBody({ detail: [{ msg: 'field required' }] }).message).toBe('field required');
+    expect(parseErrorBody({ error: { code: 'FORBIDDEN', message: 'nope' } })).toMatchObject({ code: 'FORBIDDEN', message: 'nope' });
+  });
+
+  it('invoice actions always send a JSON object body and never a tenant_id', async () => {
+    const fetchMock = mockFetch({ 'POST /api/v2/business/invoices/i1/issue': {} });
+    await issueInvoice('i1');
+    const [[url, init]] = callsTo(fetchMock, '/api/v2/business/invoices/i1/issue');
+    expect(JSON.parse(init.body)).toEqual({});
+    expect(url.searchParams.get('tenant_id')).toBeNull();
+  });
+
+  it('downloadVatExport returns the CSV blob and the server file name', async () => {
+    document.cookie = 'senti_business_token=tok; path=/';
+    const fetchMock = mockFetch({
+      '/api/v2/business/kra/vat-export': new Response('a,b\n', { status: 200, headers: { 'Content-Disposition': 'attachment; filename="vat_purchases_2026-11.csv"' } }),
+    });
+    const { blob, filename } = await downloadVatExport('2026-11', 'purchases');
+    expect(filename).toBe('vat_purchases_2026-11.csv');
+    expect(await blob.text()).toBe('a,b\n');
+    const [[url, init]] = callsTo(fetchMock, '/api/v2/business/kra/vat-export');
+    expect(url.searchParams.get('register')).toBe('purchases');
+    expect(authHeader(init)).toBe('Bearer tok');
+  });
+
+  it('changeMemberRole is a PATCH with the role only', async () => {
+    const fetchMock = mockFetch({ 'PATCH /api/v2/tenant/users/h1/role': { role: 'cashier' } });
+    await changeMemberRole('h1', 'cashier');
+    const [[, init]] = callsTo(fetchMock, '/api/v2/tenant/users/h1/role');
+    expect(init.method).toBe('PATCH');
+    expect(JSON.parse(init.body)).toEqual({ role: 'cashier' });
   });
 });

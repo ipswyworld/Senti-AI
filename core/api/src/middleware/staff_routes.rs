@@ -17,7 +17,7 @@
 //   3. it is an operator action, not a customer-owned one.
 // Deliberately NOT listed, because they are customer-facing or use the caller's identity properly:
 //   /api/v2/data-platform/sharing-requests/*  (a data owner consents or denies)
-//   /api/v2/runtime/dispatch, /api/v2/onboarding/:id/{documents,assess}, /api/v2/customer-success/signals
+//   /api/v2/onboarding/:id/{documents,assess}, /api/v2/customer-success/signals
 // so a prefix lock would have broken real features. Method + exact pattern only.
 //
 // Routes that still ignore their token but need a tenant-role decision rather than "staff" (business
@@ -36,13 +36,6 @@ const PUBLIC_ADMIN_PATHS: &[&str] = &[];
 
 /// (HTTP method, path pattern). A `:name` segment matches any single non-empty segment.
 const STAFF_ONLY_ROUTES: &[(&str, &str)] = &[
-    // runtime pool / quota / monitoring (platform operations)
-    ("GET", "/api/v2/runtime/pool/stats"),
-    ("GET", "/api/v2/runtime/pool/:agent_role/stats"),
-    ("POST", "/api/v2/runtime/pool/:agent_role/return/:slot_id"),
-    ("GET", "/api/v2/runtime/quota/:tenant_id"),
-    ("POST", "/api/v2/runtime/quota/:tenant_id"),
-    ("GET", "/api/v2/runtime/monitoring/alerts"),
     // data platform: backups, pipelines, datasets, benchmarks, embedding models, features
     ("GET", "/api/v2/data-platform/backup-jobs"),
     ("POST", "/api/v2/data-platform/backup-jobs"),
@@ -80,6 +73,23 @@ const STAFF_ONLY_ROUTES: &[(&str, &str)] = &[
     ("GET", "/api/v2/team/roles"),
     ("POST", "/api/v2/team/jit-requests"),
     ("POST", "/api/v2/team/jit-requests/:id/approve"),
+    // A-60 (2026-12): internal workspace tools over Senti's own staff tables (team_members, work_tasks, platform_roles,
+    // decision_log, activity_timeline), cross-tenant operator views (security events by any tenant_id, request
+    // replay, key rotations, feature store, universal search). Their handlers take no identity and no app calls them.
+    ("GET", "/api/v2/my-day"),
+    ("GET", "/api/v2/work-inbox"),
+    ("POST", "/api/v2/work-inbox/:id/action"),
+    ("POST", "/api/v2/work-inbox/:id/dismiss"),
+    ("GET", "/api/v2/decisions"),
+    ("POST", "/api/v2/decisions"),
+    ("GET", "/api/v2/timeline"),
+    ("GET", "/api/v2/security/events"),
+    ("GET", "/api/v2/observability/replay"),
+    ("GET", "/api/v2/observability/replay/:request_id"),
+    ("GET", "/api/v2/data-platform/key-rotations"),
+    ("GET", "/internal/features/:feature_name/:entity_key"),
+    ("GET", "/api/v2/search/universal"),
+    ("GET", "/api/v2/command-palette/search"),
     // payouts: these SEND money out of the platform's own account to any phone number, took no identity at all, and
     // nothing in the customer or staff apps calls them. A customer has no business disbursing Senti's float.
     // (They also still lack a second-person approval: tracked in the queue under A-60.)
@@ -87,7 +97,8 @@ const STAFF_ONLY_ROUTES: &[(&str, &str)] = &[
     ("POST", "/api/v2/momo/transfer"),
 ];
 
-fn matches_pattern(pattern: &str, path: &str) -> bool {
+/// Shared with workspace_roles.rs.
+pub(crate) fn matches_pattern(pattern: &str, path: &str) -> bool {
     let mut pat = pattern.split('/');
     let mut seg = path.split('/');
     loop {
@@ -134,11 +145,9 @@ mod tests {
     #[test]
     fn operator_routes_are_staff_only() {
         for (method, path) in [
-            ("POST", "/api/v2/runtime/quota/tenant-42"),
-            ("GET", "/api/v2/runtime/quota/tenant-42"),
-            ("GET", "/api/v2/runtime/pool/stats"),
-            ("POST", "/api/v2/runtime/pool/tax.vat/return/7"),
             ("POST", "/api/v2/data-platform/backup-jobs"),
+            ("GET", "/api/v2/data-catalog/ds-1/schema"),
+            ("POST", "/api/v2/customer-success/signals/7/resolve"),
             ("POST", "/api/v2/data-platform/pipeline-jobs/9/complete"),
             ("POST", "/api/v2/security/siem/run-correlation"),
             ("GET", "/api/v2/observability/replay/req-1/preview"),
@@ -156,7 +165,6 @@ mod tests {
             ("POST", "/api/v2/data-platform/sharing-requests/5/consent"),   // a data owner consents
             ("POST", "/api/v2/data-platform/sharing-requests/5/deny"),
             ("GET", "/api/v2/data-platform/sharing-requests"),
-            ("POST", "/api/v2/runtime/dispatch"),
             ("POST", "/api/v2/onboarding"),                                  // start onboarding
             ("POST", "/api/v2/onboarding/abc/documents"),                    // submit own documents
             ("POST", "/api/v2/onboarding/abc/assess"),
@@ -176,15 +184,15 @@ mod tests {
         assert!(is_staff_only("GET", "/api/v2/data-platform/datasets"));
         assert!(!is_staff_only("POST", "/api/v2/data-platform/datasets"));
         // CORS preflight must never be blocked
-        assert!(!is_staff_only("OPTIONS", "/api/v2/runtime/quota/tenant-42"));
-        assert!(is_staff_only("post", "/api/v2/runtime/quota/tenant-42"), "method match is case-insensitive");
+        assert!(!is_staff_only("OPTIONS", "/api/v2/onboarding/abc/decide"));
+        assert!(is_staff_only("post", "/api/v2/onboarding/abc/decide"), "method match is case-insensitive");
     }
 
     #[test]
     fn wildcards_match_exactly_one_non_empty_segment() {
-        assert!(!is_staff_only("POST", "/api/v2/runtime/quota/"), "empty tenant id is not a match");
-        assert!(!is_staff_only("POST", "/api/v2/runtime/quota/a/b"), "extra segment is not a match");
-        assert!(!is_staff_only("POST", "/api/v2/runtime/quota"), "missing segment is not a match");
+        assert!(!is_staff_only("POST", "/api/v2/onboarding//decide"), "empty id is not a match");
+        assert!(!is_staff_only("POST", "/api/v2/onboarding/a/b/decide"), "extra segment is not a match");
+        assert!(!is_staff_only("POST", "/api/v2/onboarding/decide"), "missing segment is not a match");
         assert!(!is_staff_only("POST", "/api/v2/onboarding/abc/decide/extra"));
     }
 

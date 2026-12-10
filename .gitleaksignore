@@ -1,0 +1,3 @@
+# Test fixtures: fake Stripe-shaped key returned by a mocked fetch in the developer portal test.
+3ba0d79966ff6f8d12b0a6bb2b755ca7511c4a3a:apps/web/developer_portal/src/App.test.jsx:stripe-access-token:142
+3ba0d79966ff6f8d12b0a6bb2b755ca7511c4a3a:apps/web/developer_portal/src/App.test.jsx:stripe-access-token:150

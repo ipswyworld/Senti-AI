@@ -445,6 +445,9 @@ SIE
    contract must specify the parallel fan-out over the frozen Σ, the
    deterministic merge order, and how claims are recorded so a replay is
    reproducible (see "Design decisions recorded at v3").
+   **Decided 2026-12-10 (owner): advisory, refuse on conflict.** Claims are
+   recorded in a versioned claim log before `M`/`V`; agents never change `D`'s
+   number; a high-confidence claim contradicting `D` yields `Refused(reason, ρ)`.
 7. ❌ **Full Evidence Graph** — the minimal fact schema (#3) is a narrower,
    more urgent subset of this; the full graph (dependency tracing,
    contradiction detection across facts) is still just the original design.

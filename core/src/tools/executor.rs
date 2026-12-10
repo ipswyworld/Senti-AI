@@ -18,6 +18,18 @@ impl ToolExecutor {
     pub async fn execute(input: ToolInput, pg: Option<&sqlx::PgPool>) -> Result<ToolOutput, CoreError> {
         let start_time = Instant::now();
 
+        // 0. P0-3 backstop: a tool that moves money runs only through an approved agent action. Agent calls reach
+        // this executor only after the approval gate (agent_governance.rs) has allowed them; the planner, the chat
+        // pipeline and the response composer call as User with tool names chosen from model or planner output and
+        // have no gate, so they are refused here.
+        // W12 widened this from money tools to every registered Action-tier tool (SideEffect::External).
+        if super::tiers::needs_approved_agent_path(&input.tool_name) && !matches!(input.caller, ToolCaller::Agent { .. }) {
+            return Err(CoreError::PermissionDenied(format!(
+                "'{}' moves money or acts outside Senti and can only run through an agent action a person has approved",
+                input.tool_name
+            )));
+        }
+
         // 1. Resolve tool definition
         let tool_def = TOOL_REGISTRY.get(&input.tool_name)
             .ok_or_else(|| CoreError::CapabilityNotFound(input.tool_name.clone()))?;
