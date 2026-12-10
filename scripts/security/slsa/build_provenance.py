@@ -35,12 +35,24 @@ def sha256_file(path: str) -> str:
     return h.hexdigest()
 
 
-def generate_provenance(artifact_path: str, builder_id: str = "senti-local-build") -> dict:
-    artifact = Path(artifact_path)
-    if not artifact.exists():
-        raise FileNotFoundError(f"Artifact not found: {artifact_path}")
+def generate_provenance(artifact_path: str, builder_id: str = "senti-local-build",
+                        digest: str | None = None, output_path: str | None = None) -> dict:
+    """Provenance for a local file, or for a pushed container image.
 
-    digest  = sha256_file(artifact_path)
+    For an image, pass the registry reference as artifact_path and the
+    sha256 digest the registry returned (e.g. docker/build-push-action's
+    `digest` output); there is no local file to hash.
+    """
+    artifact = Path(artifact_path)
+    if digest:
+        digest = digest.split(":", 1)[1] if digest.startswith("sha256:") else digest
+        subject_name = artifact_path.split("@", 1)[0]
+    else:
+        if not artifact.exists():
+            raise FileNotFoundError(f"Artifact not found: {artifact_path}")
+        digest = sha256_file(artifact_path)
+        subject_name = artifact.name
+
     commit  = git_commit_sha()
     repo    = git_repo_url()
     now_utc = datetime.now(timezone.utc).isoformat()
@@ -48,7 +60,7 @@ def generate_provenance(artifact_path: str, builder_id: str = "senti-local-build
     provenance = {
         "_type":    "https://in-toto.io/Statement/v0.1",
         "subject": [{
-            "name":   artifact.name,
+            "name":   subject_name,
             "digest": {"sha256": digest},
         }],
         "predicateType": "https://slsa.dev/provenance/v0.2",
@@ -90,7 +102,7 @@ def generate_provenance(artifact_path: str, builder_id: str = "senti-local-build
         },
     }
 
-    output_path = f"{artifact_path}.provenance.json"
+    output_path = output_path or f"{artifact_path}.provenance.json"
     with open(output_path, "w") as f:
         json.dump(provenance, f, indent=2)
 
@@ -101,7 +113,13 @@ def generate_provenance(artifact_path: str, builder_id: str = "senti-local-build
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        logger.error("Usage: python build_provenance.py <artifact_path>")
+    import argparse
+    ap = argparse.ArgumentParser(description="Generate SLSA provenance for a file or a pushed image")
+    ap.add_argument("artifact", help="local file path, or an image reference when --digest is given")
+    ap.add_argument("--digest", help="sha256 digest of a pushed image (no local file is read)")
+    ap.add_argument("--out", help="where to write the provenance JSON (default: <artifact>.provenance.json)")
+    args = ap.parse_args()
+    if args.digest is None and not Path(args.artifact).exists():
+        logger.error("Artifact not found: %s (for an image, pass --digest)", args.artifact)
         sys.exit(1)
-    generate_provenance(sys.argv[1])
+    generate_provenance(args.artifact, digest=args.digest, output_path=args.out)
