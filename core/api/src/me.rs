@@ -666,6 +666,7 @@ const EXPORT_USER_TABLES: &[&str] = &[
     "decision_records", "fee_calculation_log", "ai_tool_calls", "search_query_log", "api_usage_log", "ab_results",
     "backtests", "omni_events", "channel_identities", "mcp_connections", "artifact_edit_log", "sandbox_sessions",
     "privacy_dsr_requests", "audit_log", "session_audit", "review_queue", "agent_memory", "agent_schedules",
+    "agent_missions",
 ];
 
 /// `user_hash` tables the generic export intentionally does NOT include, each with the reason. `users`, `threads`
@@ -704,6 +705,8 @@ const ERASE_DELETE: &[&str] = &[
     "item_usage_events", "channel_identities", "mcp_connections", "artifact_edit_log", "artifact_presence",
     "sandbox_sessions", "passkey_challenges", "user_security_attributes", "stepup_events", "backtests", "omni_events",
     "search_query_log", "ab_results", "documents", "review_queue",
+    // W24: a user's agent missions (goal text, agent answers); tasks and checkpoints cascade with them
+    "agent_missions",
 ];
 
 /// Records the business or the law needs to keep (money, security audit, decisions, evidence): the rows stay but

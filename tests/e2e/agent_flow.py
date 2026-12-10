@@ -8,6 +8,8 @@ Proves, over real HTTP and by reading the database afterwards, what the unit tes
      a different person approves; the action executes at most once
   4. a tool the agent is not bound to is refused (never executed), even when the model asks for an internal one
   5. a tenant studio agent runs through the same governed loop
+  6. a dispatched mission (W24/W10): a 2-agent swarm runs task by task, hands the first answer to the second, records
+     checkpoints and audits every run with the mission_id; a mission that reaches a money tool pauses for approval
 
   JWT_SECRET=... BASE=http://127.0.0.1:8765 python tests/e2e/agent_flow.py     (backend on :8765, fake worker on :8100)
 """
@@ -124,6 +126,46 @@ def main():
               s == 200 and [t["tool_key"] for t in b.get("tools_invoked", [])] == ["fee.vat"] and b.get("stop_reason") == "completed", (s, b))
         kinds = sql(f"select string_agg(kind, ',' order by audit_id) from agent_run_audit where run_id = '{b.get('run_id')}'")
         check("and its run is audited too", "tool_allowed" in kinds and kinds.endswith("run_finished"), kinds)
+
+    # 6 -- missions: a swarm run on demand, and a mission paused by the approval gate ---------------------------
+    def wait_mission(mid):
+        for _ in range(60):
+            s, b = call("GET", f"/api/v2/missions/{mid}", alice)
+            if s == 200 and b.get("status") in ("completed", "failed", "paused", "cancelled"):
+                return b
+            time.sleep(1)
+        return b
+
+    s, b = call("POST", "/api/v2/missions", alice, {"goal": "Calculate the vat on 1000 please", "tasks": [
+        {"agent_key": "tax.vat"}, {"agent_key": "tax.paye", "input": "Summarise what the VAT agent found", "depends_on": [0]}]})
+    mid = b.get("mission_id") if isinstance(b, dict) else None
+    check("a swarm mission is dispatched (202)", s == 202 and mid, (s, b))
+    if mid:
+        m = wait_mission(mid)
+        check("the mission completes, both tasks in order", m.get("status") == "completed"
+              and [t["status"] for t in m.get("tasks", [])] == ["completed", "completed"], m)
+        states = [c["state"] for c in m.get("checkpoints", [])]
+        check("checkpoints trace the run", states[:3] == ["queued", "dispatched", "running"] and states[-1] == "completed", states)
+        runs = sql(f"select count(distinct run_id) from agent_run_audit where mission_id = '{mid}'")
+        check("every agent run in the mission is audited with its mission_id", runs == "2", runs)
+        s, _ = call("GET", f"/api/v2/missions/{mid}", bob)
+        check("another user cannot see the mission", s == 404, s)
+        s, _ = call("POST", f"/api/v2/missions/{mid}/cancel", alice, {})
+        check("a finished mission cannot be cancelled (409)", s == 409, s)
+
+    s, b = call("POST", "/api/v2/missions", alice, {"goal": "Please pay the supplier now", "agent_key": "banking.payment"})
+    mid = b.get("mission_id") if isinstance(b, dict) else None
+    if mid:
+        m = wait_mission(mid)
+        task = (m.get("tasks") or [{}])[0]
+        check("a mission that reaches a money tool pauses; nothing executed, an approval request exists",
+              m.get("status") == "paused" and task.get("status") == "approval_pending" and task.get("approval_request_id"), m)
+    else:
+        check("the payment mission is dispatched", False, (s, b))
+
+    s, b = call("POST", "/api/v2/missions", alice, {"goal": "x", "tasks": [
+        {"agent_key": "tax.vat"}, {"agent_key": "tax.paye", "depends_on": [0]}, {"agent_key": "tax.vat", "depends_on": [1]}]})
+    check("a delegation cycle A -> B -> A is rejected before anything runs", s == 400, (s, b))
 
     failed = results.count(False)
     print(f"\n{len(results) - failed}/{len(results)} passed" + (f"; {failed} FAILED" if failed else ""))

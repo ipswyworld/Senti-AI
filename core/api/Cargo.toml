@@ -31,6 +31,10 @@ senti-agent-registry = { path = "../../agents/registry" }
 # agents/runtime — this is a normal diamond dependency, same rationale
 # as the agent-base/agent-registry comment above.
 senti-swarm-missions = { path = "../../swarms/missions" }
+# W24/W10 (2026-12): agent_missions.rs runs dispatched missions through the control plane's SwarmCoordinator,
+# MissionDispatchState table, SwarmSupervisor and MissionPlanner (on demand; nothing is booted). senti_core already
+# depends on this crate, so this adds no new build.
+senti-swarm-control = { path = "../../swarms/control_plane" }
 # W23/W20 (2026-12): senti-swarm-control, senti-agent-{lifecycle,monitoring,security}, senti-fleet-runtime
 # and senti-agent-runtime were only used by the removed agent_ops.rs/runtime_ops.rs routes and the
 # resident SentiAgentSystem boot. senti_core still uses some of them for the platform.* tools.

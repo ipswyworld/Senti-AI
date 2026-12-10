@@ -430,6 +430,10 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/agents/schedules",                  post(crate::agent_scheduler::create_agent_schedule).get(crate::agent_scheduler::list_agent_schedules))
         .route("/api/v2/agents/schedules/:id",              delete(crate::agent_scheduler::disable_agent_schedule))
         .route("/api/v2/agents/approvals/:request_id/execute", post(crate::agent_governance::execute_approved_tool))
+        // W24/W10: mission dispatch (one agent or a swarm), on demand through the governed invoke path
+        .route("/api/v2/missions",                          post(crate::agent_missions::dispatch_mission).get(crate::agent_missions::list_missions))
+        .route("/api/v2/missions/:id",                      get(crate::agent_missions::get_mission))
+        .route("/api/v2/missions/:id/cancel",               post(crate::agent_missions::cancel_mission))
         // Reliability (task #322): real Cloud SQL replica-promotion trigger,
         // closing disaster_recovery.md's manual runbook step 2. Gated to
         // superadmin/sre/cto staff roles inside the handler itself.

@@ -22,9 +22,10 @@ impl ToolExecutor {
         // this executor only after the approval gate (agent_governance.rs) has allowed them; the planner, the chat
         // pipeline and the response composer call as User with tool names chosen from model or planner output and
         // have no gate, so they are refused here.
-        if super::money::needs_approved_agent_path(&input.tool_name) && !matches!(input.caller, ToolCaller::Agent { .. }) {
+        // W12 widened this from money tools to every registered Action-tier tool (SideEffect::External).
+        if super::tiers::needs_approved_agent_path(&input.tool_name) && !matches!(input.caller, ToolCaller::Agent { .. }) {
             return Err(CoreError::PermissionDenied(format!(
-                "'{}' moves money and can only run through an agent action a person has approved",
+                "'{}' moves money or acts outside Senti and can only run through an agent action a person has approved",
                 input.tool_name
             )));
         }

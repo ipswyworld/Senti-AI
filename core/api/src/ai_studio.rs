@@ -262,7 +262,7 @@ pub async fn invoke_studio_agent(
     prompt.push_str("\n\nNever invent numbers, dates, or facts you were not given. If you don't know something, say so plainly.");
 
     let label = format!("studio:{}", row.agent_key);
-    let (governance, tenant_key) = crate::agent_governance::begin_governed_run(&state, &claims, &label, false).await?;
+    let (governance, tenant_key) = crate::agent_governance::begin_governed_run(&state, &claims, &label, false, &[]).await?;
     let llm = crate::agent_bridge::InferenceLlmPort::new(state.inference.clone());
     let tools = crate::agent_bridge::ExecutorToolPort::new(state.pg.clone(), claims.sub.clone());
     let task = AgentTask {

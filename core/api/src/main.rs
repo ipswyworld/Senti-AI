@@ -68,6 +68,8 @@ mod agent_governance;
 mod agent_memory;
 mod agent_scheduler;
 mod agent_invocation;
+// W24/W10: mission dispatch run through swarms/control_plane's orchestrators.
+mod agent_missions;
 // Layer 14: channels/api/ (the real "api" ChannelType, never populated)
 // and channels/portal/ (real tenant self-service channel config).
 mod channels_api;

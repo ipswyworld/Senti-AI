@@ -10,7 +10,7 @@ responsibilities = [
     "Report status and results to supervising coordinator",
 ]
 skills       = ["banking.payment"]
-capabilities = ["can_reason","can_use_tools","can_store_memory"]
+capabilities = ["can_reason","can_use_tools","can_store_memory","can_transact"]   # W12: bound to payments.mpesa_stk_push (always approval-held)
 collaborators = []
 system_prompt_ref = "prompts/banking_payment.md"
 version = "1.0.0"

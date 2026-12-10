@@ -181,6 +181,18 @@ pub async fn run_platform_agent(
     agent_key: &str,
     input: String,
 ) -> Result<(axum::http::StatusCode, Json<serde_json::Value>), AppError> {
+    run_platform_agent_for_mission(state, claims, agent_key, input, None).await
+}
+
+/// `run_platform_agent` as one task of a dispatched mission (W24/W10): identical governance, and every audit row the
+/// run writes carries `mission_id`.
+pub async fn run_platform_agent_for_mission(
+    state: &AppState,
+    claims: &Claims,
+    agent_key: &str,
+    input: String,
+    mission_id: Option<String>,
+) -> Result<(axum::http::StatusCode, Json<serde_json::Value>), AppError> {
     let def = senti_core::tools::platform_state::AGENT_REGISTRY.get(agent_key)
         .ok_or_else(|| AppError::NotFound(format!("agent '{}' not found in the real agent registry", agent_key)))?;
 
@@ -236,7 +248,7 @@ pub async fn run_platform_agent(
 
     // W22 + W2/W5/W6: budget refusal before any model call, bounded steps, permission gate, audit trail.
     let (governance, tenant_key) = crate::agent_governance::begin_governed_run(
-        state, claims, agent_key, def.permissions.requires_approval,
+        state, claims, agent_key, def.permissions.requires_approval, &def.capabilities,
     ).await?;
 
     // W11: the agent's declared [memory] block, bound to THIS caller's tenant and user, so it can only ever recall and
@@ -247,7 +259,7 @@ pub async fn run_platform_agent(
     );
 
     let task = AgentTask {
-        input, tenant_id, mission_id: None,
+        input, tenant_id, mission_id,
         actor: Some(claims.sub.clone()), governance: Some(governance), memory: Some(memory),
     };
     let output = agent.execute(task).await
@@ -350,6 +362,11 @@ pub async fn get_agent_definition(
         "key": def.key, "display_name": def.display_name, "department": def.department,
         "purpose": def.purpose, "is_active": def.is_active,
         "tools": def.tools.iter().map(|t| t.tool_key.clone()).collect::<Vec<_>>(),
+        // W12: what each bound tool can do (read_only / calculation / action); action tools are always approval-held
+        "tool_tiers": def.tools.iter()
+            .map(|t| (t.tool_key.clone(), json!(senti_core::tools::tiers::tier_of(&t.tool_key).as_str())))
+            .collect::<serde_json::Map<String, serde_json::Value>>(),
+        "capabilities": def.capabilities,
         "template": format!("{:?}", def.template),
     })))
 }
