@@ -78,9 +78,12 @@ fn amortization_first_row_of_a_12_percent_loan() {
 #[test]
 fn loan_to_value_in_percent() {
     use lending::formulas::{LTVInput, LoanToValueRatioFormula};
-    // 800k on a 1m asset. Note: the value comes back in a field named `apr_pct` (wrong output type; queue F-3)
+    // 800,000 / 1,000,000 x 100 = 80%. Fixed (queue F-3): the result used to come back in an `APROutput { apr_pct }`,
+    // labelling a loan-to-value ratio as an APR; it is now a plain `ValueOutput { value }`.
     let out = check(LoanToValueRatioFormula, LTVInput { loan_amount: 800_000.0, asset_value: 1_000_000.0 });
-    assert_eq!(out.apr_pct, 80.00);
+    assert_eq!(out.value, 80.00);
+    let as_json = serde_json::to_value(&out).unwrap();
+    assert!(as_json.get("apr_pct").is_none() && as_json.get("value").is_some(), "LTV must not be serialised as an APR: {as_json}");
 }
 
 // ---- capital markets, accounting, insurance --------------------------------------------------------------------------
@@ -108,10 +111,20 @@ fn insurance_loss_and_combined_ratio() {
 }
 
 #[test]
-fn cash_on_cash_return_actually_computes_gross_rental_yield() {
-    use real_estate::formulas::{CashOnCashReturnFormula, YieldInput};
-    // DEFECT pinned (queue F-3): true cash-on-cash is annual pre-tax cash flow / cash invested. This formula divides
-    // gross rent by property value (gross yield): 12,000 / 200,000 = 6%. Pinned so a fix is a deliberate change.
-    let out = check(CashOnCashReturnFormula, YieldInput { annual_rent: 12_000.0, property_value: 200_000.0 });
-    assert_eq!(out.value, 6.00);
+fn cash_on_cash_return_is_cash_flow_over_cash_invested() {
+    use real_estate::formulas::{CashOnCashInput, CashOnCashReturnFormula, PropertyGrossRentalYieldFormula, YieldInput};
+    // Fixed (queue F-3): cash-on-cash used to take `YieldInput { annual_rent, property_value }`, i.e. gross rent over
+    // property value, which is gross rental yield. Textbook cash-on-cash = annual pre-tax cash flow / cash invested.
+    // A 500,000 property bought with 125,000 cash (100,000 down + 25,000 closing costs) and a 375,000 loan.
+    // Gross rent 60,000; operating costs 20,000 -> NOI 40,000; debt service 30,000 -> pre-tax cash flow 10,000.
+    // Cash-on-cash = 10,000 / 125,000 = 8.00%. Gross yield on the same deal = 60,000 / 500,000 = 12.00%.
+    let coc = check(CashOnCashReturnFormula, CashOnCashInput { annual_pre_tax_cash_flow: 10_000.0, total_cash_invested: 125_000.0 });
+    assert_eq!(coc.value, 8.00);
+    let gross = check(PropertyGrossRentalYieldFormula, YieldInput { annual_rent: 60_000.0, property_value: 500_000.0 });
+    assert_eq!(gross.value, 12.00);
+    // a property that loses money after debt service has a negative cash-on-cash return, not a validation error:
+    // -5,000 / 125,000 = -4.00%
+    let negative = check(CashOnCashReturnFormula, CashOnCashInput { annual_pre_tax_cash_flow: -5_000.0, total_cash_invested: 125_000.0 });
+    assert_eq!(negative.value, -4.00);
+    assert!(CashOnCashReturnFormula.validate(&CashOnCashInput { annual_pre_tax_cash_flow: 1.0, total_cash_invested: 0.0 }).is_err());
 }

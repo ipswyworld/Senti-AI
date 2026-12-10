@@ -436,7 +436,8 @@ impl Formula for AdjustableRateMortgagePaymentFormula {
 
         Ok(ARMOutput {
             new_payment: round_2(pmt),
-            fully_indexed_rate: round_2(fir),
+            // a decimal rate: round_2 would turn 6.25% (0.0625) into 0.06, so keep 6 decimals (queue F-3)
+            fully_indexed_rate: (fir * 1_000_000.0).round() / 1_000_000.0,
         })
     }
 
@@ -553,6 +554,8 @@ impl Formula for AnnualPercentageRateFormula {
 
 // ────────────────────────────────────────────────────────
 // 8. Loan to Value Ratio (LTV)
+// Returns a plain `ValueOutput { value }` (LTV in percent). It used to reuse `APROutput { apr_pct }`, which mislabelled
+// the result as an APR (queue F-3).
 // ────────────────────────────────────────────────────────
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -565,7 +568,7 @@ pub struct LoanToValueRatioFormula;
 
 impl Formula for LoanToValueRatioFormula {
     type Input = LTVInput;
-    type Output = APROutput;
+    type Output = ValueOutput;
 
     fn metadata(&self) -> FormulaMetadata {
         FormulaMetadata {
@@ -589,7 +592,7 @@ impl Formula for LoanToValueRatioFormula {
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
         let ltv = (input.loan_amount / input.asset_value) * 100.0;
-        Ok(APROutput { apr_pct: round_2(ltv) })
+        Ok(ValueOutput { value: round_2(ltv) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -598,7 +601,7 @@ impl Formula for LoanToValueRatioFormula {
             "LTV = (Loan / Value) * 100",
             "Real estate lending collateral risk standards"
         )
-        .with_step("LTV %", "(Loan / Asset Value) * 100", format!("({} / {}) * 100", input.loan_amount, input.asset_value), format!("{}%", output.apr_pct))
+        .with_step("LTV %", "(Loan / Asset Value) * 100", format!("({} / {}) * 100", input.loan_amount, input.asset_value), format!("{}%", output.value))
     }
 }
 

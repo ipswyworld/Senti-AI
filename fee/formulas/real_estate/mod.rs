@@ -170,10 +170,20 @@ impl Formula for CapitalisationRateFormula {
 // 4. Cash on Cash Return
 // ────────────────────────────────────────────────────────
 
+/// Cash-on-cash return input. Cash-on-cash is annual pre-tax cash flow (rent less operating costs AND debt service)
+/// over the equity actually invested (down payment + closing costs + capex), not rent over property value. It used to
+/// take `YieldInput { annual_rent, property_value }`, which invited callers to pass gross rent and the full price and
+/// so get gross rental yield back (queue F-3). A negative cash flow is a legitimate (negative) return.
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct CashOnCashInput {
+    pub annual_pre_tax_cash_flow: f64,
+    pub total_cash_invested: f64,
+}
+
 pub struct CashOnCashReturnFormula;
 
 impl Formula for CashOnCashReturnFormula {
-    type Input = YieldInput;
+    type Input = CashOnCashInput;
     type Output = ValueOutput;
 
     fn metadata(&self) -> FormulaMetadata {
@@ -191,13 +201,15 @@ impl Formula for CashOnCashReturnFormula {
     }
 
     fn validate(&self, input: &Self::Input) -> Result<(), ValidationError> {
-        senti_fee_validators::require_non_negative(input.annual_rent, "annual_pre_tax_cash_flow")?;
-        senti_fee_validators::require_greater_than_zero(input.property_value, "total_cash_invested")?;
+        if !input.annual_pre_tax_cash_flow.is_finite() {
+            return Err(ValidationError::new("annual_pre_tax_cash_flow must be a finite number"));
+        }
+        senti_fee_validators::require_greater_than_zero(input.total_cash_invested, "total_cash_invested")?;
         Ok(())
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        Ok(ValueOutput { value: round_2((input.annual_rent / input.property_value) * 100.0) })
+        Ok(ValueOutput { value: round_2((input.annual_pre_tax_cash_flow / input.total_cash_invested) * 100.0) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -206,7 +218,7 @@ impl Formula for CashOnCashReturnFormula {
             "Cash on Cash % = (Annual Cash Flow / Total Cash Invested) * 100",
             "Real estate investment analysis guidelines"
         )
-        .with_step("Cash on Cash Return %", "(Cashflow / Cash Invested) * 100", format!("({} / {}) * 100", input.annual_rent, input.property_value), format!("{}%", output.value))
+        .with_step("Cash on Cash Return %", "(Cashflow / Cash Invested) * 100", format!("({} / {}) * 100", input.annual_pre_tax_cash_flow, input.total_cash_invested), format!("{}%", output.value))
     }
 }
 
@@ -1197,7 +1209,8 @@ impl Formula for StampDutyKenyaFormula {
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        let rate = if input.property_value == 1.0 { 0.04 } else { 0.02 };
+        // A-30: the rate comes from the Kenya rule pack in force (shared with the Python engine), not a constant here.
+        let rate = crate::formulas::taxation::formulas::kenya_stamp_duty_rate(input.property_value == 1.0, None)?;
         Ok(ValueOutput { value: round_2(input.annual_rent * rate) })
     }
 
@@ -1207,7 +1220,7 @@ impl Formula for StampDutyKenyaFormula {
             "Stamp Duty = Value * (4% for Urban, 2% for Rural)",
             "Kenya Stamp Duty Act Cap 480"
         )
-        .with_step("Kenya Stamp Duty", "Value * Rate", format!("{} * {}", input.annual_rent, if input.property_value == 1.0 { 0.04 } else { 0.02 }), format!("{}", output.value))
+        .with_step("Kenya Stamp Duty", "Value * Rate", format!("{} * {}", input.annual_rent, crate::formulas::taxation::formulas::kenya_stamp_duty_rate(input.property_value == 1.0, None).map_or_else(|e| e.to_string(), |r| r.to_string())), format!("{}", output.value))
     }
 }
 
