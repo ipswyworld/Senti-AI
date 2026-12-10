@@ -1,6 +1,12 @@
-#[derive(Clone, Debug)]
+/// Gateway configuration. Built by `Config::from_env()` *after* `secrets::load_boot_secrets()` has resolved every
+/// secret from the configured provider (A-06: env / file / gcp / vault) into the process environment, so the secret
+/// fields below hold provider values, not necessarily plain `.env` values. `Debug` is implemented by hand and redacts
+/// every secret field.
+#[derive(Clone)]
 pub struct Config {
     pub env: String,
+    /// Where secrets were loaded from at boot (`SECRETS_PROVIDER`, default `env`).
+    pub secrets_provider: String,
     pub jwt_secret: String,
 
     // WebAuthn
@@ -19,6 +25,27 @@ pub struct Config {
     pub whatsapp_verify_token: String,
     pub whatsapp_token:        String,
     pub whatsapp_phone_number_id: String,
+}
+
+impl std::fmt::Debug for Config {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        const REDACTED: &str = "<redacted>";
+        f.debug_struct("Config")
+            .field("env", &self.env)
+            .field("secrets_provider", &self.secrets_provider)
+            .field("jwt_secret", &REDACTED)
+            .field("webauthn_rp_id", &self.webauthn_rp_id)
+            .field("webauthn_origin", &self.webauthn_origin)
+            .field("google_client_id", &self.google_client_id)
+            .field("google_client_secret", &self.google_client_secret.as_ref().map(|_| REDACTED))
+            .field("oidc_redirect_uri", &self.oidc_redirect_uri)
+            .field("kafka_brokers", &self.kafka_brokers)
+            .field("hash_salt", &REDACTED)
+            .field("whatsapp_verify_token", &REDACTED)
+            .field("whatsapp_token", &REDACTED)
+            .field("whatsapp_phone_number_id", &self.whatsapp_phone_number_id)
+            .finish()
+    }
 }
 
 /// Resolve a required secret from the environment.
@@ -72,8 +99,14 @@ pub(crate) fn random_dev_secret(len: usize) -> String {
 impl Config {
     pub fn from_env() -> Self {
         let env = std::env::var("APP_ENV").unwrap_or_else(|_| "development".to_string());
+        let secrets_provider = std::env::var("SECRETS_PROVIDER")
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+            .map(|v| v.trim().to_ascii_lowercase())
+            .unwrap_or_else(|| "env".to_string());
 
         Self {
+            secrets_provider,
             jwt_secret: require_secret_in_prod(&env, "JWT_SECRET", || random_dev_secret(32)),
             webauthn_rp_id:  std::env::var("WEBAUTHN_RP_ID")
                 .unwrap_or_else(|_| "localhost".to_string()),
@@ -94,5 +127,32 @@ impl Config {
                 .unwrap_or_else(|_| "0000000000".to_string()),
             env,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn debug_redacts_secrets() {
+        let c = Config {
+            env: "development".into(),
+            secrets_provider: "env".into(),
+            jwt_secret: "jwt-value-should-not-print".into(),
+            webauthn_rp_id: "localhost".into(),
+            webauthn_origin: "http://localhost:8000".into(),
+            google_client_id: None,
+            google_client_secret: Some("google-secret-should-not-print".into()),
+            oidc_redirect_uri: "http://localhost".into(),
+            kafka_brokers: "localhost:9092".into(),
+            hash_salt: "salt-should-not-print".into(),
+            whatsapp_verify_token: "verify-should-not-print".into(),
+            whatsapp_token: "token-should-not-print".into(),
+            whatsapp_phone_number_id: "0000000000".into(),
+        };
+        let out = format!("{c:?}");
+        assert!(!out.contains("should-not-print"), "{out}");
+        assert!(out.contains("secrets_provider"));
     }
 }

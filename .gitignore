@@ -6,6 +6,8 @@
 .env*
 !.env.example
 secrets/
+# ...but not the gateway's secret-loading source code (A-06), which is a Rust module, not a secret
+!core/api/src/secrets/
 pki/ca/
 *.key
 

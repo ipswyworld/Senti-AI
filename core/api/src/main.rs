@@ -1,4 +1,6 @@
 mod config;
+// A-06: boot-time secret loading (SECRETS_PROVIDER=env|file|gcp|vault) - see secrets/mod.rs.
+mod secrets;
 mod error;
 mod context_loader;
 mod middleware;
@@ -156,11 +158,24 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // missing production config.
     dotenvy::dotenv().ok();
 
+    // A-06: load every secret from the configured provider (env by default; file / gcp / vault) into the process
+    // environment before anything reads configuration. Refuses to boot production on SECRETS_PROVIDER=env without
+    // ALLOW_ENV_SECRETS=1, on a missing required secret, or on a .env.example placeholder value. Names only, never
+    // values, are reported. Tracing is not up yet, so a failure goes to stderr.
+    let secrets_report = match secrets::load_boot_secrets().await {
+        Ok(report) => report,
+        Err(e) => {
+            eprintln!("FATAL: {e}");
+            return Err(e.into());
+        }
+    };
+
     // Load config
     let config = Arc::new(Config::from_env());
 
     // Initialize logging
     observability::tracing_setup::init(&config.env);
+    secrets_report.log();
 
     // DATABASE_URL/REDIS_URL fall back to a fixed local-dev connection string outside
     // production (must match whatever local Postgres/Redis is actually configured with —
@@ -169,7 +184,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // an unset value is a fatal misconfiguration, not a fallback opportunity.
     let database_url = config::require_secret_in_prod(&config.env, "DATABASE_URL", ||
         "postgres://senti:senti_dev_password@localhost:5432/senti_db".to_string());
-    tracing::info!("Using DATABASE_URL: {}", database_url);
+    // The URL carries the database password: log it redacted.
+    tracing::info!("Using DATABASE_URL: {}", secrets::redact_url(&database_url));
 
     // Connect lazily so compilation check works even if DB is offline.
     // Pool size real fix: this was hardcoded to 5, a dev-laptop number,
