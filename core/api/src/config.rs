@@ -139,7 +139,7 @@ mod tests {
         let c = Config {
             env: "development".into(),
             secrets_provider: "env".into(),
-            jwt_secret: "jwt-value-should-not-print".into(),
+            jwt_secret: "jwt-value-should-not-print".into(), // secret-scan: allow (fake value; the test asserts Debug hides it)
             webauthn_rp_id: "localhost".into(),
             webauthn_origin: "http://localhost:8000".into(),
             google_client_id: None,
