@@ -39,6 +39,11 @@
       "id": "KRA_WHT",
       "title": "KRA withholding tax rates: rental income tax by tax agents 7.5% (residential, from 1 Jan 2024); commercial rent to residents 10%",
       "url": "https://www.kra.go.ke/individual//filing-paying/types-of-taxes/individual-withholding-tax"
+    },
+    {
+      "id": "A30_CARRIED_OVER",
+      "title": "Rates moved here from engine code on 2026-12-10 (queue A-30) with their values unchanged: stamp duty, CGT, corporate tax, DST, VAT registration threshold, withholding by payment type. Every one is listed under unverified.",
+      "url": null
     }
   ],
   "unverified": [
@@ -47,7 +52,13 @@
     "not modelled: insurance relief (15% of NHIF/SHIF and insurance premiums) before 27 Dec 2024",
     "nssf_tiers: Year 4 limits taken from secondary payroll guides citing an NSSF notice of 18 Feb 2026; the notice itself was not read",
     "sha_rate: SHIF KES 300 minimum from memory of the SHIF regulations; not checked against the Gazette",
-    "open-ended: no check was made for Finance Act 2025/2026 changes to PAYE bands, ToT or rental rates"
+    "open-ended: no check was made for Finance Act 2025/2026 changes to PAYE bands, ToT or rental rates",
+    "stamp_duty_rate_urban/rural: 4% in a municipality, 2% elsewhere (Stamp Duty Act Cap 480) carried over from the code that used to hardcode it (Rust real_estate stamp_duty_kenya, Python ke_real_estate.calc_stamp_duty); not checked against the Act (A-30)",
+    "cgt_rate: 15% on the net gain (believed Finance Act 2022, from 1 Jan 2023) carried over from Python ke_real_estate/formula_registry; not checked against the Income Tax Act Eighth Schedule (A-30)",
+    "corporate_tax_rate_resident/non_resident: 30% / 37.5% carried over from Python ke_business.calc_corporate_tax; the non-resident permanent-establishment rate is believed to have been cut to 30% by Finance Act 2023, not checked (A-30)",
+    "digital_service_tax_rate: 1.5% carried over from the Python registry default; DST is believed to have been replaced by a Significant Economic Presence Tax from 27 Dec 2024 (Tax Laws (Amendment) Act 2024); kept unchanged in every version pending a check (A-30)",
+    "vat_registration_threshold: KES 5,000,000 of taxable supplies in 12 months (VAT Act 2013 s.34) carried over from Python vat_kenya; boundary ('exceeds' vs 'or more') not checked (A-30)",
+    "wht_rates_resident/non_resident: carried over unchanged from Python ke_tax_kra._FIXED_WHT (resident) and registry_fallback.withholding_tax (non-resident); none checked against the Income Tax Act Third Schedule (A-30, A-56)"
   ],
   "notes": [
     "NSSF Year 4. Current version."
@@ -111,6 +122,29 @@
     "vat_standard_rate": 0.16,
     "rental_income_tax_residential": 0.075,
     "wht_rent_commercial_resident": 0.1,
+    "wht_rates_resident": {
+      "dividends": 0.05,
+      "interest": 0.15,
+      "royalties": 0.05,
+      "management_fees": 0.05,
+      "professional_fees": 0.05,
+      "contractual_fees": 0.03
+    },
+    "wht_rates_non_resident": {
+      "dividends": 0.15,
+      "interest": 0.15,
+      "royalties": 0.2,
+      "management_fees": 0.2,
+      "professional_fees": 0.2,
+      "rent": 0.3
+    },
+    "stamp_duty_rate_urban": 0.04,
+    "stamp_duty_rate_rural": 0.02,
+    "cgt_rate": 0.15,
+    "corporate_tax_rate_resident": 0.3,
+    "corporate_tax_rate_non_resident": 0.375,
+    "digital_service_tax_rate": 0.015,
+    "vat_registration_threshold": 5000000.0,
     "par_30_limit": 0.05,
     "par_90_limit": 0.03,
     "sasra_core_capital_min": 10000000.0

@@ -1674,3 +1674,103 @@ impl Formula for TaxLossCarryforwardValuationFormula {
         .with_step("DTA Valuation", "Discounted tax shield", format!("Nominal value={}", input.accumulated_losses * input.tax_rate), format!("{}", output.value))
     }
 }
+
+// ────────────────────────────────────────────────────────
+// Kenya entry points on the shared rule packs (queue A-30)
+// ────────────────────────────────────────────────────────
+//
+// The generic formulas above take the rate from the caller. These feed them the Kenya rate held in the rule
+// version in force (fee/jurisdictions/kenya/rules_*.json), the same field the Python engine reads
+// (models/senti_ml/tools/formulas: ke_tax_kra, ke_real_estate, ke_business, both formula_registry copies), so the
+// two engines cannot hold different rates. The algorithm is the generic formula's own `compute`.
+// tests/regression/ke_shared_rates_cross_engine_check.py compares these with the Python output for every version.
+
+fn kenya_rules(as_of: Option<chrono::NaiveDate>) -> Result<senti_fee_jurisdiction::JurisdictionRules, ComputeError> {
+    let date = as_of.unwrap_or_else(senti_fee_jurisdiction::today);
+    senti_fee_jurisdiction::get_rules(Jurisdiction::Kenya, date).map_err(ComputeError::Internal)
+}
+
+fn rate_input(amount: f64, rate: f64) -> CorporateTaxInput {
+    CorporateTaxInput { taxable_income: amount, tax_rate: rate }
+}
+
+/// Kenya stamp duty rate on a property transfer in force on `as_of` (today when None): urban or rural.
+pub fn kenya_stamp_duty_rate(urban: bool, as_of: Option<chrono::NaiveDate>) -> Result<f64, ComputeError> {
+    Ok(kenya_rules(as_of)?.stamp_duty_rate(urban))
+}
+
+/// Kenya stamp duty on a property transfer: value x the urban/rural rate (the `stamp_duty` algorithm).
+pub fn kenya_stamp_duty(value: f64, urban: bool, as_of: Option<chrono::NaiveDate>) -> Result<f64, ComputeError> {
+    let rate = kenya_stamp_duty_rate(urban, as_of)?;
+    Ok(StampDutyFormula.compute(&rate_input(value, rate))?.value)
+}
+
+/// Kenya capital gains tax: max(0, sale price - cost basis) x `cgt_rate` (the `capital_gains_tax` algorithm).
+pub fn kenya_capital_gains_tax(sale_price: f64, cost_basis: f64, as_of: Option<chrono::NaiveDate>) -> Result<f64, ComputeError> {
+    let rate = kenya_rules(as_of)?.cgt_rate;
+    Ok(CapitalGainsTaxFormula.compute(&CGTInput { sale_price, cost_basis, tax_rate: rate })?.value)
+}
+
+/// Kenya corporate income tax: taxable income x the resident / non-resident PE rate.
+pub fn kenya_corporate_income_tax(taxable_income: f64, resident: bool, as_of: Option<chrono::NaiveDate>) -> Result<f64, ComputeError> {
+    let rate = kenya_rules(as_of)?.corporate_tax_rate(resident);
+    Ok(CorporateIncomeTaxFormula.compute(&rate_input(taxable_income, rate))?.value)
+}
+
+/// Kenya withholding tax on a payment. An unknown payment type is refused, never withheld at 0.
+pub fn kenya_withholding_tax(amount: f64, payment_type: &str, resident: bool, as_of: Option<chrono::NaiveDate>) -> Result<f64, ComputeError> {
+    let rate = kenya_rules(as_of)?
+        .wht_rate(payment_type, resident)
+        .ok_or_else(|| ComputeError::Internal(format!("NO_RULE: no Kenya withholding rate for payment type {payment_type:?}")))?;
+    Ok(DividendWithholdingTaxFormula.compute(&rate_input(amount, rate))?.value)
+}
+
+/// Kenya digital service tax on gross digital-market revenue (the `digital_services_tax` algorithm).
+pub fn kenya_digital_service_tax(revenue: f64, as_of: Option<chrono::NaiveDate>) -> Result<f64, ComputeError> {
+    let rate = kenya_rules(as_of)?.digital_service_tax_rate;
+    Ok(DigitalServicesTaxFormula.compute(&rate_input(revenue, rate))?.value)
+}
+
+#[cfg(test)]
+mod kenya_shared_rate_tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+
+    fn on() -> Option<chrono::NaiveDate> {
+        chrono::NaiveDate::from_ymd_opt(2026, 2, 1)
+    }
+
+    #[test]
+    fn stamp_duty_known_values() {
+        assert_eq!(kenya_stamp_duty(10_000_000.0, true, on()).unwrap(), 400_000.0);   // 10M x 4%
+        assert_eq!(kenya_stamp_duty(10_000_000.0, false, on()).unwrap(), 200_000.0);  // 10M x 2%
+    }
+
+    #[test]
+    fn capital_gains_tax_known_values() {
+        assert_eq!(kenya_capital_gains_tax(8_000_000.0, 5_000_000.0, on()).unwrap(), 450_000.0); // 3M x 15%
+        assert_eq!(kenya_capital_gains_tax(4_000_000.0, 5_000_000.0, on()).unwrap(), 0.0);       // a loss is not taxed
+    }
+
+    #[test]
+    fn corporate_tax_and_dst_known_values() {
+        assert_eq!(kenya_corporate_income_tax(1_000_000.0, true, on()).unwrap(), 300_000.0);
+        assert_eq!(kenya_corporate_income_tax(1_000_000.0, false, on()).unwrap(), 375_000.0);
+        assert_eq!(kenya_digital_service_tax(2_000_000.0, on()).unwrap(), 30_000.0);
+    }
+
+    #[test]
+    fn withholding_known_values_and_refusal() {
+        assert_eq!(kenya_withholding_tax(100_000.0, "dividends", true, on()).unwrap(), 5_000.0);
+        assert_eq!(kenya_withholding_tax(100_000.0, "interest", true, on()).unwrap(), 15_000.0);
+        assert_eq!(kenya_withholding_tax(100_000.0, "residential_rent", true, on()).unwrap(), 7_500.0);
+        assert_eq!(kenya_withholding_tax(100_000.0, "rent", false, on()).unwrap(), 30_000.0);
+        assert!(kenya_withholding_tax(100_000.0, "bribes", true, on()).is_err());
+    }
+
+    #[test]
+    fn a_date_before_the_first_kenya_version_is_refused() {
+        let e = kenya_stamp_duty(1_000.0, true, chrono::NaiveDate::from_ymd_opt(2023, 1, 1)).unwrap_err();
+        assert!(format!("{e:?}").contains("NO_RULE"), "{e:?}");
+    }
+}

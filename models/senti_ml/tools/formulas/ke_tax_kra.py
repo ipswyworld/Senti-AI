@@ -171,7 +171,7 @@ def vat_kenya(revenue: float, vat_rate: Optional[float] = None, vat_inclusive: b
             "vat_collected": round(vat_amt, 2),
             "vat_rate": f"{rate * 100:.0f}%",
             "vat_inclusive": False,
-            "registration_required": revenue * 12 > 5000000,
+            "registration_required": revenue * 12 > rules["vat_registration_threshold"],
             "rule_version": pack["version"],
             "formatted": (
                 f" VAT (Kenya)\n"
@@ -188,7 +188,7 @@ def vat_kenya(revenue: float, vat_rate: Optional[float] = None, vat_inclusive: b
         "vat_collected": round(vat_amount, 2),
         "vat_rate": f"{rate * 100:.0f}%",
         "vat_inclusive": True,
-        "registration_required": revenue * 12 > 5000000,
+        "registration_required": revenue * 12 > rules["vat_registration_threshold"],
         "rule_version": pack["version"],
         "formatted": (
             f" VAT (Kenya)\n"
@@ -199,20 +199,38 @@ def vat_kenya(revenue: float, vat_rate: Optional[float] = None, vat_inclusive: b
     }
 
 
-# Withholding rates not (yet) carried in the rule packs. Unchanged; listed in A-56 for a statute check.
-_FIXED_WHT = {"dividends": 0.05, "interest": 0.15, "royalties": 0.05, "management_fees": 0.05,
-              "professional_fees": 0.05, "contractual_fees": 0.03}
+# Older spellings of the payment types (registry_fallback, agent tools) -> the rule-pack keys.
+_WHT_ALIASES = {"dividend": "dividends", "royalty": "royalties", "management": "management_fees",
+                "professional": "professional_fees", "consultancy": "professional_fees",
+                "contractual": "contractual_fees"}
 
 
-def withholding_tax_kenya(payment_amount: float, payment_type: str, as_of: Optional[date] = None) -> dict:
-    """Withholding on a payment to a resident. Rent comes from the rule version in force:
-    "rent" / "commercial_rent": 10%; "residential_rent": 7.5% (monthly rental income tax, from 1 Jan 2024).
+def wht_rates_kenya(resident: bool = True, as_of: Optional[date] = None) -> dict:
+    """Every withholding rate of the version in force, by payment type. All of them come from the rule pack
+    (wht_rates_resident / wht_rates_non_resident, plus the two resident rent fields), shared with the Rust engine
+    (JurisdictionRules::wht_rate); none is hardcoded here any more (queue A-30)."""
+    _, rules = _pack(as_of)
+    if resident:
+        rates = dict(rules["wht_rates_resident"])
+        rates["rent"] = rates["commercial_rent"] = rules["wht_rent_commercial_resident"]
+        rates["residential_rent"] = rules["rental_income_tax_residential"]
+    else:
+        rates = dict(rules["wht_rates_non_resident"])
+        if "rent" in rates:
+            rates["commercial_rent"] = rates["residential_rent"] = rates["rent"]
+    return rates
+
+
+def withholding_tax_kenya(payment_amount: float, payment_type: str, as_of: Optional[date] = None,
+                          resident: bool = True) -> dict:
+    """Withholding on a payment, at the rate of the rule version in force. Residents: "rent" / "commercial_rent"
+    10%; "residential_rent" 7.5% (monthly rental income tax, from 1 Jan 2024); dividends, interest, royalties,
+    management/professional/contractual fees. `resident=False` uses the non-resident rates.
     It used to charge 12% on any rent. An unknown payment type is refused instead of silently withholding 0."""
-    pack, rules = _pack(as_of)
+    pack, _ = _pack(as_of)
     kind = payment_type.lower().strip()
-    rates = dict(_FIXED_WHT)
-    rates["rent"] = rates["commercial_rent"] = rules["wht_rent_commercial_resident"]
-    rates["residential_rent"] = rules["rental_income_tax_residential"]
+    kind = _WHT_ALIASES.get(kind, kind)
+    rates = wht_rates_kenya(resident, as_of)
     if kind not in rates:
         raise ValueError(f"unknown payment type {payment_type!r}; expected one of {sorted(rates)}")
     rate = rates[kind]
@@ -224,6 +242,7 @@ def withholding_tax_kenya(payment_amount: float, payment_type: str, as_of: Optio
         "wht_rate": f"{rate * 100:g}%",
         "wht_amount": round(wht, 2),
         "net_to_payee": round(net_payment, 2),
+        "resident": resident,
         "rule_version": pack["version"],
         "formatted": (
             f" WITHHOLDING TAX (Kenya)\n"

@@ -9,7 +9,7 @@
 //! machine and behaves the same in every container. The Python engine reads the same files
 //! (models/senti_ml/tools/formulas/rule_versions.py), so there is one source of truth.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use chrono::NaiveDate;
 use once_cell::sync::Lazy;
@@ -81,6 +81,32 @@ pub struct JurisdictionRules {
     /// Withholding on commercial rent paid to resident landlords.
     #[serde(default)]
     pub wht_rent_commercial_resident: f64,
+    /// Withholding rates on payments to residents, by payment type ("dividends", "interest", "royalties",
+    /// "management_fees", "professional_fees", "contractual_fees"). Rent is in the two fields above. Empty = not held.
+    #[serde(default)]
+    pub wht_rates_resident: BTreeMap<String, f64>,
+    /// Withholding rates on payments to non-residents, by the same payment types plus "rent".
+    #[serde(default)]
+    pub wht_rates_non_resident: BTreeMap<String, f64>,
+    /// Stamp duty on a transfer of land or buildings, by location (Kenya: 4% in a municipality, 2% elsewhere).
+    #[serde(default)]
+    pub stamp_duty_rate_urban: f64,
+    #[serde(default)]
+    pub stamp_duty_rate_rural: f64,
+    /// Capital gains tax on the net gain from a transfer of property.
+    #[serde(default)]
+    pub cgt_rate: f64,
+    /// Corporate income tax: resident companies, and non-resident companies with a permanent establishment.
+    #[serde(default)]
+    pub corporate_tax_rate_resident: f64,
+    #[serde(default)]
+    pub corporate_tax_rate_non_resident: f64,
+    /// Digital service tax on gross digital-market revenue.
+    #[serde(default)]
+    pub digital_service_tax_rate: f64,
+    /// Taxable supplies in 12 months above which VAT registration is required. 0 = not held.
+    #[serde(default)]
+    pub vat_registration_threshold: f64,
     #[serde(default)]
     pub employer_levies: Vec<EmployerLevy>,
     #[serde(default)]
@@ -88,6 +114,39 @@ pub struct JurisdictionRules {
     pub par_30_limit: f64,
     pub par_90_limit: f64,
     pub sasra_core_capital_min: f64,
+}
+
+impl JurisdictionRules {
+    /// Stamp duty rate for a property transfer: the urban rate when `urban`, the rural rate otherwise.
+    pub fn stamp_duty_rate(&self, urban: bool) -> f64 {
+        if urban { self.stamp_duty_rate_urban } else { self.stamp_duty_rate_rural }
+    }
+
+    /// Withholding rate for a payment type, or None when the version holds no rate for it (callers must refuse,
+    /// not withhold 0). Resident rent comes from `wht_rent_commercial_resident` / `rental_income_tax_residential`.
+    pub fn wht_rate(&self, payment_type: &str, resident: bool) -> Option<f64> {
+        let kind = payment_type.trim().to_lowercase();
+        if resident {
+            match kind.as_str() {
+                "rent" | "commercial_rent" if self.wht_rent_commercial_resident > 0.0 => {
+                    return Some(self.wht_rent_commercial_resident)
+                }
+                "residential_rent" if self.rental_income_tax_residential > 0.0 => {
+                    return Some(self.rental_income_tax_residential)
+                }
+                _ => {}
+            }
+            self.wht_rates_resident.get(&kind).copied()
+        } else {
+            let kind = if kind.ends_with("rent") { "rent".to_string() } else { kind };
+            self.wht_rates_non_resident.get(&kind).copied()
+        }
+    }
+
+    /// Corporate income tax rate for a resident company or a non-resident's permanent establishment.
+    pub fn corporate_tax_rate(&self, resident: bool) -> f64 {
+        if resident { self.corporate_tax_rate_resident } else { self.corporate_tax_rate_non_resident }
+    }
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -360,6 +419,40 @@ mod tests {
         assert_eq!(r.paye_bands.len(), 5);
         assert_eq!(r.paye_bands[0].to, Some(270000.0));
         assert!(r.employer_levies.iter().any(|l| l.name == "SDL" && l.rate == 0.035));
+    }
+
+    #[test]
+    fn kenya_shared_rates_are_held_in_every_version() {
+        // A-30: these used to be constants in the Python engine (and stamp duty in Rust real_estate too). The values
+        // are unchanged from the code they replaced and are listed as unverified in every pack.
+        for p in rule_versions(Jurisdiction::Kenya).unwrap() {
+            let r = &p.rules;
+            assert_eq!((r.stamp_duty_rate(true), r.stamp_duty_rate(false)), (0.04, 0.02), "{}", p.version);
+            assert_eq!(r.cgt_rate, 0.15, "{}", p.version);
+            assert_eq!((r.corporate_tax_rate(true), r.corporate_tax_rate(false)), (0.30, 0.375), "{}", p.version);
+            assert_eq!(r.digital_service_tax_rate, 0.015, "{}", p.version);
+            assert_eq!(r.vat_registration_threshold, 5_000_000.0, "{}", p.version);
+            assert_eq!(r.wht_rate("dividends", true), Some(0.05), "{}", p.version);
+            assert_eq!(r.wht_rate("interest", true), Some(0.15), "{}", p.version);
+            assert_eq!(r.wht_rate("contractual_fees", true), Some(0.03), "{}", p.version);
+            assert_eq!(r.wht_rate("rent", true), Some(0.10), "{}", p.version);
+            assert_eq!(r.wht_rate("residential_rent", true), Some(0.075), "{}", p.version);
+            assert_eq!(r.wht_rate("royalties", false), Some(0.20), "{}", p.version);
+            assert_eq!(r.wht_rate("commercial_rent", false), Some(0.30), "{}", p.version);
+            assert_eq!(r.wht_rate("bribes", true), None, "an unknown payment type has no rate");
+            for field in ["stamp_duty_rate", "cgt_rate", "corporate_tax_rate", "digital_service_tax_rate",
+                          "vat_registration_threshold", "wht_rates"] {
+                assert!(p.unverified.iter().any(|u| u.starts_with(field)), "{} does not list {field} as unverified", p.version);
+            }
+        }
+    }
+
+    #[test]
+    fn packs_without_the_new_fields_still_parse_with_zero_defaults() {
+        let r = get_rules(Jurisdiction::Rwanda, d("2025-06-01")).unwrap();
+        assert_eq!((r.cgt_rate, r.stamp_duty_rate(true)), (0.0, 0.0));
+        assert!(r.wht_rates_resident.is_empty());
+        assert_eq!(r.wht_rate("dividends", true), None);
     }
 
     #[test]

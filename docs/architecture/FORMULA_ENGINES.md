@@ -35,7 +35,17 @@ Counts are as of 2026-12-07 (branch `ci/unblock-security-gates`).
 | Housing levy | in `paye.rs`, `fee/src/engine.rs` | `calc_housing_levy` | `housing_levy_rate` |
 | VAT (exclusive by default in both) | `fee/formulas/taxation/vat.rs` | `vat_kenya` | `vat_standard_rate` |
 | Turnover tax (rate + annual window) | `fee/formulas/taxation/tot.rs` | `turnover_tax_kenya` | `tot_rate`, `tot_band_min`, `tot_band_max` |
-| Withholding on rent | not in Rust | `withholding_tax_kenya` | `wht_rent_commercial_resident`, `rental_income_tax_residential` |
+| Withholding on rent | `JurisdictionRules::wht_rate`, `taxation::kenya_withholding_tax` | `withholding_tax_kenya` | `wht_rent_commercial_resident`, `rental_income_tax_residential` |
+| Withholding by payment type (resident / non-resident) (A-30) | `JurisdictionRules::wht_rate`, `taxation::kenya_withholding_tax` | `withholding_tax_kenya(resident=)`, `registry_fallback.withholding_tax`, registry `dividend_tax` | `wht_rates_resident`, `wht_rates_non_resident` |
+| Stamp duty urban/rural (A-30) | `real_estate` `stamp_duty_kenya`, `taxation::kenya_stamp_duty` | `ke_real_estate.calc_stamp_duty`, registry `stamp_duty` | `stamp_duty_rate_urban`, `stamp_duty_rate_rural` |
+| Capital gains tax (A-30) | `taxation::kenya_capital_gains_tax` | `ke_real_estate.calc_capital_gains_tax_property`, registry `capital_gains_tax` | `cgt_rate` |
+| Corporate tax (A-30) | `taxation::kenya_corporate_income_tax` | `ke_business.calc_corporate_tax`, registry `corporate_tax` | `corporate_tax_rate_resident`, `corporate_tax_rate_non_resident` |
+| Digital service tax (A-30) | `taxation::kenya_digital_service_tax` | registry `digital_service_tax` | `digital_service_tax_rate` |
+| VAT registration threshold (A-30) | field only | `vat_kenya` `registration_required` | `vat_registration_threshold` |
+
+The A-30 rows carry over the values the code held before, and each pack lists them as unverified.
+`tests/regression/ke_shared_rates_cross_engine_check.py` checks them. It also checks `registry_fallback`'s Kenya
+PAYE/NSSF/SHIF/levy/ToT/VAT, which now go through `ke_tax_kra` instead of their old stale constants.
 
 The constants cannot drift because both engines read the same files. The algorithms are kept equal by
 `tests/regression/kra_cross_engine_check.py` and `tests/regression/nssf_cross_engine_check.py`, which re-apply the

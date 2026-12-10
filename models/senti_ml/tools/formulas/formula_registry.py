@@ -44,6 +44,15 @@ def _impl(module, attr):
         mod = importlib.import_module(module)
     return getattr(mod, attr)
 
+def _ke_rate(rate, field, key=None):
+    """`rate` if the caller gave one, else the Kenya rate held in the rule version in force today
+    (fee/jurisdictions/kenya/rules_*.json, the same field the Rust engine reads; queue A-30). These registry defaults
+    used to be literals (corporate 0.30, CGT 0.15, stamp duty 0.04, DST 0.015, dividend WHT 0.05)."""
+    if rate is not None:
+        return rate
+    value = _impl("rule_versions", "get_rules")("kenya")[field]
+    return value if key is None else value[key]
+
 def _checked(res):
     if isinstance(res, dict) and res.get("error"):
         raise ValueError(res["error"])
@@ -249,19 +258,19 @@ class CombinedFormulaRegistry:
             # 1. Tax (30)
             "excise_duty": ("Tax", lambda price, rate=0.10: {"excise_duty": price * rate}),
             "advance_tax": ("Tax", lambda capacity, rate=0.03: {"advance_tax": capacity * rate}),
-            "corporate_tax": ("Tax", lambda profit, rate=0.30: {"corporate_tax": profit * rate}),
-            "capital_gains_tax": ("Tax", lambda gain, rate=0.15: {"cgt": gain * rate}),
-            "stamp_duty": ("Tax", lambda value, rate=0.04: {"stamp_duty": value * rate}),
+            "corporate_tax": ("Tax", lambda profit, rate=None: {"corporate_tax": profit * _ke_rate(rate, "corporate_tax_rate_resident")}),
+            "capital_gains_tax": ("Tax", lambda gain, rate=None: {"cgt": gain * _ke_rate(rate, "cgt_rate")}),
+            "stamp_duty": ("Tax", lambda value, rate=None: {"stamp_duty": value * _ke_rate(rate, "stamp_duty_rate_urban")}),
             "customs_duty": ("Tax", lambda cif, rate=0.25: {"customs_duty": cif * rate}),
             "gift_tax": ("Tax", lambda value, rate=0.10: {"gift_tax": value * rate}),
             "inheritance_tax": ("Tax", lambda value, rate=0.05: {"inheritance_tax": value * rate}),
             "property_tax": ("Tax", lambda value, rate=0.01: {"property_tax": value * rate}),
             "luxury_tax": ("Tax", lambda value, rate=0.15: {"luxury_tax": value * rate}),
             "carbon_tax": ("Tax", lambda tons, rate=20.0: {"carbon_tax": tons * rate}),
-            "digital_service_tax": ("Tax", lambda rev, rate=0.015: {"dst": rev * rate}),
+            "digital_service_tax": ("Tax", lambda rev, rate=None: {"dst": rev * _ke_rate(rate, "digital_service_tax_rate")}),
             "motor_vehicle_tax": ("Tax", lambda value, rate=0.025: {"motor_vehicle_tax": value * rate}),
             "fringe_benefit_tax": ("Tax", lambda benefit, rate=0.30: {"fbt": benefit * rate}),
-            "dividend_tax": ("Tax", lambda dividend, rate=0.05: {"dividend_tax": dividend * rate}),
+            "dividend_tax": ("Tax", lambda dividend, rate=None: {"dividend_tax": dividend * _ke_rate(rate, "wht_rates_resident", "dividends")}),
             "gaming_tax": ("Tax", lambda winnings, rate=0.20: {"gaming_tax": winnings * rate}),
             "hotel_levy": ("Tax", lambda bill, rate=0.02: {"hotel_levy": bill * rate}),
             "petroleum_levy": ("Tax", lambda litres, rate=5.40: {"petroleum_levy": litres * rate}),
