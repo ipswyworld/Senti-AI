@@ -12,9 +12,14 @@ Triage moves it into a stream with an ID. Do not create new side files.
 
 ---
 
+## Decisions 2026-12-10 (owner)
+
+- **L-1 model strategy: Senti builds its own LLM, `senti-shujaa`.** No hosted model and no off-the-shelf model as the product answer. Practical route: fine-tune an open-weight base into Shujaa (training from scratch is out of reach on the data and compute available). Order stays gated: L-2 real data (A-57: the current synthetic set must not be trained on as is) and L-3 eval harness before the L-4 SFT run. L-7 holds: Shujaa narrates FEE/reasoning-engine results and never invents numbers.
+- **R-5 Agent Challenge Loop (`A`) contract: advisory, refuse on conflict.** Specialist agents run in parallel over the frozen Σ; claims are merged in fixed agent-name order (never completion order) and written to a versioned claim log before `M`/`V` read them, so a replay reuses recorded claims. Agents never change `D`'s number. A high-confidence claim that contradicts `D` turns the result into `Refused(reason, ρ)` instead of an answer.
+
 ## Decisions 2026-12-07 (owner)
 
-- **L-1 model strategy:** decide later. No model is wired in; agent runs stay on the test worker meanwhile.
+- **L-1 model strategy:** decide later. No model is wired in; agent runs stay on the test worker meanwhile. **Superseded 2026-12-10, see below.**
 - **A-31 VAT default:** VAT-EXCLUSIVE by default in both engines (1,000 -> 160 VAT); inclusive only via an explicit flag. Python default to be changed to match Rust.
 - **Rust `gift_tax` / `inheritance_tax` / `carbon_tax_emission`:** keep registered (owner's call; the Python copies stay disabled).
 - **CI:** leave for now (GitHub billing lock on ipswyworld/Senti-AI); keep verifying locally.
@@ -302,7 +307,7 @@ Design doc says "Not yet implemented." Operator status per the doc:
 | R-10 | `L` via embedding similarity, closed vocabulary, no LLM. Reuse `brain/shujaa/ml_workers/embedding_worker.py` (MiniLM). Open question: a user-stated number that matches no concept, lean discard + fall back to `M`, **undecided** | PARTIAL (049e4760): the deterministic closed-vocabulary lexical `L` is built (no LLM, no network); a user-stated number matching no concept is discarded and REPORTED, never guessed (decision recorded in code). **Embedding similarity not built** |
 | R-11 | Full Evidence Graph, tenant policy layering, Chronos wiring, Bayesian confidence-learning loop | OPEN (design-only) |
 | R-4 | `L` — "fully specified, zero code" | PARTIAL (= R-10, see there) |
-| R-5 | `A` — "undefined, no contract drafted". Contract must include parallel fan-out, deterministic merge, and reproducible claim recording (SRE doc v3) | DECISION |
+| R-5 | `A` — "undefined, no contract drafted". Contract must include parallel fan-out, deterministic merge, and reproducible claim recording (SRE doc v3) | DECIDED 2026-12-10: advisory, refuse on conflict (see Decisions 2026-12-10); contract to be built |
 | R-6 | Fact schema `(value, concept, time, source, provenance, confidence, status)`: the highest-leverage next step, blocks `L` | DONE (1a9943fd): immutable `Fact(value, concept, time, source, provenance, confidence, status)`; Financial State emits/holds Facts |
 | R-7 | RLCD alignment of the LLM layer. Unscheduled; builds on Track 4 SFT/DPO tooling and the existing `ai_lab/fine_tuning/` + `ai_lab/reinforcement_learning/` dirs (maturity not yet checked), not on R-1..R-6 | OPEN (deferred) |
 
@@ -508,7 +513,7 @@ and the untracked `*.md` docs listed under Sources.
 - [Ideas discussion chat, 2026-09-21] Financial ontology, outcome pricing, plug-in harness + data contract. Peer's LOC figures verified; "no data ingestion path" corrected (bank connectors and M-Pesa handlers exist; gap is connector→ontology and accounting import). Triaged into Stream 7 (O-1..O-11). **Triaged, no code changed.**
 
 - [owner, 2026-09-30] **The LLM itself (`senti-shujaa`) is not built and had no stream.** Surveyed the tree: serving plumbing exists and is decent (`brain/shujaa/ml_workers/llm_worker.py` with retry, circuit breaker, degraded-narration fallback; `model_backends/` for Ollama and any OpenAI-compatible server; `brain/shujaa/ollama/Modelfile` + `build_model.py`), but `FROM` is a placeholder because **no trained checkpoint exists** (`brain/shujaa/checkpoints/` is empty; no weights anywhere in the repo). Training data exists but is **100% synthetic**: 98,717 chat examples (92,794 train / 5,923 eval), `from_scrape: 0`, ~5,200 per domain across 19 domains (looks templated, uniform counts), English 98,711 of 98,717. `ai_lab/{fine_tuning,evaluations,benchmarking,distillation,red_team}` are empty scaffolds (READMEs / `__init__.py`). No eval harness (A-36), no model versioning (A-37), no red-team suite (A-38), scraper bug (A-39). Triaged as Stream 8 (LLM):
-  - L-1 **Model strategy** (DECISION, reopened 2026-12-05): a hosted-Claude backend was built and then removed at the owner's request; no hosted model is wired in. Fine-tune an open base or another option still to be decided
+  - L-1 **Model strategy** (DECIDED 2026-12-10): Senti builds its own LLM, `senti-shujaa`, by fine-tuning an open-weight base; gated on L-2 and L-3. (A hosted-Claude backend was built and then removed at the owner's request, 2026-12-05.)
   - L-2 Real training data: replace/augment the synthetic set with sourced, licensed, reviewed Kenyan finance text; dedupe; measure how templated the current set is before spending GPU on it (OPEN)
   - L-3 Eval harness FIRST (= A-36): numeric accuracy against FEE, refusal, hallucination, Swahili/Sheng; it is the gate for every later step (OPEN)
   - L-4 SFT run + checkpoint + `build_model.py` FROM real path (OPEN, needs GPU + L-1/L-2/L-3)
