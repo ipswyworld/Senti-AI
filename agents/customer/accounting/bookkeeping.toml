@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "accounting"
-purpose        = "Provide bookkeeping capabilities within the accounting domain."
+purpose        = "Turning everyday transactions (sales, expenses, M-Pesa and bank movements, receipts) into correctly categorised entries and tidy records."
 responsibilities = [
     "Execute bookkeeping tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

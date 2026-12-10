@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "accounting"
-purpose        = "Provide financial statements capabilities within the accounting domain."
+purpose        = "Turning a trial balance or ledger totals into a statement of profit or loss, statement of financial position, cash-flow statement and notes."
 responsibilities = [
     "Execute financial statements tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

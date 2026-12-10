@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "banking_institutions"
-purpose        = "Provide basel capabilities within the banking_institutions domain."
+purpose        = "Explaining and applying CBK's implementation of Basel capital rules: capital tiers, risk-weighting, buffers and the capital return."
 responsibilities = [
     "Execute basel tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

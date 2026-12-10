@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "business_advisory"
-purpose        = "Provide business health capabilities within the business_advisory domain."
+purpose        = "A quick, honest diagnosis of a business's profitability, cash and break-even position from its own figures, with the few things that matter most."
 responsibilities = [
     "Execute business health tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "insurance"
-purpose        = "Provide risk assessment capabilities within the insurance domain."
+purpose        = "Identifying the risks a person or business faces (fire, theft, liability, health, business interruption, crop and livestock loss), how serious each is, and which can be reduced, insured or accepted."
 responsibilities = [
     "Execute risk assessment tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "insurance"
-purpose        = "Provide underwriting assistant capabilities within the insurance domain."
+purpose        = "Organising proposal information, checking it for gaps, computing indicative rates, and drafting the underwriting note."
 responsibilities = [
     "Execute underwriting assistant tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

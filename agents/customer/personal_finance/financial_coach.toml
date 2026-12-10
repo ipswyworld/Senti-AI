@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "personal_finance"
-purpose        = "Provide financial coach capabilities within the personal_finance domain."
+purpose        = "Listening to the user's situation, helping them name goals and priorities, and pointing them to the right next step or the right Senti specialist."
 responsibilities = [
     "Execute financial coach tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

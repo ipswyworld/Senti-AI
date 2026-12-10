@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "accounting"
-purpose        = "Provide trial balance capabilities within the accounting domain."
+purpose        = "Checking that a trial balance balances, finding why it does not, spotting unusual balances, and mapping accounts to financial-statement lines."
 responsibilities = [
     "Execute trial balance tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

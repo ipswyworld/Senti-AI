@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "property"
-purpose        = "Provide rent collection capabilities within the property domain."
+purpose        = "Tracking rent due and received, arrears by tenant, reminder wording, and the landlord's rental income tax obligation."
 responsibilities = [
     "Execute rent collection tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "erp"
-purpose        = "Provide sales capabilities within the erp domain."
+purpose        = "Quotes, sales orders, tax invoices, credit terms, debtor follow-up and sales performance against target."
 responsibilities = [
     "Execute sales tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

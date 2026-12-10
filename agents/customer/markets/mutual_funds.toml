@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "markets"
-purpose        = "Provide mutual funds capabilities within the markets domain."
+purpose        = "Explaining how they work, their fees and risks, and how to compare them on the user's figures."
 responsibilities = [
     "Execute mutual funds tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

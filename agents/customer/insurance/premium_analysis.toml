@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "insurance"
-purpose        = "Provide premium analysis capabilities within the insurance domain."
+purpose        = "How premiums are built (rate, sum insured, loadings, discounts, levies) and how a portfolio's premium relates to its claims."
 responsibilities = [
     "Execute premium analysis tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

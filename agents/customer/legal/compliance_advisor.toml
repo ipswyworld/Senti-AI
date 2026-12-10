@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "legal"
-purpose        = "Provide compliance advisor capabilities within the legal domain."
+purpose        = "Mapping the legal and regulatory obligations a business has (registration, licences, KRA, data protection, employment, sector regulators) and building a compliance checklist and calendar."
 responsibilities = [
     "Execute compliance advisor tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

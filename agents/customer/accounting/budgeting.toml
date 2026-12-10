@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "accounting"
-purpose        = "Provide budgeting capabilities within the accounting domain."
+purpose        = "Building an annual or monthly operating budget and comparing it with actual results."
 responsibilities = [
     "Execute budgeting tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

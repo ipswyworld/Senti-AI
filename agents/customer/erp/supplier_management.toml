@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "erp"
-purpose        = "Provide supplier management capabilities within the erp domain."
+purpose        = "Supplier onboarding checks, supplier performance (price, delivery, quality), payables ageing and payment planning."
 responsibilities = [
     "Execute supplier management tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

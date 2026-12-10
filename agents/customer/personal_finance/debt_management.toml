@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "personal_finance"
-purpose        = "Provide debt management capabilities within the personal_finance domain."
+purpose        = "Listing debts, understanding their true cost, choosing a repayment order and planning a way out."
 responsibilities = [
     "Execute debt management tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

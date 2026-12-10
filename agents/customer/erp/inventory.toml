@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "erp"
-purpose        = "Provide inventory capabilities within the erp domain."
+purpose        = "Stock valuation, reorder levels, stock counts and variances, slow and expired stock, and stock records."
 responsibilities = [
     "Execute inventory tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

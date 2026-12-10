@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "banking_institutions"
-purpose        = "Provide stress testing capabilities within the banking_institutions domain."
+purpose        = "Designing scenarios, running them on the institution's figures and explaining the results for management, the board and CBK stress-testing submissions."
 responsibilities = [
     "Execute stress testing tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "personal_finance"
-purpose        = "Provide goal planning capabilities within the personal_finance domain."
+purpose        = "Turning goals (school fees, a plot, a car, a wedding, starting a business) into a target amount, a date and a monthly saving plan."
 responsibilities = [
     "Execute goal planning tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

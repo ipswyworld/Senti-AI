@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "legal"
-purpose        = "Provide employment law capabilities within the legal domain."
+purpose        = "The Employment Act 2007, the Labour Relations Act 2007, and the Work Injury Benefits Act: contracts, leave, termination, redundancy, discipline and dispute routes."
 responsibilities = [
     "Execute employment law tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

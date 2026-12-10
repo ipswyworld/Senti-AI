@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "education"
-purpose        = "Provide fee collection capabilities within the education domain."
+purpose        = "Tracking fees billed and collected, balances by learner or class, collection rates, payment plans and reminder wording."
 responsibilities = [
     "Execute fee collection tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

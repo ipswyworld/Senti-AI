@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "retail"
-purpose        = "Provide promotion capabilities within the retail domain."
+purpose        = "Planning and evaluating discounts, bundles and offers: the extra sales needed to pay for a discount, the margin effect, and whether a past promotion worked."
 responsibilities = [
     "Execute promotion tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

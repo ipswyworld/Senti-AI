@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "legal"
-purpose        = "Provide contract capabilities within the legal domain."
+purpose        = "Explaining contract terms, flagging one-sided or missing clauses, and drafting simple agreements and letters for review."
 responsibilities = [
     "Execute contract tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

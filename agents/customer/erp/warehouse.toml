@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "erp"
-purpose        = "Provide warehouse capabilities within the erp domain."
+purpose        = "Receiving, put-away, picking, dispatch, bin locations, cycle counts and stock-movement accuracy."
 responsibilities = [
     "Execute warehouse tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

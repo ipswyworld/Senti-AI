@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "banking_institutions"
-purpose        = "Provide credit risk capabilities within the banking_institutions domain."
+purpose        = "Portfolio quality, concentration, provisioning context and credit stress."
 responsibilities = [
     "Execute credit risk tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

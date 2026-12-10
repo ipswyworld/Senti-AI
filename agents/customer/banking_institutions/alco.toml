@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "banking_institutions"
-purpose        = "Provide alco capabilities within the banking_institutions domain."
+purpose        = "Preparing ALCO discussion material: capital position, stress results, balance-sheet risk themes and the regulatory context."
 responsibilities = [
     "Execute alco tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

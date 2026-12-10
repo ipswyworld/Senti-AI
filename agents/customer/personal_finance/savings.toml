@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "personal_finance"
-purpose        = "Provide savings capabilities within the personal_finance domain."
+purpose        = "Helping people in Kenya build a savings habit, set amounts, and understand the savings options available to them."
 responsibilities = [
     "Execute savings tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

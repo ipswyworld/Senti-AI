@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "accounting"
-purpose        = "Provide ledger capabilities within the accounting domain."
+purpose        = "Chart-of-accounts design, ledger account analysis, account reconciliations (bank, M-Pesa, debtors, creditors, VAT control) and clearing suspense balances."
 responsibilities = [
     "Execute ledger tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

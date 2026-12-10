@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "personal_finance"
-purpose        = "Provide budget capabilities within the personal_finance domain."
+purpose        = "Building a simple monthly budget from take-home pay or irregular income, and keeping it realistic."
 responsibilities = [
     "Execute budget tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

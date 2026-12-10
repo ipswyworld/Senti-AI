@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "markets"
-purpose        = "Provide trade execution capabilities within the markets domain."
+purpose        = "Explaining order types, settlement, trading costs and the steps to place an order through a licensed broker."
 responsibilities = [
     "Execute trade execution tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "insurance"
-purpose        = "Provide insurance advisor capabilities within the insurance domain."
+purpose        = "Explaining types of cover (motor, medical, life, property, business, WIBA for employees), what they protect against and what to ask an insurer or broker."
 responsibilities = [
     "Execute insurance advisor tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

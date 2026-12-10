@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "accounting"
-purpose        = "Provide journal capabilities within the accounting domain."
+purpose        = "Drafting adjusting, accrual, prepayment, depreciation, reclassification and correcting entries, and reviewing entries others have posted."
 responsibilities = [
     "Execute journal tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

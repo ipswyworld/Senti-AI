@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "markets"
-purpose        = "Provide bonds capabilities within the markets domain."
+purpose        = "Explaining Treasury bills and bonds, how to invest through DhowCSD, how auctions and coupons work, and how to compute returns on figures the user provides."
 responsibilities = [
     "Execute bonds tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

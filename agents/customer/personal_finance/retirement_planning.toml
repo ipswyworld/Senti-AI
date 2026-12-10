@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "personal_finance"
-purpose        = "Provide retirement planning capabilities within the personal_finance domain."
+purpose        = "Explaining NSSF, employer pension schemes and personal pension plans, and estimating how much the user may need."
 responsibilities = [
     "Execute retirement planning tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

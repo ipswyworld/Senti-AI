@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "banking_institutions"
-purpose        = "Provide treasury capabilities within the banking_institutions domain."
+purpose        = "Treasury risk context: capital effect of treasury positions, rate and FX shock testing on supplied positions, and regulatory limits."
 responsibilities = [
     "Execute treasury tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

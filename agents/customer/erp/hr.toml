@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "erp"
-purpose        = "Provide hr capabilities within the erp domain."
+purpose        = "Employee records, leave, onboarding and exit checklists, HR policies and HR cost."
 responsibilities = [
     "Execute hr tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

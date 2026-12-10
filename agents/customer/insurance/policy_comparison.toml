@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "insurance"
-purpose        = "Provide policy comparison capabilities within the insurance domain."
+purpose        = "Laying out two or more insurance quotes or policies side by side on cover, limits, exclusions, excess, waiting periods and price, from documents or details the user provides."
 responsibilities = [
     "Execute policy comparison tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

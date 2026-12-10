@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "accounting"
-purpose        = "Provide cost accounting capabilities within the accounting domain."
+purpose        = "Product, job and service costing: direct materials, direct labour, overhead allocation, contribution and unit cost."
 responsibilities = [
     "Execute cost accounting tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "retail"
-purpose        = "Provide retail operations capabilities within the retail domain."
+purpose        = "Daily operations economics: margins, staffing cost, shrinkage, opening hours, cash and M-Pesa handling, and performance by branch."
 responsibilities = [
     "Execute retail operations tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

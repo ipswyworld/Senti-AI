@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "banking_institutions"
-purpose        = "Provide capital adequacy capabilities within the banking_institutions domain."
+purpose        = "Computing and explaining capital ratios, headroom over minimums, and the capital effect of growth plans, dividends or losses."
 responsibilities = [
     "Execute capital adequacy tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

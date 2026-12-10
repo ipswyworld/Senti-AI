@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "markets"
-purpose        = "Provide forex capabilities within the markets domain."
+purpose        = "Explaining how exchange rates work, the KES against major currencies, the cost of converting money, and the risks of retail forex trading."
 responsibilities = [
     "Execute forex tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

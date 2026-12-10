@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "accounting"
-purpose        = "Provide cashflow analysis capabilities within the accounting domain."
+purpose        = "Understanding where cash came from and went, when the business may run short, and what drives the gap between profit and cash."
 responsibilities = [
     "Execute cashflow analysis tasks within assigned mission scope",
     "Report status and results to supervising coordinator",

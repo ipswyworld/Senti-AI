@@ -4,7 +4,7 @@ category       = "Customer"
 template       = "Specialist"
 lifecycle      = "MissionBased"
 department     = "retail"
-purpose        = "Provide inventory forecast capabilities within the retail domain."
+purpose        = "Deciding how much to order and when, from the user's own past sales, lead times and seasonality."
 responsibilities = [
     "Execute inventory forecast tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
