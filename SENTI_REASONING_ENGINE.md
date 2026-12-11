@@ -445,6 +445,9 @@ SIE
    contract must specify the parallel fan-out over the frozen Σ, the
    deterministic merge order, and how claims are recorded so a replay is
    reproducible (see "Design decisions recorded at v3").
+   **BUILT 2026-12-11:** `models/senti_ml/reasoning_engine/agent_challenge.py` (`challenge`, `adjudicate`,
+   `Claim`, append-only `InMemoryClaimLog` / `JsonlClaimLog`), tests in `tests/test_agent_challenge.py`. Not yet
+   wired into a live pipeline: real specialist agents still need adapting to the `Agent` callable.
    **Decided 2026-12-10 (owner): advisory, refuse on conflict.** Claims are
    recorded in a versioned claim log before `M`/`V`; agents never change `D`'s
    number; a high-confidence claim contradicting `D` yields `Refused(reason, ρ)`.

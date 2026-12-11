@@ -42,6 +42,8 @@ class RefusalCode(str, Enum):
     STALE_RULE = "stale_rule"              # the fact was computed under a rule version not in force on the question's date
     NO_RULE = "no_rule"                    # no rule version covers the question's date or jurisdiction at all
     OUT_OF_SCOPE = "out_of_scope"          # the question is outside what the fact (or the system) covers, e.g. another jurisdiction
+    # R-5: the Agent Challenge Loop (A)
+    CHALLENGED = "challenged"              # a specialist agent disputed the computed value with high confidence
 
 
 @dataclass(frozen=True)
