@@ -22,6 +22,7 @@ and one failing agent never blocks the others or the answer.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import math
@@ -32,7 +33,7 @@ from dataclasses import dataclass
 from enum import Enum
 from numbers import Real
 from pathlib import Path
-from typing import Callable, Dict, Mapping, Optional, Protocol, Tuple
+from typing import Awaitable, Callable, Dict, Mapping, Optional, Protocol, Tuple
 
 from .result import Answer, Refused, RefusalCode, Result
 
@@ -243,8 +244,67 @@ def challenge(
                                          reason=f"no answer within {timeout_secs:g}s ({type(e).__name__})")
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
+    return _record_and_adjudicate(result, names, collected, run_id, log, threshold)
+
+
+def _record_and_adjudicate(result: Answer, names, collected: Mapping[str, Optional[Claim]], run_id: str,
+                           log: ClaimStore, threshold: float) -> ChallengeOutcome:
     claims: Tuple[Claim, ...] = tuple(c for n in names if (c := collected.get(n)) is not None)
     version = claims_version(claims)
     log.put(run_id, version, claims)     # recorded BEFORE anything downstream reads them
     return ChallengeOutcome(result=adjudicate(result, claims, threshold), claims=claims,
                             log_version=version, replayed=False)
+
+
+AsyncAgent = Callable[[ChallengeInput], Awaitable[Optional[Claim]]]
+
+
+async def _ask_async(name: str, agent: AsyncAgent, inp: ChallengeInput) -> Optional[Claim]:
+    try:
+        claim = await agent(inp)
+    except asyncio.CancelledError:
+        raise
+    except Exception as e:  # an agent failure is data, not a crash
+        return Claim(agent=name, kind=ClaimKind.ERROR, confidence=0.0, reason=f"{type(e).__name__}: {e}")
+    return _ask(name, lambda _inp: claim, inp)   # same None / not-a-Claim / renaming rules as the sync path
+
+
+async def achallenge(
+    result: Result,
+    *,
+    run_id: str,
+    question: str,
+    agents: Mapping[str, AsyncAgent],
+    log: ClaimStore,
+    facts: Tuple = (),
+    threshold: float = DEFAULT_REFUSE_THRESHOLD,
+    timeout_secs: float = DEFAULT_TIMEOUT_SECS,
+) -> ChallengeOutcome:
+    """`challenge` for agents that are coroutines (an async model backend). Same contract: one deadline for the
+    whole fan-out, merge in agent-name order, log before adjudicating, replay from the log."""
+    if not isinstance(result, Answer):
+        return ChallengeOutcome(result=result, claims=(), log_version="", replayed=False)
+    if not 0.0 <= threshold <= 1.0:
+        raise ValueError("threshold must be in [0, 1]")
+
+    recorded = log.get(run_id)
+    if recorded is not None:
+        version, claims = recorded
+        return ChallengeOutcome(result=adjudicate(result, claims, threshold), claims=claims,
+                                log_version=version, replayed=True)
+
+    inp = ChallengeInput(run_id=run_id, question=question, answer=result, facts=tuple(facts))
+    names = sorted(agents)
+    collected: Dict[str, Optional[Claim]] = {}
+    if names:
+        tasks = {n: asyncio.ensure_future(_ask_async(n, agents[n], inp)) for n in names}
+        await asyncio.wait(tasks.values(), timeout=timeout_secs)
+        for n in names:   # read in name order; completion order never matters
+            t = tasks[n]
+            if t.done() and not t.cancelled():
+                collected[n] = t.result()      # _ask_async never raises except on cancellation
+            else:
+                t.cancel()
+                collected[n] = Claim(agent=n, kind=ClaimKind.ERROR, confidence=0.0,
+                                     reason=f"no answer within {timeout_secs:g}s (TimeoutError)")
+    return _record_and_adjudicate(result, names, collected, run_id, log, threshold)

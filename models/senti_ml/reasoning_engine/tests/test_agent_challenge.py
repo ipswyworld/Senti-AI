@@ -163,3 +163,73 @@ def test_claim_validation_and_round_trip():
             Claim(**kw)
     with pytest.raises(ValueError):
         Claim.from_dict({**c.to_dict(), "extra": 1})
+
+
+# ---- achallenge: the same contract for coroutine agents (the live worker's async model backend) ----------------
+
+import asyncio  # noqa: E402
+
+from models.senti_ml.reasoning_engine.agent_challenge import achallenge  # noqa: E402
+
+
+def aagent(kind, conf=0.9, reason="checked", alt=None, delay=0.0):
+    async def run(inp):
+        if delay:
+            await asyncio.sleep(delay)
+        return Claim(agent="ignored", kind=kind, confidence=conf, reason=reason, alternative_value=alt)
+    return run
+
+
+def ago(agents, log=None, run_id="run-1", threshold=0.8, timeout=5.0):
+    return asyncio.run(achallenge(ANSWER, run_id=run_id, question="VAT on 10,000?", agents=agents,
+                                  log=log if log is not None else InMemoryClaimLog(), threshold=threshold,
+                                  timeout_secs=timeout))
+
+
+def test_async_dispute_refuses_and_agreement_passes():
+    out = ago({"tax": aagent(ClaimKind.DISPUTE, conf=0.95, reason="zero-rated"), "risk": aagent(ClaimKind.AGREE)})
+    assert isinstance(out.result, Refused) and out.result.code is RefusalCode.CHALLENGED
+    assert [c.agent for c in out.claims] == ["risk", "tax"]
+    assert ago({"tax": aagent(ClaimKind.AGREE)}).result is ANSWER
+
+
+def test_async_agents_run_concurrently_and_merge_in_name_order():
+    agents = {n: aagent(ClaimKind.CAVEAT, reason=n, delay=d) for n, d in [("zeta", 0.0), ("alpha", 0.15), ("mid", 0.05)]}
+    t0 = time.monotonic()
+    out = ago(agents)
+    assert time.monotonic() - t0 < 0.4
+    assert [c.agent for c in out.claims] == ["alpha", "mid", "zeta"]
+
+
+def test_async_hang_and_failure_are_error_claims_and_never_block():
+    async def hung(inp):
+        await asyncio.sleep(10)
+
+    async def broken(inp):
+        raise RuntimeError("model unavailable")
+    t0 = time.monotonic()
+    out = ago({"hung": hung, "broken": broken, "tax": aagent(ClaimKind.AGREE)}, timeout=0.2)
+    assert time.monotonic() - t0 < 1.5
+    kinds = {c.agent: c.kind for c in out.claims}
+    assert kinds == {"broken": ClaimKind.ERROR, "hung": ClaimKind.ERROR, "tax": ClaimKind.AGREE}
+    assert out.result is ANSWER
+
+
+def test_async_replay_reads_the_sync_log_and_the_versions_match():
+    log = InMemoryClaimLog()
+    first = go({"tax": agent(ClaimKind.DISPUTE, conf=0.9, reason="wrong rate")}, log=log)
+
+    async def must_not_run(inp):
+        raise AssertionError("an agent ran during replay")
+    again = ago({"tax": must_not_run}, log=log)
+    assert again.replayed and again.claims == first.claims and again.result == first.result
+    # the same claims produce the same version whichever path recorded them
+    assert ago({"tax": aagent(ClaimKind.DISPUTE, conf=0.9, reason="wrong rate")}, run_id="other").log_version \
+        == first.log_version
+
+
+def test_async_refusal_passes_through():
+    r = Refused("no route", RefusalCode.NO_PLAN)
+    out = asyncio.run(achallenge(r, run_id="x", question="q", agents={"tax": aagent(ClaimKind.AGREE)},
+                                 log=InMemoryClaimLog()))
+    assert out.result is r and out.claims == ()
