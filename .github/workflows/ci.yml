@@ -199,8 +199,11 @@ jobs:
           push: ${{ env.PUSH_IMAGES == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # One cache scope per service: with a shared scope the 12 matrix builds
+          # overwrite each other's cache, so dependency layers (e.g. Maven's
+          # go-offline) were re-downloaded on almost every run.
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
           build-args: |
             BUILD_VERSION=${{ github.sha }}
             BUILD_DATE=${{ github.event.repository.updated_at }}
