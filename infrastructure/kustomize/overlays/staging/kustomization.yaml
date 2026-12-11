@@ -7,8 +7,8 @@ kind: Kustomization
 # (infrastructure/argocd/applications/senti-staging.yaml); this is where
 # every merge to main lands before a human promotes to production.
 resources:
-  - ../../../kubernetes
-  - namespace-staging.yaml
+- ../../../kubernetes
+- namespace-staging.yaml
 
 namespace: senti-staging
 
@@ -21,61 +21,73 @@ namespace: senti-staging
 # unreviewed `:latest`. scripts/ci/check_no_latest_images.py fails CI on `:latest`/untagged images
 # and, with --reject-placeholder, on an un-bumped placeholder.
 images:
-  - name: gcr.io/senti-prod/bank-import
-    newTag: unset-bumped-by-deploy-workflow
-  - name: gcr.io/senti-prod/business-engine
-    newTag: unset-bumped-by-deploy-workflow
-  - name: gcr.io/senti-prod/control-plane
-    newTag: unset-bumped-by-deploy-workflow
-  - name: gcr.io/senti-prod/currency-service
-    newTag: unset-bumped-by-deploy-workflow
-  - name: gcr.io/senti-prod/docgen-service
-    newTag: unset-bumped-by-deploy-workflow
-  - name: gcr.io/senti-prod/erp-engine
-    newTag: unset-bumped-by-deploy-workflow
-  - name: gcr.io/senti-prod/fee-engine
-    newTag: unset-bumped-by-deploy-workflow
-  - name: gcr.io/senti-prod/markets-service
-    newTag: unset-bumped-by-deploy-workflow
-  - name: gcr.io/senti-prod/ml-worker
-    newTag: unset-bumped-by-deploy-workflow
-  - name: gcr.io/senti-prod/mpesa-service
-    newTag: unset-bumped-by-deploy-workflow
-  - name: gcr.io/senti-prod/scheduled-jobs
-    newTag: unset-bumped-by-deploy-workflow
-  - name: gcr.io/senti-prod/search-service
-    newTag: unset-bumped-by-deploy-workflow
-  - name: gcr.io/senti-prod/subscriptions
-    newTag: unset-bumped-by-deploy-workflow
-  - name: gcr.io/senti-prod/validation-service
-    newTag: unset-bumped-by-deploy-workflow
+- name: gcr.io/senti-prod/bank-import
+  newName: ghcr.io/ipswyworld/senti/bank-import
+  newTag: sha-4ee2eb030e3246986e1e6b2b0c6b09403e0854fb
+- name: gcr.io/senti-prod/business-engine
+  newName: ghcr.io/ipswyworld/senti/business-engine
+  newTag: sha-4ee2eb030e3246986e1e6b2b0c6b09403e0854fb
+- name: gcr.io/senti-prod/control-plane
+  newName: ghcr.io/ipswyworld/senti/control-plane
+  newTag: sha-4ee2eb030e3246986e1e6b2b0c6b09403e0854fb
+- name: gcr.io/senti-prod/currency-service
+  newName: ghcr.io/ipswyworld/senti/currency
+  newTag: sha-4ee2eb030e3246986e1e6b2b0c6b09403e0854fb
+- name: gcr.io/senti-prod/docgen-service
+  newName: ghcr.io/ipswyworld/senti/docgen
+  newTag: sha-4ee2eb030e3246986e1e6b2b0c6b09403e0854fb
+- name: gcr.io/senti-prod/erp-engine
+  newName: ghcr.io/ipswyworld/senti/erp-engine
+  newTag: sha-4ee2eb030e3246986e1e6b2b0c6b09403e0854fb
+- name: gcr.io/senti-prod/fee-engine
+  newName: ghcr.io/ipswyworld/senti/fee-engine
+  newTag: sha-4ee2eb030e3246986e1e6b2b0c6b09403e0854fb
+- name: gcr.io/senti-prod/markets-service
+  newName: ghcr.io/ipswyworld/senti/markets
+  newTag: sha-4ee2eb030e3246986e1e6b2b0c6b09403e0854fb
+- name: gcr.io/senti-prod/ml-worker
+  newName: ghcr.io/ipswyworld/senti/ml-worker
+  newTag: sha-4ee2eb030e3246986e1e6b2b0c6b09403e0854fb
+- name: gcr.io/senti-prod/mpesa-service
+  newTag: unset-bumped-by-deploy-workflow
+- name: gcr.io/senti-prod/scheduled-jobs
+  newName: ghcr.io/ipswyworld/senti/scheduled-jobs
+  newTag: sha-4ee2eb030e3246986e1e6b2b0c6b09403e0854fb
+- name: gcr.io/senti-prod/search-service
+  newTag: unset-bumped-by-deploy-workflow
+- name: gcr.io/senti-prod/subscriptions
+  newName: ghcr.io/ipswyworld/senti/subscriptions
+  newTag: sha-4ee2eb030e3246986e1e6b2b0c6b09403e0854fb
+- name: gcr.io/senti-prod/validation-service
+  newName: ghcr.io/ipswyworld/senti/validation-service
+  newTag: sha-4ee2eb030e3246986e1e6b2b0c6b09403e0854fb
 
 replicas:
-  - name: bank-import
-    count: 1
-  - name: business-engine
-    count: 1
-  - name: control-plane
-    count: 1
-  - name: currency-service
-    count: 1
-  - name: docgen-service
-    count: 1
-  - name: erp-engine
-    count: 1
-  - name: fee-engine
-    count: 1
-  - name: markets-service
-    count: 1
-  - name: ml-worker
-    count: 1
-  - name: mpesa-service
-    count: 1
-  - name: scheduled-jobs
-    count: 1
-  - name: search-service
-    count: 1
-  - name: subscriptions
-    count: 1
-  - name: validation-service
-    count: 1
+- count: 1
+  name: bank-import
+- count: 1
+  name: business-engine
+- count: 1
+  name: control-plane
+- count: 1
+  name: currency-service
+- count: 1
+  name: docgen-service
+- count: 1
+  name: erp-engine
+- count: 1
+  name: fee-engine
+- count: 1
+  name: markets-service
+- count: 1
+  name: ml-worker
+- count: 1
+  name: mpesa-service
+- count: 1
+  name: scheduled-jobs
+- count: 1
+  name: search-service
+- count: 1
+  name: subscriptions
+- count: 1
+  name: validation-service
