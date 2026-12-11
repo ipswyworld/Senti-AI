@@ -25,7 +25,7 @@ REGISTRY = ROOT / "core" / "src" / "tools" / "registry.rs"
 MAX_TOOLS = 12
 UNBUILT_PORTS = {"8303", "8304", "8305", "8306", "8307"}
 UNBUILT_COMPOSITES = {"agent.alco", "agent.audit_basic", "agent.par_remediate", "agent.sasra_return"}
-MONEY_AGENTS = {"banking.payment", "banking.transfer"}
+MONEY_AGENTS = {"banking.payment", "banking.transfer", "integrations.m_pesa"}   # m_pesa: W7, owner OK 2026-12-10
 
 # R2: additions per (group, family). Only tools with a working backend.
 ADD = {
