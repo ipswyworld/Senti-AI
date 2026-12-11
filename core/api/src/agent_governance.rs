@@ -43,6 +43,66 @@ pub fn tenant_key(claims: &Claims) -> String {
     }
 }
 
+/// W21: every refused invocation leaves a durable `access_denied` row in agent_run_audit (migration 126), not only
+/// a log line. Written on the owner pool: the refusal happens before any tenant-scoped work, and the row must land
+/// even when the caller's own tenant context would hide it. Never fails the request: the refusal stands either way.
+pub async fn record_access_denied(state: &AppState, tenant_key: &str, actor: &str, agent_key: &str, detail: Value) {
+    tracing::warn!(agent = %agent_key, actor = %actor, detail = %detail, "agent access denied");
+    let res = sqlx::query(
+        "INSERT INTO agent_run_audit (run_id, tenant_key, actor, agent_key, kind, detail) \
+         VALUES ($1, $2, $3, $4, 'access_denied', $5)",
+    )
+    .bind(Uuid::new_v4())
+    .bind(tenant_key)
+    .bind(actor)
+    .bind(agent_key)
+    .bind(&detail)
+    .execute(&state.pg_owner)
+    .await;
+    if let Err(e) = res {
+        tracing::error!(error = %e, agent = %agent_key, "could not record the access_denied audit row");
+    }
+}
+
+/// W21 (owner decision 2026-12-10): the public entry points (invoke, missions, schedules) refuse `internal` agents for
+/// every caller, staff included; those run only on `/internal/v2/agents/:key/invoke` with a service-account key.
+pub async fn refuse_internal_agent_on_public_route(
+    state: &AppState,
+    claims: &Claims,
+    agent_key: &str,
+    tier_required: Option<&str>,
+    route: &str,
+) -> Result<(), AppError> {
+    if !senti_agent_registry::permissions::is_internal_agent(tier_required) {
+        return Ok(());
+    }
+    record_access_denied(
+        state, &tenant_key(claims), &claims.sub, agent_key,
+        json!({ "reason": "internal_agent_on_public_route", "route": route, "caller_tier": claims.tier }),
+    ).await;
+    Err(AppError::Forbidden(format!(
+        "agent '{agent_key}' is an internal agent; it runs only on the internal route with a service account"
+    )))
+}
+
+/// The W21 tier gate on the public entry points, with the refusal recorded.
+pub async fn require_tier(
+    state: &AppState,
+    claims: &Claims,
+    agent_key: &str,
+    tier_required: Option<&str>,
+    route: &str,
+) -> Result<(), AppError> {
+    if senti_agent_registry::permissions::caller_may_invoke(tier_required, &claims.tier) {
+        return Ok(());
+    }
+    record_access_denied(
+        state, &tenant_key(claims), &claims.sub, agent_key,
+        json!({ "reason": "tier", "route": route, "caller_tier": claims.tier, "required_tier": tier_required }),
+    ).await;
+    Err(AppError::Forbidden(format!("agent '{agent_key}' is not available to your account tier")))
+}
+
 pub fn daily_token_cap() -> u64 {
     std::env::var("AGENT_DAILY_TOKEN_CAP").ok().and_then(|v| v.parse().ok()).unwrap_or(DEFAULT_DAILY_TOKEN_CAP)
 }

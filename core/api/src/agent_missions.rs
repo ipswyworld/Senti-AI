@@ -266,9 +266,11 @@ pub async fn dispatch_mission(
         if !def.is_active {
             return Err(AppError::Validation(format!("agent '{}' is not active", t.agent_key)));
         }
-        if !senti_agent_registry::permissions::caller_may_invoke(def.permissions.tier_required.as_deref(), &claims.tier) {
-            return Err(AppError::Forbidden(format!("agent '{}' is not available to your account tier", t.agent_key)));
-        }
+        // W21: internal agents never run from a public mission, and tier refusals are recorded.
+        crate::agent_governance::refuse_internal_agent_on_public_route(
+            &state, &claims, &t.agent_key, def.permissions.tier_required.as_deref(), "public_mission",
+        ).await?;
+        crate::agent_governance::require_tier(&state, &claims, &t.agent_key, def.permissions.tier_required.as_deref(), "public_mission").await?;
     }
 
     let tenant_key = crate::agent_governance::tenant_key(&claims);

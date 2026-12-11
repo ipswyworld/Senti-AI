@@ -41,6 +41,34 @@ pub fn caller_may_invoke(required: Option<&str>, caller_tier: &str) -> bool {
     }
 }
 
+/// W21 (owner decision 2026-12-10): `internal` agents (Senti's own team/platform agents) run only on
+/// the internal route, `/internal/v2/agents/:key/invoke`, authenticated by a service-account key.
+/// The public route refuses them for every caller, staff included.
+pub fn is_internal_agent(required: Option<&str>) -> bool {
+    required == Some("internal")
+}
+
+/// The service-account scope that unlocks the internal invoke route at all.
+pub const INTERNAL_INVOKE_SCOPE: &str = "agents:invoke_internal";
+
+/// Prefix for the service-account scope matching each scope an agent declares in its TOML
+/// (`[permissions] scopes`). `agent_scope:*` grants every agent scope.
+pub const AGENT_SCOPE_PREFIX: &str = "agent_scope:";
+
+/// Scope gate for a service account on the internal route: it needs `agents:invoke_internal` and
+/// `agent_scope:<s>` for every scope `s` the agent declares. Returns the first missing scope, or
+/// `None` when the account may invoke the agent.
+pub fn service_scope_problem(agent_scopes: &[String], granted: &[String]) -> Option<String> {
+    let has = |s: &str| granted.iter().any(|g| g == s);
+    if !has(INTERNAL_INVOKE_SCOPE) {
+        return Some(INTERNAL_INVOKE_SCOPE.to_string());
+    }
+    if has(&format!("{AGENT_SCOPE_PREFIX}*")) {
+        return None;
+    }
+    agent_scopes.iter().map(|s| format!("{AGENT_SCOPE_PREFIX}{s}")).find(|s| !has(s))
+}
+
 pub struct RegistryPermissions<'a> {
     registry: &'a AgentRegistry,
 }
@@ -85,6 +113,32 @@ mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
     use crate::definition::{AgentDefinition, AgentCategory, AgentTemplateKind, LifecycleMode};
+
+    #[test]
+    fn only_the_internal_tier_is_internal_only() {
+        assert!(is_internal_agent(Some("internal")));
+        for t in [None, Some("personal"), Some("business"), Some("institutional"), Some("Internal"), Some("")] {
+            assert!(!is_internal_agent(t), "{t:?}");
+        }
+    }
+
+    #[test]
+    fn service_scope_gate() {
+        let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let agent = s(&["internal"]);
+        // No route scope: refused, whatever else it holds.
+        assert_eq!(service_scope_problem(&agent, &s(&["agent_scope:*", "ledger:post"])).as_deref(), Some(INTERNAL_INVOKE_SCOPE));
+        // Route scope but not the agent's scope: refused, naming the missing one.
+        assert_eq!(service_scope_problem(&agent, &s(&[INTERNAL_INVOKE_SCOPE])).as_deref(), Some("agent_scope:internal"));
+        // A bare agent scope is not the namespaced one.
+        assert_eq!(service_scope_problem(&agent, &s(&[INTERNAL_INVOKE_SCOPE, "internal"])).as_deref(), Some("agent_scope:internal"));
+        // Both: allowed. Wildcard: allowed. Agent with no scopes: the route scope alone is enough.
+        assert_eq!(service_scope_problem(&agent, &s(&[INTERNAL_INVOKE_SCOPE, "agent_scope:internal"])), None);
+        assert_eq!(service_scope_problem(&s(&["internal", "finance"]), &s(&[INTERNAL_INVOKE_SCOPE, "agent_scope:*"])), None);
+        assert_eq!(service_scope_problem(&[], &s(&[INTERNAL_INVOKE_SCOPE])), None);
+        // Every declared scope is required, not just one.
+        assert_eq!(service_scope_problem(&s(&["internal", "finance"]), &s(&[INTERNAL_INVOKE_SCOPE, "agent_scope:internal"])).as_deref(), Some("agent_scope:finance"));
+    }
 
     #[test]
     fn has_scope_checks_real_permission_scopes() {

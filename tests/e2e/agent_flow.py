@@ -167,6 +167,27 @@ def main():
         {"agent_key": "tax.vat"}, {"agent_key": "tax.paye", "depends_on": [0]}, {"agent_key": "tax.vat", "depends_on": [1]}]})
     check("a delegation cycle A -> B -> A is rejected before anything runs", s == 400, (s, b))
 
+    # W21 -- internal agents only on the internal route ------------------------------------------------------
+    staff = tok(f"staff-{run}", "staff")
+    s, b = call("POST", "/api/v2/agents/team.cfo/invoke", staff, {"input": "hello"})
+    check("staff cannot run an internal agent on the public route (403)", s == 403, (s, b))
+    denied = sql(f"SELECT count(*) FROM agent_run_audit WHERE kind = 'access_denied' AND agent_key = 'team.cfo' "
+                 f"AND actor = 'staff-{run}' AND detail->>'reason' = 'internal_agent_on_public_route'")
+    check("that refusal left an access_denied audit row", denied == "1", denied)
+    s, b = call("POST", "/api/v2/agents/team.cfo/invoke", alice, {"input": "hello"})
+    check("a business customer cannot run an internal agent (403)", s == 403, (s, b))
+    s, b = call("POST", "/api/v2/missions", staff, {"goal": "x", "tasks": [{"agent_key": "team.cfo"}]})
+    check("an internal agent cannot be put in a public mission (403)", s == 403, (s, b))
+    req = urllib.request.Request(BASE + "/internal/v2/agents/team.cfo/invoke", data=b'{"input":"hello"}', method="POST")
+    req.add_header("content-type", "application/json")
+    req.add_header("authorization", "Bearer " + staff)   # a user token is not a service identity
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            s = r.status
+    except urllib.error.HTTPError as e:
+        s = e.code
+    check("the internal route refuses a call with no service-account key (401/403)", s in (401, 403), s)
+
     failed = results.count(False)
     print(f"\n{len(results) - failed}/{len(results)} passed" + (f"; {failed} FAILED" if failed else ""))
     return 1 if failed else 0
