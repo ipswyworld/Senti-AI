@@ -23,44 +23,44 @@ namespace: senti-staging
 images:
 - name: gcr.io/senti-prod/bank-import
   newName: ghcr.io/ipswyworld/senti/bank-import
-  newTag: sha-eab16de9c1e39f6b2c8148ec5df62cf92dc5069c
+  newTag: sha-7dd34e82ec25e56a3b8589c450df4eedf9a0934f
 - name: gcr.io/senti-prod/business-engine
   newName: ghcr.io/ipswyworld/senti/business-engine
-  newTag: sha-eab16de9c1e39f6b2c8148ec5df62cf92dc5069c
+  newTag: sha-7dd34e82ec25e56a3b8589c450df4eedf9a0934f
 - name: gcr.io/senti-prod/control-plane
   newName: ghcr.io/ipswyworld/senti/control-plane
-  newTag: sha-eab16de9c1e39f6b2c8148ec5df62cf92dc5069c
+  newTag: sha-7dd34e82ec25e56a3b8589c450df4eedf9a0934f
 - name: gcr.io/senti-prod/currency-service
   newName: ghcr.io/ipswyworld/senti/currency
-  newTag: sha-eab16de9c1e39f6b2c8148ec5df62cf92dc5069c
+  newTag: sha-7dd34e82ec25e56a3b8589c450df4eedf9a0934f
 - name: gcr.io/senti-prod/docgen-service
   newName: ghcr.io/ipswyworld/senti/docgen
-  newTag: sha-eab16de9c1e39f6b2c8148ec5df62cf92dc5069c
+  newTag: sha-7dd34e82ec25e56a3b8589c450df4eedf9a0934f
 - name: gcr.io/senti-prod/erp-engine
   newName: ghcr.io/ipswyworld/senti/erp-engine
-  newTag: sha-eab16de9c1e39f6b2c8148ec5df62cf92dc5069c
+  newTag: sha-7dd34e82ec25e56a3b8589c450df4eedf9a0934f
 - name: gcr.io/senti-prod/fee-engine
   newName: ghcr.io/ipswyworld/senti/fee-engine
-  newTag: sha-eab16de9c1e39f6b2c8148ec5df62cf92dc5069c
+  newTag: sha-7dd34e82ec25e56a3b8589c450df4eedf9a0934f
 - name: gcr.io/senti-prod/markets-service
   newName: ghcr.io/ipswyworld/senti/markets
-  newTag: sha-eab16de9c1e39f6b2c8148ec5df62cf92dc5069c
+  newTag: sha-7dd34e82ec25e56a3b8589c450df4eedf9a0934f
 - name: gcr.io/senti-prod/ml-worker
   newName: ghcr.io/ipswyworld/senti/ml-worker
-  newTag: sha-eab16de9c1e39f6b2c8148ec5df62cf92dc5069c
+  newTag: sha-7dd34e82ec25e56a3b8589c450df4eedf9a0934f
 - name: gcr.io/senti-prod/mpesa-service
   newTag: unset-bumped-by-deploy-workflow
 - name: gcr.io/senti-prod/scheduled-jobs
   newName: ghcr.io/ipswyworld/senti/scheduled-jobs
-  newTag: sha-eab16de9c1e39f6b2c8148ec5df62cf92dc5069c
+  newTag: sha-7dd34e82ec25e56a3b8589c450df4eedf9a0934f
 - name: gcr.io/senti-prod/search-service
   newTag: unset-bumped-by-deploy-workflow
 - name: gcr.io/senti-prod/subscriptions
   newName: ghcr.io/ipswyworld/senti/subscriptions
-  newTag: sha-eab16de9c1e39f6b2c8148ec5df62cf92dc5069c
+  newTag: sha-7dd34e82ec25e56a3b8589c450df4eedf9a0934f
 - name: gcr.io/senti-prod/validation-service
   newName: ghcr.io/ipswyworld/senti/validation-service
-  newTag: sha-eab16de9c1e39f6b2c8148ec5df62cf92dc5069c
+  newTag: sha-7dd34e82ec25e56a3b8589c450df4eedf9a0934f
 
 replicas:
 - count: 1
