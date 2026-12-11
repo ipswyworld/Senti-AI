@@ -23,44 +23,44 @@ namespace: senti-staging
 images:
 - name: gcr.io/senti-prod/bank-import
   newName: ghcr.io/ipswyworld/senti/bank-import
-  newTag: sha-c77d789495fb738111a551f9ae4c38b754d80805
+  newTag: sha-6099a370dcaa822d545207f23b1cc843a1fc83f7
 - name: gcr.io/senti-prod/business-engine
   newName: ghcr.io/ipswyworld/senti/business-engine
-  newTag: sha-c77d789495fb738111a551f9ae4c38b754d80805
+  newTag: sha-6099a370dcaa822d545207f23b1cc843a1fc83f7
 - name: gcr.io/senti-prod/control-plane
   newName: ghcr.io/ipswyworld/senti/control-plane
-  newTag: sha-c77d789495fb738111a551f9ae4c38b754d80805
+  newTag: sha-6099a370dcaa822d545207f23b1cc843a1fc83f7
 - name: gcr.io/senti-prod/currency-service
   newName: ghcr.io/ipswyworld/senti/currency
-  newTag: sha-c77d789495fb738111a551f9ae4c38b754d80805
+  newTag: sha-6099a370dcaa822d545207f23b1cc843a1fc83f7
 - name: gcr.io/senti-prod/docgen-service
   newName: ghcr.io/ipswyworld/senti/docgen
-  newTag: sha-c77d789495fb738111a551f9ae4c38b754d80805
+  newTag: sha-6099a370dcaa822d545207f23b1cc843a1fc83f7
 - name: gcr.io/senti-prod/erp-engine
   newName: ghcr.io/ipswyworld/senti/erp-engine
-  newTag: sha-c77d789495fb738111a551f9ae4c38b754d80805
+  newTag: sha-6099a370dcaa822d545207f23b1cc843a1fc83f7
 - name: gcr.io/senti-prod/fee-engine
   newName: ghcr.io/ipswyworld/senti/fee-engine
-  newTag: sha-c77d789495fb738111a551f9ae4c38b754d80805
+  newTag: sha-6099a370dcaa822d545207f23b1cc843a1fc83f7
 - name: gcr.io/senti-prod/markets-service
   newName: ghcr.io/ipswyworld/senti/markets
-  newTag: sha-c77d789495fb738111a551f9ae4c38b754d80805
+  newTag: sha-6099a370dcaa822d545207f23b1cc843a1fc83f7
 - name: gcr.io/senti-prod/ml-worker
   newName: ghcr.io/ipswyworld/senti/ml-worker
-  newTag: sha-c77d789495fb738111a551f9ae4c38b754d80805
+  newTag: sha-6099a370dcaa822d545207f23b1cc843a1fc83f7
 - name: gcr.io/senti-prod/mpesa-service
   newTag: unset-bumped-by-deploy-workflow
 - name: gcr.io/senti-prod/scheduled-jobs
   newName: ghcr.io/ipswyworld/senti/scheduled-jobs
-  newTag: sha-c77d789495fb738111a551f9ae4c38b754d80805
+  newTag: sha-6099a370dcaa822d545207f23b1cc843a1fc83f7
 - name: gcr.io/senti-prod/search-service
   newTag: unset-bumped-by-deploy-workflow
 - name: gcr.io/senti-prod/subscriptions
   newName: ghcr.io/ipswyworld/senti/subscriptions
-  newTag: sha-c77d789495fb738111a551f9ae4c38b754d80805
+  newTag: sha-6099a370dcaa822d545207f23b1cc843a1fc83f7
 - name: gcr.io/senti-prod/validation-service
   newName: ghcr.io/ipswyworld/senti/validation-service
-  newTag: sha-c77d789495fb738111a551f9ae4c38b754d80805
+  newTag: sha-6099a370dcaa822d545207f23b1cc843a1fc83f7
 
 replicas:
 - count: 1
