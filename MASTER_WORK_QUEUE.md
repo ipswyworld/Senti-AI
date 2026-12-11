@@ -12,6 +12,10 @@ Triage moves it into a stream with an ID. Do not create new side files.
 
 ---
 
+## Status refresh 2026-12-11
+
+Rows W7, W10, W12, W18, W24, A-06, A-10, A-28, A-30, A-33, A-04c and P0-3 were updated from the merged work: PR #30 (the 7-task batch), #33 (SLSA provenance uses the registry digest), #34 (W7), #35 (orjson removed; per-service CI cache; Maven 429 retry), #36 (deploy.yml on main), #37 (W21 internal route + `access_denied` audit, migration 126). `main` is green.
+
 ## Decisions 2026-12-10 (owner)
 
 - **L-1 model strategy: Senti builds its own LLM, `senti-shujaa`.** No hosted model and no off-the-shelf model as the product answer. Practical route: fine-tune an open-weight base into Shujaa (training from scratch is out of reach on the data and compute available). Order stays gated: L-2 real data (A-57: the current synthetic set must not be trained on as is) and L-3 eval harness before the L-4 SFT run. L-7 holds: Shujaa narrates FEE/reasoning-engine results and never invents numbers.
@@ -93,7 +97,7 @@ These are exploitable or silently wrong today. Ordered by blast radius.
 |---|---|---|---|
 | **P0-1** | **No authorization on agent invoke path.** Any personal-tier user can call `team.cfo`, `team.ciso`, `team.superadmin` (207 internal agents). `SecurityEngine` and `PermissionResolver` exist and are never called. | **Customer-facing hole CLOSED.** `agents/registry` gained `caller_may_invoke` (hierarchy personal < business < institutional; staff reaches all; `internal` is staff-only; unknown values fail closed), with a full truth-table test (49 registry tests pass). Wired into `invoke_agent` **and** `get_agent_definition`, and all six `agent_ops` handlers are now staff-only. **Two more holes found while wiring, beyond the audit:** any customer could read any agent's definition, and every `agent_ops` handler took `_claims: Claims` (validated, never checked), so a customer could suspend `team.cfo`. New `AppError::Forbidden` = real 403. Verified in an isolated axum 0.7.9 crate with the real rule: 11 HTTP cases pass (personal AND institutional get 403 on `team.cfo`; staff 200; personal reaches `tax.vat`; business reaches personal agents; no token 401). `scripts/ci/check_agent_tiers.py` fails CI on an unrecognised tier. **Still open under W21:** the scope gate, tenant-override narrowing, and durable audit rows (W6); denials are only logged. `backend` itself is not compile-checked (needs Postgres) | FLT W21 |
 | **P0-2** | **`inference_stub` is the default.** With `USE_ML_WORKERS` unset, `main.rs:257` serves the literal string "Stub narration" to users. Local `.env` masks this; the code does not. | DONE (uncompiled: needs Postgres for sqlx; rustfmt syntax OK): non-dev now panics at boot if USE_ML_WORKERS is not true | AUD R3/A1 |
-| **P0-3** | **M-Pesa STK-push money tool bound to banking agents with no approval gate.** 8 of 10 unbound. `banking.payment` and `banking.transfer` still hold it (intended). Re-binding it to `integrations.m_pesa` was denied pending owner call. | PARTIAL | FLT W7 |
+| **P0-3** | **M-Pesa STK-push money tool bound to banking agents with no approval gate.** 8 of 10 unbound. `banking.payment` and `banking.transfer` still hold it (intended). Re-binding it to `integrations.m_pesa` was denied pending owner call. | DONE (2026-12-10, PR #34): money tool only on `banking.payment`, `banking.transfer` and (owner OK) `integrations.m_pesa`, every call approval-held | FLT W7 |
 | **P0-4** | **CORS fails open** (`routes.rs:1063` `allow_origin(Any)`). Design is bearer-token-only so exposure is lower than the audit implied, but the default is wrong. | DONE (uncompiled: needs Postgres for sqlx; rustfmt syntax OK): non-dev with no CORS_ALLOWED_ORIGINS now denies all origins; no test yet | AUD I5 |
 | **P0-5** | **Rust CVEs:** `rsa 0.9.10` (Marvin, no fix), `rustls-webpki 0.101.7`, `sqlx 0.7.4`, `quinn-proto`, `protobuf`. Confirmed still pinned. | PARTIAL: fresh `cargo audit` **12 -> 6 real vulnerabilities**. Lockfile-only patch bumps applied (h2 0.4, quinn-proto, rustls, crossbeam-epoch, anyhow, spin; 4 workspace crates incl. `core` compile on it). `rsa` and `rkyv` verified absent from every build graph and documented in `.cargo/audit.toml`. **6 remain, all need manifest upgrades + a database to compile-check `backend`:** `sqlx` 0.7->0.8; `h2` 0.3 and `rustls-webpki` 0.101 x3 via `oauth2` 4 / `clickhouse` 0.11 / `tonic` 0.11; `protobuf` 2 via `prometheus` 0.13->0.14 (see A-03b) | AUD N2 |
 | **P0-6** | **Python CVEs:** `Jinja2 3.1.4`, `python-dotenv 1.0.0`, `weasyprint 62.3` confirmed stale. starlette pin not found in requirements (check transitive). | DONE for everything but torch: pinned-file advisories **27 -> 20, all torch**. Jinja2 3.1.6, python-dotenv 1.2.2, weasyprint 70.0 (API checked against the wheel; cannot render on this Windows box), fastapi 0.142.1 + starlette 1.3.1 (fixes starlette 0.37.2's 7 advisories), pydantic 2.12.5, uvicorn 0.38.0. Service-boot suite identical before/after (20 passed, 1 skipped); full pin sets resolve with pip's resolver. torch held (see A-04b) | AUD N1 |
@@ -114,7 +118,7 @@ W8 before W9 · W2 ships with W22.
 
 | ID | Item | Status | Notes |
 |---|---|---|---|
-| W7 | Unbind money tool from 8 banking agents | PARTIAL | 8 unbound, verified 2 left. Re-bind to `m_pesa` + ghost tool key `mpesa_stk_push_status`→`mpesa_status` awaiting owner OK |
+| W7 | Unbind money tool from 8 banking agents | DONE (PR #34, 2026-12-10): `integrations.m_pesa` bound to `payments.mpesa_stk_push` + `payments.mpesa_status` with `can_transact`; ghost key removed from its prompt; `w8_bindings.py` MONEY_AGENTS updated | 8 unbound, verified 2 left. Re-bind to `m_pesa` + ghost tool key `mpesa_stk_push_status`→`mpesa_status` awaiting owner OK |
 | W3 | Enforce `is_active` on invoke | DONE* | `agent_invocation.rs:175`. *`cargo check -p backend` could not verify it: sqlx compile-time query checks need a live Postgres (127.0.0.1:54321, Docker Desktop not running) and there is no `.sqlx/` offline cache. No errors point at `agent_invocation.rs`. Unconfirmed; re-run with the DB up. No test written yet |
 | W21 | Tier + scope gate on invoke | BUILT 2026-12-11; compiled and tested in CI only (owner: no local build, low disk). Override narrowing still open | = **P0-1**. Owner decision 2026-12-10: separate internal route. `POST /internal/v2/agents/:key/invoke` (behind mTLS like all `/internal/*`) takes a service-account key (`X-Service-Account-Key`) holding `agents:invoke_internal` + `agent_scope:<s>` per declared scope (`agent_scope:*` = all); internal agents only. Public invoke, missions and schedules refuse internal agents for everyone, staff included. Every refusal (tier, internal-on-public, service scope) writes an `access_denied` row to `agent_run_audit` (migration 126, with rollback). Provision accounts via the existing service-account admin API |
 | W1 | Wire `ToolSequencer` to a route | DONE (ba60c4a2): the executor now runs `agent.*` chains through the sequencer (DB pool threaded through). `agent.tax_filing` really runs its 3 Rust fee steps, then stops cleanly at the first Python-worker step; every production chain ends in a worker step, so a full run needs workers | Engine exists, 0 callers, 8 `agent.*` chain tools hard-fail |
@@ -125,17 +129,17 @@ W8 before W9 · W2 ships with W22.
 | W8 | Per-agent binding matrix (404 agents) | DECIDED, OPEN | Owner (2026-12-05): bind by rule per domain (each agent family gets a fixed tool set; money tools always approval-held); I generate the matrix, owner reviews one page. Unblocks W9 |
 | W9 | Rebind the fleet | OPEN | After W2 + W8 |
 | W23 | Real ports into swarm loaders | DECIDED, OPEN | Owner (2026-12-05): stop booting the 207 resident no-op agents; hydrate a definition only when invoked or scheduled. Unblocks W24 and W10 |
-| W24 | Mount mission-dispatch API | OPEN | After W23 |
-| W10 | Wire existing orchestrators | OPEN | Read `swarms/control_plane` first; do not rebuild |
+| W24 | Mount mission-dispatch API | DONE (71271265, merged in #30): `/api/v2/missions` dispatch, status, cancel, list (migration 125) | After W23 |
+| W10 | Wire existing orchestrators | DONE (71271265, merged in #30): missions run through `swarms/control_plane` coordinator + mission_dispatcher. Resume/crash recovery not built | Read `swarms/control_plane` first; do not rebuild |
 | W11 | Wire agent memory | DONE (5236b8a7 + this commit): migration 117 `agent_memory`; the engine recalls facts into the system prompt as labelled notes and saves `REMEMBER:` lines (max 3 per run, hidden from the user); namespace and read/write scopes enforced by `MemoryBinding` (cross-namespace and undeclared-scope reads/writes denied by test); facts sanitised on write AND read so stored memory cannot inject a `TOOL_CALL:`; per-user/tenant store built per request; per-row retention from each agent's `retention_days` purged daily; capped at 200 facts per user+namespace; included in the data export and erased with the account. 10 engine + 8 Postgres tests. **Not exercised end to end over HTTP with a real model** (none exists); studio agents have no memory | |
-| W12 | Action-tool tier | OPEN (W5 + W6 are now done, so this is unblocked) | **Blocked on W5 + W6** |
+| W12 | Action-tool tier | DONE (71271265, merged in #30): `core/src/tools/tiers.rs` read_only / calculation / action; action tools need `can_transact` and are always approval-held | **Blocked on W5 + W6** |
 | W13 | Router | DONE (f5e7ee58 + this series): `POST /api/v2/agents/route` returns ranked, deterministic candidates the caller may invoke (hierarchical tier rule; internal agents never offered to customers), IDF-weighted so 'vat' beats 'tax'; on the real 404-agent catalog 'how much VAT do I owe' -> `tax.vat` first. **Tenant studio agents are now routable (keyword match) AND invocable** via `POST /api/v2/studio/agents/:id/invoke` through the same governed loop. Not exercised over HTTP end to end (compiled and unit-tested only); ranking quality is limited by boilerplate `purpose` text until W18 | |
 | W14 | Scheduled agents | DONE (this commit): migration 118 `agent_schedules`; `POST/GET/DELETE /api/v2/agents/schedules`; a 60s loop runs due schedules through `run_platform_agent`, the SAME governed path as an interactive call (tier check, daily budget, bounded steps, approval gate, audit, memory). Unattended runs that reach an approval gate create the request and record `approval_pending`: they never approve themselves. Claim-first (one conditional UPDATE advances `next_run_at`): 30 racing pollers yield exactly one run, tested on Postgres. Max 20 active per user; shortest recurrence is daily. **Not built:** a notification when a run is held (it only waits in `approval_requests` and on the schedule row); missed occurrences are skipped, not replayed (at-most-once); no tenant-admin view of other users' schedules | |
 | W15 | CI guards | OPEN | Parallel hygiene |
 | W4 | Resolve/delete `skills` field | OPEN | Parallel hygiene |
 | W16 | Behavioral test harness | DONE (f1a3ac60): 22 data-driven scenarios in `agents/base/tests/behavior_cases/*.json` (chaining, governance, safety, budget), harness verified to fail on a wrong expectation. Add cases as JSON; no Rust needed | 0 behavioral tests exist today |
 | W17 | Delete/differentiate 7 unused templates | OPEN | |
-| W18 | Hand-author next ~60 prompts | OPEN | |
+| W18 | Hand-author next ~60 prompts | DONE (29e281fa + 7baf539c, merged in #30): 60 more hand-authored prompts and their TOML purpose lines | |
 | W19 | First `.override.toml` | OPEN | |
 | W20 | Decide fate of System B | DECIDED, IN PROGRESS | Owner (2026-12-05), after `docs/architecture/SYSTEM_B_SUMMARY.md`: retire most of it. Keep `swarms/missions` (planning uses it). DONE: `digital_workers/` removed. TODO (needs a compile): empty swarm folders, `_folded.rs` files, the `SentiAgentSystem` boot (= W23), the 12 unused staff routes in `agent_ops.rs`/`runtime_ops.rs`, unused `agents/runtime` surface; build W24/W10 on System A |
 
@@ -156,7 +160,7 @@ under Closed so they are not re-litigated.
 | A-03b | **PARTIAL: sqlx 0.7->0.8 and bigdecimal 0.4 DONE (ba0b7b26; RUSTSEC-2024-0363 cleared, workspace compiles against the real schema). Still open: oauth2, clickhouse, tonic, prometheus.** Original: Rust manifest upgrades, need a running Postgres to compile-check `backend`:** `sqlx` 0.7->0.8 (RUSTSEC-2024-0363); `oauth2` 4->5 (moves off reqwest 0.11 / rustls 0.21 / webpki 0.101); `clickhouse` 0.11->0.13+ and `tonic`/`tonic-build` 0.11->0.12 (drop hyper 0.14 / h2 0.3); `prometheus` 0.13->0.14 (protobuf 3). Docker Desktop did not start in this session; start it (or any Postgres with migrations) and run `cargo check -p backend` first | OPEN (blocked on a database) |
 | A-04b | **torch 2.3.0 -> 2.11+ (20 advisories; 2.13.0 clears the last)** and re-test `sentence-transformers` and the GPU/CUDA image build together; also visually spot-check an invoice PDF from the docgen image on weasyprint 70 | OPEN (needs the ML/GPU image) |
 | A-05 | Make `pip-audit` and `cargo-audit` blocking; add Dependabot | PARTIAL: the dependency gate now blocks on new advisories (see P0-7). **Dependabot added** (`.github/dependabot.yml`: actions, cargo, npm, three pip dirs; torch excluded until A-04b) |
-| A-06 | Secrets: boot from vault, not `.env` (note: `.env` was never committed) | OPEN |
+| A-06 | Secrets: boot from vault, not `.env` (note: `.env` was never committed) | DONE (885d126c, merged in #30): `SECRETS_PROVIDER` = env / file / gcp / vault at boot (Rust and Python); redacting Debug on Config |
 | A-07 | Triage 55 request-path `unwrap()`s | OPEN |
 | A-08 | DAST (ZAP) against staging; permanent IDOR regression suite | OPEN |
 | A-09 | Maker-checker / segregation-of-duties tests in code | OPEN |
@@ -164,11 +168,11 @@ under Closed so they are not re-litigated.
 ### CI/CD
 | ID | Item | Status |
 |---|---|---|
-| A-10 | `deploy.yml` filled in | PARTIAL (see CD stream, uncommitted) |
+| A-10 | `deploy.yml` filled in | PARTIAL: `deploy.yml` follows `main` and bumps the staging overlay on every green push run (PR #36; first bump a7aed780). Nothing applies it: no cluster / Argo CD (C-2, C-3; owner 2026-12-10: no hosting for now) |
 | A-11 | **DONE:** the 5 zero-byte workflow files (`backend-ci`, `frontend-ci`, `mobile-ci`, `docs`, `release`) were deleted; they implied CI coverage that did not exist. Real CI is `ci.yml`, `security-scan.yml`, `services-smoke.yml`, `deploy.yml`. `release.yml` returns with C-4 | DONE |
 | A-12 | Fix JS scan path + remove `\|\| true` | DONE (= P0-7) |
 | A-05b | **35 gated npm advisories in the baseline** (high/critical across vite, sharp, js-yaml, joi, postcss, nanoid, image-size, @xmldom/xmldom and others; 34 findings at the workspace root). Run `npm audit fix`, regression-test the 6 web apps and 2 mobile apps, then shrink the baseline | OPEN |
-| A-04c | `orjson 3.10.3` and `datasets 2.19.0` in `models/senti_ml/training/requirements_training.txt` (never scanned before the new gate). Also `knowledge/ingestion/data_pipeline/requirements.txt` uses ranges, so it cannot be audited until pinned | OPEN |
+| A-04c | `orjson 3.10.3` and `datasets 2.19.0` in `models/senti_ml/training/requirements_training.txt` (never scanned before the new gate). Also `knowledge/ingestion/data_pipeline/requirements.txt` uses ranges, so it cannot be audited until pinned | PARTIAL: orjson removed (PR #35, PYSEC-2026-4403/4405 have no fixed release); `datasets==2.19.0` still to check |
 | A-11b | `scripts/security/ssdf/security_gate.py`, run by the **production release job** in `ci.yml`, has stale paths: it builds `backend/Cargo.toml` (real crate: `core/api`) and type-checks `senti_ml/` (real: `models/senti_ml`). Its blocking `cargo build --release` with `-D warnings` cannot pass with 205 warnings, or without a database for sqlx. That job has probably never passed | OPEN |
 | A-13 | **DONE:** all 23 `uses:` lines (12 distinct actions, incl. `trivy-action@master`, a moving branch inside the security gate) are pinned to commit SHAs with the ref kept as a comment. `dtolnay/rust-toolchain` reads its toolchain from its ref, so `toolchain: stable` was added explicitly. Diff verified to touch only `uses:` lines | DONE |
 | A-14 | Backend coverage gate | PARTIAL: CI `coverage` job and ratchet written (e8c43c8b); **the floor is 0 until the first CI run records the real number. No coverage figure has been measured** |
@@ -213,16 +217,16 @@ under Closed so they are not re-litigated.
 | A-25 | `FOR UPDATE` / SERIALIZABLE on money check-then-write paths | OPEN (= P0-8) |
 | A-26 | `balance_owed` in JSONB duplicating `gl_journal_lines` | OPEN |
 | A-27 | Kafka topic bootstrap unreliable (`kafka-init` exits 1) | OPEN |
-| A-28 | Restore drill + migration rollback runbook | OPEN |
+| A-28 | Restore drill + migration rollback runbook | DONE (8ca7e934, merged in #30): `scripts/ops/restore_drill.sh`, `scripts/db/test_migration_rollbacks.sh`, down scripts 119-124 and 126 (125 has none yet); runbooks in `docs/runbooks/` |
 | A-29 | Concurrency load test | OPEN |
 
 ### Money engines
 | ID | Item | Status |
 |---|---|---|
-| A-30 | Two parallel fee engines: only NSSF aligned, not collapsed | OPEN |
+| A-30 | Two parallel fee engines: only NSSF aligned, not collapsed | DONE for Kenya (0288ee13, merged in #30): every Kenya rate both engines use reads the shared rule packs; `tests/regression/ke_shared_rates_cross_engine_check.py`; the Python fallback follows the Rust algorithms. Rates still unverified (A-56) |
 | A-31 | Rust `fee/` VAT/SHIF/ToT parity vs already-fixed Python | UNVERIFIED |
 | A-32 | "SHA" vs "SHIF" naming across engines/UI | OPEN |
-| A-33 | Broaden cross-engine equivalence test beyond NSSF | OPEN |
+| A-33 | Broaden cross-engine equivalence test beyond NSSF | DONE with A-30: shared-rate cross-engine check covers PAYE, NSSF, SHIF, levy, ToT, VAT, WHT, stamp duty, CGT, corporate tax, DST |
 | A-34 | `FEE_ENGINE_URL` hardcoded in `proxy.rs:15` → env | DONE (uncompiled: needs Postgres for sqlx; rustfmt syntax OK): all 6 downstream URLs in proxy.rs now read env vars, defaults unchanged |
 | A-35 | NSSF tiers: confirm 7,000/36,000 against current Gazette notice | DECISION |
 
