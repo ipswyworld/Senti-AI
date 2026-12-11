@@ -137,15 +137,6 @@
    "category": "UNUSED_IDENTITY"
   },
   {
-   "key": "GET /api/v2/workspace/compose | workspace::compose_workspace",
-   "method": "GET",
-   "path": "/api/v2/workspace/compose",
-   "handler": "workspace::compose_workspace",
-   "file": "core/api/src/api/workspace.rs",
-   "line": 20,
-   "category": "NO_IDENTITY"
-  },
-  {
    "key": "POST /api/v2/compose/:bundle_name | response_composer::compose",
    "method": "POST",
    "path": "/api/v2/compose/:bundle_name",

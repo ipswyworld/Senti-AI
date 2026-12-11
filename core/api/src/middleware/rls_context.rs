@@ -97,9 +97,43 @@ pub async fn rls_context_middleware(
         // -> full reload -> PageViewTracker fires again -> 401 again,
         // an infinite reload loop that made login itself unreachable.
         | "/api/v2/analytics/track"
+        // A-60: callers that cannot hold a Senti JWT. Each handler authenticates the caller itself; this list only
+        // stops the middleware from demanding a JWT first (which made every one of them unreachable, or reachable
+        // only by an already-signed-in user, which was the worse case for the two takeovers fixed alongside).
+        //   sign-in ceremonies: WebAuthn challenge/response, OIDC state + provider token exchange
+        | "/api/v2/auth/passkey/auth/start"
+        | "/api/v2/auth/passkey/auth/complete"
+        | "/api/v2/auth/staff/passkey/login/start"
+        | "/api/v2/auth/staff/passkey/login/complete"
+        | "/api/v2/auth/oidc/start"
+        | "/api/v2/auth/oidc/callback"
+        //   passkey sign-up: new numbers only; an existing account needs its owner's JWT (require_passkey_owner)
+        | "/api/v2/auth/passkey/register/start"
+        | "/api/v2/auth/passkey/register/complete"
+        //   Telegram: Telegram's own login signature (require_telegram_signature, fails closed)
+        | "/api/v2/auth/telegram/register"
+        | "/api/v2/auth/telegram/login"
+        //   webhooks: WhatsApp verify token; Slack v0 request signature (both fail closed)
+        | "/api/v2/webhook/whatsapp"
+        | "/api/v2/integrations/slack/webhook"
+        //   WebSocket upgrades: browsers cannot send an Authorization header; each handler verifies ?token=
+        | "/api/v2/ws"
+        | "/api/v2/ws/user"
+        | "/api/v2/ws/staff"
+        | "/api/v2/ws/collaboration"
+        //   public price list (read-only catalog)
+        | "/api/v2/pricing"
+        // Deliberately NOT here: /metrics (operator data), /internal/features/* (no credential check of its own),
+        // /api/v2/integrations/teams/webhook (Bot Framework token validation not built).
     ) || path.starts_with("/erp/webhook/")
       || path.starts_with("/api/v2/mpesa/")
-      || path.starts_with("/internal/agent/");
+      || path.starts_with("/internal/agent/")
+      || path.starts_with("/api/v2/ws/markets/")          // ?token= verified in market_ws_handler
+      // Service-to-service: the ServiceAccount extractor (X-Service-Account-Key, hashed, revocable) authenticates,
+      // and /internal/* also passes the mTLS check. Before this, a service with only its key got 401 here, so the
+      // business engine could never post to the ledger and the W21 internal agent route was unreachable.
+      || path.starts_with("/internal/ledger/")
+      || path.starts_with("/internal/v2/agents/");
 
     let claims = req
         .headers()

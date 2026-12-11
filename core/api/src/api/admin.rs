@@ -46,6 +46,8 @@ pub struct CreateAnnouncementRequest {
     pub body: String,
     pub announcement_type: String, // info, warning, critical, maintenance
     pub target_roles: Vec<String>,
+    /// Ignored (A-60): the author is the signed-in staff member. Kept so existing clients still parse.
+    #[serde(default)]
     pub created_by: String,
 }
 
@@ -56,6 +58,8 @@ pub struct CreateChangelogRequest {
     pub description: Option<String>,
     pub change_type: String, // feature, fix, security, breaking, deprecation
     pub affected_areas: Vec<String>,
+    /// Ignored (A-60): recorded as the signed-in staff member. Kept so existing clients still parse.
+    #[serde(default)]
     pub deployed_by: String,
 }
 
@@ -1577,6 +1581,7 @@ pub async fn update_flag(
 
 pub async fn create_announcement(
     State(state): State<AppState>,
+    claims: crate::auth::Claims,
     Json(req): Json<CreateAnnouncementRequest>,
 ) -> impl IntoResponse {
     let result = sqlx::query!(
@@ -1588,7 +1593,7 @@ pub async fn create_announcement(
         req.body,
         req.announcement_type,
         &req.target_roles,
-        Uuid::parse_str(&req.created_by).ok()
+        Uuid::parse_str(&claims.sub).ok()   // A-60: was taken from the request body (forgeable)
     )
     .fetch_one(&state.pg)
     .await;
@@ -1688,6 +1693,7 @@ pub async fn list_changelog(
 
 pub async fn add_changelog_entry(
     State(state): State<AppState>,
+    claims: crate::auth::Claims,
     Json(req): Json<CreateChangelogRequest>,
 ) -> impl IntoResponse {
     let result = sqlx::query!(
@@ -1699,7 +1705,7 @@ pub async fn add_changelog_entry(
         req.description,
         req.change_type,
         &req.affected_areas,
-        Uuid::parse_str(&req.deployed_by).ok()
+        Uuid::parse_str(&claims.sub).ok()   // A-60: was taken from the request body (forgeable)
     )
     .fetch_one(&state.pg)
     .await;
