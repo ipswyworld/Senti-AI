@@ -331,6 +331,15 @@ pub struct UpdateChangeRequestPayload {
     pub status: String, // approved|rejected|executed|rolled_back
 }
 
+/// The only status a change request may move to `to` from (`to` is already validated).
+fn required_prior_change_status(to: &str) -> &'static str {
+    match to {
+        "executed" => "approved",
+        "rolled_back" => "executed",
+        _ => "pending", // approved | rejected
+    }
+}
+
 /// PATCH /api/v2/admin/governance/changes/:change_id — real status
 /// transitions. 'executed'/'rolled_back' stamp their own timestamp so
 /// "how long did this change take from approval to execution" and "was
@@ -348,26 +357,43 @@ pub async fn update_change_request(
         return Err(AppError::Validation(format!("status must be one of {:?}", valid)));
     }
 
+    // P0-8: a real state machine, enforced in the UPDATE itself so concurrent calls cannot both win:
+    //   pending -> approved | rejected,   approved -> executed,   executed -> rolled_back.
+    // Before, any status could be set from any other (a rejected change marked executed, an executed change
+    // re-executed with a new executed_by/executed_at), which defeats the record this table exists to keep.
+    let from = required_prior_change_status(&payload.status);
     let row: Option<(uuid::Uuid, String)> = match payload.status.as_str() {
         "executed" => sqlx::query!(
-            "UPDATE change_requests SET status = $1, executed_at = NOW(), executed_by = $2 WHERE change_id = $3 RETURNING change_id, status",
-            payload.status, claims.sub, change_id,
+            "UPDATE change_requests SET status = $1, executed_at = NOW(), executed_by = $2 \
+             WHERE change_id = $3 AND status = $4 RETURNING change_id, status",
+            payload.status, claims.sub, change_id, from,
         ).fetch_optional(&state.pg).await
             .map(|r| r.map(|r| (r.change_id, r.status))),
         "rolled_back" => sqlx::query!(
-            "UPDATE change_requests SET status = $1, rolled_back_at = NOW() WHERE change_id = $2 RETURNING change_id, status",
-            payload.status, change_id,
+            "UPDATE change_requests SET status = $1, rolled_back_at = NOW() \
+             WHERE change_id = $2 AND status = $3 RETURNING change_id, status",
+            payload.status, change_id, from,
         ).fetch_optional(&state.pg).await
             .map(|r| r.map(|r| (r.change_id, r.status))),
         _ => sqlx::query!(
-            "UPDATE change_requests SET status = $1 WHERE change_id = $2 RETURNING change_id, status",
-            payload.status, change_id,
+            "UPDATE change_requests SET status = $1 WHERE change_id = $2 AND status = $3 RETURNING change_id, status",
+            payload.status, change_id, from,
         ).fetch_optional(&state.pg).await
             .map(|r| r.map(|r| (r.change_id, r.status))),
     }
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
-    let (change_id, status) = row
-        .ok_or_else(|| AppError::NotFound("change request not found".to_string()))?;
+    let Some((change_id, status)) = row else {
+        let current: Option<String> = sqlx::query_scalar("SELECT status FROM change_requests WHERE change_id = $1")
+            .bind(change_id)
+            .fetch_optional(&state.pg).await
+            .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+        return Err(match current {
+            Some(cur) => AppError::Conflict(format!(
+                "change request is '{cur}'; it can only become '{}' from '{from}'", payload.status
+            )),
+            None => AppError::NotFound("change request not found".to_string()),
+        });
+    };
 
     Ok(Json(serde_json::json!({ "change_id": change_id, "status": status })))
 }
@@ -393,4 +419,18 @@ pub async fn list_change_requests(
         "executed_at": r.executed_at, "rolled_back_at": r.rolled_back_at,
         "requested_by": r.requested_by, "created_at": r.created_at,
     })).collect()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::required_prior_change_status;
+
+    // P0-8: the change-request state machine. Each target has exactly one legal starting state.
+    #[test]
+    fn change_request_transitions() {
+        assert_eq!(required_prior_change_status("approved"), "pending");
+        assert_eq!(required_prior_change_status("rejected"), "pending");
+        assert_eq!(required_prior_change_status("executed"), "approved");
+        assert_eq!(required_prior_change_status("rolled_back"), "executed");
+    }
 }

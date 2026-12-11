@@ -169,23 +169,34 @@ pub async fn assess_risk(
         "volume_threshold_kes": EDD_VOLUME_THRESHOLD_KES,
     });
 
+    // P0-8: the assessment row and the status change commit together, and the status only moves from a state that
+    // is still waiting for an assessment. Without the guard a second call re-assessed a customer who was already
+    // approved, rejected or escalated to EDD and put them back to 'under_review' (undoing a decision, or downgrading
+    // an EDD escalation). Re-assessing while still under review stays allowed; the row lock orders such calls.
+    let new_status = if tier == "enhanced" { "escalated_edd" } else { "under_review" };
+    let mut tx = state.pg.begin().await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    let moved = sqlx::query!(
+        r#"UPDATE customer_onboarding SET risk_tier = $1, status = $2
+           WHERE onboarding_id = $3 AND tenant_id = $4 AND status IN ('pending_documents', 'under_review')"#,
+        tier, new_status, onboarding_id, tenant_id,
+    )
+    .execute(&mut *tx)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    if moved.rows_affected() == 0 {
+        return Err(AppError::Conflict(
+            "Onboarding is already escalated or decided, or is being assessed by another request".to_string(),
+        ));
+    }
     sqlx::query!(
         r#"INSERT INTO cdd_edd_assessments (onboarding_id, tenant_id, risk_factors, risk_score, tier, assessed_by)
            VALUES ($1, $2, $3, $4::float8, $5, 'system')"#,
         onboarding_id, tenant_id, risk_factors, score, tier,
     )
-    .execute(&state.pg)
+    .execute(&mut *tx)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
-
-    let new_status = if tier == "enhanced" { "escalated_edd" } else { "under_review" };
-    sqlx::query!(
-        r#"UPDATE customer_onboarding SET risk_tier = $1, status = $2 WHERE onboarding_id = $3"#,
-        tier, new_status, onboarding_id,
-    )
-    .execute(&state.pg)
-    .await
-    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    tx.commit().await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
     let mut case_id = None;
     if tier == "enhanced" {
