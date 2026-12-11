@@ -32,6 +32,7 @@ from fastapi import FastAPI, HTTPException
 from contracts import (LlmRequest, NarrationResponse, CompletionRequest, CompletionResponse,
                        FhpRenderRequest, FhpRenderResponse)
 import fhp_bridge
+import challenge_bridge
 from dotenv import load_dotenv
 from model_backends import get_backend, ModelBackendError, CircuitBreaker, CircuitBreakerConfig
 
@@ -129,7 +130,64 @@ async def health():
     }
 
 
+_background_challenges: set = set()   # shadow-mode tasks, kept referenced until they finish
+
+
+async def _challenge_logged(query: str, fhp: dict, run_id: str):
+    """Run R-5 and never raise: an agent-loop failure must not cost the user their answer."""
+    try:
+        return await challenge_bridge.run(query, fhp, backend, run_id)
+    except Exception:
+        logger.exception("agent challenge failed (run %s)", run_id)
+        raise
+
+
 async def _narrate_fhp(req: LlmRequest) -> NarrationResponse:
+    """FHP narration with the R-5 Agent Challenge Loop around it (challenge_bridge.py, AGENT_CHALLENGE)."""
+    fhp = req.fhp.model_dump() if hasattr(req.fhp, "model_dump") else req.fhp.dict()
+    mode = challenge_bridge.mode()
+
+    if mode == "off":
+        return await _narrate_fhp_only(req)
+    if not _breaker.allow_request():
+        # The agents use the same backend; with the circuit open they would only time out.
+        resp = await _narrate_fhp_only(req)
+        resp.challenge = challenge_bridge.verdict(None, None, "skipped:circuit_open")
+        return resp
+
+    run_id = challenge_bridge.new_run_id()
+    if mode == "shadow":
+        resp = await _narrate_fhp_only(req)
+        task = asyncio.ensure_future(_challenge_logged(req.query, fhp, run_id))
+        _background_challenges.add(task)
+
+        def _done(t):
+            _background_challenges.discard(t)
+            if not t.cancelled() and t.exception() is None and t.result() is not None:
+                v = challenge_bridge.verdict(t.result(), run_id)
+                logger.info("agent challenge (shadow) run %s: %s %s", run_id, v["status"], v["reasons"])
+        task.add_done_callback(_done)
+        resp.challenge = {"status": "shadow", "run_id": run_id, "reasons": [], "caveats": []}
+        return resp
+
+    # enforce: agents and narration run side by side; the slower of the two sets the latency.
+    narrated, outcome = await asyncio.gather(_narrate_fhp_only(req), _challenge_logged(req.query, fhp, run_id),
+                                             return_exceptions=True)
+    if isinstance(narrated, BaseException):
+        raise narrated
+    if isinstance(outcome, BaseException):
+        narrated.challenge = challenge_bridge.verdict(None, None, "error")
+        return narrated
+    v = challenge_bridge.verdict(outcome, run_id)
+    narrated.challenge = v
+    if v["status"] == "challenged":
+        narrated.narration = challenge_bridge.refusal_text(outcome.result, fhp_bridge._lang(fhp))
+        narrated.fhp_status = "refused:challenged"
+        logger.warning("agent challenge refused run %s: %s", run_id, v["reasons"])
+    return narrated
+
+
+async def _narrate_fhp_only(req: LlmRequest) -> NarrationResponse:
     """Fact-Handle Protocol narration: the model sees handles, never values, and writes a template; the
     deterministic renderer fills the values. If the model is unavailable or its template is refused (it typed a
     number, cited no handle, ...), the fixed template is rendered instead, so the user still gets the figures and
