@@ -2,9 +2,14 @@
 Format cleaned documents into training-ready JSONL.
 Two formats: pretraining (raw text) + instruction (Q&A).
 """
-import orjson
+import json
 from datetime import datetime
 from typing import Optional
+
+
+def _jsonl(doc: dict) -> bytes:
+    # Compact UTF-8 JSON line; the previous third-party encoder was dropped (PYSEC-2026-4403/4405).
+    return json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n"
 
 
 def format_pretraining_doc(
@@ -37,7 +42,7 @@ def format_pretraining_doc(
     if metadata:
         doc["metadata"] = metadata
 
-    return orjson.dumps(doc) + b"\n"
+    return _jsonl(doc)
 
 
 def format_instruction_doc(
@@ -72,7 +77,7 @@ def format_instruction_doc(
         "domain":   domain,
         "verified": verified,
     }
-    return orjson.dumps(doc) + b"\n"
+    return _jsonl(doc)
 
 
 def format_superpack_doc(
@@ -92,4 +97,4 @@ def format_superpack_doc(
         "source":   source,
         "score":    round(score, 4),
     }
-    return orjson.dumps(doc) + b"\n"
+    return _jsonl(doc)
