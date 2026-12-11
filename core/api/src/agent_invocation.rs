@@ -169,7 +169,62 @@ pub async fn invoke_agent(
     Path(agent_key): Path<String>,
     Json(payload): Json<InvokeAgentPayload>,
 ) -> Result<(axum::http::StatusCode, Json<serde_json::Value>), AppError> {
+    let tier_required = senti_core::tools::platform_state::AGENT_REGISTRY.get(&agent_key)
+        .ok_or_else(|| AppError::NotFound(format!("agent '{}' not found in the real agent registry", agent_key)))?
+        .permissions.tier_required.clone();
+    crate::agent_governance::refuse_internal_agent_on_public_route(
+        &state, &claims, &agent_key, tier_required.as_deref(), "public_invoke",
+    ).await?;
     run_platform_agent(&state, &claims, &agent_key, payload.input).await
+}
+
+/// POST /internal/v2/agents/:key/invoke — W21 (owner decision 2026-12-10): the only route that runs Senti's 207
+/// `internal` (team/platform) agents. It takes no user token: the caller is a service account
+/// (`X-Service-Account-Key`, hashed at rest, revocable) holding `agents:invoke_internal` plus `agent_scope:<s>` for
+/// every scope the agent declares. `/internal/*` is also behind the mTLS client-certificate check. The run itself goes
+/// through the same governed path as any other (budget, bounded steps, approval gate, audit trail), filed under the
+/// account's tenant, or under its own `personal:svc:<id>` key when it has none.
+pub async fn invoke_internal_agent(
+    State(state): State<AppState>,
+    service: crate::auth::service_account::ServiceAccount,
+    Path(agent_key): Path<String>,
+    Json(payload): Json<InvokeAgentPayload>,
+) -> Result<(axum::http::StatusCode, Json<serde_json::Value>), AppError> {
+    let def = senti_core::tools::platform_state::AGENT_REGISTRY.get(&agent_key)
+        .ok_or_else(|| AppError::NotFound(format!("agent '{}' not found in the real agent registry", agent_key)))?;
+    let claims = service_account_claims(&service);
+
+    // Customer-facing agents keep their own route, so this one cannot become a way around tier checks or billing.
+    if !senti_agent_registry::permissions::is_internal_agent(def.permissions.tier_required.as_deref()) {
+        return Err(AppError::Validation(format!(
+            "agent '{agent_key}' is not an internal agent; call /api/v2/agents/{agent_key}/invoke instead"
+        )));
+    }
+    if let Some(missing) = senti_agent_registry::permissions::service_scope_problem(&def.permissions.scopes, &service.scopes) {
+        crate::agent_governance::record_access_denied(
+            &state, &crate::agent_governance::tenant_key(&claims), &claims.sub, &agent_key,
+            json!({ "reason": "service_scope", "route": "internal_invoke", "service_account": service.name, "missing_scope": missing }),
+        ).await;
+        return Err(AppError::Forbidden(format!("service account '{}' lacks the scope '{missing}'", service.name)));
+    }
+    tracing::info!(agent = %agent_key, service_account = %service.name, "internal agent invoked by service account");
+    run_platform_agent(&state, &claims, &agent_key, payload.input).await
+}
+
+/// The principal a service-account run is governed and audited as. `staff` tier satisfies the internal tier gate
+/// (the scope gate above is what actually admits the account); `sub` names the account, never a person.
+fn service_account_claims(service: &crate::auth::service_account::ServiceAccount) -> Claims {
+    Claims {
+        sub:       format!("svc:{}", service.service_account_id),
+        tier:      "staff".to_string(),
+        mode:      "staff".to_string(),
+        tenant_id: service.tenant_id.clone(),
+        exp:       0,
+        iat:       0,
+        jti:       uuid::Uuid::new_v4().to_string(),
+        role:      Some("service_account".to_string()),
+        branch_id: None,
+    }
 }
 
 /// Runs one platform agent for `claims`, through the full governed path (tier check, daily budget, bounded steps,
@@ -207,15 +262,8 @@ pub async fn run_platform_agent_for_mission(
     // caller but never compared tiers, so any personal-tier user could invoke all 207 internal agents
     // (team.cfo, team.ciso, team.superadmin). The rule (hierarchy, staff-aware, internal = staff-only,
     // fail closed) lives in senti-agent-registry so it is unit-tested without a database.
-    if !senti_agent_registry::permissions::caller_may_invoke(def.permissions.tier_required.as_deref(), &claims.tier) {
-        tracing::warn!(
-            agent = %agent_key,
-            caller_tier = %claims.tier,
-            required_tier = ?def.permissions.tier_required,
-            "agent access denied: caller tier is below the agent's tier_required"
-        );
-        return Err(AppError::Forbidden(format!("agent '{}' is not available to your account tier", agent_key)));
-    }
+    // W21: the refusal is also recorded as an `access_denied` audit row.
+    crate::agent_governance::require_tier(state, claims, agent_key, def.permissions.tier_required.as_deref(), "agent_run").await?;
 
     let tenant_id = claims.tenant_id.clone();
     let mut system_prompt = PROMPT_RESOLVER.as_ref()

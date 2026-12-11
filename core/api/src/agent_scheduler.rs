@@ -111,9 +111,11 @@ pub async fn create_agent_schedule(
     if !def.is_active {
         return Err(AppError::Validation(format!("agent '{}' is not active", payload.agent_key)));
     }
-    if !senti_agent_registry::permissions::caller_may_invoke(def.permissions.tier_required.as_deref(), &claims.tier) {
-        return Err(AppError::Forbidden(format!("agent '{}' is not available to your account tier", payload.agent_key)));
-    }
+    // W21: internal agents are never scheduled from the public API, and tier refusals are recorded.
+    crate::agent_governance::refuse_internal_agent_on_public_route(
+        &state, &claims, &payload.agent_key, def.permissions.tier_required.as_deref(), "public_schedule",
+    ).await?;
+    crate::agent_governance::require_tier(&state, &claims, &payload.agent_key, def.permissions.tier_required.as_deref(), "public_schedule").await?;
 
     let tenant_key = crate::agent_governance::tenant_key(&claims);
     let active: i64 = sqlx::query_scalar(

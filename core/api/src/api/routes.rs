@@ -84,6 +84,8 @@ pub fn build(state: AppState) -> Router {
         .route("/internal/ledger/post", post(ledger::post_journal))
         .route("/internal/ledger/reverse", post(ledger::reverse_journal))
         .route("/internal/features/:feature_name/:entity_key", get(data_platform::get_feature_value))
+        // W21: the only route for Senti's internal (team/platform) agents; service-account key + scopes, no user token
+        .route("/internal/v2/agents/:key/invoke", post(agent_invocation::invoke_internal_agent))
         // M-Pesa Callbacks
         .route("/api/v2/mpesa/callback", post(payments::callback))
         .route("/api/v2/mpesa/result", post(payments::callback))
