@@ -9,7 +9,13 @@ WORKDIR /build
 # Copy only the POM first so `mvn dependency:go-offline` is cached across
 # rebuilds that only touch source files, not dependencies.
 COPY pom.xml .
-RUN mvn -B -q dependency:go-offline
+# Maven Central rate-limits shared CI addresses (HTTP 429), so retry the
+# download with backoff instead of failing the build on the first refusal.
+RUN for wait in 20 60 120 0; do \
+      mvn -B -q dependency:go-offline && exit 0; \
+      [ "$wait" -eq 0 ] && exit 1; \
+      echo "dependency download failed; retrying in ${wait}s"; sleep "$wait"; \
+    done
 
 COPY src ./src
 RUN mvn -B -q clean package -DskipTests
