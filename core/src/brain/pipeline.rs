@@ -221,17 +221,40 @@ async fn process_inner(
         // fixed-format string rather than failing the whole request — the
         // computed numbers in `fact_section` are already correct and
         // returned either way.
-        let explanation = if fee_result.is_complete {
+        let (explanation, challenge) = if fee_result.is_complete {
             match inference.narrate(query, Some(&fee_result), None, &self_desc).await {
-                Ok(narration) => narration.text,
+                Ok(narration) => (narration.text, narration.challenge),
                 Err(e) => {
                     tracing::warn!("FEE narration failed, falling back to raw explanation: {}", e);
-                    format!("FEE calculation engine execution complete for intent: {}.", intent.as_str())
+                    (format!("FEE calculation engine execution complete for intent: {}.", intent.as_str()), None)
                 }
             }
         } else {
-            format!("FEE calculation engine execution complete for intent: {}.", intent.as_str())
+            (format!("FEE calculation engine execution complete for intent: {}.", intent.as_str()), None)
         };
+
+        // R-5 Agent Challenge Loop: a confident dispute by Senti's own specialist agents turns the answer into a
+        // refusal. The figures are withheld everywhere (fact section, table block, memory), not just from the prose;
+        // the worker's `explanation` is already the refusal text. The claims stay in the worker's claim log.
+        if let Some(v) = challenge.as_ref().filter(|v| v.is_challenged()) {
+            tracing::warn!(run_id = ?v.run_id, reasons = ?v.reasons, intent = intent.as_str(),
+                           "FEE result refused by the agent challenge loop");
+            let mut response = StructuredResponse::refusal(explanation);
+            response.warnings = v.reasons.iter().map(|r| Warning {
+                severity: WarningSeverity::Refusal,
+                message:  r.clone(),
+                rule_ref: v.run_id.as_ref().map(|id| format!("agent_challenge:{id}")),
+            }).collect();
+            response.confidence.sources = vec!["fee_engine".to_string(), "agent_challenge".to_string()];
+            // Not stored: the memory writer would otherwise keep a figure the user was never given.
+            exec.fee_result = None;
+            return Ok(PipelineResult { response, exec_state: exec, tool_calls });
+        }
+        let caveat_warnings: Vec<Warning> = challenge.as_ref().map(|v| v.caveats.iter().map(|c| Warning {
+            severity: WarningSeverity::Info,
+            message:  c.clone(),
+            rule_ref: v.run_id.as_ref().map(|id| format!("agent_challenge:{id}")),
+        }).collect()).unwrap_or_default();
 
         // Real block: when the FEE engine produced calculation rows,
         // surface them as a genuine `table` UIBlock too (not just prose in
@@ -261,7 +284,7 @@ async fn process_inner(
                 calculations: calculation_lines,
             }),
             explanation: Some(explanation),
-            warnings: vec![],
+            warnings: caveat_warnings,
             confidence: ResponseConfidence {
                 overall: "exact".to_string(),
                 fee_used: fee_result.is_complete,

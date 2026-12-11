@@ -3,7 +3,7 @@ use reqwest::Client;
 use std::time::Duration;
 use senti_core::ports::inference_client::{
     InferenceClient, IntentProposal, DomainScore,
-    AnalysisDraft, Narration, ContextSummary, IntentAlternative,
+    AnalysisDraft, Narration, ContextSummary, IntentAlternative, ChallengeVerdict,
 };
 use senti_core::ports::memory_store::SemanticMemory;
 use senti_core::error::InferenceError;
@@ -288,6 +288,9 @@ struct LlmResponse {
     /// "rendered" / "fallback:<why>" / "refused:<code>" when the fact-handle path ran; absent otherwise.
     #[serde(default)]
     fhp_status:    Option<String>,
+    /// R-5 Agent Challenge Loop verdict (llm_worker challenge_bridge.py); absent from older workers.
+    #[serde(default)]
+    challenge:     Option<ChallengeVerdict>,
 }
 
 /// One FEE figure as a fact handle (the worker builds the full FactHandle from the shared rule files).
@@ -690,11 +693,15 @@ impl InferenceClient for HttpInferenceClient {
         if let Some(status) = &resp.fhp_status {
             tracing::info!(fhp_status = %status, "narration went through the fact-handle renderer");
         }
+        if let Some(v) = &resp.challenge {
+            tracing::info!(challenge_status = %v.status, challenge_run = ?v.run_id, "agent challenge verdict");
+        }
 
         Ok(Narration {
             text:          resp.narration,
             model_version: resp.model_version,
             tokens_used:   resp.tokens_used,
+            challenge:     resp.challenge,
         })
     }
 

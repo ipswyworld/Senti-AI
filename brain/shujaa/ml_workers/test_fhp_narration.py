@@ -64,6 +64,8 @@ class FakeBackend:
 def client(monkeypatch, tmp_path):
     monkeypatch.setenv("FHP_REPLAY_LOG", str(tmp_path / "replay.jsonl"))
     monkeypatch.delenv("FHP_NARRATION", raising=False)
+    # these tests are about narration alone; the R-5 agents (test_agent_challenge_live.py) share the backend
+    monkeypatch.setenv("AGENT_CHALLENGE", "off")
     monkeypatch.setattr(llm_worker, "RETRY_BASE_DELAY_S", 0.0)
     # a fresh breaker per test, so failures in one test don't open it for the next
     monkeypatch.setattr(llm_worker, "_breaker", llm_worker.CircuitBreaker(

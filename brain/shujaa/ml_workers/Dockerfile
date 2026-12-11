@@ -45,6 +45,8 @@ COPY models/senti_ml/tools/formulas/__init__.py       ./senti_ml/tools/formulas/
 COPY models/senti_ml/tools/formulas/rule_versions.py  ./senti_ml/tools/formulas/rule_versions.py
 COPY fee/jurisdictions/                               ./fee/jurisdictions/
 COPY channels/sms/                                    ./channels/sms/
+# R-5 Agent Challenge Loop (challenge_bridge.py): the specialist agents' system prompts.
+COPY registry/prompts/                                ./registry/prompts/
 
 RUN chown -R shujaa:shujaa /app && chmod -R 550 /app
 USER shujaa

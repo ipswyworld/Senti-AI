@@ -56,6 +56,7 @@ impl InferenceClient for StubInferenceClient {
             text: "Stub narration".to_string(),
             model_version: "stub-v1".to_string(),
             tokens_used: 10,
+            challenge: None,
         })
     }
 
