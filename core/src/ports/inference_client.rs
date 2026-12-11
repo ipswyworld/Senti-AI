@@ -42,6 +42,34 @@ pub struct Narration {
     pub text:          String,
     pub model_version: String,
     pub tokens_used:   u32,
+    /// R-5 Agent Challenge Loop verdict on the FEE figures, when the worker ran it (llm_worker challenge_bridge.py).
+    #[serde(default)]
+    pub challenge:     Option<ChallengeVerdict>,
+}
+
+/// What the specialist agents concluded about a FEE result. Agents never change a figure: they either let it
+/// stand (possibly with caveats) or, with a confident dispute, make the answer a refusal.
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+pub struct ChallengeVerdict {
+    /// "agreed" | "caveats" | "challenged" | "shadow" | "not_applicable" | "skipped:<why>" | "error"
+    #[serde(default)]
+    pub status:  String,
+    /// Claim-log run id (replays read the recorded claims under it).
+    #[serde(default)]
+    pub run_id:  Option<String>,
+    /// "<agent>: <reason>" for each confident dispute (only when challenged). Figure-free text.
+    #[serde(default)]
+    pub reasons: Vec<String>,
+    /// "<agent>: <caveat>" for each advisory caveat. Figure-free text.
+    #[serde(default)]
+    pub caveats: Vec<String>,
+}
+
+impl ChallengeVerdict {
+    /// True when the figures must not be shown.
+    pub fn is_challenged(&self) -> bool {
+        self.status == "challenged"
+    }
 }
 
 /// Context summary for thread compression
