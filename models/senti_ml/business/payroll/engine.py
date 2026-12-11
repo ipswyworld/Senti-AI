@@ -211,12 +211,30 @@ class PayrollEngine:
         CR  NITA Payable                      (NITA)
         CR  Net Salaries Payable / Bank       (net pay)
         """
-        run = await self.db.fetchrow(
-            "SELECT * FROM payroll_runs WHERE run_id = $1 AND status = 'draft'",
-            uuid.UUID(run_id),
-        )
-        if not run:
-            raise ValueError(f"Payroll run {run_id} not found or not in draft status")
+        # P0-8: two concurrent approvals both read status = 'draft' and both posted the full payroll journal to the
+        # GL (double expense, double PAYE/NSSF/levy liabilities). The run row is now locked for the whole approval:
+        # a second approval waits, then finds the run no longer 'draft' and is refused. The journal is posted over
+        # HTTP (the ledger route), so it is not part of this transaction; if that call fails, the transaction rolls
+        # back and the run stays 'draft' for a retry.
+        async with self.db.acquire() as conn:
+            async with conn.transaction():
+                run = await conn.fetchrow(
+                    "SELECT * FROM payroll_runs WHERE run_id = $1 AND status = 'draft' FOR UPDATE",
+                    uuid.UUID(run_id),
+                )
+                if not run:
+                    raise ValueError(f"Payroll run {run_id} not found or not in draft status")
+                journal_id = await self._post_payroll_journal(conn, run, run_id)
+                await conn.execute(
+                    """UPDATE payroll_runs SET
+                       status = 'approved', approved_by = $1, approved_at = NOW(), journal_id = $2
+                       WHERE run_id = $3""",
+                    approved_by, uuid.UUID(journal_id), uuid.UUID(run_id),
+                )
+        return journal_id
+
+    async def _post_payroll_journal(self, conn, run, run_id: str) -> str:
+        """Posts the approved run's GL entry (see approve_and_post); called with the run row locked."""
 
         gross      = d(run["gross_payroll"])
         paye       = d(run["total_paye"])
@@ -227,7 +245,7 @@ class PayrollEngine:
         net        = d(run["net_payroll"])
 
         # Fetch employer contributions from slips
-        employer_totals = await self.db.fetchrow(
+        employer_totals = await conn.fetchrow(
             """SELECT
                COALESCE(SUM(nhif_employer), 0)          AS nhif_er,
                COALESCE(SUM(nssf_employer), 0)          AS nssf_er,
@@ -263,13 +281,6 @@ class PayrollEngine:
             ],
             source     = "payroll",
             source_id  = run_id,
-        )
-
-        await self.db.execute(
-            """UPDATE payroll_runs SET
-               status = 'approved', approved_by = $1, approved_at = NOW(), journal_id = $2
-               WHERE run_id = $3""",
-            approved_by, uuid.UUID(journal_id), uuid.UUID(run_id),
         )
         return journal_id
 

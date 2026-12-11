@@ -99,17 +99,31 @@ pub async fn list_watchlist_hits(
 
 pub async fn resolve_watchlist_hit(
     State(state): State<AppState>,
-    _claims: Claims,
+    claims: Claims,
     axum::extract::Path(entry_id): axum::extract::Path<Uuid>,
     Json(body): Json<serde_json::Value>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let action = body["action"].as_str().unwrap_or("clear");
     let new_status = match action { "block" => "blocked", "clear" => "cleared", _ => "escalated" };
-    sqlx::query!(
-        "UPDATE watchlist_entries SET status = $1, resolved_at = NOW() WHERE entry_id = $2",
-        new_status, entry_id,
+    // P0-8: a hit is resolved once. It moves only from an open state (pending_review, auto_blocked, or escalated for
+    // a second look), so a later or concurrent call can no longer flip 'blocked' to 'cleared' and overwrite who
+    // decided and when. The reviewer is now recorded (it was taken as `_claims` and dropped).
+    let done = sqlx::query!(
+        "UPDATE watchlist_entries SET status = $1, resolved_at = NOW(), reviewer_id = $3 \
+         WHERE entry_id = $2 AND status IN ('pending_review', 'auto_blocked', 'escalated')",
+        new_status, entry_id, claims.sub,
     ).execute(&state.pg).await.map_err(|e| AppError::Internal(e.to_string()))?;
-    Ok(Json(serde_json::json!({"resolved": true, "action": action})))
+    if done.rows_affected() == 0 {
+        let exists = sqlx::query_scalar::<_, i32>("SELECT 1 FROM watchlist_entries WHERE entry_id = $1")
+            .bind(entry_id)
+            .fetch_optional(&state.pg).await.map_err(|e| AppError::Internal(e.to_string()))?;
+        return Err(if exists.is_some() {
+            AppError::Conflict("Watchlist hit is already resolved".to_string())
+        } else {
+            AppError::NotFound(format!("watchlist entry {entry_id} not found"))
+        });
+    }
+    Ok(Json(serde_json::json!({"resolved": true, "action": action, "status": new_status})))
 }
 
 #[derive(Debug, Deserialize)]
