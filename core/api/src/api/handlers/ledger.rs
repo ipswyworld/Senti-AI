@@ -47,7 +47,13 @@ pub async fn reverse_journal(
     let original_id = Uuid::parse_str(&payload.journal_id)
         .map_err(|_| AppError::Validation("Invalid journal_id format".to_string()))?;
         
-    let reversal_id = ledger::reverse_journal_entry(&state.pg, original_id, &payload.reason, payload.created_by).await
+    // A-60: `created_by` is supplied by the calling service on a user's behalf; record which authenticated service
+    // account vouched for it, so a reversal can always be traced to a real credential.
+    let created_by = Some(match payload.created_by.as_deref() {
+        Some(user) if !user.is_empty() => format!("{user} (via service account {})", service_account.name),
+        _ => format!("service account {}", service_account.name),
+    });
+    let reversal_id = ledger::reverse_journal_entry(&state.pg, original_id, &payload.reason, created_by).await
         .map_err(AppError::Validation)?;
         
     Ok((StatusCode::OK, Json(serde_json::json!({ "reversal_id": reversal_id.to_string() }))))

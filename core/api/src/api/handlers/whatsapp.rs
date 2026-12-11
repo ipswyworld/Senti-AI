@@ -1,5 +1,4 @@
 use axum::{
-    Json,
     extract::{State, Query},
     http::StatusCode,
 };
@@ -22,7 +21,9 @@ pub async fn whatsapp_webhook_verify(
     State(state): State<AppState>,
     Query(params): Query<VerifyQueryParams>,
 ) -> Result<String, StatusCode> {
-    if params.mode == "subscribe" && params.verify_token == state.config.whatsapp_verify_token {
+    // A-60: an unset verify token used to match an empty one (fail open). It must be configured and match.
+    let configured = &state.config.whatsapp_verify_token;
+    if params.mode == "subscribe" && !configured.is_empty() && params.verify_token == *configured {
         tracing::info!("WhatsApp webhook verified successfully");
         Ok(params.challenge)
     } else {
@@ -95,8 +96,20 @@ pub struct WhatsAppText {
 /// Handles incoming messages forwarded by Meta.
 pub async fn whatsapp_webhook_message(
     State(state): State<AppState>,
-    Json(payload): Json<WhatsAppPayload>,
+    headers: axum::http::HeaderMap,
+    body: axum::body::Bytes,
 ) -> Result<StatusCode, AppError> {
+    // A-60: messages were acted on as coming from whatever phone number the body named, with no proof the request
+    // came from Meta, so anyone could speak to Senti as any user. Meta signs every delivery with the app secret
+    // (X-Hub-Signature-256 over the raw body); unsigned or mis-signed deliveries are refused. Fails closed.
+    let signature = headers.get("X-Hub-Signature-256").and_then(|v| v.to_str().ok()).unwrap_or("");
+    let app_secret = std::env::var("WHATSAPP_APP_SECRET").unwrap_or_default();
+    if !crate::auth::external_sig::verify_meta_signature(&app_secret, &body, signature) {
+        tracing::warn!("WhatsApp webhook refused: missing or invalid X-Hub-Signature-256");
+        return Err(AppError::Auth("WhatsApp webhook signature could not be verified".to_string()));
+    }
+    let payload: WhatsAppPayload = serde_json::from_slice(&body)
+        .map_err(|e| AppError::Validation(format!("invalid WhatsApp payload: {e}")))?;
     for entry in payload.entry {
         for change in entry.changes {
             if change.field != "messages" {

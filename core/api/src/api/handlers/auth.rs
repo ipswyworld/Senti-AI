@@ -658,11 +658,32 @@ pub async fn switch_workspace(
 
 // ── PASSKEY REGISTRATION ─────────────────────────────────────
 
+/// A-60: passkey registration took a phone number and nothing else. For a number that already had an account it
+/// attached the caller's new passkey to THAT account and returned a session token for it: knowing someone's phone
+/// number was enough to become them. A new number still signs up freely; an existing account only accepts a new
+/// passkey from a caller already signed in as that account.
+async fn require_passkey_owner(state: &AppState, user_hash: &str, caller: &Option<jwt::Claims>) -> Result<(), AppError> {
+    let exists: Option<i32> = sqlx::query_scalar("SELECT 1 FROM users WHERE user_hash = $1")
+        .bind(user_hash)
+        .fetch_optional(&state.pg_owner)   // before sign-in there is no tenant context to read under
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+    if exists.is_none() || caller.as_ref().is_some_and(|c| c.sub == user_hash) {
+        return Ok(());
+    }
+    tracing::warn!("passkey registration refused: the phone number belongs to an existing account and the caller is not signed in as it");
+    Err(AppError::Forbidden(
+        "This phone number already has an account. Sign in to it first, then add a passkey.".to_string(),
+    ))
+}
+
 pub async fn passkey_register_start(
     State(state): State<AppState>,
+    caller:       Option<jwt::Claims>,
     Json(req):    Json<PasskeyRegisterStartRequest>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_hash = hashing::hash_phone(&req.phone, &state.config.jwt_secret);
+    require_passkey_owner(&state, &user_hash, &caller).await?;
     let user_name = req.name.as_deref().unwrap_or("Senti User");
 
     let challenge = passkeys::start_registration(
@@ -677,9 +698,12 @@ pub async fn passkey_register_start(
 
 pub async fn passkey_register_complete(
     State(state): State<AppState>,
+    caller:       Option<jwt::Claims>,
     Json(req):    Json<PasskeyRegisterCompleteRequest>,
 ) -> Result<Json<AuthResponse>, AppError> {
     let user_hash = hashing::hash_phone(&req.phone, &state.config.jwt_secret);
+    // Checked again here, not only at start: the account may have been created in between.
+    require_passkey_owner(&state, &user_hash, &caller).await?;
 
     let passkey = passkeys::finish_registration(
         &state.webauthn,
@@ -1137,17 +1161,45 @@ pub async fn reload_capabilities(
 
 // ── TELEGRAM AUTH ─────────────────────────────────────────────
 
+/// The Telegram Login Widget payload. A-60: both Telegram routes issued a session token for ANY `telegram_id` with no
+/// proof (account takeover for every Telegram-registered user). They now require Telegram's own signature over the
+/// fields it sent; `name` is Senti's display name and is not part of the signed data.
 #[derive(Debug, Deserialize)]
 pub struct TelegramAuthRequest {
+    #[serde(alias = "id")]
     pub telegram_id: i64,
     pub name:        Option<String>,
     pub username:    Option<String>,
+    pub first_name:  Option<String>,
+    pub last_name:   Option<String>,
+    pub photo_url:   Option<String>,
+    pub auth_date:   Option<i64>,
+    pub hash:        Option<String>,
+}
+
+/// Refuses unless the payload carries a valid, fresh Telegram signature (TELEGRAM_BOT_TOKEN). Fails closed.
+fn require_telegram_signature(req: &TelegramAuthRequest) -> Result<(), AppError> {
+    let mut fields = std::collections::BTreeMap::new();
+    fields.insert("id".to_string(), req.telegram_id.to_string());
+    for (k, v) in [("username", &req.username), ("first_name", &req.first_name), ("last_name", &req.last_name), ("photo_url", &req.photo_url)] {
+        if let Some(v) = v { fields.insert(k.to_string(), v.clone()); }
+    }
+    if let Some(d) = req.auth_date { fields.insert("auth_date".to_string(), d.to_string()); }
+    let bot_token = std::env::var("TELEGRAM_BOT_TOKEN").unwrap_or_default();
+    let ok = crate::auth::external_sig::verify_telegram_login(
+        &fields, req.hash.as_deref().unwrap_or(""), &bot_token, chrono::Utc::now().timestamp(),
+    );
+    if ok { Ok(()) } else {
+        tracing::warn!(telegram_id = req.telegram_id, "Telegram sign-in refused: missing, stale or invalid Telegram signature");
+        Err(AppError::Auth("Telegram sign-in could not be verified".to_string()))
+    }
 }
 
 pub async fn telegram_register(
     State(state): State<AppState>,
     Json(req):    Json<TelegramAuthRequest>,
 ) -> Result<Json<AuthResponse>, AppError> {
+    require_telegram_signature(&req)?;
     // Hash telegram_id deterministically to user_hash
     let user_hash = crate::security::hashing::hash_pii(
         &req.telegram_id.to_string(),
@@ -1198,6 +1250,7 @@ pub async fn telegram_login(
     State(state): State<AppState>,
     Json(req):    Json<TelegramAuthRequest>,
 ) -> Result<Json<AuthResponse>, AppError> {
+    require_telegram_signature(&req)?;
     let user_hash = crate::security::hashing::hash_pii(
         &req.telegram_id.to_string(),
         &state.config.hash_salt,

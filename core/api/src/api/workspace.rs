@@ -11,7 +11,8 @@ use sqlx::Row;
 
 #[derive(Deserialize)]
 pub struct ComposeQuery {
-    pub user_id: Uuid,
+    /// Whose workspace to compose. Defaults to the caller; only staff may name someone else (A-60).
+    pub user_id: Option<Uuid>,
 }
 
 /// GET /api/v2/workspace/compose
@@ -19,9 +20,26 @@ pub struct ComposeQuery {
 /// and returns the assembled workspace: components, nav sections, and capabilities.
 pub async fn compose_workspace(
     State(state): State<AppState>,
+    claims: crate::auth::Claims,
     Query(q):  Query<ComposeQuery>,
 ) -> impl IntoResponse {
     let db = &state.pg;
+
+    // A-60: this took `user_id` from the query string with no identity check, so any logged-in user could read
+    // anyone's role assignments, department and team. The caller now composes their own workspace; staff (the
+    // Control Centre) may still name another user to preview theirs.
+    let own_id = Uuid::parse_str(&claims.sub).ok();
+    let user_id = match (q.user_id, own_id) {
+        (Some(asked), Some(own)) if asked == own => asked,
+        (Some(asked), _) if claims.tier == "staff" => asked,
+        (Some(_), _) => {
+            return (StatusCode::FORBIDDEN, Json(json!({ "error": "you can only compose your own workspace" }))).into_response();
+        }
+        (None, Some(own)) => own,
+        (None, None) => {
+            return (StatusCode::BAD_REQUEST, Json(json!({ "error": "user_id is required for this account" }))).into_response();
+        }
+    };
 
     // 1. Resolve the member's roles and default templates
     let roles_rows = sqlx::query(
@@ -29,7 +47,7 @@ pub async fn compose_workspace(
            JOIN platform_roles pr ON pr.role_id = tra.role_id
            WHERE tra.user_id = $1 AND tra.is_active = TRUE"#,
     )
-    .bind(q.user_id)
+    .bind(user_id)
     .fetch_all(db)
     .await
     .unwrap_or_default();
@@ -48,7 +66,7 @@ pub async fn compose_workspace(
     let member_row = sqlx::query(
         "SELECT department, team, display_name FROM team_members WHERE user_id = $1",
     )
-    .bind(q.user_id)
+    .bind(user_id)
     .fetch_optional(db)
     .await
     .unwrap_or(None);
@@ -128,9 +146,14 @@ pub async fn compose_workspace(
     all_caps.sort();       all_caps.dedup();
 
     // 4. Contextual overlay — active incidents bump the incidents widget to top
-    let active_incidents: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM incidents WHERE status IN ('open','acknowledged','investigating')"
-    ).fetch_one(db).await.unwrap_or(0);
+    // Platform incidents are an operator signal: only staff workspaces get the overlay (A-60).
+    let active_incidents: i64 = if claims.tier == "staff" {
+        sqlx::query_scalar(
+            "SELECT COUNT(*) FROM incidents WHERE status IN ('open','acknowledged','investigating')"
+        ).fetch_one(db).await.unwrap_or(0)
+    } else {
+        0
+    };
 
     let mut priority_boost = vec![];
     if active_incidents > 0 && !all_components.contains(&"incidents_widget".to_string()) {
@@ -138,7 +161,7 @@ pub async fn compose_workspace(
     }
 
     (StatusCode::OK, Json(json!({
-        "user_id":        q.user_id,
+        "user_id":        user_id,
         "display_name":   display_name,
         "department":     department,
         "roles":          roles.iter().map(|r| &r.0).collect::<Vec<_>>(),

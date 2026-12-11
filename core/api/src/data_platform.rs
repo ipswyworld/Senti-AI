@@ -850,6 +850,8 @@ pub async fn get_feature_value(
 
 #[derive(Debug, Deserialize)]
 pub struct RequestDataSharingPayload {
+    /// Ignored (A-60): the requester is the signed-in caller. Kept so existing clients still parse.
+    #[serde(default)]
     pub requested_by:  String,
     pub dataset_id:     Option<Uuid>,
     pub purpose:        String,
@@ -866,7 +868,7 @@ pub async fn request_data_sharing(
     sqlx::query!(
         r#"INSERT INTO data_sharing_requests (request_id, tenant_id, requested_by, dataset_id, purpose)
            VALUES ($1, $2, $3, $4, $5)"#,
-        request_id, tenant_id, payload.requested_by, payload.dataset_id, payload.purpose,
+        request_id, tenant_id, claims.sub, payload.dataset_id, payload.purpose,   // A-60: requester was taken from the body
     )
     .execute(&state.pg)
     .await

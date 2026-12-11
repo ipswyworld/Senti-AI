@@ -10,6 +10,7 @@ pub mod session_auth;
 pub mod step_up;
 pub mod staff;
 pub mod service_account;
+pub mod external_sig;
 
 pub use extractor::AuthUser;
 pub use jwt::Claims;

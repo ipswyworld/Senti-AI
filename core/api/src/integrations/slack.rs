@@ -37,8 +37,24 @@ pub struct SlackChallenge {
 /// Slack webhook receiver - handles both URL verification and event delivery
 pub async fn slack_webhook(
     State(state): State<AppState>,
-    Json(payload): Json<serde_json::Value>,
+    headers: axum::http::HeaderMap,
+    body: axum::body::Bytes,
 ) -> Result<Json<serde_json::Value>, AppError> {
+    // A-60: the event was never authenticated, so anyone could post forged Slack events (including messages
+    // attributed to a linked user). Every request, the URL-verification challenge included, must now carry Slack's
+    // v0 signature over the raw body, made with SLACK_SIGNING_SECRET and at most five minutes old. Fails closed.
+    let header = |name: &str| headers.get(name).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let signing_secret = std::env::var("SLACK_SIGNING_SECRET").unwrap_or_default();
+    if !crate::auth::external_sig::verify_slack_request(
+        &signing_secret, &header("X-Slack-Request-Timestamp"), &body, &header("X-Slack-Signature"),
+        chrono::Utc::now().timestamp(),
+    ) {
+        tracing::warn!("Slack webhook refused: missing, stale or invalid X-Slack-Signature");
+        return Err(AppError::Auth("Slack request signature could not be verified".to_string()));
+    }
+    let payload: serde_json::Value = serde_json::from_slice(&body)
+        .map_err(|e| AppError::Validation(format!("invalid Slack payload: {e}")))?;
+
     // Handle URL verification (Slack app setup)
     if let Some(challenge) = payload["challenge"].as_str() {
         return Ok(Json(serde_json::json!({"challenge": challenge})));
