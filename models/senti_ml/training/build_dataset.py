@@ -19,7 +19,6 @@ from tqdm import tqdm
 from rich.console import Console
 from rich.table import Table
 from rich.progress import track
-import orjson
 
 BASE_DIR  = Path(__file__).parent
 DATA_DIR  = BASE_DIR / "data"
@@ -89,7 +88,7 @@ def load_scraped_docs(scrape_dir: Path) -> list[dict]:
             with open_fn(filepath, "rb") as f:
                 for line in f:
                     try:
-                        doc = orjson.loads(line)
+                        doc = json.loads(line)
                         source = doc.get("source", "scraped")
                         if loaded_counts[source] >= MAX_FROM_SOURCE * 1.5:
                             continue

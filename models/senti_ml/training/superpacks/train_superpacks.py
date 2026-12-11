@@ -12,7 +12,6 @@ import torch.optim as optim
 from torch.utils.data import DataLoader, TensorDataset
 import json
 import gzip
-import orjson
 import random
 import os
 from pathlib import Path
@@ -57,7 +56,7 @@ def load_domain_data(domain: str) -> tuple[list[str], list[int]]:
             try:
                 with gzip.open(f) as fp:
                     for line in fp:
-                        ex = orjson.loads(line)
+                        ex = json.loads(line)
                         texts.append(ex.get("query", ""))
                         labels.append(1 if ex.get("relevant", False) else 0)
             except Exception:
@@ -81,7 +80,7 @@ def load_domain_data(domain: str) -> tuple[list[str], list[int]]:
                         if i > 100:
                             break  # Limit per file
                         try:
-                            doc = orjson.loads(line)
+                            doc = json.loads(line)
                             doc_domains = doc.get("domains", [])
                             text        = doc.get("text", "")[:300]
                             if not text:

@@ -15,7 +15,6 @@ from pathlib import Path
 from tqdm import tqdm
 import sqlite3
 from datetime import datetime
-import orjson
 import os
 
 SCRAPE_DIR      = Path(__file__).parent.parent / "data_pipeline" / "data" / "clean"
@@ -160,7 +159,7 @@ async def embed_corpus():
                 with open_fn(filepath, "rb") as f:
                     for line in f:
                         try:
-                            doc    = orjson.loads(line)
+                            doc    = json.loads(line)
                             url    = doc.get("url", "")
                             text   = doc.get("text", "")
                             source = doc.get("source", "")
