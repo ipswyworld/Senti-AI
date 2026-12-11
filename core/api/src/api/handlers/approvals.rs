@@ -35,12 +35,62 @@ use crate::auth::Claims;
 // staff_role_assign, jurisdiction_rule_change) are staff-only actions -
 // Claims is the one extractor that supports personal/business/
 // institutional/staff uniformly.
-fn tenant_scope(claims: &Claims) -> String {
-    // Staff (platform-wide operations, e.g. jurisdiction_rule_change) and
-    // personal-tier callers have no real tenant - "platform" is the same
-    // sentinel this session's other platform-wide-approval work already
-    // uses, not a fabricated tenant a real business could collide with.
-    claims.tenant_id.clone().unwrap_or_else(|| "platform".to_string())
+/// The approval scope a caller submits, decides and executes in: their tenant, or "platform" for staff (platform-
+/// wide operations, e.g. jurisdiction_rule_change, payouts). None for a caller with neither (a personal-tier user):
+/// they have no second person who could check them.
+///
+/// A-60 fix: personal-tier callers used to fall into "platform" too, the same scope as staff, so any customer could
+/// approve (or reject) a staff member's platform-wide request, including a payout.
+pub fn tenant_scope(claims: &Claims) -> Option<String> {
+    match &claims.tenant_id {
+        Some(t) if !t.is_empty() => Some(t.clone()),
+        _ if claims.tier == "staff" => Some("platform".to_string()),
+        _ => None,
+    }
+}
+
+/// Operations only staff may submit or approve.
+const STAFF_ONLY_OPS: &[&str] = &[
+    "staff_user_suspend",
+    "staff_role_assign",
+    "jurisdiction_rule_change",
+    crate::api::middleware::maker_checker::PAYOUT_MPESA_B2C,
+    crate::api::middleware::maker_checker::PAYOUT_MOMO_TRANSFER,
+];
+
+/// For a payout, the fields the checker approves and the payout route is later bound to (maker_checker.rs).
+fn payout_bound_fields(operation_type: &str) -> Option<&'static [&'static str]> {
+    use crate::api::middleware::maker_checker as mc;
+    match operation_type {
+        mc::PAYOUT_MPESA_B2C => Some(mc::B2C_BOUND_FIELDS),
+        mc::PAYOUT_MOMO_TRANSFER => Some(mc::MOMO_TRANSFER_BOUND_FIELDS),
+        _ => None,
+    }
+}
+
+/// A payout request must name what is being approved: every bound field present, a positive amount, a recipient.
+fn payout_data_problem(operation_type: &str, data: &Value) -> Option<String> {
+    let fields = payout_bound_fields(operation_type)?;
+    for f in fields {
+        match data.get(*f) {
+            None | Some(Value::Null) => return Some(format!("operation_data.{f} is required for {operation_type}")),
+            Some(Value::String(s)) if s.trim().is_empty() => {
+                return Some(format!("operation_data.{f} must not be empty"))
+            }
+            _ => {}
+        }
+    }
+    match data.get("amount").and_then(Value::as_f64) {
+        Some(a) if a > 0.0 && a.is_finite() => None,
+        _ => Some("operation_data.amount must be a positive number".to_string()),
+    }
+}
+
+fn no_scope_response() -> axum::response::Response {
+    (StatusCode::BAD_REQUEST, Json(json!({
+        "error": "tenant_required",
+        "message": "Approvals need a second person in your organisation; personal accounts cannot use them",
+    }))).into_response()
 }
 
 #[derive(Deserialize)]
@@ -105,7 +155,9 @@ pub async fn submit_approval(
     claims: Claims,
     Json(req): Json<SubmitApprovalRequest>,
 ) -> impl IntoResponse {
-    let tenant_id = tenant_scope(&claims);
+    let Some(tenant_id) = tenant_scope(&claims) else {
+        return no_scope_response();
+    };
     let requested_by = claims.sub.clone();
     // Validate operation_type is in allowed set
     //
@@ -130,7 +182,19 @@ pub async fn submit_approval(
         // through the same maker-checker flow as the other platform-wide
         // consequential operations above.
         "jurisdiction_rule_change",
+        // A-60: payouts out of the platform float (maker_checker.rs binds the approval to recipient and amount).
+        crate::api::middleware::maker_checker::PAYOUT_MPESA_B2C,
+        crate::api::middleware::maker_checker::PAYOUT_MOMO_TRANSFER,
     ];
+    if STAFF_ONLY_OPS.contains(&req.operation_type.as_str()) && claims.tier != "staff" {
+        return (StatusCode::FORBIDDEN, Json(json!({
+            "error": "staff_only", "message": "Only Senti staff can request this operation",
+        }))).into_response();
+    }
+    if let Some(problem) = payout_data_problem(&req.operation_type, &req.operation_data) {
+        return (StatusCode::BAD_REQUEST, Json(json!({"error": "invalid_operation_data", "message": problem})))
+            .into_response();
+    }
     // Real extension beyond the fixed allowlist: a tenant-configured rule
     // (approval_rules table) can require approval for an operation_type
     // outside the hardcoded 6, driven by real data (e.g. amount_kes)
@@ -198,11 +262,13 @@ pub async fn approve_request(
     Json(req): Json<DecisionRequest>,
 ) -> impl IntoResponse {
     let decided_by = claims.sub.clone();
-    let caller_tenant = tenant_scope(&claims);
+    let Some(caller_tenant) = tenant_scope(&claims) else {
+        return no_scope_response();
+    };
 
     // Fetch pending request
     let approval = sqlx::query(
-        "SELECT tenant_id, requested_by FROM approval_requests WHERE request_id = $1 AND status = 'pending' AND expires_at > NOW()",
+        "SELECT tenant_id, requested_by, operation_type FROM approval_requests WHERE request_id = $1 AND status = 'pending' AND expires_at > NOW()",
     )
     .bind(request_id)
     .fetch_optional(&state.pg)
@@ -221,6 +287,13 @@ pub async fn approve_request(
                     StatusCode::NOT_FOUND,
                     Json(json!({"error": "not_found", "message": "Approval request not found, already actioned, or expired"})),
                 ).into_response();
+            }
+
+            let operation_type = row.get::<String, _>("operation_type");
+            if STAFF_ONLY_OPS.contains(&operation_type.as_str()) && claims.tier != "staff" {
+                return (StatusCode::FORBIDDEN, Json(json!({
+                    "error": "staff_only", "message": "Only Senti staff can approve this operation",
+                }))).into_response();
             }
 
             // Maker-checker invariant: approver cannot be the same as requester
@@ -310,7 +383,9 @@ pub async fn reject_request(
     Json(req): Json<DecisionRequest>,
 ) -> impl IntoResponse {
     let decided_by = claims.sub.clone();
-    let caller_tenant = tenant_scope(&claims);
+    let Some(caller_tenant) = tenant_scope(&claims) else {
+        return no_scope_response();
+    };
 
     // SECURITY FIX: tenant filter added directly to the UPDATE - without
     // it, any authenticated caller could reject any other tenant's
@@ -459,13 +534,8 @@ pub async fn list_approvals(
     claims: Claims,
     axum::extract::Query(params): axum::extract::Query<std::collections::HashMap<String, String>>,
 ) -> impl IntoResponse {
-    let tenant_id = match tenant_scope(&claims).as_str() {
-        "platform" if claims.tenant_id.is_none() && claims.tier != "staff" => {
-            return (StatusCode::BAD_REQUEST, Json(json!({
-                "error": "tenant_required", "message": "Approval workflow requires a business/institutional tenant context",
-            }))).into_response();
-        }
-        t => t.to_string(),
+    let Some(tenant_id) = tenant_scope(&claims) else {
+        return no_scope_response();
     };
     let status = params.get("status").map(|s| s.as_str()).unwrap_or("pending");
 
@@ -500,5 +570,47 @@ pub async fn list_approvals(
             tracing::error!("{:?}", e);
             (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error":"internal_error"}))).into_response()
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn claims(tier: &str, tenant: Option<&str>) -> Claims {
+        serde_json::from_value(json!({
+            "sub": "u-1", "tier": tier, "mode": tier, "tenant_id": tenant, "exp": 0, "iat": 0, "jti": "j",
+        })).expect("test claims")
+    }
+
+    #[test]
+    fn personal_users_no_longer_share_the_staff_platform_scope() {
+        assert_eq!(tenant_scope(&claims("staff", None)), Some("platform".to_string()));
+        assert_eq!(tenant_scope(&claims("business", Some("t-1"))), Some("t-1".to_string()));
+        assert_eq!(tenant_scope(&claims("staff", Some("t-2"))), Some("t-2".to_string()));
+        assert_eq!(tenant_scope(&claims("personal", None)), None);
+        assert_eq!(tenant_scope(&claims("business", Some(""))), None);
+    }
+
+    #[test]
+    fn payout_requests_must_name_recipient_and_a_positive_amount() {
+        use crate::api::middleware::maker_checker::{PAYOUT_MOMO_TRANSFER, PAYOUT_MPESA_B2C};
+        assert!(payout_data_problem(PAYOUT_MPESA_B2C, &json!({"phone_number": "254700000001", "amount": 500})).is_none());
+        assert!(payout_data_problem(PAYOUT_MPESA_B2C, &json!({"amount": 500})).is_some());
+        assert!(payout_data_problem(PAYOUT_MPESA_B2C, &json!({"phone_number": " ", "amount": 500})).is_some());
+        assert!(payout_data_problem(PAYOUT_MPESA_B2C, &json!({"phone_number": "2547", "amount": 0})).is_some());
+        assert!(payout_data_problem(PAYOUT_MPESA_B2C, &json!({"phone_number": "2547", "amount": "500"})).is_some());
+        assert!(payout_data_problem(PAYOUT_MOMO_TRANSFER,
+                                    &json!({"phone_number": "2567", "amount": 10.5})).is_some()); // no currency
+        assert!(payout_data_problem(PAYOUT_MOMO_TRANSFER,
+                                    &json!({"phone_number": "2567", "amount": 10.5, "currency": "UGX"})).is_none());
+        // other operations are not payouts and keep their free-form data
+        assert!(payout_data_problem("payroll_approve", &json!({})).is_none());
+    }
+
+    #[test]
+    fn payouts_are_staff_only_operations() {
+        use crate::api::middleware::maker_checker::{PAYOUT_MOMO_TRANSFER, PAYOUT_MPESA_B2C};
+        assert!(STAFF_ONLY_OPS.contains(&PAYOUT_MPESA_B2C) && STAFF_ONLY_OPS.contains(&PAYOUT_MOMO_TRANSFER));
     }
 }
