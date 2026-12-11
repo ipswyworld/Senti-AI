@@ -16,6 +16,11 @@ Triage moves it into a stream with an ID. Do not create new side files.
 
 - **L-1 model strategy: Senti builds its own LLM, `senti-shujaa`.** No hosted model and no off-the-shelf model as the product answer. Practical route: fine-tune an open-weight base into Shujaa (training from scratch is out of reach on the data and compute available). Order stays gated: L-2 real data (A-57: the current synthetic set must not be trained on as is) and L-3 eval harness before the L-4 SFT run. L-7 holds: Shujaa narrates FEE/reasoning-engine results and never invents numbers.
 - **R-5 Agent Challenge Loop (`A`) contract: advisory, refuse on conflict.** Specialist agents run in parallel over the frozen Σ; claims are merged in fixed agent-name order (never completion order) and written to a versioned claim log before `M`/`V` read them, so a replay reuses recorded claims. Agents never change `D`'s number. A high-confidence claim that contradicts `D` turns the result into `Refused(reason, ρ)` instead of an answer.
+- **W21:** the 207 internal agents get a separate internal-only route that needs a service identity; customers cannot reach it. To build.
+- **W7:** M-Pesa integration agent re-bound to `payments.mpesa_stk_push` + `payments.mpesa_status` (approval-held); ghost key fixed. PR #34.
+- **RLS in production:** staging first, then production. Blocked: there is no hosted environment (no cluster, no Argo CD, no secrets, `api.staging.senti.ai` does not resolve).
+- **Hosting:** no staging or production environment for now (owner). Images are still published to ghcr.io on every merge to main.
+- **deploy.yml:** follows `main` (it listened for `master`, which does not exist) and runs: each green push run on main commits a staging tag bump. PR #36.
 
 ## Decisions 2026-12-07 (owner)
 

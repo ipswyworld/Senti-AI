@@ -19,7 +19,7 @@ on:
   workflow_run:
     workflows: ["Senti CI/CD"]
     types: [completed]
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
     inputs:
       environment:
@@ -51,14 +51,14 @@ jobs:
   deploy-staging:
     name: Bump staging image tags
     if: >-
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') ||
       (github.event_name == 'workflow_dispatch' && inputs.environment == 'staging')
     runs-on: ubuntu-latest
     environment: staging
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: master
+          ref: main
 
       - name: Install kustomize
         run: |
@@ -99,7 +99,7 @@ jobs:
 
           Source: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.html_url || github.server_url }}
           Triggered by: ${{ github.actor }}"
-          git push origin master
+          git push origin main
 
   deploy-production:
     name: Bump production image tags (approval-gated)
@@ -113,7 +113,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: master
+          ref: main
 
       - name: Install kustomize
         run: |
@@ -153,7 +153,7 @@ jobs:
           git commit -m "deploy(production): promote images to ${{ steps.tag.outputs.tag }}
 
           Approved by: ${{ github.actor }} (via the 'production' Environment's required reviewers)"
-          git push origin master
+          git push origin main
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
       - name: Trigger Argo CD sync + watch health

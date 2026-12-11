@@ -5,7 +5,7 @@ kind: Kustomization
 # senti-staging namespace with reduced replica counts (cost — staging
 # doesn't need prod's HA topology). Auto-synced by Argo CD
 # (infrastructure/argocd/applications/senti-staging.yaml); this is where
-# every merge to master lands before a human promotes to production.
+# every merge to main lands before a human promotes to production.
 resources:
   - ../../../kubernetes
   - namespace-staging.yaml
