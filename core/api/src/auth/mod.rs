@@ -11,6 +11,7 @@ pub mod step_up;
 pub mod staff;
 pub mod service_account;
 pub mod external_sig;
+pub mod bot_framework;
 
 pub use extractor::AuthUser;
 pub use jwt::Claims;

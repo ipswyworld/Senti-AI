@@ -1,9 +1,15 @@
 // backend/src/integrations/teams.rs
 
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 
-/// Teams incoming webhook payload (what Teams sends when bot is mentioned)
+use crate::auth::bot_framework::{verify_connector_request, BotAuthError};
+
+/// Teams incoming activity (Bot Framework Activity schema; its JSON is camelCase: serviceUrl, channelId, ...).
+/// The fields used to be snake_case here, so serviceUrl/channelData/tenantId never parsed from a real Teams request.
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct TeamsActivity {
     #[serde(rename = "type")]
     pub activity_type: String,
@@ -11,6 +17,7 @@ pub struct TeamsActivity {
     pub from:          Option<TeamsFrom>,
     pub conversation:  Option<TeamsConversation>,
     pub service_url:   Option<String>,
+    pub channel_id:    Option<String>,
     pub channel_data:  Option<serde_json::Value>,
 }
 
@@ -21,17 +28,52 @@ pub struct TeamsFrom {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct TeamsConversation {
     pub id:          String,
     pub is_group:    Option<bool>,
     pub tenant_id:   Option<String>,
 }
 
-/// Teams bot webhook receiver
+/// The only channel this endpoint serves.
+const TEAMS_CHANNEL_ID: &str = "msteams";
+
+/// Teams bot webhook receiver.
+///
+/// A-60: every request must carry a Bot Connector token for Senti's Microsoft App ID (TEAMS_APP_ID), and the token's
+/// serviceUrl must be the Activity's (auth/bot_framework.rs). Before, the route took any JSON and replied to whatever
+/// serviceUrl the body named, with `Authorization: Bearer TEAMS_BOT_TOKEN`: a forged request could have collected the
+/// bot's credential. It is on the RLS no-JWT list because the Bot Framework token is its authentication.
 pub async fn teams_webhook(
     axum::extract::State(state): axum::extract::State<crate::AppState>,
-    axum::Json(payload): axum::Json<TeamsActivity>,
-) -> axum::Json<serde_json::Value> {
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    let payload: TeamsActivity = match serde_json::from_slice(&body) {
+        Ok(p) => p,
+        Err(_) => return (StatusCode::BAD_REQUEST, axum::Json(serde_json::json!({"error": "invalid_activity"})))
+            .into_response(),
+    };
+    let app_id = std::env::var("TEAMS_APP_ID").unwrap_or_default();
+    let channel_id = payload.channel_id.as_deref().unwrap_or("");
+    let activity_service_url = payload.service_url.as_deref().unwrap_or("");
+    if channel_id != TEAMS_CHANNEL_ID {
+        return (StatusCode::FORBIDDEN, axum::Json(serde_json::json!({"error": "wrong_channel"}))).into_response();
+    }
+    let auth = headers.get(axum::http::header::AUTHORIZATION).and_then(|v| v.to_str().ok());
+    if let Err(e) = verify_connector_request(auth, &app_id, channel_id, activity_service_url).await {
+        let (status, why) = match e {
+            BotAuthError::Forbidden(w) => (StatusCode::FORBIDDEN, w),
+            BotAuthError::Unauthorized(w) | BotAuthError::UnknownKey(w) => (StatusCode::UNAUTHORIZED, w),
+        };
+        tracing::warn!(reason = %why, "Teams webhook: Bot Framework authentication failed");
+        return (status, axum::Json(serde_json::json!({"error": "unauthorized"}))).into_response();
+    }
+
+    teams_message(state, payload).await.into_response()
+}
+
+async fn teams_message(state: crate::AppState, payload: TeamsActivity) -> axum::Json<serde_json::Value> {
     if payload.activity_type != "message" {
         return axum::Json(serde_json::json!({}));
     }

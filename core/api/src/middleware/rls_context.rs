@@ -113,9 +113,11 @@ pub async fn rls_context_middleware(
         //   Telegram: Telegram's own login signature (require_telegram_signature, fails closed)
         | "/api/v2/auth/telegram/register"
         | "/api/v2/auth/telegram/login"
-        //   webhooks: WhatsApp verify token; Slack v0 request signature (both fail closed)
+        //   webhooks: WhatsApp verify token; Slack v0 request signature; Teams: Microsoft Bot Framework token
+        //   (auth/bot_framework.rs) - all fail closed
         | "/api/v2/webhook/whatsapp"
         | "/api/v2/integrations/slack/webhook"
+        | "/api/v2/integrations/teams/webhook"
         //   WebSocket upgrades: browsers cannot send an Authorization header; each handler verifies ?token=
         | "/api/v2/ws"
         | "/api/v2/ws/user"
@@ -123,8 +125,7 @@ pub async fn rls_context_middleware(
         | "/api/v2/ws/collaboration"
         //   public price list (read-only catalog)
         | "/api/v2/pricing"
-        // Deliberately NOT here: /metrics (operator data), /internal/features/* (no credential check of its own),
-        // /api/v2/integrations/teams/webhook (Bot Framework token validation not built).
+        // Deliberately NOT here: /metrics (operator data), /internal/features/* (no credential check of its own).
     ) || path.starts_with("/erp/webhook/")
       || path.starts_with("/api/v2/mpesa/")
       || path.starts_with("/internal/agent/")
