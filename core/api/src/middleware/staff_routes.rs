@@ -92,7 +92,7 @@ const STAFF_ONLY_ROUTES: &[(&str, &str)] = &[
     ("GET", "/api/v2/command-palette/search"),
     // payouts: these SEND money out of the platform's own account to any phone number, took no identity at all, and
     // nothing in the customer or staff apps calls them. A customer has no business disbursing Senti's float.
-    // (They also still lack a second-person approval: tracked in the queue under A-60.)
+    // A second staff member must also approve the exact recipient and amount (api/middleware/maker_checker.rs).
     ("POST", "/api/v2/payments/b2c"),
     ("POST", "/api/v2/momo/transfer"),
 ];
