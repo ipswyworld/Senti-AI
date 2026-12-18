@@ -24,6 +24,7 @@ spec:
         prometheus.io/scrape: "true"
         prometheus.io/port:   "8000"
         prometheus.io/path:   "/metrics"
+        # A-60: /metrics needs `Bearer <METRICS_SCRAPE_TOKEN>`; the scrape job must set `authorization` (annotations cannot carry it).
     spec:
       terminationGracePeriodSeconds: 30
       affinity:

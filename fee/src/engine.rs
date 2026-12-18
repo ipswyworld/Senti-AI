@@ -1741,9 +1741,12 @@ fn execute_vat(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
         Ok(f) => f,
         Err(e) => return e,
     };
+    // Owner decision 2026-12-18: an amount is VAT-exclusive unless the question says it includes VAT; the answer
+    // always says which reading it used, so "1,160" never silently means two different things.
     let input_val = serde_json::json!({
         "amount": amount,
-        "effective_date": serde_json::Value::Null
+        "effective_date": serde_json::Value::Null,
+        "inclusive": inputs.vat_inclusive,
     });
 
     if let Err(e) = formula.validate_json(&input_val) {
@@ -1756,13 +1759,20 @@ fn execute_vat(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
     };
     let vat = out_f64(&out, "vat", "vat_kenya");
     let total = out_f64(&out, "total", "vat_kenya");
+    let net = out_f64(&out, "net", "vat_kenya");
 
+    let assumption = if inputs.vat_inclusive {
+        "Your amount was read as VAT-inclusive (it already contains VAT)."
+    } else {
+        "Your amount was read as VAT-exclusive. If it already includes VAT, say \"VAT-inclusive\"."
+    };
     let answer = format!(
         "VAT Calculation\n\
          Exclusive:   KES {:.2}\n\
          VAT (16%):   KES {:.2}\n\
-         Inclusive:   KES {:.2}",
-        amount, vat, total
+         Inclusive:   KES {:.2}\n\
+         {}",
+        net, vat, total, assumption
     );
 
     FeeResult {

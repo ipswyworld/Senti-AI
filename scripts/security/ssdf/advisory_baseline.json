@@ -306,14 +306,6 @@
       "expires": "2026-12-29"
     },
     {
-      "id": "PYSEC-2026-107",
-      "scope": "python",
-      "package": "orjson 3.10.3",
-      "tracked": "A-04c",
-      "reason": "Training-only requirements (never scanned before this gate). Bump when the training pipeline is next run.",
-      "expires": "2026-12-29"
-    },
-    {
       "id": "PYSEC-2026-4164",
       "scope": "python",
       "package": "sentence-transformers",

@@ -48,6 +48,7 @@ pub fn tenant_key(claims: &Claims) -> String {
 /// even when the caller's own tenant context would hide it. Never fails the request: the refusal stands either way.
 pub async fn record_access_denied(state: &AppState, tenant_key: &str, actor: &str, agent_key: &str, detail: Value) {
     tracing::warn!(agent = %agent_key, actor = %actor, detail = %detail, "agent access denied");
+    crate::observability::metrics::record_agent_access_denied(access_denied_label(&detail));
     let res = sqlx::query(
         "INSERT INTO agent_run_audit (run_id, tenant_key, actor, agent_key, kind, detail) \
          VALUES ($1, $2, $3, $4, 'access_denied', $5)",
@@ -60,7 +61,18 @@ pub async fn record_access_denied(state: &AppState, tenant_key: &str, actor: &st
     .execute(&state.pg_owner)
     .await;
     if let Err(e) = res {
+        crate::observability::metrics::record_agent_governance_write_failure("access_denied");
         tracing::error!(error = %e, agent = %agent_key, "could not record the access_denied audit row");
+    }
+}
+
+/// The metric label for a refusal: one of the fixed reasons this file and agent_invocation.rs write, never free text.
+fn access_denied_label(detail: &Value) -> &'static str {
+    match detail.get("reason").and_then(|r| r.as_str()) {
+        Some("tier") => "tier",
+        Some("internal_agent_on_public_route") => "internal_agent_on_public_route",
+        Some("service_scope") => "service_scope",
+        _ => "other",
     }
 }
 
@@ -133,6 +145,7 @@ pub async fn record_usage(pg: &sqlx::PgPool, tenant_key: &str, est_tokens: u64) 
     .await;
     if let Err(e) = res {
         // Accounting is not allowed to fail a request that already succeeded, but it must not vanish silently.
+        crate::observability::metrics::record_agent_governance_write_failure("usage");
         tracing::error!(error = %e, tenant = tenant_key, est_tokens, "could not record agent token usage");
     }
 }
@@ -168,6 +181,7 @@ impl AuditSink for PgAuditSink {
         .await
         .map(|_| ())
         .map_err(|e| {
+            crate::observability::metrics::record_agent_governance_write_failure("audit");
             tracing::error!(error = %e, kind = event.kind.as_str(), "agent audit insert failed");
             AgentError::Runtime
         })
@@ -253,6 +267,7 @@ pub async fn begin_governed_run(
     let token_budget = run_token_budget(&state.pg, &tenant).await
         .map_err(|e| AppError::Internal(format!("could not read the agent token budget: {}", e)))?;
     if token_budget == 0 {
+        crate::observability::metrics::record_agent_budget_refusal();
         return Err(AppError::RateLimited("The daily AI usage budget for this account is used up; it resets tomorrow.".to_string()));
     }
     let governance = std::sync::Arc::new(senti_agent_base::execution::Governance {
@@ -276,6 +291,7 @@ pub async fn finish_governed_run(
     output: &senti_agent_base::execution::AgentOutput,
 ) -> Result<(axum::http::StatusCode, Json<Value>), AppError> {
     record_usage(&state.pg, tenant, output.est_tokens).await;
+    crate::observability::metrics::record_agent_run(output.stop_reason.as_str(), output.steps, output.est_tokens);
 
     let mut status = axum::http::StatusCode::OK;
     let mut pending = Value::Null;
@@ -424,6 +440,19 @@ pub async fn execute_approved_tool(
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
+
+    #[test]
+    fn access_denied_metric_label_is_a_fixed_set() {
+        assert_eq!(access_denied_label(&json!({"reason": "tier"})), "tier");
+        assert_eq!(access_denied_label(&json!({"reason": "service_scope"})), "service_scope");
+        assert_eq!(
+            access_denied_label(&json!({"reason": "internal_agent_on_public_route"})),
+            "internal_agent_on_public_route"
+        );
+        // Anything else, including attacker-shaped text, collapses to one label (no unbounded series).
+        assert_eq!(access_denied_label(&json!({"reason": "x".repeat(500)})), "other");
+        assert_eq!(access_denied_label(&json!({})), "other");
+    }
 
     #[test]
     fn money_tools_are_recognised_broadly() {
