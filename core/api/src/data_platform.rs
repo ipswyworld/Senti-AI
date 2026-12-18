@@ -813,13 +813,24 @@ pub async fn compute_volatility_feature(
     Ok(Json(serde_json::json!({ "feature_id": feature_id, "symbols_computed": computed })))
 }
 
+/// The service-account scope that may read the feature store.
+pub const FEATURES_READ_SCOPE: &str = "features:read";
+
 /// Real internal serving endpoint - GET /internal/features/:feature_name/:entity_key.
-/// No tenant auth: this is a service-to-service route within the cluster
-/// network, same trust boundary as /internal/ledger/post.
+///
+/// A-60: the caller is a service account (`X-Service-Account-Key`, hashed at rest, revocable) holding
+/// `features:read`, the same principal type as /internal/ledger/*. Before, the route had no check of its own: it was
+/// reachable with any staff JWT, which the service that reads it (markets/feature_store_client.py) does not have.
 pub async fn get_feature_value(
     State(state): State<AppState>,
+    service: crate::auth::service_account::ServiceAccount,
     Path((feature_name, entity_key)): Path<(String, String)>,
 ) -> Result<Json<serde_json::Value>, AppError> {
+    if !service.scopes.iter().any(|s| s == FEATURES_READ_SCOPE) {
+        return Err(AppError::Forbidden(format!(
+            "service account '{}' lacks the scope '{FEATURES_READ_SCOPE}'", service.name
+        )));
+    }
     let row: Option<(f64, chrono::DateTime<chrono::Utc>, String)> = sqlx::query_as(
         r#"SELECT fv.value::float8, fv.computed_at, fv.computed_from
            FROM feature_values fv

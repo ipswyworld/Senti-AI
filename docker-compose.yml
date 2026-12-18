@@ -330,6 +330,7 @@ services:
     volumes:
       - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./infrastructure/prometheus/rules:/etc/prometheus/rules:ro
+      - ./infrastructure/prometheus/secrets:/etc/prometheus/secrets:ro   # metrics_scrape_token (A-60)
     ports:
       - "9090:9090" # Prometheus UI
     networks:

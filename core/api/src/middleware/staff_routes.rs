@@ -87,7 +87,7 @@ const STAFF_ONLY_ROUTES: &[(&str, &str)] = &[
     ("GET", "/api/v2/observability/replay"),
     ("GET", "/api/v2/observability/replay/:request_id"),
     ("GET", "/api/v2/data-platform/key-rotations"),
-    ("GET", "/internal/features/:feature_name/:entity_key"),
+    // (/internal/features/* is not here: its caller is a service account with `features:read`, not staff; A-60.)
     ("GET", "/api/v2/search/universal"),
     ("GET", "/api/v2/command-palette/search"),
     // payouts: these SEND money out of the platform's own account to any phone number, took no identity at all, and
@@ -211,5 +211,11 @@ mod tests {
         assert!(is_staff_only("POST", "/api/v2/momo/transfer"));
         // their customer-facing neighbours stay open
         assert!(!is_staff_only("POST", "/api/v2/payments/stk-push"));
+    }
+
+    #[test]
+    fn feature_store_is_for_service_accounts_not_staff() {
+        // A staff gate here would lock out the only real caller, which authenticates with a service-account key.
+        assert!(!is_staff_only("GET", "/internal/features/volatility_30d/KCB"));
     }
 }
