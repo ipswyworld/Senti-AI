@@ -12,6 +12,9 @@ pub struct QueryInputs {
     pub currency:   Option<String>,
     pub expenses:   HashMap<String, f64>,
     pub income:     Option<f64>,
+    /// The query says its amount already includes VAT ("VAT-inclusive", "including VAT", "incl. VAT", "VAT
+    /// included", "gross of VAT"). Default false: amounts are VAT-exclusive (owner decision 2026-12-18).
+    pub vat_inclusive: bool,
 }
 
 // Safe: every pattern below is a hardcoded string literal known to be valid
@@ -50,8 +53,14 @@ static EXPENSE_RE: Lazy<Regex> = Lazy::new(|| {
         .expect("EXPENSE_RE pattern is a valid hardcoded regex")
 });
 
+static VAT_INCLUSIVE_RE: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"(?i)\b(?:vat[- ]?inclusive|inclusive\s+of\s+vat|incl(?:\.|uding)?\s+vat|vat\s+included|gross\s+of\s+vat)\b")
+        .expect("VAT_INCLUSIVE_RE pattern is a valid hardcoded regex")
+});
+
 pub fn extract(query: &str) -> QueryInputs {
     let mut inputs = QueryInputs::default();
+    inputs.vat_inclusive = VAT_INCLUSIVE_RE.is_match(query);
 
     // Currency detection
     if let Some(c) = CURRENCY_RE.find(query) {
@@ -115,5 +124,26 @@ fn normalize_expense_label(raw: &str) -> String {
         "usafiri" => "transport".to_string(),
         "akiba" | "savings" | "saving" => "savings".to_string(),
         other     => other.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::extract;
+
+    #[test]
+    fn vat_inclusive_is_read_only_when_the_question_says_so() {
+        for q in [
+            "VAT on 1,160 VAT-inclusive",
+            "how much VAT is in KES 1160 inclusive of VAT",
+            "price 1160 incl. VAT, what is the VAT",
+            "1160 including VAT",
+            "1160 with VAT included",
+        ] {
+            assert!(extract(q).vat_inclusive, "{q}");
+        }
+        for q in ["VAT on 1000", "VAT on 1000 exclusive of VAT", "calculate 16% VAT for 50,000"] {
+            assert!(!extract(q).vat_inclusive, "{q}");
+        }
     }
 }

@@ -71,6 +71,15 @@ def check_version(pack: dict) -> list:
         back = ke_tax_kra.vat_kenya(round(amount + rust_vat, 2), vat_inclusive=True, as_of=on)
         if abs(back["revenue_excl_vat"] - amount) > 0.011:
             problems.append(f"[{v}] VAT inclusive round-trip amount={amount}: python={back}")
+    # Rust vat.rs with inclusive=true (2026-12-18): net = r2(a / (1 + r)), vat = r2(a - a / (1 + r)), both from the
+    # unrounded net. Odd amounts included, because that is where rounding order would show.
+    for gross in [116.0, 1160.0, 1161.0, 999.99, 58_000.0, 1_432_097.72]:
+        net_raw = gross / (1 + rules["vat_standard_rate"])
+        rust_net, rust_vat = _r2(net_raw), _r2(gross - net_raw)
+        py = ke_tax_kra.vat_kenya(gross, vat_inclusive=True, as_of=on)
+        if (rust_net, rust_vat) != (py["revenue_excl_vat"], py["vat_collected"]):
+            problems.append(f"[{v}] VAT inclusive gross={gross}: rust=({rust_net}, {rust_vat}) != "
+                            f"python=({py['revenue_excl_vat']}, {py['vat_collected']})")
     lo, hi = rules["tot_band_min"], rules["tot_band_max"]
     for annual in [lo, 1_200_000.0, 12_000_000.0, hi]:
         py = ke_tax_kra.turnover_tax_kenya(annual, as_of=on)
