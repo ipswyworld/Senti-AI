@@ -38,6 +38,22 @@ pub enum AppError {
     ServiceUnavailable(String),
 }
 
+impl AppError {
+    /// Map a failed write. The optimistic-lock trigger (migration 116, A-24) raises SQLSTATE 40001 with a
+    /// `stale_version` message when the writer's `version` is not the stored one: that is the caller's 409
+    /// ("reload and retry"), not a server fault. Everything else stays Internal.
+    pub fn from_write(e: sqlx::Error) -> AppError {
+        if let sqlx::Error::Database(db) = &e {
+            if db.code().as_deref() == Some("40001") && db.message().contains("stale_version") {
+                return AppError::Conflict(
+                    "This record changed since you loaded it. Reload and try again.".to_string(),
+                );
+            }
+        }
+        AppError::Internal(e.to_string())
+    }
+}
+
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let (status, error_code, msg) = match self {

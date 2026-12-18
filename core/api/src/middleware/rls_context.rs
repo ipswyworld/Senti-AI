@@ -125,7 +125,8 @@ pub async fn rls_context_middleware(
         | "/api/v2/ws/collaboration"
         //   public price list (read-only catalog)
         | "/api/v2/pricing"
-        // Deliberately NOT here: /metrics (operator data), /internal/features/* (no credential check of its own).
+        //   Prometheus scrape: its own bearer token, METRICS_SCRAPE_TOKEN (health.rs metrics_handler, fails closed)
+        | "/metrics"
     ) || path.starts_with("/erp/webhook/")
       || path.starts_with("/api/v2/mpesa/")
       || path.starts_with("/internal/agent/")
@@ -134,6 +135,7 @@ pub async fn rls_context_middleware(
       // and /internal/* also passes the mTLS check. Before this, a service with only its key got 401 here, so the
       // business engine could never post to the ledger and the W21 internal agent route was unreachable.
       || path.starts_with("/internal/ledger/")
+      || path.starts_with("/internal/features/")    // A-60: ServiceAccount + `features:read` (data_platform.rs)
       || path.starts_with("/internal/v2/agents/");
 
     let claims = req

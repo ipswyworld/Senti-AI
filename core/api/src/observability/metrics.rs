@@ -325,13 +325,13 @@ pub fn ai_token_totals_by_model() -> Vec<(String, f64)> {
     let mut totals: std::collections::HashMap<String, f64> = std::collections::HashMap::new();
 
     for family in families {
-        if family.get_name() != "senti_ai_tokens_total" {
+        if family.name() != "senti_ai_tokens_total" {
             continue;
         }
         for metric in family.get_metric() {
             let model = metric.get_label().iter()
-                .find(|l| l.get_name() == "model")
-                .map(|l| l.get_value().to_string())
+                .find(|l| l.name() == "model")
+                .map(|l| l.value().to_string())
                 .unwrap_or_else(|| "unknown".to_string());
             *totals.entry(model).or_insert(0.0) += metric.get_counter().value();   // prometheus 0.14 / protobuf 3 getter
         }

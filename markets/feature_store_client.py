@@ -24,6 +24,12 @@ import httpx
 logger = logging.getLogger(__name__)
 
 CONTROL_PLANE_URL = os.getenv("CONTROL_PLANE_URL", "http://localhost:8000")
+# A-60: /internal/features/* needs a service account holding the `features:read` scope.
+FEATURE_STORE_SERVICE_ACCOUNT_KEY = os.getenv("FEATURE_STORE_SERVICE_ACCOUNT_KEY", "")
+
+
+def _auth_headers() -> dict:
+    return {"X-Service-Account-Key": FEATURE_STORE_SERVICE_ACCOUNT_KEY} if FEATURE_STORE_SERVICE_ACCOUNT_KEY else {}
 
 
 async def get_feature_value(feature_name: str, entity_key: str) -> float | None:
@@ -34,6 +40,7 @@ async def get_feature_value(feature_name: str, entity_key: str) -> float | None:
         async with httpx.AsyncClient() as client:
             resp = await client.get(
                 f"{CONTROL_PLANE_URL}/internal/features/{feature_name}/{entity_key}",
+                headers=_auth_headers(),
                 timeout=5.0,
             )
             if resp.status_code != 200:

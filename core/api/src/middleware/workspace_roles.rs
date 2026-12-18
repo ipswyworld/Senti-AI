@@ -105,6 +105,33 @@ const WORKSPACE_ROLE_ROUTES: &[(&str, &str, &str)] = &[
     ("POST", "/api/v2/business/receipts/send", CASHIER),
     ("GET", "/api/v2/business/kra/vat-summary", ACCOUNTANT),
     ("GET", "/api/v2/business/kra/vat-export", ACCOUNTANT),
+    // A-49 (owner decision 2026-12-18: owner/admin writes, members read). Each handler already confines the record
+    // to the caller's workspace; this adds who inside the workspace may change it. Reads and use stay open to
+    // members: listing units and their members, plugin history, invoking or testing a studio agent.
+    //   business units (the org chart and who belongs where)
+    ("POST", "/api/v2/business-units", ADMIN),
+    ("PATCH", "/api/v2/business-units/:id", ADMIN),
+    ("DELETE", "/api/v2/business-units/:id", ADMIN),
+    ("POST", "/api/v2/business-units/:id/members", ADMIN),
+    ("DELETE", "/api/v2/business-units/:id/members/:user_hash", ADMIN),
+    //   AI Studio agents (what the workspace's own agents may do)
+    ("POST", "/api/v2/studio/agents", ADMIN),
+    ("PATCH", "/api/v2/studio/agents/:id", ADMIN),
+    ("DELETE", "/api/v2/studio/agents/:id", ADMIN),
+    //   MCP connections (outside servers the workspace's agents can call, and which of their tools they may use)
+    ("POST", "/api/v2/mcp/connections", ADMIN),
+    ("DELETE", "/api/v2/mcp/connections/:id", ADMIN),
+    ("POST", "/api/v2/mcp/connections/:id/discover", ADMIN),
+    ("POST", "/api/v2/mcp/connections/:id/permissions", ADMIN),
+    //   plugins (third-party code installed into the workspace)
+    ("POST", "/api/v2/plugins", ADMIN),
+    ("PATCH", "/api/v2/plugins/:id", ADMIN),
+    ("DELETE", "/api/v2/plugins/:id", ADMIN),
+    ("POST", "/api/v2/plugins/:id/activate", ADMIN),
+    ("POST", "/api/v2/plugins/:id/deactivate", ADMIN),
+    ("POST", "/api/v2/plugins/:id/publish", ADMIN),
+    //   workspace settings (template, features, theme)
+    ("PATCH", "/api/v2/workspace/config", ADMIN),
 ];
 
 /// The minimum workspace role this request needs, or None when any member (or the handler itself) decides.
@@ -186,5 +213,40 @@ mod tests {
         assert!(!can_manage("admin", "admin"));
         assert!(!can_manage("admin", "org_admin"));
         assert!(!can_manage("manager", "cashier"));
+    }
+
+    #[test]
+    fn a49_writes_need_an_admin_and_reads_stay_open_to_members() {
+        for (method, path) in [
+            ("POST", "/api/v2/business-units"),
+            ("DELETE", "/api/v2/business-units/u1"),
+            ("POST", "/api/v2/business-units/u1/members"),
+            ("DELETE", "/api/v2/business-units/u1/members/abc"),
+            ("POST", "/api/v2/studio/agents"),
+            ("PATCH", "/api/v2/studio/agents/a1"),
+            ("DELETE", "/api/v2/studio/agents/a1"),
+            ("POST", "/api/v2/mcp/connections"),
+            ("DELETE", "/api/v2/mcp/connections/c1"),
+            ("POST", "/api/v2/mcp/connections/c1/discover"),
+            ("POST", "/api/v2/plugins"),
+            ("DELETE", "/api/v2/plugins/p1"),
+            ("POST", "/api/v2/plugins/p1/publish"),
+            ("PATCH", "/api/v2/workspace/config"),
+        ] {
+            let need = required_role(method, path).unwrap_or_else(|| panic!("{method} {path} has no rule"));
+            assert!(!allows("member", need), "{method} {path} let a member through");
+            assert!(allows("admin", need) && allows("org_admin", need), "{method} {path} refused an admin");
+        }
+        for (method, path) in [
+            ("GET", "/api/v2/business-units"),
+            ("GET", "/api/v2/business-units/u1/members"),
+            ("GET", "/api/v2/plugins/p1/history"),
+            ("POST", "/api/v2/studio/agents/a1/invoke"),
+            ("POST", "/api/v2/studio/agents/a1/test"),
+            ("GET", "/api/v2/mcp/connections"),
+            ("GET", "/api/v2/workspace/config"),
+        ] {
+            assert_eq!(required_role(method, path), None, "{method} {path} must stay open to members");
+        }
     }
 }

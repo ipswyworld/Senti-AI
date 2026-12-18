@@ -30,6 +30,8 @@ pub struct ComplianceCase {
     pub opened_at:             DateTime<Utc>,
     pub closed_at:             Option<DateTime<Utc>>,
     pub resolution:            Option<String>,
+    /// Optimistic-lock version (A-24): send it back as `expected_version` when assigning or closing.
+    pub version:               i64,
 }
 
 #[derive(Debug, Serialize)]
@@ -92,7 +94,7 @@ pub async fn list_cases(
 
     let rows = sqlx::query_as!(ComplianceCase,
         r#"SELECT case_id, tenant_id, subject_ref, case_type, status, source_ref,
-                  assigned_investigator, opened_at, closed_at, resolution
+                  assigned_investigator, opened_at, closed_at, resolution, version
            FROM compliance_cases
            WHERE tenant_id = $1 AND status = $2
            ORDER BY opened_at DESC LIMIT 200"#,
@@ -108,6 +110,21 @@ pub async fn list_cases(
 #[derive(Debug, Deserialize)]
 pub struct AssignCasePayload {
     pub investigator: String,
+    /// A-24: the case `version` this was based on; a changed case gives 409 instead of being overwritten.
+    #[serde(default)]
+    pub expected_version: Option<i64>,
+}
+
+/// Why an assign/close changed no row: missing (404), already closed (409) or edited meanwhile (409).
+async fn case_unchanged_reason(state: &AppState, case_id: Uuid, tenant_id: &str, action: &str) -> AppError {
+    let status: Option<String> = sqlx::query_scalar("SELECT status FROM compliance_cases WHERE case_id = $1 AND tenant_id = $2")
+        .bind(case_id).bind(tenant_id)
+        .fetch_optional(&state.pg).await.ok().flatten();
+    match status.as_deref() {
+        None => AppError::NotFound("Case not found in this workspace".to_string()),
+        Some("closed") => AppError::Conflict(format!("Case is closed; it cannot be {action}")),
+        Some(_) => AppError::Conflict("This case changed since you loaded it. Reload and try again.".to_string()),
+    }
 }
 
 /// SECURITY FIX (real IDOR, found by audit): this UPDATE had no
@@ -121,16 +138,17 @@ pub async fn assign_case(
     Json(payload): Json<AssignCasePayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
-    let result = sqlx::query!(
-        r#"UPDATE compliance_cases SET assigned_investigator = $1, status = 'investigating' WHERE case_id = $2 AND tenant_id = $3"#,
-        payload.investigator, case_id, tenant_id,
+    // State guard: a closed case is not reopened by assigning it (it used to flip straight back to 'investigating').
+    let result = sqlx::query(
+        "UPDATE compliance_cases SET assigned_investigator = $1, status = 'investigating', version = COALESCE($4, version)          WHERE case_id = $2 AND tenant_id = $3 AND status IN ('open', 'investigating', 'escalated')",
     )
+    .bind(&payload.investigator).bind(case_id).bind(&tenant_id).bind(payload.expected_version)
     .execute(&state.pg)
     .await
-    .map_err(|e| AppError::Internal(e.to_string()))?;
+    .map_err(AppError::from_write)?;
 
     if result.rows_affected() == 0 {
-        return Err(AppError::NotFound("Case not found in this workspace".to_string()));
+        return Err(case_unchanged_reason(&state, case_id, &tenant_id, "reassigned").await);
     }
     Ok(Json(serde_json::json!({ "case_id": case_id, "status": "investigating", "assigned_investigator": payload.investigator })))
 }
@@ -202,6 +220,9 @@ pub async fn list_case_notes(
 #[derive(Debug, Deserialize)]
 pub struct CloseCasePayload {
     pub resolution: String,
+    /// A-24: the case `version` this was based on.
+    #[serde(default)]
+    pub expected_version: Option<i64>,
 }
 
 /// SECURITY FIX (real IDOR, found by audit): no tenant_id filter - any
@@ -214,16 +235,17 @@ pub async fn close_case(
     Json(payload): Json<CloseCasePayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
-    let result = sqlx::query!(
-        r#"UPDATE compliance_cases SET status = 'closed', closed_at = NOW(), resolution = $1 WHERE case_id = $2 AND tenant_id = $3"#,
-        payload.resolution, case_id, tenant_id,
+    // State guard: closing twice used to overwrite the first resolution and closing time (the audit record).
+    let result = sqlx::query(
+        "UPDATE compliance_cases SET status = 'closed', closed_at = NOW(), resolution = $1, version = COALESCE($4, version)          WHERE case_id = $2 AND tenant_id = $3 AND status <> 'closed'",
     )
+    .bind(&payload.resolution).bind(case_id).bind(&tenant_id).bind(payload.expected_version)
     .execute(&state.pg)
     .await
-    .map_err(|e| AppError::Internal(e.to_string()))?;
+    .map_err(AppError::from_write)?;
 
     if result.rows_affected() == 0 {
-        return Err(AppError::NotFound("Case not found in this workspace".to_string()));
+        return Err(case_unchanged_reason(&state, case_id, &tenant_id, "closed again").await);
     }
     Ok(Json(serde_json::json!({ "case_id": case_id, "status": "closed" })))
 }

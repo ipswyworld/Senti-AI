@@ -86,6 +86,8 @@ pub struct WorkspaceConfigResponse {
     pub active_features:    serde_json::Value,
     pub ui_theme_config:    serde_json::Value,
     pub onboarding_answers: serde_json::Value,
+    /// Optimistic-lock version (A-24). Send it back as `expected_version` on the next update.
+    pub version:            i64,
 }
 
 /// Real "get or lazily create" — a tenant that registered before this
@@ -100,17 +102,27 @@ pub async fn get_workspace_config(
 ) -> Result<Json<WorkspaceConfigResponse>, AppError> {
     let tenant_id = require_tenant(&auth)?;
 
+    // Insert-if-missing, then read. This used to upsert with `ON CONFLICT DO UPDATE SET tenant_id = ...`, a no-op
+    // UPDATE that still fires the version trigger (migration 116), so every GET bumped `version` and an edit made
+    // after another tab merely opened the settings page was refused as stale.
+    sqlx::query("INSERT INTO tenant_workspace_config (tenant_id) VALUES ($1) ON CONFLICT (tenant_id) DO NOTHING")
+        .bind(tenant_id)
+        .execute(&state.pg)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
     let row = sqlx::query(
-        "INSERT INTO tenant_workspace_config (tenant_id) VALUES ($1) \
-         ON CONFLICT (tenant_id) DO UPDATE SET tenant_id = EXCLUDED.tenant_id \
-         RETURNING tenant_id, template_type, capacity_limits, active_features, \
-                   ui_theme_config, onboarding_answers"
+        "SELECT tenant_id, template_type, capacity_limits, active_features, ui_theme_config, onboarding_answers, version \
+         FROM tenant_workspace_config WHERE tenant_id = $1"
     )
     .bind(tenant_id)
     .fetch_one(&state.pg)
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
 
+    workspace_config_response(&row)
+}
+
+fn workspace_config_response(row: &sqlx::postgres::PgRow) -> Result<Json<WorkspaceConfigResponse>, AppError> {
     Ok(Json(WorkspaceConfigResponse {
         tenant_id:          row.try_get("tenant_id").map_err(|e| AppError::Internal(e.to_string()))?,
         template_type:      row.try_get("template_type").map_err(|e| AppError::Internal(e.to_string()))?,
@@ -118,6 +130,7 @@ pub async fn get_workspace_config(
         active_features:    row.try_get("active_features").map_err(|e| AppError::Internal(e.to_string()))?,
         ui_theme_config:    row.try_get("ui_theme_config").map_err(|e| AppError::Internal(e.to_string()))?,
         onboarding_answers: row.try_get("onboarding_answers").map_err(|e| AppError::Internal(e.to_string()))?,
+        version:            row.try_get("version").map_err(|e| AppError::Internal(e.to_string()))?,
     }))
 }
 
@@ -129,6 +142,10 @@ pub struct UpdateWorkspaceConfigRequest {
     pub onboarding_answers: Option<serde_json::Value>,
     // capacity_limits deliberately not editable here — that's owned by
     // #242's gating logic, not free-form tenant self-edit.
+    /// A-24: the `version` this edit was based on. When sent and the config has changed since, the update is refused
+    /// with 409 instead of overwriting someone else's change. Omitted = last write wins (old behaviour).
+    #[serde(default)]
+    pub expected_version:   Option<i64>,
 }
 
 pub async fn update_workspace_config(
@@ -155,28 +172,24 @@ pub async fn update_workspace_config(
             active_features    = COALESCE($3, active_features), \
             ui_theme_config    = COALESCE($4, ui_theme_config), \
             onboarding_answers = COALESCE($5, onboarding_answers), \
+            version            = COALESCE($6, version), \
             updated_at         = NOW() \
          WHERE tenant_id = $1 \
          RETURNING tenant_id, template_type, capacity_limits, active_features, \
-                   ui_theme_config, onboarding_answers"
+                   ui_theme_config, onboarding_answers, version"
     )
     .bind(tenant_id)
     .bind(&req.template_type)
     .bind(&req.active_features)
     .bind(&req.ui_theme_config)
     .bind(&req.onboarding_answers)
+    // The trigger compares this with the stored version and raises `stale_version` (-> 409) when they differ.
+    .bind(req.expected_version)
     .fetch_one(&state.pg)
     .await
-    .map_err(|e| AppError::Internal(e.to_string()))?;
+    .map_err(AppError::from_write)?;
 
-    Ok(Json(WorkspaceConfigResponse {
-        tenant_id:          row.try_get("tenant_id").map_err(|e| AppError::Internal(e.to_string()))?,
-        template_type:      row.try_get("template_type").map_err(|e| AppError::Internal(e.to_string()))?,
-        capacity_limits:    row.try_get("capacity_limits").map_err(|e| AppError::Internal(e.to_string()))?,
-        active_features:    row.try_get("active_features").map_err(|e| AppError::Internal(e.to_string()))?,
-        ui_theme_config:    row.try_get("ui_theme_config").map_err(|e| AppError::Internal(e.to_string()))?,
-        onboarding_answers: row.try_get("onboarding_answers").map_err(|e| AppError::Internal(e.to_string()))?,
-    }))
+    workspace_config_response(&row)
 }
 
 // ── INSTALLED WIDGETS ────────────────────────────────────────
