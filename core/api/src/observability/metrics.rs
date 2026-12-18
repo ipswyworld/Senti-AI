@@ -305,6 +305,79 @@ pub fn record_fleet_quota_rejection(tenant_id: &str) {
     FLEET_QUOTA_REJECTIONS.with_label_values(&[tenant_id]).inc();
 }
 
+// ── AGENT GOVERNANCE METRICS (W22) ─────────────────────────────
+// The governed agent run (agent_governance.rs) recorded usage in Postgres and audit rows per step, but nothing
+// reached Prometheus, so a budget wave, a run of denied invocations or a failing audit table (which blocks every
+// tool) was visible only by querying tables. Labels are deliberately low-cardinality: no tenant, user or agent key.
+
+pub static AGENT_RUNS: Lazy<CounterVec> = Lazy::new(|| {
+    register_counter_vec!(
+        "senti_agent_runs_total",
+        "Governed agent runs by outcome: a StopReason (completed, step_limit, budget_exceeded, approval_required, \
+         unbound_tool, audit_failed) or budget_exhausted when the daily cap refused the run before it started",
+        &["outcome"]
+    )
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
+});
+
+pub static AGENT_RUN_STEPS: Lazy<HistogramVec> = Lazy::new(|| {
+    register_histogram_vec!(
+        "senti_agent_run_steps",
+        "Tool-calling steps per finished agent run",
+        &["outcome"],
+        vec![0.0, 1.0, 2.0, 3.0, 5.0, 8.0]
+    )
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
+});
+
+pub static AGENT_EST_TOKENS: Lazy<CounterVec> = Lazy::new(|| {
+    register_counter_vec!(
+        "senti_agent_est_tokens_total",
+        "Estimated tokens used by finished agent runs (chars/4 estimate, the same figure the daily cap counts)",
+        &["outcome"]
+    )
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
+});
+
+pub static AGENT_ACCESS_DENIED: Lazy<CounterVec> = Lazy::new(|| {
+    register_counter_vec!(
+        "senti_agent_access_denied_total",
+        "Agent invocations refused before running (tier, internal agent on the public route, service scope)",
+        &["reason"]
+    )
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
+});
+
+pub static AGENT_GOVERNANCE_WRITE_FAILURES: Lazy<CounterVec> = Lazy::new(|| {
+    register_counter_vec!(
+        "senti_agent_governance_write_failures_total",
+        "Failed governance writes: audit (the tool did NOT run), usage (the daily cap undercounts), access_denied \
+         (a refusal left no audit row)",
+        &["table"]
+    )
+    .expect("metric registration must succeed at process startup — duplicate/mismatched registration is a code bug")
+});
+
+pub fn record_agent_run(outcome: &str, steps: u32, est_tokens: u64) {
+    AGENT_RUNS.with_label_values(&[outcome]).inc();
+    AGENT_RUN_STEPS.with_label_values(&[outcome]).observe(f64::from(steps));
+    AGENT_EST_TOKENS.with_label_values(&[outcome]).inc_by(est_tokens as f64);
+}
+
+pub fn record_agent_budget_refusal() {
+    AGENT_RUNS.with_label_values(&["budget_exhausted"]).inc();
+}
+
+/// `reason` must come from a fixed set (agent_governance.rs passes literals), never from request data.
+pub fn record_agent_access_denied(reason: &str) {
+    AGENT_ACCESS_DENIED.with_label_values(&[reason]).inc();
+}
+
+/// `table` is one of "audit", "usage", "access_denied".
+pub fn record_agent_governance_write_failure(table: &str) {
+    AGENT_GOVERNANCE_WRITE_FAILURES.with_label_values(&[table]).inc();
+}
+
 // ── RENDER METRICS ────────────────────────────────────────────
 
 pub fn render() -> Vec<u8> {

@@ -1,0 +1,76 @@
+# Agent governance alerts (W22). The governed agent run (core/api/src/agent_governance.rs) exports these counters
+# from core/api/src/observability/metrics.rs. Before, its usage, refusals and audit health lived only in Postgres
+# tables (agent_usage_daily, agent_run_audit), so nobody was told when they went wrong.
+
+groups:
+  - name: senti_agent_governance
+    rules:
+      # Every tool step writes its audit row BEFORE the tool runs, and a failed write stops the tool. Any failure
+      # therefore means agents are being stopped mid-task (and the audit table needs attention). Page at once.
+      - alert: SentiAgentAuditWritesFailing
+        expr: sum(increase(senti_agent_governance_write_failures_total{table="audit"}[10m])) > 0
+        for: 0m
+        labels:
+          severity: page
+          component: agents
+        annotations:
+          summary: "Agent audit rows are failing to write; governed tools are being refused"
+          description: "agent_run_audit inserts failed in the last 10 minutes. Each failure stops the tool it would have recorded. Check Postgres health and the agent_run_audit table (migration 126)."
+
+      # A failed usage write means the daily token cap undercounts, so budgets stop protecting cost.
+      - alert: SentiAgentUsageAccountingFailing
+        expr: sum(increase(senti_agent_governance_write_failures_total{table="usage"}[15m])) > 0
+        for: 5m
+        labels:
+          severity: ticket
+          component: agents
+        annotations:
+          summary: "Agent usage is not being recorded; the daily token cap undercounts"
+          description: "agent_usage_daily upserts are failing. Runs still complete, but their tokens are not counted against the daily cap."
+
+      # Refusals left without an audit row: the refusal still stands, but the evidence trail has gaps.
+      - alert: SentiAgentAccessDeniedAuditMissing
+        expr: sum(increase(senti_agent_governance_write_failures_total{table="access_denied"}[15m])) > 0
+        for: 5m
+        labels:
+          severity: ticket
+          component: agents
+        annotations:
+          summary: "Refused agent invocations are not leaving access_denied audit rows"
+          description: "record_access_denied could not write to agent_run_audit. The refusals were still enforced."
+
+      # A burst of refusals is either a misconfigured client or someone probing for internal agents.
+      - alert: SentiAgentAccessDeniedBurst
+        expr: sum by (reason) (increase(senti_agent_access_denied_total[15m])) > 50
+        for: 0m
+        labels:
+          severity: ticket
+          component: agents
+        annotations:
+          summary: "More than 50 agent invocations refused in 15 minutes (reason {{ $labels.reason }})"
+          description: "Check agent_run_audit rows with kind='access_denied' for the actors involved. internal_agent_on_public_route or service_scope bursts suggest probing."
+
+      # Many runs refused for an exhausted daily budget: customers are hitting the cap (or one tenant is looping).
+      - alert: SentiAgentBudgetExhaustionWave
+        expr: sum(increase(senti_agent_runs_total{outcome="budget_exhausted"}[1h])) > 25
+        for: 0m
+        labels:
+          severity: ticket
+          component: agents
+        annotations:
+          summary: "More than 25 agent runs refused for an exhausted daily budget in the last hour"
+          description: "Look at agent_usage_daily for today's top tenant_key values. Raise AGENT_DAILY_TOKEN_CAP only if the usage is legitimate."
+
+      # Runs that end on the step limit are usually a prompt or tool loop, not a finished task.
+      - alert: SentiAgentStepLimitShareHigh
+        expr: |
+          sum(increase(senti_agent_runs_total{outcome="step_limit"}[1h]))
+            / clamp_min(sum(increase(senti_agent_runs_total{outcome!="budget_exhausted"}[1h])), 1)
+          > 0.2
+        for: 30m
+        labels:
+          severity: ticket
+          component: agents
+        annotations:
+          summary: "Over 20% of agent runs end on the step limit"
+          description: "Runs are hitting DEFAULT_MAX_STEPS instead of completing. Check the agent_run_audit trail of recent step_limit runs for a repeating tool call."
