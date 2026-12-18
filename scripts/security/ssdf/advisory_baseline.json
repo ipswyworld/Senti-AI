@@ -2,6 +2,14 @@
   "_note": "Known-open advisories. Each needs a tracking id, a reason and an expiry; the gate fails after the expiry. Do not add entries to silence a new finding without fixing or tracking it.",
   "known_open": [
     {
+      "id": "GHSA-p4f5-76q4-ffq7",
+      "scope": "node",
+      "package": "vite",
+      "tracked": "A-61",
+      "reason": "Critical, published 2026-12-16: RCE through a NETWORK-EXPOSED vite dev server. Fixed only in vite >= 6.4.6; all 7 web apps are on 5.3.x (vite 6 upgrade = A-61). Production serves built static files and no config, script, Dockerfile or compose service runs the dev server or passes --host. Until upgraded: never run `vite --host` / `server.host` on a shared network.",
+      "expires": "2026-12-29"
+    },
+    {
       "id": "GHSA-27p8-2357-5qqv",
       "scope": "node",
       "package": "@xmldom/xmldom",
@@ -333,14 +341,6 @@
       "id": "PYSEC-2026-3716",
       "scope": "python",
       "package": "datasets 2.19.0",
-      "tracked": "A-04c",
-      "reason": "Training-only requirements (never scanned before this gate). Bump when the training pipeline is next run.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "PYSEC-2026-107",
-      "scope": "python",
-      "package": "orjson 3.10.3",
       "tracked": "A-04c",
       "reason": "Training-only requirements (never scanned before this gate). Bump when the training pipeline is next run.",
       "expires": "2026-12-29"
