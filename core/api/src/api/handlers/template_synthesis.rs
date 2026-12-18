@@ -31,7 +31,6 @@
 
 use axum::{Json, extract::State};
 use serde::{Deserialize, Serialize};
-use sqlx::Row;
 use crate::{AppState, error::AppError};
 use crate::auth::extractor::AuthUser;
 use super::workspace_config::require_tenant;
