@@ -11,4 +11,4 @@ kaggle==1.6.12
 python-dotenv==1.2.2
 yake==0.4.8
 langdetect==1.0.9
-rich==13.7.1
+rich==15.0.0
