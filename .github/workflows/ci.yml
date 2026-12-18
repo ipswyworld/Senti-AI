@@ -199,11 +199,17 @@ jobs:
           push: ${{ env.PUSH_IMAGES == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # One cache scope per service: with a shared scope the 12 matrix builds
-          # overwrite each other's cache, so dependency layers (e.g. Maven's
-          # go-offline) were re-downloaded on almost every run.
-          cache-from: type=gha,scope=${{ matrix.service }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+          # One cache scope per DISTINCT image: with a single shared scope the matrix builds
+          # overwrite each other's cache, so dependency layers (e.g. Maven's go-offline) were
+          # re-downloaded on almost every run. But the nine services built from
+          # Dockerfile.worker with the same context are the same image, and giving each its own
+          # scope stored nine copies of the torch-sized worker cache (~34 GB in total, against
+          # GitHub's 10 GB repository limit), so layers were evicted mid-build ("blob ... not
+          # found" / BlobNotFound) and random image builds failed. They now share one scope.
+          # The cache is WRITTEN only by pushes to main; pull requests read main's cache and
+          # no longer store a full second copy each.
+          cache-from: type=gha,scope=${{ matrix.dockerfile == 'models/senti_ml/Dockerfile.worker' && matrix.context == '.' && 'python-worker' || matrix.service }}
+          cache-to: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && format('type=gha,mode=max,scope={0}', (matrix.dockerfile == 'models/senti_ml/Dockerfile.worker' && matrix.context == '.' && 'python-worker' || matrix.service)) || '' }}
           build-args: |
             BUILD_VERSION=${{ github.sha }}
             BUILD_DATE=${{ github.event.repository.updated_at }}
