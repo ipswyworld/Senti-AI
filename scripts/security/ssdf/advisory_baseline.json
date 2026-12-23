@@ -34,52 +34,12 @@
       "expires": "2027-01-31"
     },
     {
-      "id": "GHSA-p4f5-76q4-ffq7",
-      "scope": "node",
-      "package": "vite",
-      "tracked": "A-61",
-      "reason": "Critical, published 2026-12-16: RCE through a NETWORK-EXPOSED vite dev server. Fixed only in vite >= 6.4.6; all 7 web apps are on 5.3.x (vite 6 upgrade = A-61). Production serves built static files and no config, script, Dockerfile or compose service runs the dev server or passes --host. Until upgraded: never run `vite --host` / `server.host` on a shared network.",
-      "expires": "2026-12-29"
-    },
-    {
       "id": "GHSA-qr28-fpjm-wq7f",
       "scope": "node",
       "package": "decode-uri-component",
       "tracked": "A-20",
       "reason": "Re-justified 2026-12-23. DoS (quadratic replacement of percent-encoded runs) in decode-uri-component 0.2.2, reached only through query-string 7 in @react-navigation/core 6 (mobile deep-link parsing). The fix (0.5.1) is ESM-only and breaks query-string 7's require() under the mobile Jest setup. Impact is client-side: a crafted link can slow the user's own app; no server path or data exposure. Cleared by the React Navigation 7 upgrade (mobile, A-20).",
       "expires": "2027-03-31"
-    },
-    {
-      "id": "GHSA-5gmw-xhrv-c9v3",
-      "scope": "node",
-      "package": "tinypool",
-      "tracked": "A-05b",
-      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-85c8-ppgw-ccpr",
-      "scope": "node",
-      "package": "tinypool",
-      "tracked": "A-05b",
-      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-587h-7wmj-h5pm",
-      "scope": "node",
-      "package": "vite",
-      "tracked": "A-05b",
-      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-fx2h-pf6j-xcff",
-      "scope": "node",
-      "package": "vite",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
-      "expires": "2026-12-29"
     }
   ]
 }
