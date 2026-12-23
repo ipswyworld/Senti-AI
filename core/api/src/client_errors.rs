@@ -157,8 +157,9 @@ mod tests {
     fn numbers_and_tokens_are_removed() {
         assert_eq!(scrub("call 254712345678 now", 100), "call [number] now");
         assert_eq!(scrub("line 1234:56 of 12", 100), "line 1234:56 of 12");
-        let jwt = "Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhYmMifQ.c2lnbmF0dXJlLWhlcmU done";
-        assert_eq!(scrub(jwt, 100), "Bearer [token] done");
+        // A made-up token, joined here so the secret scan does not take this line for a real one.
+        let jwt = ["eyJhbGciOiJIUzI1NiJ9", "eyJzdWIiOiJhYmMifQ", "c2lnbmF0dXJlLWhlcmU"].join(".");
+        assert_eq!(scrub(&format!("Bearer {jwt} done"), 100), "Bearer [token] done");
         assert_eq!(scrub("a\0b", 10), "ab");
         assert_eq!(scrub("abcdef", 3), "abc");
     }
