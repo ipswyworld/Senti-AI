@@ -18,7 +18,7 @@
 //                notification_center.rs's dispatch logic, never had a
 //                user-facing get/set endpoint before.
 
-use axum::{Json, extract::{State, Path}};
+use axum::{Json, extract::{State, Path}, http::HeaderMap};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sqlx::Row;
@@ -345,7 +345,7 @@ pub async fn set_notification_pref(
 // a real destination for OCR-scanned receipts - not a bank/M-Pesa
 // statement importer, which stays a named, separate, larger project.
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct TransactionResponse {
     pub transaction_id: uuid::Uuid,
     pub amount_kes:      f64,
@@ -365,17 +365,61 @@ pub struct CreateTransactionRequest {
     pub occurred_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
+const CREATE_TRANSACTION: &str = "POST /api/v2/me/transactions";
+
+/// Keys are stored per endpoint, so they are scoped to the caller: one person's key can never return another's row.
+fn transaction_key(user_hash: &str, headers: &HeaderMap) -> Result<Option<String>, AppError> {
+    let Ok(key) = crate::idempotency::extract_key(headers) else { return Ok(None) };
+    if key.len() > 200 {
+        return Err(AppError::Validation("Idempotency-Key can have up to 200 characters.".to_string()));
+    }
+    Ok(Some(format!("{user_hash}:{key}")))
+}
+
+/// Records one transaction. With an `Idempotency-Key` header (the mobile offline queue sends one) a repeat returns
+/// the first response instead of adding a second row. The key and the row are written in one database transaction, so
+/// a crash leaves neither, and a simultaneous repeat waits for the first to finish.
 pub async fn create_transaction(
     State(state): State<AppState>,
     auth:         AuthUser,
+    headers:      HeaderMap,
     Json(req):    Json<CreateTransactionRequest>,
 ) -> Result<Json<TransactionResponse>, AppError> {
+    let db = |e: sqlx::Error| AppError::Internal(e.to_string());
     if !(req.amount_kes.is_finite()) || req.amount_kes <= 0.0 {
         return Err(AppError::Validation("amount_kes must be a positive number".to_string()));
     }
     let direction = req.direction.unwrap_or_else(|| "expense".to_string());
     if direction != "expense" && direction != "income" {
         return Err(AppError::Validation("direction must be 'expense' or 'income'".to_string()));
+    }
+    let key = transaction_key(&auth.user_hash, &headers)?;
+
+    let mut tx = state.pg.begin().await.map_err(db)?;
+    if let Some(key) = &key {
+        let first = sqlx::query(
+            "INSERT INTO idempotency_keys (endpoint, key, status) VALUES ($1, $2, 'in_progress') \
+             ON CONFLICT (endpoint, key) DO NOTHING",
+        )
+        .bind(CREATE_TRANSACTION)
+        .bind(key)
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?
+        .rows_affected() == 1;
+        if !first {
+            let stored: Option<serde_json::Value> = sqlx::query_scalar(
+                "SELECT response_body FROM idempotency_keys WHERE endpoint = $1 AND key = $2",
+            )
+            .bind(CREATE_TRANSACTION)
+            .bind(key)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(db)?;
+            return serde_json::from_value(stored.unwrap_or_default())
+                .map(Json)
+                .map_err(|e| AppError::Internal(format!("stored transaction response is unreadable: {e}")));
+        }
     }
 
     let row = sqlx::query(
@@ -390,12 +434,12 @@ pub async fn create_transaction(
     .bind(req.category.unwrap_or_else(|| "other".to_string()))
     .bind(req.description.unwrap_or_default())
     .bind(req.occurred_at)
-    .fetch_one(&state.pg)
+    .fetch_one(&mut *tx)
     .await
-    .map_err(|e| AppError::Internal(e.to_string()))?;
+    .map_err(db)?;
 
     let amount: sqlx::types::BigDecimal = row.try_get("amount_kes").map_err(|e| AppError::Internal(e.to_string()))?;
-    Ok(Json(TransactionResponse {
+    let created = TransactionResponse {
         transaction_id: row.try_get("transaction_id").map_err(|e| AppError::Internal(e.to_string()))?,
         amount_kes:      amount.to_string().parse().unwrap_or(0.0),
         direction:       row.try_get("direction").map_err(|e| AppError::Internal(e.to_string()))?,
@@ -403,7 +447,21 @@ pub async fn create_transaction(
         description:     row.try_get("description").map_err(|e| AppError::Internal(e.to_string()))?,
         source:          row.try_get("source").map_err(|e| AppError::Internal(e.to_string()))?,
         occurred_at:     row.try_get("occurred_at").map_err(|e| AppError::Internal(e.to_string()))?,
-    }))
+    };
+    if let Some(key) = &key {
+        sqlx::query(
+            "UPDATE idempotency_keys SET status = 'completed', response_status = 200, response_body = $3, \
+                    completed_at = NOW() WHERE endpoint = $1 AND key = $2",
+        )
+        .bind(CREATE_TRANSACTION)
+        .bind(key)
+        .bind(json!(created))
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?;
+    }
+    tx.commit().await.map_err(db)?;
+    Ok(Json(created))
 }
 
 pub async fn list_transactions(
@@ -666,7 +724,7 @@ const EXPORT_USER_TABLES: &[&str] = &[
     "decision_records", "fee_calculation_log", "ai_tool_calls", "search_query_log", "api_usage_log", "ab_results",
     "backtests", "omni_events", "channel_identities", "mcp_connections", "artifact_edit_log", "sandbox_sessions",
     "privacy_dsr_requests", "audit_log", "session_audit", "review_queue", "agent_memory", "agent_schedules",
-    "agent_missions",
+    "agent_missions", "account_trust_scores", "ai_usage_daily", "support_tickets",
 ];
 
 /// `user_hash` tables the generic export intentionally does NOT include, each with the reason. `users`, `threads`
@@ -682,6 +740,8 @@ const EXPORT_EXCLUDED: &[(&str, &str)] = &[
     ("webhook_endpoints", "contains signing secrets"),
     ("canonical_customers", "a business's own customer records, not the account holder's personal data"),
     ("artifact_presence", "ephemeral presence state, not retained"),
+    ("account_trust_events", "abuse signals; disclosing them would show how to avoid them"),
+    ("signup_devices", "abuse signals; disclosing them would show how to avoid them"),
 ];
 
 /// Rows per table included in the export; a table that hits it is flagged `truncated` rather than silently cut.
@@ -707,6 +767,7 @@ const ERASE_DELETE: &[&str] = &[
     "search_query_log", "ab_results", "documents", "review_queue",
     // W24: a user's agent missions (goal text, agent answers); tasks and checkpoints cascade with them
     "agent_missions",
+    "account_trust_scores", "account_trust_events", "ai_usage_daily", "support_tickets",
 ];
 
 /// Records the business or the law needs to keep (money, security audit, decisions, evidence): the rows stay but
@@ -715,13 +776,21 @@ const ERASE_DELETE: &[&str] = &[
 const ERASE_ANONYMISE: &[&str] = &[
     "audit_log", "session_audit", "fee_calculation_log", "ai_tool_calls", "decision_records", "api_usage_log",
     "evidence_vault", "subscriptions", "senti_subscriptions",
+    // the per-device sign-up count must survive, or deleting an account would reset the sign-up limit
+    "signup_devices",
 ];
 
-/// Kept money records that name the person in a column other than `user_hash` (who drafted an invoice, who
+/// Kept business records that name the person in a column other than `user_hash` (who drafted an invoice, who
 /// recorded a payment): the column is set to the same tombstone, so the record stays but no longer points at them.
 const ERASE_ANONYMISE_COLUMNS: &[(&str, &str)] = &[
     ("sales_invoices", "created_by"),
     ("sales_invoice_payments", "recorded_by"),
+    ("records", "owner_hash"),
+    ("records", "approved_by"),
+    ("record_versions", "uploaded_by"),
+    ("record_events", "actor"),
+    ("countercheck_findings", "status_changed_by"),
+    ("mcp_data_contracts", "accepted_by"),
 ];
 
 /// Kept as is, each with the stated reason.
@@ -836,7 +905,7 @@ pub async fn export_my_data(
     }
 
     let transaction_count = all_transactions.len();
-    let other_data = export_user_tables(&state.pg, &auth.user_hash).await;
+    let other_data = export_user_tables(&state.pg_owner, &auth.user_hash).await;
     let dsr = log_dsr_request(&state.pg, &auth.user_hash, auth.tenant_id.as_deref(), "export").await;
 
     Ok(Json(json!({
@@ -917,7 +986,10 @@ pub async fn delete_my_account(
     // artifact that must outlive the account it was about).
     log_dsr_request(&state.pg, &user_hash, auth.tenant_id.as_deref(), "delete").await;
 
-    let mut tx = state.pg.begin().await
+    // The owner pool: some of these tables (trust, sign-up devices, other workspaces' records) are hidden from the
+    // customer's own connection, where a DELETE would remove nothing and report success. Every statement below is
+    // limited to the caller's own hash.
+    let mut tx = state.pg_owner.begin().await
         .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
     // threads -> messages cascades via the real FK
@@ -990,6 +1062,14 @@ pub async fn delete_my_account(
             .bind(&user_hash).execute(&mut *tx).await
             .map_err(|e: sqlx::Error| AppError::Internal(format!("erasure of {table} failed: {e}")))?;
     }
+    // Stored replies of this person's idempotent requests hold their amounts and descriptions.
+    sqlx::query("DELETE FROM idempotency_keys WHERE endpoint = $1 AND starts_with(key, $2)")
+        .bind(CREATE_TRANSACTION).bind(format!("{user_hash}:")).execute(&mut *tx).await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    // A record they were editing is released, not left locked by an account that no longer exists.
+    sqlx::query("UPDATE records SET checked_out_by = NULL, checked_out_at = NULL WHERE checked_out_by = $1")
+        .bind(&user_hash).execute(&mut *tx).await
+        .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
     // Kept records are unlinked from the person, after the subscription cancellation above has been written.
     let tombstone = format!("erased:{}", uuid::Uuid::new_v4());
     for table in ERASE_ANONYMISE {
@@ -1021,6 +1101,25 @@ pub async fn delete_my_account(
         .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
     Ok(Json(DeleteAccountResponse { deleted: true, user_hash, deleted_at: now }))
+}
+
+#[cfg(test)]
+mod transaction_key_tests {
+    use super::{transaction_key, HeaderMap};
+    use axum::http::HeaderValue;
+
+    #[test]
+    fn keys_are_optional_scoped_to_the_caller_and_bounded() {
+        let mut h = HeaderMap::new();
+        assert!(matches!(transaction_key("me", &h), Ok(None)));
+        h.insert("idempotency-key", HeaderValue::from_static("mob-1"));
+        assert!(matches!(transaction_key("me", &h), Ok(Some(k)) if k == "me:mob-1"));
+        assert!(matches!(transaction_key("you", &h), Ok(Some(k)) if k == "you:mob-1"));
+        if let Ok(long) = HeaderValue::from_str(&"x".repeat(201)) {
+            h.insert("idempotency-key", long);
+        }
+        assert!(transaction_key("me", &h).is_err());
+    }
 }
 
 #[cfg(test)]

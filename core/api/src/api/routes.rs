@@ -2,7 +2,7 @@ use axum::{Router, routing::{get, post, put, delete, patch}};
 use axum::middleware as axum_middleware;
 use crate::AppState;
 use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments, momo, workspace_config, ledger_widgets, template_synthesis, branches as branches_handler, loan_origination, loan_fairness, analytics, service_accounts, settlement, reconciliation, billing};
-use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, scheduled_goals, company_memory, sentinel, countercheck, trust, records, fx_impact, platform_ops, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, channels_api, channels_portal, ops, ai_drift};
+use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, scheduled_goals, company_memory, sentinel, countercheck, trust, records, fx_impact, client_errors, platform_ops, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, channels_api, channels_portal, ops, ai_drift};
 use super::{team, admin, proxy, workspace, my_day, command_palette, work_inbox, decision_log, knowledge_hub, activity_timeline};
 
 
@@ -535,6 +535,8 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/admin/data-quality",         get(platform_ops::data_quality))
         .route("/api/v2/admin/ai-quality",           get(platform_ops::ai_quality))
         .route("/api/v2/admin/financial-intelligence", get(platform_ops::financial_intelligence))
+        .route("/api/v2/admin/client-errors",        get(client_errors::list))
+        .route("/api/v2/client-errors",              post(client_errors::report))
         .route("/api/v2/support/tickets",            get(platform_ops::my_tickets).post(platform_ops::open_ticket))
         .route("/api/v2/announcements",              get(platform_ops::my_announcements))
         // O-4: what a rate move does to this workspace, in shillings

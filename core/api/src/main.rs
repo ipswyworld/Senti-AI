@@ -45,6 +45,7 @@ mod countercheck;
 mod trust;
 mod records;
 mod fx_impact;
+mod client_errors;
 mod platform_ops;
 mod continuous_learning;
 mod plugin_sdk;

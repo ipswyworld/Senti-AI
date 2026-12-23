@@ -521,6 +521,7 @@ export const adminApi = {
   saveConnector:   (c: any) => api.post('/api/v2/admin/connectors', c),
   syncConnector:   (key: string) => api.post<any>(`/api/v2/admin/connectors/${encodeURIComponent(key)}/sync`),
   deleteConnector: (key: string) => api.delete(`/api/v2/admin/connectors/${encodeURIComponent(key)}`),
+  clientErrors:    () => api.get<any>('/api/v2/admin/client-errors'),
   ciRuns:          () => api.get<any>('/api/v2/admin/ci-runs'),
   roadmap:         () => api.get<any>('/api/v2/admin/roadmap'),
   addRoadmapItem:  (i: any) => api.post('/api/v2/admin/roadmap', i),
