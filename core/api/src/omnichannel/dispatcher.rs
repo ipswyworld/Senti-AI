@@ -183,7 +183,7 @@ fn help_message() -> String {
      /paye 50000 — PAYE for KES 50,000\n\
      /tot 182400 — Turnover tax\n\
      /vat 10000  — VAT calculation\n\
-     /sha 75000  — SHA contribution\n\n\
+     /sha 75000  — SHIF contribution\n\n\
      *Finance:*\n\
      /emi 500000 14 36 — EMI for loan\n\
      /par 850000 10000000 — PAR check\n\

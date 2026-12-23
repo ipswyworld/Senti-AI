@@ -29,7 +29,7 @@ PAYE_HANDLES = [
     {"id": "f1", "label": "Gross salary", "unit": "KES", "value": 100000.0, "mandatory": False},
     {"id": "f2", "label": "PAYE", "unit": "KES", "value": 19308.35, "mandatory": True},
     {"id": "f3", "label": "NSSF (employee)", "unit": "KES", "value": 6480.0, "mandatory": False},
-    {"id": "f4", "label": "SHA", "unit": "KES", "value": 2750.0, "mandatory": False},
+    {"id": "f4", "label": "SHIF", "unit": "KES", "value": 2750.0, "mandatory": False},
     {"id": "f5", "label": "Housing Levy", "unit": "KES", "value": 1500.0, "mandatory": False},
     {"id": "f6", "label": "Total deductions", "unit": "KES", "value": 30038.35, "mandatory": False},
     {"id": "f7", "label": "Take-home pay", "unit": "KES", "value": 69961.65, "mandatory": True},
