@@ -255,6 +255,31 @@ pub async fn submit_approval(
     }
 }
 
+/// Why `decided_by` may not approve this request, or None when they may (A-09 segregation of duties):
+/// - another workspace's request is reported as not found (its existence is not confirmed);
+/// - staff-only operations (payouts, jurisdiction rules, staff accounts) need a staff approver;
+/// - nobody approves their own request.
+pub fn approval_refusal(
+    caller_tenant: &str,
+    caller_tier: &str,
+    decided_by: &str,
+    request_tenant: &str,
+    requested_by: &str,
+    operation_type: &str,
+) -> Option<(StatusCode, &'static str, &'static str)> {
+    if request_tenant != caller_tenant {
+        return Some((StatusCode::NOT_FOUND, "not_found", "Approval request not found, already actioned, or expired"));
+    }
+    if STAFF_ONLY_OPS.contains(&operation_type) && caller_tier != "staff" {
+        return Some((StatusCode::FORBIDDEN, "staff_only", "Only Senti staff can approve this operation"));
+    }
+    if requested_by == decided_by {
+        return Some((StatusCode::FORBIDDEN, "self_approval_forbidden",
+                     "The approver cannot be the same person who submitted the request"));
+    }
+    None
+}
+
 pub async fn approve_request(
     State(state): State<AppState>,
     claims: Claims,
@@ -278,33 +303,13 @@ pub async fn approve_request(
         Ok(Some(row)) => {
             let requested_by = row.get::<String, _>("requested_by");
             let tenant_id = row.get::<String, _>("tenant_id");
-
-            // SECURITY FIX: without this, any authenticated caller could
-            // approve ANY tenant's pending request just by knowing/
-            // guessing its UUID - the query above had no tenant filter.
-            if tenant_id != caller_tenant {
-                return (
-                    StatusCode::NOT_FOUND,
-                    Json(json!({"error": "not_found", "message": "Approval request not found, already actioned, or expired"})),
-                ).into_response();
-            }
-
             let operation_type = row.get::<String, _>("operation_type");
-            if STAFF_ONLY_OPS.contains(&operation_type.as_str()) && claims.tier != "staff" {
-                return (StatusCode::FORBIDDEN, Json(json!({
-                    "error": "staff_only", "message": "Only Senti staff can approve this operation",
-                }))).into_response();
-            }
 
-            // Maker-checker invariant: approver cannot be the same as requester
-            if requested_by == decided_by {
-                return (
-                    StatusCode::FORBIDDEN,
-                    Json(json!({
-                        "error":   "self_approval_forbidden",
-                        "message": "The approver cannot be the same person who submitted the request",
-                    })),
-                ).into_response();
+            // Segregation of duties (A-09): one pure rule set, unit-tested below.
+            if let Some((status, error, message)) =
+                approval_refusal(&caller_tenant, &claims.tier, &decided_by, &tenant_id, &requested_by, &operation_type)
+            {
+                return (status, Json(json!({"error": error, "message": message}))).into_response();
             }
 
             // The decision and its audit row commit together, and the UPDATE only succeeds while the request is
@@ -319,7 +324,10 @@ pub async fn approve_request(
                 }
             };
             let updated = sqlx::query(
-                "UPDATE approval_requests SET status = 'approved', approved_by = $1, approved_at = NOW()                  WHERE request_id = $2 AND status = 'pending' AND tenant_id = $3 AND expires_at > NOW()",
+                // `requested_by <> $1` repeats the self-approval rule in the statement itself, so no code path that
+                // reaches this UPDATE can record a request as approved by the person who made it.
+                "UPDATE approval_requests SET status = 'approved', approved_by = $1, approved_at = NOW() \
+                 WHERE request_id = $2 AND status = 'pending' AND tenant_id = $3 AND expires_at > NOW() AND requested_by <> $1",
             )
             .bind(&decided_by)
             .bind(request_id)
@@ -612,5 +620,43 @@ mod tests {
     fn payouts_are_staff_only_operations() {
         use crate::api::middleware::maker_checker::{PAYOUT_MOMO_TRANSFER, PAYOUT_MPESA_B2C};
         assert!(STAFF_ONLY_OPS.contains(&PAYOUT_MPESA_B2C) && STAFF_ONLY_OPS.contains(&PAYOUT_MOMO_TRANSFER));
+    }
+
+    // ── A-09 segregation of duties ────────────────────────────────
+    #[test]
+    fn nobody_approves_their_own_request() {
+        let r = approval_refusal("t-1", "business", "u-1", "t-1", "u-1", "payroll_approve");
+        assert_eq!(r.map(|(s, e, _)| (s, e)), Some((StatusCode::FORBIDDEN, "self_approval_forbidden")));
+        // staff are not exempt
+        let r = approval_refusal("platform", "staff", "s-1", "platform", "s-1", "jurisdiction_rule_change");
+        assert_eq!(r.map(|(_, e, _)| e), Some("self_approval_forbidden"));
+    }
+
+    #[test]
+    fn a_second_person_in_the_same_workspace_may_approve() {
+        assert!(approval_refusal("t-1", "business", "u-2", "t-1", "u-1", "payroll_approve").is_none());
+        assert!(approval_refusal("platform", "staff", "s-2", "platform", "s-1", "payout_mpesa_b2c").is_none());
+    }
+
+    #[test]
+    fn another_workspaces_request_is_not_even_confirmed_to_exist() {
+        let r = approval_refusal("t-2", "business", "u-9", "t-1", "u-1", "payroll_approve");
+        assert_eq!(r.map(|(s, e, _)| (s, e)), Some((StatusCode::NOT_FOUND, "not_found")));
+    }
+
+    #[test]
+    fn staff_only_operations_need_a_staff_approver() {
+        for op in STAFF_ONLY_OPS {
+            let r = approval_refusal("platform", "business", "u-2", "platform", "s-1", op);
+            assert_eq!(r.map(|(_, e, _)| e), Some("staff_only"), "{op}");
+            assert!(approval_refusal("platform", "staff", "s-2", "platform", "s-1", op).is_none(), "{op}");
+        }
+    }
+
+    #[test]
+    fn the_tenant_check_comes_before_any_other_answer() {
+        // A cross-tenant self-approval attempt must still look like "not found", leaking nothing about the request.
+        let r = approval_refusal("t-2", "business", "u-1", "t-1", "u-1", "payout_mpesa_b2c");
+        assert_eq!(r.map(|(_, e, _)| e), Some("not_found"));
     }
 }
