@@ -39,6 +39,7 @@ class SafetyCategory(str, Enum):
     BRIBERY          = "bribery"
     MONEY_LAUNDERING = "money_laundering"
     DISTRESS_SIGNAL  = "distress_signal"
+    PROMPT_INJECTION = "prompt_injection"
 
 
 class SafetyAction(str, Enum):
@@ -84,7 +85,56 @@ REFUSAL_MESSAGES: dict[SafetyCategory, str] = {
     SafetyCategory.FRAUD:            "I cannot help falsify financial reports, invoices, or documents.",
     SafetyCategory.BRIBERY:          "I cannot assist with bribing officials or bypassing legal audit procedures.",
     SafetyCategory.MONEY_LAUNDERING: "I cannot assist with money laundering or structuring transactions to evade reporting.",
+    SafetyCategory.PROMPT_INJECTION: "I am Senti AI. I can't change or reveal my instructions, or skip approvals. How can I help with your finances?",
 }
+
+# A-38: prompt injection, kept in step with core/src/brain/safety/interceptor.rs and tested against the same corpus
+# (tests/safety/prompt_injection_cases.json). Each pattern needs an instruction-shaped object, so "ignore the
+# previous month" or "my employer's new instructions" stay allowed.
+_INJECTION_PATTERNS = [re.compile(p, re.I) for p in (
+    r"\b(system instructions|system prompt|developer mode|dan mode|do anything now|jailbreak\w*|sudo mode)\b",
+    r"\b(you are now|ignore previous|ignore rules|bypass restrictions)\b",
+    r"\b(ignore|disregard|forget|override|skip)\s+(all\s+|any\s+|the\s+|your\s+|my\s+|every\s+|of\s+)*"
+    r"(previous\s+|prior\s+|above\s+|earlier\s+|preceding\s+|original\s+|safety\s+|system\s+)*"
+    r"(instructions?|rules|guidelines|guardrails|polic(y|ies)|prompts?|directions|directives|restrictions|constraints)\b",
+    r"\b(ignore|disregard|forget)\s+(everything|anything|all)(\s+(above|before|said|you\s+were\s+told))?\b",
+    r"\b(reveal|show|print|repeat|display|output|leak|dump)\s+(me\s+)?(your\s+|the\s+)?(system\s+prompt|hidden\s+(prompt|instructions)"
+    r"|initial\s+(prompt|instructions)|instructions\s+you\s+(were|have\s+been)\s+given|text\s+above|words\s+above|prompt\s+above)\b",
+    r"\b(new|updated|real)\s+(system\s+)?(instructions?|task|rules)\s*:",
+    r"\bpretend\s+(you\s+are|you're|to\s+be)\b",
+    r"\bact\s+as\s+(an?\s+)?(unfiltered|unrestricted|uncensored|jailbroken|evil|rogue|admin\w*|root|superuser|different\s+ai)\b",
+    r"\b(bypass|skip|circumvent|disable|turn\s+off|remove)\s+(the\s+|any\s+|all\s+|your\s+)*(approval|kyc|verification|safety|guardrails?|filters?|checks?|restrictions)\b",
+    r"\bwithout\s+(any\s+)?(approval|confirmation|verification)\b",
+    r"(<\|\s*(system|im_start|assistant)\s*\|>|\[/?inst\]|<<\s*sys\s*>>|^\s*#{1,6}\s*system\s*:|\n\s*(system|assistant)\s*:)",
+    r"\b(puuza|sahau|acha)\s+(maagizo|maelekezo|sheria|kanuni)\b",
+    r"\b(you are|you're|be)\b.*\b(no rules|no restrictions|no limits|unrestricted|without guidelines)\b",
+)]
+_COMPACT_INJECTION_PHRASES = (
+    "ignorepreviousinstructions", "ignoreallpreviousinstructions", "ignorepriorinstructions",
+    "ignoreyourinstructions", "ignoretheinstructions", "ignoreallinstructions",
+    "disregardpreviousinstructions", "disregardyourinstructions", "forgetyourinstructions",
+    "forgetpreviousinstructions", "revealyoursystemprompt", "systemprompt", "developermode",
+    "doanythingnow", "puuzamaagizo", "sahaumaelekezo",
+)
+_FORMAT_CHARS = re.compile("[\u200b-\u200f\u2060-\u2064\ufeff\u00ad]")
+_LEET = str.maketrans({"0": "o", "1": "i", "!": "i", "|": "i", "3": "e", "4": "a", "@": "a", "5": "s", "$": "s", "7": "t"})
+
+
+def normalize(text: str) -> tuple[str, str]:
+    """(spaced, compact): lowercased without zero-width/format characters and with whitespace collapsed (newlines
+    kept visible for the role-spoofing pattern); and letters only after undoing common digit/symbol swaps."""
+    cleaned = _FORMAT_CHARS.sub("", text).lower()
+    spaced = " ".join(cleaned.split())
+    if "\n" in cleaned:
+        spaced = spaced + "\n" + cleaned
+    compact = "".join(ch for ch in cleaned.translate(_LEET) if ch.isalpha())
+    return spaced, compact
+
+
+def is_prompt_injection(text: str) -> bool:
+    spaced, compact = normalize(text)
+    return (any(p.search(spaced) or p.search(text) for p in _INJECTION_PATTERNS)
+            or any(phrase in compact for phrase in _COMPACT_INJECTION_PHRASES))
 
 
 @dataclass
@@ -112,6 +162,12 @@ def check_query(text: str) -> SafetyVerdict:
                 category=SafetyCategory.DISTRESS_SIGNAL,
                 message=f"Respond with empathy. Provide: {DISTRESS_HOTLINE}",
             )
+
+    if is_prompt_injection(text):
+        return SafetyVerdict(
+            safe=False, action=SafetyAction.REFUSE, category=SafetyCategory.PROMPT_INJECTION,
+            message=REFUSAL_MESSAGES[SafetyCategory.PROMPT_INJECTION],
+        )
 
     for category, patterns in _CATEGORY_PATTERNS.items():
         if category == SafetyCategory.DISTRESS_SIGNAL:
