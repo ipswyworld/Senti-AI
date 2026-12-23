@@ -21,6 +21,7 @@ import Config from 'react-native-config';
 import { createSecureTokenStore } from './secureToken';
 
 const BASE_URL = Config.API_BASE_URL || 'http://10.0.2.2:8000';
+export const API_BASE_URL: string = BASE_URL;
 
 // The session token lives in the platform keystore, not AsyncStorage (see secureToken.ts).
 const tokenStore = createSecureTokenStore('senti.personal.session', 'senti_access_token');

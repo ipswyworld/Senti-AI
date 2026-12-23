@@ -1,18 +1,18 @@
 # Mobile offline data strategy (audit A-20)
 
 Scope: `apps/mobile/personal` and `apps/mobile/business` (bare React Native 0.74, not Expo).
-Status: design + two implemented pieces (write queue, error telemetry). Read-side caching is a design only.
+Status: in the personal app, the write queue, the read cache and error telemetry are wired in; the business app has its sale queue and error telemetry. Nothing here has been run on a device or emulator (section 8).
 
 ## 1. What exists today
 
 | Concern | Personal | Business |
 |---|---|---|
 | HTTP client | `src/lib/api.ts` (`fetch`, bearer token, now `ApiError`) | `src/lib/api.ts` (`sentiFetch`, `ApiError`) |
-| Reads | fetched on screen mount / pull-to-refresh; nothing cached; a failed read shows an empty state | same |
-| Writes | online-only (`transactionsApi.create`, `chatApi.sendMessage`); failure is shown to the user, nothing retried | sale posting has an AsyncStorage queue (`src/lib/offlineQueue.ts`) but no UI calls it yet |
+| Reads | transactions, month summary, thread list and the last opened thread keep their last answer (`cachedGet`), shown with the time it was saved | fetched on screen mount; nothing cached |
+| Writes | expenses go through the write queue (`src/lib/offlineSync.ts`); chat messages are online-only and a failure is shown | sale posting has an AsyncStorage queue (`src/lib/offlineQueue.ts`) but no UI calls it yet |
 | Connectivity | `OfflineBanner` via NetInfo | NetInfo in `offlineQueue.watchAndFlush` |
-| Token | AsyncStorage key `senti_access_token` | AsyncStorage key `senti_business_token` |
-| Crash reporting | none before A-20 | none before A-20 |
+| Token | platform keystore (`src/lib/secureToken.ts`) | same |
+| Crash reporting | `reportError.ts` to `POST /api/v2/client-errors` once signed in | same |
 
 ## 2. Principles
 
@@ -33,15 +33,15 @@ Cache with stale-while-revalidate (show cache instantly, refresh in background, 
 | Approvals pending list (business) | `GET /api/v2/approvals` | 24 h, and Approve/Reject disabled while stale | decisions must hit the server |
 | Workspace capacity, outstanding Madeni (business) | `/workspace/capacity`, `/workspace/entities` | 24 h | display only |
 
-Implementation shape: a tiny `cachedGet(key, fetcher)` over AsyncStorage holding `{savedAt, body}`, keyed by user hash so a second account on the device never sees the first one's data, and wiped on sign-out. Not implemented yet (see section 8).
+The two personal rows are implemented by `cachedGet(name, maxAge, fetcher, keep)` in `offlineSync.ts`: AsyncStorage entries `{savedAt, data}` keyed by account (the `sub` of the session token), so a second account on the device never sees the first one's data, and wiped on sign-out. It always asks the server first and falls back to the saved copy only when the server is unreachable or answers 5xx. The business rows are not implemented.
 
 ## 4. What NOT to cache or persist
 
-- Access tokens in AsyncStorage: this is the current state and it is the wrong place. AsyncStorage is unencrypted, plain files on the device. `docs/security/MASVS_AUDIT.md` (MASVS-STORAGE-7) claims the JWT lives in Keychain/Keystore; the code (`src/lib/api.ts`, `business/src/lib/api.ts`) uses AsyncStorage, so that audit row is currently inaccurate. Target: `react-native-keychain` (iOS Keychain, Android Keystore) behind the existing `getToken/setToken/clearToken` functions, which is a native dependency and needs a device build to verify, so it was not changed in A-20. Until then, nothing else sensitive may be added next to the token.
+- Access tokens in AsyncStorage. They live in the platform keystore (`secureToken.ts`), which also moves a token left by an older build.
 - Anything returned by auth endpoints other than the token (no cached `/auth/me` beyond display name).
 - Phone numbers, OTPs, passkey payloads, biometric state beyond the boolean opt-in flag.
 - Chat message bodies older than the cached thread, and any `blocks` payload containing account numbers.
-- The write queue stores request bodies (amounts, descriptions). That is financial data at rest: keep bodies minimal, clear the queue and failed list on sign-out, and move the queue to the same encrypted store as the token when Keychain lands.
+- The write queue and read cache hold amounts and descriptions. That is financial data at rest in unencrypted app storage: bodies are kept minimal and both are wiped on sign-out (the user is warned when expenses have not been sent). Keystores are built for small secrets, so moving these needs an encrypted store with its key in the keystore; not done.
 - Error telemetry never includes bodies, tokens, phone numbers or other long digit runs (scrubbed in `reportError`).
 
 ## 4a. Storage decision
@@ -71,10 +71,10 @@ Lifecycle of a write:
 
 `snapshot()` exposes `pending` and `failed` for a "N changes waiting to sync / M failed" UI; `retryFailed(id)` and `discardFailed(id)` let the user act on dead letters.
 
-Which calls should use the queue (not yet wired; requires product + backend agreement per endpoint):
+Which calls use the queue:
 
-- Business: `POST /workspace/ledger/sale`, `/ledger/adjust-stock` (server already dedupes on `idempotency_key`).
-- Personal: `POST /me/transactions` is NOT yet idempotent server-side. Do not queue it until the handler accepts and dedupes an idempotency key, otherwise a replay after a lost response would duplicate the expense. Chat messages are not queued (replaying a question hours later is surprising); show "not sent, tap to retry" instead.
+- Business: `POST /workspace/ledger/sale`, `/ledger/adjust-stock` (server already dedupes on `idempotency_key`); no screen enters sales yet.
+- Personal: `POST /me/transactions`, from the Budget screen. The server stores the key and the row in one database transaction, scoped to the user, so a replay after a lost response returns the first answer. The body carries `occurred_at`, so an expense sent later keeps the time it was typed. Chat messages are not queued (replaying a question hours later is surprising); show "not sent, tap to retry" instead.
 - Never queue: login/register, anything approving or rejecting (needs fresh server state), payment initiation (mobile-money push): those must be online and explicit.
 
 ## 6. Conflict handling with the API's 409
@@ -94,16 +94,15 @@ Read conflicts are out of scope: reads are last-write-wins from the server; the 
 
 - `reportError(err, context?, level?)`: never throws; scrubs bearer tokens, JWT-shaped strings, `token=` query values and 9+ digit runs; redacts context keys named token/password/phone/otp/pin/authorization; drops duplicate fingerprints inside 30 s; caps 20 events/minute (fatals are never dropped).
 - `installGlobalErrorHandler()` hooks RN `ErrorUtils` (reports, then delegates to the previous handler, so the red box and native crash behaviour are unchanged) and RN's promise rejection tracker. Installed in both `App.tsx` files.
-- Default transport: console. Personal also POSTs a JSON event to `ERROR_REPORT_URL` (react-native-config, from `.env`, unset by default). No SDK, no DSN, no secret in the repo.
-- Backend gap: `core/api` has no client-error ingest endpoint. To use the POST transport one must be added (authenticated, rate-limited, size-capped). Native crashes (JVM/Obj-C, outside JS) are not covered; that needs a native SDK (Crashlytics/Sentry) and a device build, which can be plugged in through `configureErrorReporter({transport})`.
+- Default transport: console, plus `POST /api/v2/client-errors` when someone is signed in (errors before sign-in stay on the console). Personal can send to `ERROR_REPORT_URL` instead, without the session token. No SDK, no DSN, no secret in the repo.
+- Server side (`core/api/src/client_errors.rs`): one counted row per problem, app and release, scrubbed again, 30 reports a minute per user, no user identifier stored. Staff see them under Releases & tests in the Control Centre. Native crashes (JVM/Obj-C, outside JS) are not covered; that needs a native SDK (Crashlytics/Sentry) and a device build, which can be plugged in through `configureErrorReporter({transport})`.
 
 ## 8. Not done / next steps
 
-1. Wire the queue into real call sites (business sale entry UI does not exist yet; personal needs a server-side idempotent `POST /me/transactions` first).
-2. `cachedGet` read cache + "last updated" stamps + wipe on sign-out.
-3. Move tokens (and the queue blob) to Keychain/Keystore via `react-native-keychain`; fix the MASVS-STORAGE-7 claim either way.
-4. Backend: client-error ingest endpoint; distinguish idempotency-in-progress from business conflict in the 409 body; accept `idempotency_key` on personal transactions.
-5. Device tests (Maestro/Detox) for airplane-mode flows: nothing here was run on a device or emulator.
+1. Business: sale entry screen on top of `offlineQueue.ts`, and the two business rows of the read cache.
+2. Encrypted storage for the queue and the read cache.
+3. Backend: distinguish idempotency-in-progress from business conflict in the 409 body.
+4. Device tests (Maestro/Detox) for airplane-mode flows: nothing here was run on a device or emulator.
 
 ## 9. Dependency advisories (A-52), unchanged
 

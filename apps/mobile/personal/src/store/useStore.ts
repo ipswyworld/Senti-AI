@@ -10,7 +10,10 @@
 // chat with real send/edit/regenerate).
 
 import { create } from 'zustand';
-import { authApi, chatApi, setToken, clearToken, getToken, ThreadSummary, MessageResponse } from '../lib/api';
+import { ApiError, authApi, chatApi, setToken, clearToken, getToken, ThreadSummary, MessageResponse } from '../lib/api';
+import { cachedGet, clearOfflineData, useOfflineSync } from '../lib/offlineSync';
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 interface AuthState {
   isAuthenticated: boolean;
@@ -67,19 +70,25 @@ export const useStore = create<AppState>((set, get) => ({
   // Real session check on app start - if a token is already stored and
   // still valid, /api/v2/auth/me succeeds and we skip straight past the
   // auth screen (the "continue where you left off" behavior real on
-  // web). Any failure (no token, expired token) just leaves
-  // isAuthenticated false - no fallback to a fake signed-in state.
+  // web). No token or a refused one leaves isAuthenticated false. No
+  // connection does not: the stored session is kept and the app opens
+  // on saved data, because the server checks the token on every request.
   bootstrap: async () => {
     const token = await getToken();
     if (!token) { set({ isLoading: false }); return; }
     try {
       await authApi.me();
-      set({ isAuthenticated: true, isLoading: false });
-      await get().loadThreads();
-    } catch {
-      await clearToken();
-      set({ isAuthenticated: false, isLoading: false });
+    } catch (e) {
+      const unreachable = e instanceof ApiError && (e.status === 0 || e.status === 429 || e.status >= 500);
+      if (!unreachable) {
+        await clearToken();
+        set({ isAuthenticated: false, isLoading: false });
+        return;
+      }
     }
+    set({ isAuthenticated: true, isLoading: false });
+    useOfflineSync.getState().flush().catch(() => undefined);
+    await get().loadThreads();
   },
 
   signIn: async (phone: string) => {
@@ -88,6 +97,7 @@ export const useStore = create<AppState>((set, get) => ({
       const resp = await authApi.login(phone);
       await setToken(resp.token);
       set({ isAuthenticated: true, isLoading: false });
+      useOfflineSync.getState().flush().catch(() => undefined);
       await get().loadThreads();
     } catch (e: any) {
       set({ isLoading: false, authError: e?.message || 'Sign-in failed' });
@@ -96,7 +106,12 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   signOut: async () => {
+    const token = await getToken();
+    // Last chance for writes still waiting; whatever cannot be sent is removed with the rest of the account's data
+    // (the Profile screen warns first).
+    await useOfflineSync.getState().flush(true).catch(() => undefined);
     try { await authApi.logout(); } catch { /* best-effort - clear local state regardless */ }
+    await clearOfflineData(token).catch(() => undefined);
     await clearToken();
     set({ isAuthenticated: false, threads: [], activeThreadId: null, chatMessages: [] });
   },
@@ -107,7 +122,7 @@ export const useStore = create<AppState>((set, get) => ({
 
   loadThreads: async () => {
     try {
-      const threads = await chatApi.listThreads();
+      const { data: threads } = await cachedGet('threads', WEEK_MS, () => chatApi.listThreads());
       set({ threads });
       // "Continue where you left off": default to the most recently
       // active thread rather than a blank state, matching web.
@@ -123,7 +138,13 @@ export const useStore = create<AppState>((set, get) => ({
   openThread: async (threadId: string) => {
     set({ activeThreadId: threadId, chatLoading: true });
     try {
-      const detail = await chatApi.getThread(threadId);
+      // One saved thread, the last opened. Blocks are not saved: they can hold account numbers.
+      const { data: detail } = await cachedGet(
+        'last_thread', WEEK_MS,
+        async () => ({ ...(await chatApi.getThread(threadId)), thread_id: threadId }),
+        (d) => ({ ...d, messages: (d.messages || []).map((m: MessageResponse) => ({ ...m, blocks: null })) }),
+      );
+      if (detail.thread_id !== threadId) throw new Error('not saved on this phone');
       const messages: StoreChatMessage[] = (detail.messages || []).map((m: MessageResponse) => ({
         message_id: m.message_id,
         role: m.role as 'user' | 'assistant',

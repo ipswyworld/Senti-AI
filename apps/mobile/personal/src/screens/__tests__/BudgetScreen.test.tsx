@@ -1,7 +1,8 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import BudgetScreen from '../BudgetScreen';
+import { useOfflineSync } from '../../lib/offlineSync';
 import { installFakeApi } from '../../../jest/fakeApi';
 
 const summary = {
@@ -11,6 +12,7 @@ const summary = {
 
 beforeEach(async () => {
   await AsyncStorage.clear();
+  useOfflineSync.setState({ pending: [], failed: [], syncedAt: 0 });
   await AsyncStorage.setItem('senti_access_token', 'tok');
 });
 
@@ -51,7 +53,11 @@ describe('BudgetScreen', () => {
 
     await waitFor(() => expect(created).toBe(1));
     const post = api.calls.find((c) => c.method === 'POST')!;
-    expect(post.body).toEqual({ amount_kes: 350, direction: 'expense', category: 'food', description: 'Lunch' });
+    expect(post.body).toEqual({
+      amount_kes: 350, direction: 'expense', category: 'food', description: 'Lunch',
+      occurred_at: expect.any(String), idempotency_key: expect.any(String),
+    });
+    expect(post.headers['Idempotency-Key']).toBe(post.body.idempotency_key);
     expect(post.headers.Authorization).toBe('Bearer tok');
     await waitFor(() => expect(api.calls.filter((c) => c.method === 'GET').length).toBeGreaterThan(2));
   });
@@ -69,31 +75,39 @@ describe('BudgetScreen', () => {
     expect(api.calls.some((c) => c.method === 'POST')).toBe(false);
   });
 
-  it('tells the user when the save fails (regression: failure used to be silent) and keeps their input', async () => {
+  it('tells the user when the server refuses it and keeps their input', async () => {
     installFakeApi({
       'GET /api/v2/me/transactions': { body: [] },
       'GET /api/v2/me/transactions/summary': { body: summary },
-      'POST /api/v2/me/transactions': { status: 429, body: { error: { code: 'RATE_LIMITED', message: 'Too many requests' } } },
+      'POST /api/v2/me/transactions': { status: 400, body: { error: { code: 'VALIDATION_ERROR', message: 'Bad amount' } } },
     });
     render(<BudgetScreen />);
     await openModal();
     fireEvent.changeText(screen.getByPlaceholderText('e.g. 2500'), '100');
     fireEvent.press(screen.getByText('Log Expense'));
-    expect(await screen.findByText('Could not save: Too many requests')).toBeTruthy();
+    expect(await screen.findByText('Could not save: Bad amount')).toBeTruthy();
     expect(screen.getByPlaceholderText('e.g. 2500').props.value).toBe('100');
   });
 
-  it('explains an offline failure', async () => {
+  it('keeps an expense typed offline and sends the same one when asked again', async () => {
+    let online = false;
     const api = installFakeApi({
       'GET /api/v2/me/transactions': { body: [] },
       'GET /api/v2/me/transactions/summary': { body: summary },
-      'POST /api/v2/me/transactions': () => { throw new TypeError('Network request failed'); },
+      'POST /api/v2/me/transactions': () => { if (!online) throw new TypeError('Network request failed'); return { body: {} }; },
     });
     render(<BudgetScreen />);
     await openModal();
     fireEvent.changeText(screen.getByPlaceholderText('e.g. 2500'), '100');
     fireEvent.press(screen.getByText('Log Expense'));
-    expect(await screen.findByText(/No connection - your expense was not saved/)).toBeTruthy();
-    expect(api.calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+    expect(await screen.findByText(/Saved on this phone/)).toBeTruthy();
+    expect(screen.getByText('Waiting to sync')).toBeTruthy();
+
+    online = true;
+    await act(async () => { await useOfflineSync.getState().flush(true); });
+    await waitFor(() => expect(screen.queryByText('Waiting to sync')).toBeNull());
+    const posts = api.calls.filter((c) => c.method === 'POST');
+    expect(posts).toHaveLength(2);
+    expect(posts[1].body).toEqual(posts[0].body);
   });
 });

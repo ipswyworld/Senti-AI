@@ -21,6 +21,7 @@ import {
 } from 'react-native';
 import { colors, radii, spacing, typography } from '../theme/colors';
 import { useStore } from '../store/useStore';
+import { useOfflineSync } from '../lib/offlineSync';
 import { authApi, memoryApi } from '../lib/api';
 import {
   isBiometricsAvailable,
@@ -38,6 +39,8 @@ interface MeResponse {
 
 export default function ProfileScreen() {
   const signOut = useStore((s) => s.signOut);
+  const pending = useOfflineSync((s) => s.pending);
+  const failed = useOfflineSync((s) => s.failed);
   const [me, setMe] = useState<MeResponse | null>(null);
   const [memory, setMemory] = useState<Record<string, any> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -89,9 +92,12 @@ export default function ProfileScreen() {
   };
 
   const handleSignOut = () => {
+    const waiting = pending.length + failed.length;
     Alert.alert(
       'Sign Out',
-      'Are you sure you want to sign out of Senti AI?',
+      waiting > 0
+        ? `${waiting} ${waiting === 1 ? 'expense has' : 'expenses have'} not reached Senti yet. Signing out while offline deletes ${waiting === 1 ? 'it' : 'them'} from this phone.`
+        : 'Are you sure you want to sign out of Senti AI?',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Sign Out', style: 'destructive', onPress: signOut },
