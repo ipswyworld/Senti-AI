@@ -9,7 +9,6 @@ responsibilities = [
     "Execute api router tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
 ]
-skills       = ["tool_orchestration.api_router"]
 capabilities = ["can_reason","can_use_tools","can_store_memory"]
 collaborators = []
 system_prompt_ref = "prompts/tool_orchestration_api_router.md"

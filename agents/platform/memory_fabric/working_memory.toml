@@ -9,7 +9,6 @@ responsibilities = [
     "Execute working memory tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
 ]
-skills       = ["memory_fabric.working_memory"]
 capabilities = ["can_reason","can_use_tools","can_store_memory"]
 collaborators = []
 system_prompt_ref = "prompts/memory_fabric_working_memory.md"
