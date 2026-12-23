@@ -277,7 +277,7 @@ export const marketsApi = {
 
 export const currencyApi = {
   convert: (amount: number, fromCcy: string, toCcy: string) =>
-    api.post<{ result: number; rate: number }>('/api/v2/currency/convert', {
+    api.post<{ to_amount?: number; converted?: number; rate: number }>('/api/v2/currency/convert', {
       amount, from_ccy: fromCcy, to_ccy: toCcy,
     }),
   rates: (base = 'KES') =>
