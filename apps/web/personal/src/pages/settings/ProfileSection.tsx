@@ -42,7 +42,7 @@ export default function ProfileSection() {
         </div>
       ) : (
         <div className="flex items-center gap-3.5 mb-5">
-          <span className="w-14 h-14 rounded-full bg-primary flex items-center justify-center text-white font-semibold text-lg flex-none">
+          <span className="w-14 h-14 rounded-full bg-primary flex items-center justify-center text-onPrimary font-semibold text-lg flex-none">
             {me?.name_display?.slice(0, 1).toUpperCase() || '?'}
           </span>
           <div className="min-w-0">

@@ -43,6 +43,7 @@ export default {
         text: "var(--color-text)",
         textMuted: "var(--color-text-muted)",
         textFaint: "var(--color-text-faint)",
+        onPrimary: "var(--color-on-primary)",
         borderMuted: "var(--color-border)",
       },
       fontFamily: {

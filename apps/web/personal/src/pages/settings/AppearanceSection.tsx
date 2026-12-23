@@ -39,7 +39,7 @@ export default function AppearanceSection() {
                 <p className="text-xs text-textMuted mt-0.5">{desc}</p>
               </div>
               {active && (
-                <span className="flex-none w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center">
+                <span className="flex-none w-5 h-5 rounded-full bg-primary text-onPrimary flex items-center justify-center">
                   <IconCheck size={13} stroke={2.5} />
                 </span>
               )}

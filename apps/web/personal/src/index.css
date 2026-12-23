@@ -14,7 +14,10 @@
 
 :root {
   /* Core palette - teal preserved as the identity accent, not the surface */
-  --color-primary: #0D9488;
+  --color-primary: #0F766E;
+  --color-primary-hover: #115E59;
+  /* Text and icons on a primary fill */
+  --color-on-primary: #FFFFFF;
   --color-primary-dark: #064E3B;
   --color-primary-light: #5EEAD4;
 
@@ -35,8 +38,8 @@
   /* Text: near-black neutral for real contrast, not the old dark-teal
      that read as "colored text" rather than "body text." */
   --color-text: #191E1D;
-  --color-text-muted: #6B7573;
-  --color-text-faint: #9CA3A1;
+  --color-text-muted: #55605D;
+  --color-text-faint: #68726F;
   --color-border: #E5E9E8;
 
   /* Shadows - tinted, barely: identity carried at the edge, not the fill */
@@ -77,6 +80,8 @@
    without per-component dark overrides. */
 :root.dark {
   --color-primary: #2DD4BF;
+  --color-primary-hover: #5EEAD4;
+  --color-on-primary: #101314;
   --color-primary-dark: #99F6E4;
   --color-primary-light: #0F766E;
 
@@ -90,7 +95,7 @@
 
   --color-text: #EDF1F0;
   --color-text-muted: #9AA6A3;
-  --color-text-faint: #6B7573;
+  --color-text-faint: #87928F;
   --color-border: #2A3133;
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.2);
@@ -208,13 +213,14 @@
 
   /* Buttons - teal reserved for the primary action only */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white rounded-full;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-full;
+    color: var(--color-on-primary);
     background-color: var(--color-primary);
     box-shadow: 0 1px 3px rgba(13, 148, 136, 0.25);
     transition: all 0.25s var(--ease-premium);
   }
   .btn-primary:hover {
-    background-color: #0c8277;
+    background-color: var(--color-primary-hover);
     box-shadow: 0 4px 12px rgba(13, 148, 136, 0.3);
     transform: translateY(-1px);
   }

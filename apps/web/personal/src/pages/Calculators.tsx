@@ -130,7 +130,7 @@ export default function Calculators() {
             aria-selected={activeId === c.id}
             onClick={() => switchCalculator(c.id)}
             className={`flex-none px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-              activeId === c.id ? 'bg-primary text-white shadow-card' : 'bg-white text-textMuted border border-borderMuted hover:text-text'
+              activeId === c.id ? 'bg-primary text-onPrimary shadow-card' : 'bg-white text-textMuted border border-borderMuted hover:text-text'
             }`}
           >
             {c.label}

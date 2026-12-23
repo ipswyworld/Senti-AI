@@ -58,7 +58,7 @@ export default function Register() {
     <div className="min-h-dvh flex items-center justify-center px-4 bg-background">
       <div className="w-full max-w-[400px]">
         <div className="text-center mb-8">
-          <span className="inline-flex w-12 h-12 rounded-2xl bg-primary items-center justify-center text-white font-bold text-lg shadow-elevated mb-4">S</span>
+          <span className="inline-flex w-12 h-12 rounded-2xl bg-primary items-center justify-center text-onPrimary font-bold text-lg shadow-elevated mb-4">S</span>
           <h1 className="text-2xl font-semibold text-text">Create your account</h1>
           <p className="text-sm text-textMuted mt-1.5">Join Senti Personal — free to start</p>
         </div>

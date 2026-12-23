@@ -140,7 +140,7 @@ function TransactionsCard() {
                 type="button"
                 onClick={() => handleDirectionChange(d)}
                 className={`flex-1 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors ${
-                  form.direction === d ? 'bg-primary text-white' : 'bg-white text-textMuted border border-borderMuted'
+                  form.direction === d ? 'bg-primary text-onPrimary' : 'bg-white text-textMuted border border-borderMuted'
                 }`}
               >
                 {d}
@@ -254,7 +254,7 @@ export default function Dashboard() {
             to={action.to}
             className={`card-interactive p-4 flex flex-col gap-2.5 stagger-${i + 1} animate-slide-up`}
           >
-            <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${action.accent ? 'bg-primary text-white' : 'bg-sidebar text-textMuted'}`}>
+            <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${action.accent ? 'bg-primary text-onPrimary' : 'bg-sidebar text-textMuted'}`}>
               <action.icon size={18} stroke={1.9} />
             </span>
             <div>

@@ -99,7 +99,7 @@ export default function ChatComposer({ onSend, onStop, awaiting, disabled }: {
           type="submit"
           disabled={!value.trim() || disabled}
           aria-label="Send message"
-          className="flex-none w-9 h-9 rounded-full bg-primary text-white hover:bg-[#0c8277] flex items-center justify-center transition-all active:scale-95 disabled:opacity-30 disabled:pointer-events-none"
+          className="flex-none w-9 h-9 rounded-full bg-primary text-onPrimary hover:bg-[var(--color-primary-hover)] flex items-center justify-center transition-all active:scale-95 disabled:opacity-30 disabled:pointer-events-none"
         >
           <IconSend2 size={16} />
         </button>

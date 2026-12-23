@@ -140,7 +140,7 @@ export default function Onboarding() {
                       <p className="text-xs text-textMuted mt-0.5">{o.desc}</p>
                     </div>
                     {form.risk_tolerance === o.value && (
-                      <span className="flex-none w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center">
+                      <span className="flex-none w-5 h-5 rounded-full bg-primary text-onPrimary flex items-center justify-center">
                         <IconCheck size={13} stroke={2.5} />
                       </span>
                     )}

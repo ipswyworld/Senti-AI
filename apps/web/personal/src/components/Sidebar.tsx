@@ -211,7 +211,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <>
       <div className="px-3 pt-4 pb-2 flex items-center gap-2">
-        <span className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center font-bold text-white text-[13px] flex-none">S</span>
+        <span className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center font-bold text-onPrimary text-[13px] flex-none">S</span>
         <span className="font-semibold text-text tracking-tight text-[14px] truncate flex-1">Senti</span>
         <NotificationBell />
       </div>

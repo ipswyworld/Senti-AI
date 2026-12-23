@@ -64,7 +64,7 @@ export default function Profile() {
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
       <div className="flex items-center gap-4 mb-8">
-        <span className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center text-white font-bold text-lg flex-none">
+        <span className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center text-onPrimary font-bold text-lg flex-none">
           {loading ? '' : (me?.name_display?.slice(0, 1).toUpperCase() || <IconUserCircle size={26} />)}
         </span>
         <div>
