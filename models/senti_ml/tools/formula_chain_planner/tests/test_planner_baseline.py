@@ -55,7 +55,7 @@ def test_backward_prune_keeps_only_relevant_edges(pilot):
 def test_full_registry_has_45_plannable_formulas_and_no_gated_ones():
     # 51 before A-56 unregistered six unverified generic tax formulas (gift_tax, inheritance_tax, property_tax,
     # luxury_tax, carbon_tax, turnover_tax_incentive); none of them may come back unverified.
-    metas = build_full_metas(categories=("Tax", "Loan"))
+    metas = build_full_metas()          # the default: PLANNED_CATEGORIES (Tax, Loan)
     assert len(metas) == 45
     assert not {"gift_tax", "inheritance_tax", "property_tax", "luxury_tax", "carbon_tax",
                 "turnover_tax_incentive"} & set(metas)
@@ -63,10 +63,11 @@ def test_full_registry_has_45_plannable_formulas_and_no_gated_ones():
     assert EXCLUDED_FORMULAS == {"vat_input_deduction", "extra_payment_calculator", "prepayment_penalty"}
 
 
-def test_every_category_is_tagged_without_displacing_audited_formulas():
-    # R-2b: the planner now knows every category, not only Tax/Loan.
-    audited = build_full_metas(categories=("Tax", "Loan"))
-    metas = build_full_metas()
+def test_every_category_can_be_tagged_without_displacing_audited_formulas():
+    # R-2b: any category can be tagged; it goes live once its concepts are authored (PLANNED_CATEGORIES).
+    from models.senti_ml.tools.formula_chain_planner.full_registry import tag_all_categories
+    audited = build_full_metas()
+    metas = tag_all_categories()
     assert len(metas) > len(audited)
     assert not EXCLUDED_FORMULAS & set(metas)
     # Pilot and audited formulas keep their (higher-confidence) meta; a later category never replaces one.

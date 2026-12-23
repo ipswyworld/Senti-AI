@@ -308,7 +308,7 @@ Design doc says "Not yet implemented." Operator status per the doc:
 |---|---|---|
 | R-1 | `M` Financial State: versioned, immutable, period-aware, `as_of()` traces backward. Plain dates; Chronos wiring deferred | DONE (built + run by peer; **untracked, uncommitted**) |
 | R-2 | `D` Formula Chain Planner: hypergraph search, cost = −log(confidence), 51 plannable formulas (Tax/Loan only; 2 of 33 categories tagged). Hard-gates `vat_input_deduction`, `extra_payment_calculator`, `prepayment_penalty` | DONE for Tax/Loan (**untracked**) |
-| R-2b | Extend planner tagging beyond Tax/Loan (31 categories left) | DONE 2026-12-23: `build_full_metas()` tags every registry category (audited Tax/Loan first; later categories never replace them; unaudited ones keep the lower flat confidence and formula-scoped concepts)
+| R-2b | Extend planner tagging beyond Tax/Loan (31 categories left) | PARTIAL 2026-12-23: any category can be tagged (`build_full_metas(categories=...)`, `tag_all_categories()`), audited formulas never displaced. A category goes live (PLANNED_CATEGORIES) once its concepts are authored in concepts.json (R-9); still only Tax/Loan live
 | R-2c | Planner residual: `Plan.total_cost` double-count fixed, but the search's internal OR-choice comparison still uses the inflated recursive sum (documented in a `planner.py` comment) | OPEN (known) |
 | R-3 | `V` validation: temporal decay only (180-day half-life). No source-quality or contradiction dimension | PARTIAL |
 | R-8 | `R = Answer(value, γ) \| Refused(reason, ρ)` result type in code. Today `D` returns only `Plan`/unresolved | DONE (59db5d2c): `Answer | Refused` with a `decide()` adapter over the planner (planner unchanged) |
