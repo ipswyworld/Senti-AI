@@ -55,12 +55,27 @@ def test_backward_prune_keeps_only_relevant_edges(pilot):
 def test_full_registry_has_45_plannable_formulas_and_no_gated_ones():
     # 51 before A-56 unregistered six unverified generic tax formulas (gift_tax, inheritance_tax, property_tax,
     # luxury_tax, carbon_tax, turnover_tax_incentive); none of them may come back unverified.
-    metas = build_full_metas()
+    metas = build_full_metas(categories=("Tax", "Loan"))
     assert len(metas) == 45
     assert not {"gift_tax", "inheritance_tax", "property_tax", "luxury_tax", "carbon_tax",
                 "turnover_tax_incentive"} & set(metas)
     assert not EXCLUDED_FORMULAS & set(metas)
     assert EXCLUDED_FORMULAS == {"vat_input_deduction", "extra_payment_calculator", "prepayment_penalty"}
+
+
+def test_every_category_is_tagged_without_displacing_audited_formulas():
+    # R-2b: the planner now knows every category, not only Tax/Loan.
+    audited = build_full_metas(categories=("Tax", "Loan"))
+    metas = build_full_metas()
+    assert len(metas) > len(audited)
+    assert not EXCLUDED_FORMULAS & set(metas)
+    # Pilot and audited formulas keep their (higher-confidence) meta; a later category never replaces one.
+    for name, meta in audited.items():
+        assert metas[name].cost == meta.cost, name
+    # Newly tagged formulas use formula-scoped concepts, so they cannot be chained into another formula's input.
+    for name, meta in metas.items():
+        if name not in audited and not meta.verified:
+            assert all(c.startswith(name + ".") for c in meta.inputs.values()), name
 
 
 def test_planner_package_does_not_depend_on_the_reasoning_engine():
