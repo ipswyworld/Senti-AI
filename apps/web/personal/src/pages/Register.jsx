@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { IconArrowRight, IconLoader2 } from '@tabler/icons-react';
 import { authRegister, authLogin } from '../api';
+import SignupProof from '../components/SignupProof';
 import { useToast } from '../components/Toast';
 import useStore from '../store/useStore';
 
@@ -14,6 +15,8 @@ export default function Register() {
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [website, setWebsite] = useState('');
+  const [humanToken, setHumanToken] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
 
@@ -30,7 +33,7 @@ export default function Register() {
     if (!validate()) return;
     setSubmitting(true);
     try {
-      await authRegister(phone.trim(), name.trim());
+      await authRegister(phone.trim(), name.trim(), { website: website || undefined, turnstile_token: humanToken || undefined });
       // Real, immediate sign-in after registration - no reason to make
       // the user re-type their number on a second screen.
       const data = await authLogin(phone.trim());
@@ -90,6 +93,8 @@ export default function Register() {
             />
             {errors.phone && <p role="alert" className="text-xs text-red-600 mt-1.5">{errors.phone}</p>}
           </div>
+
+          <SignupProof website={website} onWebsite={setWebsite} onToken={setHumanToken} />
 
           <button type="submit" disabled={submitting} className="btn-primary w-full disabled:opacity-60 disabled:pointer-events-none">
             {submitting ? (

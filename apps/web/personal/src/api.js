@@ -96,8 +96,9 @@ export const submitBlockAction = (actionRef, fields) =>
 
 // ── AUTH ─────────────────────────────────────────────────────
 // core/api/src/api/routes.rs: /api/v2/auth/{register,login,me,logout}
-export const authRegister = (phone, name) =>
-  sentiFetch('/api/v2/auth/register', { method: 'POST', body: JSON.stringify({ phone, name }) });
+// proof: { website, turnstile_token } from components/SignupProof.
+export const authRegister = (phone, name, proof = {}) =>
+  sentiFetch('/api/v2/auth/register', { method: 'POST', body: JSON.stringify({ phone, name, ...proof }) });
 
 export const authLogin = (phone) =>
   sentiFetch('/api/v2/auth/login', { method: 'POST', body: JSON.stringify({ phone }) });
