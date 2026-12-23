@@ -43,6 +43,7 @@ mod company_memory;
 mod sentinel;
 mod countercheck;
 mod trust;
+mod records;
 mod continuous_learning;
 mod plugin_sdk;
 mod semantic_commands;

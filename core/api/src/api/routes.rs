@@ -2,7 +2,7 @@ use axum::{Router, routing::{get, post, put, delete, patch}};
 use axum::middleware as axum_middleware;
 use crate::AppState;
 use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments, momo, workspace_config, ledger_widgets, template_synthesis, branches as branches_handler, loan_origination, loan_fairness, analytics, service_accounts, settlement, reconciliation, billing};
-use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, scheduled_goals, company_memory, sentinel, countercheck, trust, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, channels_api, channels_portal, ops, ai_drift};
+use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, scheduled_goals, company_memory, sentinel, countercheck, trust, records, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, channels_api, channels_portal, ops, ai_drift};
 use super::{team, admin, proxy, workspace, my_day, command_palette, work_inbox, decision_log, knowledge_hub, activity_timeline};
 
 
@@ -523,6 +523,16 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/countercheck/findings/:id",     patch(countercheck::update_finding))
         .route("/api/v2/countercheck/findings/:id/fix", post(countercheck::apply_fix))
         .route("/api/v2/countercheck/assess",           post(countercheck::assess))
+        // Company records and knowledge vault (Phase 12)
+        .route("/api/v2/records", get(records::list_records).merge(
+            post(records::create_record).layer(axum::extract::DefaultBodyLimit::max(records::MAX_UPLOAD_BODY))))
+        .route("/api/v2/records/:id", get(records::get_record).patch(records::update_record).delete(records::delete_record))
+        .route("/api/v2/records/:id/versions",
+               post(records::add_version).layer(axum::extract::DefaultBodyLimit::max(records::MAX_UPLOAD_BODY)))
+        .route("/api/v2/records/:id/versions/:version/download", get(records::download_version))
+        .route("/api/v2/records/:id/checkout", post(records::checkout))
+        .route("/api/v2/records/:id/release",  post(records::release))
+        .route("/api/v2/records/:id/hold",     post(records::set_hold))
         // Trust score (Phase 13), staff only by the /admin/ prefix
         .route("/api/v2/admin/trust/accounts",          get(trust::list_accounts))
         .route("/api/v2/admin/trust/accounts/:user",    get(trust::get_account))

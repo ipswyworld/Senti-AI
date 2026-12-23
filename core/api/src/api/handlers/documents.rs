@@ -127,13 +127,13 @@ pub async fn list_documents(
         mime_type:      r.mime_type,
         size_bytes:     r.size_bytes,
         status:         r.status,
-        extracted_text: r.extracted_text.map(|t| t[..t.len().min(200)].to_string()),
+        extracted_text: r.extracted_text.map(|t| t.chars().take(200).collect()),
     }).collect();
 
     Ok(Json(docs))
 }
 
-fn extract_text(bytes: &[u8], mime: &str) -> Option<String> {
+pub(crate) fn extract_text(bytes: &[u8], mime: &str) -> Option<String> {
     match mime {
         m if m.starts_with("text/") => {
             Some(String::from_utf8_lossy(bytes).to_string())
