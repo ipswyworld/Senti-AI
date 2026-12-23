@@ -2,6 +2,38 @@
   "_note": "Known-open advisories. Each needs a tracking id, a reason and an expiry; the gate fails after the expiry. Do not add entries to silence a new finding without fixing or tracking it.",
   "known_open": [
     {
+      "id": "GHSA-42h4-gpjh-8xhf",
+      "scope": "node",
+      "package": "domutils",
+      "tracked": "A-05b",
+      "reason": "Published after this PR was written (CI 2026-12-23). Transitive, build/test-time only: domutils via css-select (web styling/test tooling), plist via simple-plist (Expo build-time config), parse5 via jsdom (tests). The fixes are majors (domutils 4, plist 5) except parse5 8.1.1, which the dependency PR applies. Not reachable from a request path; tracked so unrelated PRs stop failing.",
+      "expires": "2027-01-31"
+    },
+    {
+      "id": "GHSA-67qx-9g9r-35qr",
+      "scope": "node",
+      "package": "domutils",
+      "tracked": "A-05b",
+      "reason": "Published after this PR was written (CI 2026-12-23). Transitive, build/test-time only: domutils via css-select (web styling/test tooling), plist via simple-plist (Expo build-time config), parse5 via jsdom (tests). The fixes are majors (domutils 4, plist 5) except parse5 8.1.1, which the dependency PR applies. Not reachable from a request path; tracked so unrelated PRs stop failing.",
+      "expires": "2027-01-31"
+    },
+    {
+      "id": "GHSA-rwwr-mcmf-whxp",
+      "scope": "node",
+      "package": "plist",
+      "tracked": "A-05b",
+      "reason": "Published after this PR was written (CI 2026-12-23). Transitive, build/test-time only: domutils via css-select (web styling/test tooling), plist via simple-plist (Expo build-time config), parse5 via jsdom (tests). The fixes are majors (domutils 4, plist 5) except parse5 8.1.1, which the dependency PR applies. Not reachable from a request path; tracked so unrelated PRs stop failing.",
+      "expires": "2027-01-31"
+    },
+    {
+      "id": "GHSA-wp8c-jm64-5g84",
+      "scope": "node",
+      "package": "parse5",
+      "tracked": "A-05b",
+      "reason": "Published after this PR was written (CI 2026-12-23). Transitive, build/test-time only: domutils via css-select (web styling/test tooling), plist via simple-plist (Expo build-time config), parse5 via jsdom (tests). The fixes are majors (domutils 4, plist 5) except parse5 8.1.1, which the dependency PR applies. Not reachable from a request path; tracked so unrelated PRs stop failing.",
+      "expires": "2027-01-31"
+    },
+    {
       "id": "GHSA-27p8-2357-5qqv",
       "scope": "node",
       "package": "@xmldom/xmldom",
