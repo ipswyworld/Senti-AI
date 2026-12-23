@@ -540,8 +540,8 @@ pub fn build(state: AppState) -> Router {
         // O-4: what a rate move does to this workspace, in shillings
         .route("/api/v2/business/fx-impact", get(fx_impact::fx_impact))
         // Company records and knowledge vault (Phase 12)
-        .route("/api/v2/records", get(records::list_records).merge(
-            post(records::create_record).layer(axum::extract::DefaultBodyLimit::max(records::MAX_UPLOAD_BODY))))
+        .route("/api/v2/records", get(records::list_records).post(records::create_record)
+               .layer(axum::extract::DefaultBodyLimit::max(records::MAX_UPLOAD_BODY)))
         .route("/api/v2/records/:id", get(records::get_record).patch(records::update_record).delete(records::delete_record))
         .route("/api/v2/records/:id/versions",
                post(records::add_version).layer(axum::extract::DefaultBodyLimit::max(records::MAX_UPLOAD_BODY)))

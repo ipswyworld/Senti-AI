@@ -1,0 +1,323 @@
+{
+  "source": "docker-compose.yml",
+  "services": [
+    {
+      "name": "alertmanager",
+      "ports": [
+        "9093"
+      ],
+      "needs": []
+    },
+    {
+      "name": "bank_import",
+      "ports": [
+        "8317"
+      ],
+      "needs": [
+        "kafka",
+        "postgres"
+      ]
+    },
+    {
+      "name": "business_engine",
+      "ports": [
+        "8320"
+      ],
+      "needs": [
+        "kafka",
+        "postgres"
+      ]
+    },
+    {
+      "name": "clamav",
+      "ports": [
+        "3310"
+      ],
+      "needs": []
+    },
+    {
+      "name": "clickhouse",
+      "ports": [
+        "8123",
+        "9000"
+      ],
+      "needs": []
+    },
+    {
+      "name": "control_plane",
+      "ports": [
+        "8000"
+      ],
+      "needs": [
+        "clamav",
+        "jaeger",
+        "kafka",
+        "postgres",
+        "redis"
+      ]
+    },
+    {
+      "name": "currency_worker",
+      "ports": [
+        "8311"
+      ],
+      "needs": [
+        "postgres",
+        "redis"
+      ]
+    },
+    {
+      "name": "docgen",
+      "ports": [
+        "8319"
+      ],
+      "needs": [
+        "postgres"
+      ]
+    },
+    {
+      "name": "embedding_worker",
+      "ports": [
+        "8101"
+      ],
+      "needs": [
+        "qdrant"
+      ]
+    },
+    {
+      "name": "erp_engine",
+      "ports": [
+        "8318"
+      ],
+      "needs": [
+        "kafka",
+        "postgres"
+      ]
+    },
+    {
+      "name": "fee_engine",
+      "ports": [
+        "8300"
+      ],
+      "needs": [
+        "postgres"
+      ]
+    },
+    {
+      "name": "intent_worker",
+      "ports": [
+        "8103"
+      ],
+      "needs": [
+        "ollama"
+      ]
+    },
+    {
+      "name": "jaeger",
+      "ports": [
+        "16686",
+        "4317",
+        "4318"
+      ],
+      "needs": []
+    },
+    {
+      "name": "kafka",
+      "ports": [
+        "9092",
+        "29092"
+      ],
+      "needs": [
+        "kafka2",
+        "kafka3"
+      ]
+    },
+    {
+      "name": "kafka2",
+      "ports": [
+        "9092",
+        "29093"
+      ],
+      "needs": [
+        "kafka",
+        "kafka3"
+      ]
+    },
+    {
+      "name": "kafka3",
+      "ports": [
+        "9092",
+        "29094"
+      ],
+      "needs": [
+        "kafka",
+        "kafka2"
+      ]
+    },
+    {
+      "name": "knowledge_worker",
+      "ports": [
+        "8302"
+      ],
+      "needs": []
+    },
+    {
+      "name": "llm_worker",
+      "ports": [
+        "8100"
+      ],
+      "needs": [
+        "ollama"
+      ]
+    },
+    {
+      "name": "markets_worker",
+      "ports": [
+        "8315"
+      ],
+      "needs": [
+        "kafka",
+        "postgres",
+        "redis"
+      ]
+    },
+    {
+      "name": "ml_worker",
+      "ports": [
+        "8301"
+      ],
+      "needs": [
+        "kafka",
+        "postgres",
+        "qdrant",
+        "redis"
+      ]
+    },
+    {
+      "name": "nginx",
+      "ports": [
+        "80",
+        "443"
+      ],
+      "needs": [
+        "business_engine",
+        "control_plane",
+        "currency_worker",
+        "fee_engine",
+        "markets_worker",
+        "ml_worker"
+      ]
+    },
+    {
+      "name": "notification_dispatcher",
+      "ports": [
+        "8322"
+      ],
+      "needs": [
+        "control_plane",
+        "kafka"
+      ]
+    },
+    {
+      "name": "ollama",
+      "ports": [
+        "11434"
+      ],
+      "needs": []
+    },
+    {
+      "name": "pgbouncer",
+      "ports": [
+        "6432"
+      ],
+      "needs": [
+        "postgres"
+      ]
+    },
+    {
+      "name": "postgres",
+      "ports": [
+        "5432"
+      ],
+      "needs": []
+    },
+    {
+      "name": "prometheus",
+      "ports": [
+        "9090"
+      ],
+      "needs": []
+    },
+    {
+      "name": "qdrant",
+      "ports": [
+        "6333"
+      ],
+      "needs": []
+    },
+    {
+      "name": "redis",
+      "ports": [
+        "6379"
+      ],
+      "needs": []
+    },
+    {
+      "name": "rlm_worker",
+      "ports": [
+        "8102"
+      ],
+      "needs": [
+        "ollama"
+      ]
+    },
+    {
+      "name": "scheduled_jobs",
+      "ports": [
+        "8314"
+      ],
+      "needs": [
+        "kafka",
+        "postgres",
+        "redis"
+      ]
+    },
+    {
+      "name": "shujaa_cognitive_api",
+      "ports": [
+        "8110"
+      ],
+      "needs": [
+        "control_plane",
+        "embedding_worker",
+        "postgres"
+      ]
+    },
+    {
+      "name": "subscriptions_worker",
+      "ports": [
+        "8313"
+      ],
+      "needs": [
+        "kafka",
+        "postgres"
+      ]
+    },
+    {
+      "name": "summary_worker",
+      "ports": [
+        "8104"
+      ],
+      "needs": [
+        "ollama"
+      ]
+    },
+    {
+      "name": "validation_svc",
+      "ports": [
+        "8321"
+      ],
+      "needs": []
+    }
+  ]
+}

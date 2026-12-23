@@ -137,6 +137,17 @@ const ALL_NAV_SECTIONS: Record<string, {icon:string; label:string; to:string; ca
   'operations.announcements': { icon:'◈', label:'Announcements', to:'/operations/announcements', category:'TEAM & OPS' },
   'operations.changelog': { icon:'⊟', label:'Changelog',        to:'/operations/changelog', category:'TEAM & OPS' },
 
+  // Command centre (migration 133 gives these keys to the staff templates)
+  'command.connectors': { icon:'⇄', label:'Connectors', to:'/command/connectors', category:'COMMAND CENTRE' },
+  'command.releases': { icon:'⬆', label:'Releases & tests', to:'/command/releases', category:'COMMAND CENTRE' },
+  'command.roadmap': { icon:'◫', label:'Roadmap', to:'/command/roadmap', category:'COMMAND CENTRE' },
+  'command.support': { icon:'◐', label:'Support', to:'/command/support', category:'COMMAND CENTRE' },
+  'command.data-quality': { icon:'◎', label:'Data quality', to:'/command/data-quality', category:'COMMAND CENTRE' },
+  'command.ai-quality': { icon:'∿', label:'AI quality', to:'/command/ai-quality', category:'COMMAND CENTRE' },
+  'command.financial-intelligence': { icon:'$', label:'Financial risk', to:'/command/financial-intelligence', category:'COMMAND CENTRE' },
+  'command.trust': { icon:'◈', label:'Trust scores', to:'/command/trust', category:'COMMAND CENTRE' },
+  'command.topology': { icon:'⊟', label:'Service map', to:'/command/topology', category:'COMMAND CENTRE' },
+
   // Analytics
   'analytics':           { icon:'∿', label:'Usage',            to:'/analytics/usage', category:'ANALYTICS' },
   'analytics.usage':     { icon:'∿', label:'Usage',            to:'/analytics/usage', category:'ANALYTICS' },
