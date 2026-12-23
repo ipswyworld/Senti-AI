@@ -2,7 +2,7 @@ use axum::{Router, routing::{get, post, put, delete, patch}};
 use axum::middleware as axum_middleware;
 use crate::AppState;
 use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments, momo, workspace_config, ledger_widgets, template_synthesis, branches as branches_handler, loan_origination, loan_fairness, analytics, service_accounts, settlement, reconciliation, billing};
-use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, scheduled_goals, company_memory, sentinel, countercheck, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, channels_api, channels_portal, ops, ai_drift};
+use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, scheduled_goals, company_memory, sentinel, countercheck, trust, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, channels_api, channels_portal, ops, ai_drift};
 use super::{team, admin, proxy, workspace, my_day, command_palette, work_inbox, decision_log, knowledge_hub, activity_timeline};
 
 
@@ -523,6 +523,10 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/countercheck/findings/:id",     patch(countercheck::update_finding))
         .route("/api/v2/countercheck/findings/:id/fix", post(countercheck::apply_fix))
         .route("/api/v2/countercheck/assess",           post(countercheck::assess))
+        // Trust score (Phase 13), staff only by the /admin/ prefix
+        .route("/api/v2/admin/trust/accounts",          get(trust::list_accounts))
+        .route("/api/v2/admin/trust/accounts/:user",    get(trust::get_account))
+        .route("/api/v2/admin/trust/accounts/:user/adjust", post(trust::adjust_account))
         // Continuous Learning System (Track 2 Wave 3.26)
         .route("/api/v2/rule-candidates",              post(continuous_learning::propose_rule).get(continuous_learning::list_rule_candidates))
         .route("/api/v2/rule-candidates/:id/advance",  post(continuous_learning::advance_rule))
@@ -1004,6 +1008,8 @@ pub fn build(state: AppState) -> Router {
             state.clone(),
             crate::middleware::require_workspace_role::require_workspace_role_middleware,
         ))
+        // Phase 13: daily AI allowance by trust score (shadow until TRUST_ENFORCE=1).
+        .layer(axum_middleware::from_fn_with_state(state.clone(), crate::trust::ai_allowance_middleware))
         .layer(axum_middleware::from_fn(
             crate::middleware::session_audit::session_audit_middleware,
         ))

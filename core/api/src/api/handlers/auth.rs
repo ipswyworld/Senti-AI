@@ -12,6 +12,8 @@ use crate::auth::{passkeys, step_up, oidc};
 pub struct PersonalRegisterRequest {
     pub phone: String,
     pub name:  Option<String>,
+    #[serde(flatten)]
+    pub proof: crate::trust::SignupProof,
 }
 
 #[derive(Debug, Deserialize)]
@@ -38,6 +40,8 @@ pub struct BusinessRegisterRequest {
     /// that don't send it keep working (defaults to Kenya, this
     /// platform's home jurisdiction).
     pub country_code: Option<String>,
+    #[serde(flatten)]
+    pub proof: crate::trust::SignupProof,
 }
 
 #[derive(Debug, Deserialize)]
@@ -68,6 +72,7 @@ pub struct PasskeyAuthCompleteRequest {
 
 pub async fn personal_register(
     State(state): State<AppState>,
+    headers:      axum::http::HeaderMap,
     Json(req):    Json<PersonalRegisterRequest>,
 ) -> Result<Json<AuthResponse>, AppError> {
     let user_hash = hashing::hash_phone(&req.phone, &state.config.jwt_secret);
@@ -80,6 +85,7 @@ pub async fn personal_register(
         .map_err(|e| AppError::Internal(e.to_string()))?;
 
     if existing.is_none() {
+        let screen = crate::trust::screen_signup(&state.pg_owner, &headers, None, &req.proof).await?;
         // Create new user
         sqlx::query(
             "INSERT INTO users (user_hash, tier, name_display) \
@@ -91,6 +97,7 @@ pub async fn personal_register(
         .await
         .map_err(|e| AppError::Internal(format!("Registration failed: {}", e)))?;
 
+        crate::trust::record_signup(&state.pg_owner, &user_hash, screen).await;
         tracing::info!("New personal user registered: {}...", &user_hash[..8]);
     }
 
@@ -158,6 +165,7 @@ pub async fn personal_login(
     }
 
     crate::auth::velocity::record_attempt(&state.pg, &user_hash, ip.as_deref(), "personal_login", true).await;
+    crate::trust::observe_login(&state.pg_owner, &user_hash, &headers).await;
 
     let claims  = jwt::Claims::new_personal(&user_hash);
     let expires = claims.expires_in_secs();
@@ -226,9 +234,12 @@ async fn record_login_session(
 
 pub async fn business_register(
     State(state): State<AppState>,
+    headers:      axum::http::HeaderMap,
     Json(req):    Json<BusinessRegisterRequest>,
 ) -> Result<Json<AuthResponse>, AppError> {
     let user_hash = hashing::hash_pii(&req.email, &state.config.jwt_secret);
+
+    let screen = crate::trust::screen_signup(&state.pg_owner, &headers, Some(&req.email), &req.proof).await?;
 
     // Data residency (Track 3 completion pass): resolve the registering
     // business's country to its data_residency_region via the real
@@ -281,6 +292,8 @@ pub async fn business_register(
     .execute(&state.pg)
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    crate::trust::record_signup(&state.pg_owner, &user_hash, screen).await;
 
     // Real Billing Engine gap closed (task #313/314): senti_subscriptions
     // previously had zero write path anywhere - every business tenant
@@ -368,6 +381,7 @@ pub async fn business_login(
     let token   = jwt::sign(&claims, &state.config.jwt_secret)?;
 
     crate::auth::velocity::record_attempt(&state.pg, &user_hash, ip.as_deref(), "business_login", true).await;
+    crate::trust::observe_login(&state.pg_owner, &user_hash, &headers).await;
 
     tracing::info!(
         "Business logged in: tenant={} user={}...",
@@ -399,13 +413,18 @@ pub struct InstitutionalRegisterRequest {
     pub name:     String,
     pub email:    String,
     pub country_code: Option<String>,
+    #[serde(flatten)]
+    pub proof: crate::trust::SignupProof,
 }
 
 pub async fn institutional_register(
     State(state): State<AppState>,
+    headers:      axum::http::HeaderMap,
     Json(req):    Json<InstitutionalRegisterRequest>,
 ) -> Result<Json<AuthResponse>, AppError> {
     let user_hash = hashing::hash_pii(&req.email, &state.config.jwt_secret);
+
+    let screen = crate::trust::screen_signup(&state.pg_owner, &headers, Some(&req.email), &req.proof).await?;
 
     let country_code = req.country_code.as_deref().unwrap_or("KE");
     let data_residency_region = senti_geography_truth::lookup(country_code)
@@ -449,6 +468,8 @@ pub async fn institutional_register(
     .execute(&state.pg)
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
+
+    crate::trust::record_signup(&state.pg_owner, &user_hash, screen).await;
 
     // Real Billing Engine gap closed (task #313/314) - same trial-
     // subscription creation as business_register.
@@ -524,6 +545,7 @@ pub async fn institutional_login(
     let token   = jwt::sign(&claims, &state.config.jwt_secret)?;
 
     crate::auth::velocity::record_attempt(&state.pg, &user_hash, ip.as_deref(), "institutional_login", true).await;
+    crate::trust::observe_login(&state.pg_owner, &user_hash, &headers).await;
 
     tracing::info!(
         "Institutional login: tenant={} user={}...",
