@@ -112,8 +112,66 @@ pub async fn set_tool_permission(
     Path(connection_id): Path<Uuid>,
     Json(payload): Json<SetToolPermissionPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
+    require_own_connection(&state, &claims, connection_id).await?;
     permissions::set_tool_enabled(connection_id, &payload.tool_name, payload.is_enabled, &claims.sub, &state.pg)
         .await
         .map_err(|e| AppError::Internal(e.to_string()))?;
     Ok(Json(serde_json::json!({ "connection_id": connection_id, "tool_name": payload.tool_name, "is_enabled": payload.is_enabled })))
+}
+
+// O-6: the connection's data contract (migration 131), enforced by senti_core::mcp_client::contract.
+
+#[derive(Debug, Deserialize)]
+pub struct DataContractPayload {
+    pub dataset:             String,
+    pub purpose:             String,
+    pub allowed_fields:      Vec<String>,
+    pub retention_days:      i32,
+    pub processing_location: String,
+}
+
+pub async fn set_data_contract(
+    State(state): State<AppState>,
+    claims: Claims,
+    Path(connection_id): Path<Uuid>,
+    Json(p): Json<DataContractPayload>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    require_own_connection(&state, &claims, connection_id).await?;
+    let fields: Vec<String> = p.allowed_fields.iter().map(|f| f.trim().to_string()).filter(|f| !f.is_empty()).collect();
+    if [&p.dataset, &p.purpose, &p.processing_location].iter().any(|s| s.trim().is_empty()) || p.retention_days < 0 {
+        return Err(AppError::Validation("Give the dataset, purpose, processing location and how many days data may be kept.".into()));
+    }
+    sqlx::query(
+        "INSERT INTO mcp_data_contracts (connection_id, dataset, purpose, allowed_fields, retention_days, processing_location, accepted_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (connection_id) DO UPDATE SET dataset = EXCLUDED.dataset, purpose = EXCLUDED.purpose,
+             allowed_fields = EXCLUDED.allowed_fields, retention_days = EXCLUDED.retention_days,
+             processing_location = EXCLUDED.processing_location, accepted_by = EXCLUDED.accepted_by, accepted_at = NOW()",
+    )
+    .bind(connection_id)
+    .bind(p.dataset.trim())
+    .bind(p.purpose.trim())
+    .bind(&fields)
+    .bind(p.retention_days)
+    .bind(p.processing_location.trim())
+    .bind(&claims.sub)
+    .execute(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+    Ok(Json(serde_json::json!({ "connection_id": connection_id, "allowed_fields": fields, "model_training": "DENIED" })))
+}
+
+pub async fn get_data_contract(
+    State(state): State<AppState>,
+    claims: Claims,
+    Path(connection_id): Path<Uuid>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    require_own_connection(&state, &claims, connection_id).await?;
+    let contract: Option<serde_json::Value> =
+        sqlx::query_scalar("SELECT to_jsonb(c) - 'accepted_by' FROM mcp_data_contracts c WHERE connection_id = $1")
+            .bind(connection_id)
+            .fetch_optional(&state.pg)
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+    contract.map(Json).ok_or_else(|| AppError::NotFound("This connection has no data contract yet.".into()))
 }
