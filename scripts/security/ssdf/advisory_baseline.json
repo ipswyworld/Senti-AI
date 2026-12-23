@@ -2,12 +2,36 @@
   "_note": "Known-open advisories. Each needs a tracking id, a reason and an expiry; the gate fails after the expiry. Do not add entries to silence a new finding without fixing or tracking it.",
   "known_open": [
     {
-      "id": "GHSA-p4f5-76q4-ffq7",
+      "id": "GHSA-42h4-gpjh-8xhf",
       "scope": "node",
-      "package": "vite",
-      "tracked": "A-61",
-      "reason": "Critical, published 2026-12-16: RCE through a NETWORK-EXPOSED vite dev server. Fixed only in vite >= 6.4.6; all 7 web apps are on 5.3.x (vite 6 upgrade = A-61). Production serves built static files and no config, script, Dockerfile or compose service runs the dev server or passes --host. Until upgraded: never run `vite --host` / `server.host` on a shared network.",
-      "expires": "2026-12-29"
+      "package": "domutils",
+      "tracked": "A-05b",
+      "reason": "Published after this PR was written (CI 2026-12-23). Transitive, build/test-time only: domutils via css-select (web styling/test tooling), plist via simple-plist (Expo build-time config), parse5 via jsdom (tests). The fixes are majors (domutils 4, plist 5) except parse5 8.1.1, which the dependency PR applies. Not reachable from a request path; tracked so unrelated PRs stop failing.",
+      "expires": "2027-01-31"
+    },
+    {
+      "id": "GHSA-67qx-9g9r-35qr",
+      "scope": "node",
+      "package": "domutils",
+      "tracked": "A-05b",
+      "reason": "Published after this PR was written (CI 2026-12-23). Transitive, build/test-time only: domutils via css-select (web styling/test tooling), plist via simple-plist (Expo build-time config), parse5 via jsdom (tests). The fixes are majors (domutils 4, plist 5) except parse5 8.1.1, which the dependency PR applies. Not reachable from a request path; tracked so unrelated PRs stop failing.",
+      "expires": "2027-01-31"
+    },
+    {
+      "id": "GHSA-rwwr-mcmf-whxp",
+      "scope": "node",
+      "package": "plist",
+      "tracked": "A-05b",
+      "reason": "Published after this PR was written (CI 2026-12-23). Transitive, build/test-time only: domutils via css-select (web styling/test tooling), plist via simple-plist (Expo build-time config), parse5 via jsdom (tests). The fixes are majors (domutils 4, plist 5) except parse5 8.1.1, which the dependency PR applies. Not reachable from a request path; tracked so unrelated PRs stop failing.",
+      "expires": "2027-01-31"
+    },
+    {
+      "id": "GHSA-wp8c-jm64-5g84",
+      "scope": "node",
+      "package": "parse5",
+      "tracked": "A-05b",
+      "reason": "Published after this PR was written (CI 2026-12-23). Transitive, build/test-time only: domutils via css-select (web styling/test tooling), plist via simple-plist (Expo build-time config), parse5 via jsdom (tests). The fixes are majors (domutils 4, plist 5) except parse5 8.1.1, which the dependency PR applies. Not reachable from a request path; tracked so unrelated PRs stop failing.",
+      "expires": "2027-01-31"
     },
     {
       "id": "GHSA-27p8-2357-5qqv",
@@ -266,22 +290,6 @@
       "expires": "2026-12-29"
     },
     {
-      "id": "GHSA-5gmw-xhrv-c9v3",
-      "scope": "node",
-      "package": "tinypool",
-      "tracked": "A-05b",
-      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-85c8-ppgw-ccpr",
-      "scope": "node",
-      "package": "tinypool",
-      "tracked": "A-05b",
-      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
       "id": "GHSA-2m5v-pch6-74hx",
       "scope": "node",
       "package": "undici",
@@ -311,22 +319,6 @@
       "package": "undici",
       "tracked": "A-05b",
       "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-587h-7wmj-h5pm",
-      "scope": "node",
-      "package": "vite",
-      "tracked": "A-05b",
-      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
-      "id": "GHSA-fx2h-pf6j-xcff",
-      "scope": "node",
-      "package": "vite",
-      "tracked": "A-05b",
-      "reason": "Frontend/mobile dependency upgrades (34 findings at root, 11 high). npm audit fix has not been run and regression-tested.",
       "expires": "2026-12-29"
     },
     {
