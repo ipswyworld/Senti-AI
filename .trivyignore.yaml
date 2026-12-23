@@ -2,6 +2,15 @@
 # Anything NOT listed here still fails the Trivy gate. Remove entries as packages are upgraded;
 # they stop being ignored on the expiry date, so CI goes red again if they are neither fixed nor renewed.
 vulnerabilities:
+  - id: CVE-2026-145164
+    expired_at: 2027-01-31
+    statement: "A-05b: published 2026-12-23. domutils (via css-select, styling/test tooling) and plist (via simple-plist, Expo build-time config); transitive, build/test-time only, fixed only in new majors (domutils 4.1, plist 5.0.1). Same as advisory_baseline.json."
+  - id: CVE-2026-145165
+    expired_at: 2027-01-31
+    statement: "A-05b: published 2026-12-23. domutils (via css-select, styling/test tooling) and plist (via simple-plist, Expo build-time config); transitive, build/test-time only, fixed only in new majors (domutils 4.1, plist 5.0.1). Same as advisory_baseline.json."
+  - id: CVE-2026-124078
+    expired_at: 2027-01-31
+    statement: "A-05b: published 2026-12-23. domutils (via css-select, styling/test tooling) and plist (via simple-plist, Expo build-time config); transitive, build/test-time only, fixed only in new majors (domutils 4.1, plist 5.0.1). Same as advisory_baseline.json."
   - id: CVE-2025-32434
     expired_at: 2026-12-29
     statement: "A-05b: dependency upgrades pending, flagged by CI on 2026-12-03"
