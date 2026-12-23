@@ -109,7 +109,8 @@ export default function Chat() {
 
   useEffect(() => {
     if (!threadId) { setMessages([]); return; }
-    if (threadData) setMessages(threadData.messages || []);
+    // A thread just created here loads as empty while its first message is still being sent; keep what is on screen.
+    if (threadData && !freshThreadsRef.current.has(threadId)) setMessages(threadData.messages || []);
   }, [threadId, threadData]);
 
   useEffect(() => {
