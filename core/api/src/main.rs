@@ -41,6 +41,7 @@ mod digital_workers;
 mod scheduled_goals;
 mod company_memory;
 mod sentinel;
+mod countercheck;
 mod continuous_learning;
 mod plugin_sdk;
 mod semantic_commands;
@@ -355,6 +356,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Real automated secret-rotation detection - closes the "no
     // automated/scheduled rotation" audit gap. Checked hourly.
     tokio::spawn(data_platform::poll_overdue_rotations(pg_owner.clone(), 3600));
+    // Phase 11 Countercheck Engine: the Audit Agent's scheduled sweep (COUNTERCHECK_SWEEP_SECS, 0 = off).
+    tokio::spawn(countercheck::run_sweep_loop(pg_owner.clone()));
 
     // Task #161: SentiAgentSystem::boot() finally called for real. Same
     // candidate-path search agent_invocation.rs already uses for the

@@ -105,6 +105,13 @@ const WORKSPACE_ROLE_ROUTES: &[(&str, &str, &str)] = &[
     ("POST", "/api/v2/business/receipts/send", CASHIER),
     ("GET", "/api/v2/business/kra/vat-summary", ACCOUNTANT),
     ("GET", "/api/v2/business/kra/vat-export", ACCOUNTANT),
+    // Countercheck Engine (Phase 11): findings name salaries, claims and unpaid bills, so the queue is for managers
+    // up; a one-click fix changes a bill or a claim, and an assessment reads salaries, so those need the accountant.
+    ("POST", "/api/v2/countercheck/run", MANAGER),
+    ("GET", "/api/v2/countercheck/findings", MANAGER),
+    ("PATCH", "/api/v2/countercheck/findings/:id", MANAGER),
+    ("POST", "/api/v2/countercheck/findings/:id/fix", ACCOUNTANT),
+    ("POST", "/api/v2/countercheck/assess", ACCOUNTANT),
     // A-49 (owner decision 2026-12-18: owner/admin writes, members read). Each handler already confines the record
     // to the caller's workspace; this adds who inside the workspace may change it. Reads and use stay open to
     // members: listing units and their members, plugin history, invoking or testing a studio agent.
