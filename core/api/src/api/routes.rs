@@ -2,7 +2,7 @@ use axum::{Router, routing::{get, post, put, delete, patch}};
 use axum::middleware as axum_middleware;
 use crate::AppState;
 use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments, momo, workspace_config, ledger_widgets, template_synthesis, branches as branches_handler, loan_origination, loan_fairness, analytics, service_accounts, settlement, reconciliation, billing};
-use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, scheduled_goals, company_memory, sentinel, countercheck, trust, records, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, channels_api, channels_portal, ops, ai_drift};
+use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, scheduled_goals, company_memory, sentinel, countercheck, trust, records, fx_impact, platform_ops, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, channels_api, channels_portal, ops, ai_drift};
 use super::{team, admin, proxy, workspace, my_day, command_palette, work_inbox, decision_log, knowledge_hub, activity_timeline};
 
 
@@ -523,6 +523,22 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/countercheck/findings/:id",     patch(countercheck::update_finding))
         .route("/api/v2/countercheck/findings/:id/fix", post(countercheck::apply_fix))
         .route("/api/v2/countercheck/assess",           post(countercheck::assess))
+        // Staff dashboards (phases 5-9); /admin/ is staff-only by prefix
+        .route("/api/v2/admin/connectors",           get(platform_ops::list_connectors).post(platform_ops::save_connector))
+        .route("/api/v2/admin/connectors/:key",      delete(platform_ops::delete_connector))
+        .route("/api/v2/admin/connectors/:key/sync", post(platform_ops::sync_connector))
+        .route("/api/v2/admin/ci-runs",              get(platform_ops::ci_runs))
+        .route("/api/v2/admin/roadmap",              get(platform_ops::roadmap).post(platform_ops::add_roadmap_item))
+        .route("/api/v2/admin/roadmap/:id",          patch(platform_ops::update_roadmap_item))
+        .route("/api/v2/admin/support/tickets",      get(platform_ops::ticket_queue))
+        .route("/api/v2/admin/support/tickets/:id",  patch(platform_ops::update_ticket))
+        .route("/api/v2/admin/data-quality",         get(platform_ops::data_quality))
+        .route("/api/v2/admin/ai-quality",           get(platform_ops::ai_quality))
+        .route("/api/v2/admin/financial-intelligence", get(platform_ops::financial_intelligence))
+        .route("/api/v2/support/tickets",            get(platform_ops::my_tickets).post(platform_ops::open_ticket))
+        .route("/api/v2/announcements",              get(platform_ops::my_announcements))
+        // O-4: what a rate move does to this workspace, in shillings
+        .route("/api/v2/business/fx-impact", get(fx_impact::fx_impact))
         // Company records and knowledge vault (Phase 12)
         .route("/api/v2/records", get(records::list_records).merge(
             post(records::create_record).layer(axum::extract::DefaultBodyLimit::max(records::MAX_UPLOAD_BODY))))
@@ -676,6 +692,8 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/mcp/connections/:id",        delete(crate::mcp_client::handlers::deregister_connection))
         .route("/api/v2/mcp/connections/:id/discover", post(crate::mcp_client::handlers::trigger_discovery))
         .route("/api/v2/mcp/connections/:id/permissions", post(crate::mcp_client::handlers::set_tool_permission))
+        .route("/api/v2/mcp/connections/:id/contract",
+               get(crate::mcp_client::handlers::get_data_contract).put(crate::mcp_client::handlers::set_data_contract))
 
         // Phase G integrations
         .route("/api/v2/integrations/storage/upload", post(integrations::storage::upload_document))

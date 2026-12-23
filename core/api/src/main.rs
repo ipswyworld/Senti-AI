@@ -44,6 +44,8 @@ mod sentinel;
 mod countercheck;
 mod trust;
 mod records;
+mod fx_impact;
+mod platform_ops;
 mod continuous_learning;
 mod plugin_sdk;
 mod semantic_commands;
@@ -361,6 +363,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Phase 11 Countercheck Engine: the Audit Agent's scheduled sweep (COUNTERCHECK_SWEEP_SECS, 0 = off).
     tokio::spawn(countercheck::run_sweep_loop(pg_owner.clone()));
     tokio::spawn(trust::run_trust_loop(pg_owner.clone()));
+    tokio::spawn(platform_ops::run_connector_loop(pg_owner.clone()));
 
     // Task #161: SentiAgentSystem::boot() finally called for real. Same
     // candidate-path search agent_invocation.rs already uses for the
