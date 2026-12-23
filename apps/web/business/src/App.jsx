@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { sentiFetch, authMe, listApprovals, approveRequest, rejectRequest, listBusinessEntities } from './api';
+import { sentiFetch, authMe, listWorkspaces, listApprovals, approveRequest, rejectRequest, listBusinessEntities } from './api';
+import { roleLabel } from './lib/roles';
 import {
   IconLayoutDashboard,
   IconMessage,
@@ -233,10 +234,11 @@ export default function App() {
 
   const [token, setToken] = useState(() => getCookie("senti_business_token"));
   const [route, setRoute] = useState(() => getCookie("senti_business_token") ? '/dashboard' : '/login');
-  const [orgName, setOrgName] = useState('Nairobi West SACCO');
+  const [orgName, setOrgName] = useState('');
   const [email, setEmail] = useState('');
-  const [name, setName] = useState('Admin User');
-  const [role, setRole] = useState('Treasurer');
+  const [name, setName] = useState('');
+  // The active workspace's own name and the caller's role in it; null until the backend says.
+  const [workspace, setWorkspace] = useState(null);
 
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
@@ -281,6 +283,10 @@ export default function App() {
 
   useEffect(() => {
     if (!token) return;
+    listWorkspaces()
+      .then((r) => setWorkspace((r?.workspaces || []).find((w) => w.is_active) || null))
+      .catch(() => setWorkspace(null));
+
     authMe().then((me) => {
       setMeTenantId(me.tenant_id || null);
       if (me.tenant_id) {
@@ -453,6 +459,7 @@ export default function App() {
     }
     document.cookie = 'senti_business_token=; path=/; max-age=0; Secure; SameSite=Strict';
     setToken(null);
+    setWorkspace(null);
     setRoute('/login');
   };
 
@@ -561,7 +568,7 @@ export default function App() {
                 <span className="w-2.5 h-2.5 rounded-full bg-accent"></span>
                 Senti Business
               </span>
-              <span className="text-[10px] text-indigo-200 uppercase tracking-widest">{orgName}</span>
+              <span className="text-[10px] text-indigo-200 uppercase tracking-widest">{workspace?.name || 'Workspace'}</span>
             </div>
 
             <nav className="flex-grow p-3 space-y-1 overflow-y-auto">
@@ -581,7 +588,7 @@ export default function App() {
             <div className="p-4 border-t border-indigo-900 flex flex-col gap-2">
               <div className="text-xs text-indigo-200 flex justify-between">
                 <span>Role</span>
-                <span className="font-semibold text-white">{role}</span>
+                <span className="font-semibold text-white">{workspace ? roleLabel(workspace.role) : '…'}</span>
               </div>
               <button onClick={handleSignOut} className="w-full flex items-center gap-2 text-xs text-red-400 hover:text-red-300 py-1 pt-2 border-t border-indigo-900/50">
                 <IconLogout size={14} />
@@ -595,7 +602,6 @@ export default function App() {
             {/* Header */}
             <div className="h-14 bg-white border-b border-indigo-100 px-6 flex items-center justify-between shadow-sm">
               <h2 className="font-bold text-sm text-primary uppercase tracking-wide">{routeTitle(route)}</h2>
-              <span className="text-[10px] bg-emerald-500/10 text-emerald-600 px-2 py-0.5 rounded font-bold font-mono">SASRA Configured</span>
             </div>
 
             {/* Content Switcher */}

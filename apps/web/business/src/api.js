@@ -127,6 +127,9 @@ const sentiFetch = async (path, options = {}) => {
 
 export const authMe = () => sentiFetch('/api/v2/auth/me');
 
+// Every workspace of this login, with its real name and the caller's role; `is_active` marks the current one.
+export const listWorkspaces = () => sentiFetch('/api/v2/auth/workspaces');
+
 // approvals.rs's list_approvals takes tenant_id as a query param rather
 // than deriving it from the JWT - mirrored here exactly, not guessed.
 export const listApprovals = (tenantId, status = 'pending') =>
