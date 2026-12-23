@@ -14,15 +14,13 @@
 //      these, every hydrated agent would still be the same `Ok(())`
 //      stub this whole layer was fixing.
 
-use crate::definition::{AgentDefinition, AgentTemplateKind};
+use crate::definition::AgentDefinition;
 use crate::override_def::AgentOverride;
 use senti_agent_base::{
     BaseAgent, AgentConfig,
     execution::{LlmPort, ToolPort},
     templates::{
-        CustomerAgentTemplate, TeamAgentTemplate, PlatformAgentTemplate,
-        SpecialistAgentTemplate, CoordinatorAgentTemplate, SupervisorAgentTemplate,
-        PlannerAgentTemplate, ReviewerAgentTemplate,
+        SpecialistAgentTemplate,
     },
 };
 use anyhow::{Result, bail};
@@ -134,16 +132,11 @@ impl AgentHydrator {
             system_prompt,
         };
 
-        let agent: Box<dyn BaseAgent> = match def.template {
-            AgentTemplateKind::Customer    => Box::new(CustomerAgentTemplate::new(config, llm, tools)),
-            AgentTemplateKind::Team        => Box::new(TeamAgentTemplate::new(config, llm, tools)),
-            AgentTemplateKind::Platform    => Box::new(PlatformAgentTemplate::new(config, llm, tools)),
-            AgentTemplateKind::Specialist  => Box::new(SpecialistAgentTemplate::new(config, llm, tools)),
-            AgentTemplateKind::Coordinator => Box::new(CoordinatorAgentTemplate::new(config, llm, tools)),
-            AgentTemplateKind::Supervisor  => Box::new(SupervisorAgentTemplate::new(config, llm, tools)),
-            AgentTemplateKind::Planner     => Box::new(PlannerAgentTemplate::new(config, llm, tools)),
-            AgentTemplateKind::Reviewer    => Box::new(ReviewerAgentTemplate::new(config, llm, tools)),
-        };
+        // W17: the eight templates were the same code path (identical bodies, different comments), and all 404 agents
+        // declare Specialist. They are collapsed into SpecialistAgentTemplate; the enum stays so every existing
+        // `template = "..."` value still loads. A template comes back only with behaviour the others lack (and a
+        // behavioural test proving it).
+        let agent: Box<dyn BaseAgent> = Box::new(SpecialistAgentTemplate::new(config, llm, tools));
 
         Ok(agent)
     }
@@ -153,7 +146,7 @@ impl AgentHydrator {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::definition::{AgentCategory, LifecycleMode};
+    use crate::definition::{AgentCategory, AgentTemplateKind, LifecycleMode};
     use crate::override_def::TenantOverride;
     use async_trait::async_trait;
     use serde_json::Value;
