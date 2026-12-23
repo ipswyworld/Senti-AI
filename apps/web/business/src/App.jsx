@@ -23,6 +23,7 @@ import InvoiceDetailPage from './pages/InvoiceDetail';
 import ReceiptsPage from './pages/Receipts';
 import KraVatPage from './pages/KraVat';
 import MembersPage from './pages/Members';
+import IssuesPage from './pages/Issues';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -36,6 +37,7 @@ const NAV_ITEMS = [
   { route: '/invoices', label: 'Invoices', Icon: IconFileInvoice, match: '/invoices' },
   { route: '/receipts', label: 'Receipts', Icon: IconReceipt },
   { route: '/kra-vat', label: 'KRA VAT Export', Icon: IconReceiptTax },
+  { route: '/issues', label: 'Issues Found', Icon: IconAlertTriangle },
   { route: '/team', label: 'Members & Roles', Icon: IconUsers },
 ];
 
@@ -44,7 +46,7 @@ const isActive = (item, route) => (item.match ? route === item.match || route.st
 function routeTitle(route) {
   if (route === '/invoices/new') return 'New invoice';
   if (route.startsWith('/invoices/')) return 'Invoice';
-  const titles = { '/invoices': 'Invoices', '/receipts': 'Receipts', '/kra-vat': 'KRA VAT export', '/team': 'Members & roles' };
+  const titles = { '/invoices': 'Invoices', '/receipts': 'Receipts', '/kra-vat': 'KRA VAT export', '/issues': 'Issues found', '/team': 'Members & roles' };
   return titles[route] || `${route.substring(1)} Workspace`;
 }
 
@@ -813,6 +815,7 @@ export default function App() {
               )}
               {route === '/receipts' && <ReceiptsPage navigate={setRoute} />}
               {route === '/kra-vat' && <KraVatPage />}
+              {route === '/issues' && <IssuesPage />}
             </div>
           </main>
         </div>
