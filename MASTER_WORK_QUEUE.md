@@ -236,7 +236,7 @@ under Closed so they are not re-litigated.
 | A-36 | Eval harness (numeric accuracy, refusal, hallucination) | PARTIAL: harness built (d98c4f24): 57 golden cases, deterministic scorers, `python -m ai_lab.evaluations.run`; **never run against a real model (none exists)** |
 | A-37 | Model versioning stamped on every answer | PARTIAL: eval results stamp model id, timestamp and dataset hash (269f5ce8); stamping every production answer is not built |
 | A-38 | Prompt-injection red-team suite in `brain/safety` | OPEN |
-| A-39 | Scraper extraction bug (#163) before next corpus regen | OPEN |
+| A-39 | Scraper extraction bug (#163) before next corpus regen **2026-12-23:** fixed in `knowledge/ingestion/data_pipeline/pipeline/cleaner.py`: inline tags no longer split sentences (and short words are no longer dropped), bracketed legal citations survive, and PDF text is cleaned (line wraps joined, paragraphs kept) via `to_clean_text`, used by all 13 scrapers; regression tests in `tests/test_cleaner.py` | DONE |
 | A-40 | Stub-narration reachability recheck now that timeouts are fixed | UNVERIFIED |
 
 ### Ops hygiene
