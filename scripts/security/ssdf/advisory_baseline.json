@@ -18,14 +18,6 @@
       "expires": "2026-12-29"
     },
     {
-      "id": "GHSA-x8j4-g9rr-8j87",
-      "scope": "node",
-      "package": "react-router",
-      "tracked": "A-05b",
-      "reason": "Advisory published after the last baseline refresh (flagged by CI on 2026-12-02). Tracked with the frontend/mobile/ML dependency upgrades; not yet fixed or regression-tested.",
-      "expires": "2026-12-29"
-    },
-    {
       "id": "GHSA-5gmw-xhrv-c9v3",
       "scope": "node",
       "package": "tinypool",
