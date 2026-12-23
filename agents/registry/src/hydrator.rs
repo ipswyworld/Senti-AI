@@ -226,4 +226,24 @@ mod tests {
         let result = AgentHydrator::hydrate(&def, "p".to_string(), Some("any-tenant"), Some(&ov), Arc::new(NoopLlm), Arc::new(NoopTools));
         assert!(result.is_err()); // "*" default deactivates for everyone without an explicit override
     }
+
+    /// W19: the first real override file in the repo loads through the real loaders, passes the narrowing-only
+    /// validation, and changes the agent for its tenant only.
+    #[test]
+    fn the_repos_first_real_override_narrows_bookkeeping_for_its_tenant_only() {
+        let agents_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let defs = crate::definition_loader::DefinitionLoader::load_all(&agents_dir).unwrap();
+        let overrides = crate::override_loader::OverrideLoader::load_all(&agents_dir, &defs).unwrap();
+        let base = defs.get("accounting.bookkeeping").expect("base bookkeeping agent");
+        let ov = overrides.get("accounting.bookkeeping").expect("agents/accounting/bookkeeping.override.toml loaded");
+
+        let demo = resolve_override(base, Some("senti-demo"), Some(ov));
+        assert!(!demo.tool_keys.iter().any(|t| t == "gen.excel_financial_model" || t == "agent.monthly_report"));
+        assert!(demo.tool_keys.iter().any(|t| t == "fee.vat"), "bookkeeping tools are kept");
+        assert_eq!(demo.permission_scopes, base.permissions.scopes, "scopes are not widened");
+        assert!(demo.tool_keys.iter().all(|t| base.tools.iter().any(|b| &b.tool_key == t)), "nothing is added");
+
+        let other = resolve_override(base, Some("another-tenant"), Some(ov));
+        assert_eq!(other.tool_keys.len(), base.tools.len(), "other tenants get the base definition unchanged");
+    }
 }
