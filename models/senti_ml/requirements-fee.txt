@@ -1,5 +1,5 @@
 # Minimal dependencies for the FEE engine only
-fastapi==0.165.0
+fastapi==0.168.4
 starlette==1.11.2
 uvicorn[standard]==0.55.0
 asyncpg==0.29.0
