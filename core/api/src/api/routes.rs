@@ -2,7 +2,7 @@ use axum::{Router, routing::{get, post, put, delete, patch}};
 use axum::middleware as axum_middleware;
 use crate::AppState;
 use super::handlers::{health, query, auth, chat, documents, tasks, whatsapp, developer, ict_admin, mcp_client, phase_g, omnichannel, business, docgen, approvals, security, markets, ledger, payments, momo, workspace_config, ledger_widgets, template_synthesis, branches as branches_handler, loan_origination, loan_fairness, analytics, service_accounts, settlement, reconciliation, billing};
-use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, scheduled_goals, company_memory, sentinel, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, channels_api, channels_portal, ops, ai_drift};
+use crate::{enterprise, compliance, integrations, chronos_policy, chronos_time_travel, knowledge_graph, feature_flags, universal_search, response_composer, workflows, planning, world_model, finance_lakehouse, unified_registry, decision_engine_api, digital_workers, scheduled_goals, company_memory, sentinel, countercheck, continuous_learning, plugin_sdk, semantic_commands, ai_studio, collaboration, business_units, data_platform, governance, customer_success, geography_truth_api, security_center, sentinel_simulation, explainability_api, identity_graph, digital_twin, sentinel_operations, ui_runtime, notification_center, agent_invocation, channels_api, channels_portal, ops, ai_drift};
 use super::{team, admin, proxy, workspace, my_day, command_palette, work_inbox, decision_log, knowledge_hub, activity_timeline};
 
 
@@ -517,6 +517,12 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/company-memory/articles/:id/link",  post(company_memory::link_knowledge_article))
         // Senti Sentinel monitoring/detections slice (Track 2 Wave 3.23)
         .route("/api/v2/sentinel/run-detections",      post(sentinel::run_detections))
+        // Countercheck Engine (Phase 11): the Issues Found queue and conversational counterchecking
+        .route("/api/v2/countercheck/run",              post(countercheck::run_checks))
+        .route("/api/v2/countercheck/findings",         get(countercheck::list_findings))
+        .route("/api/v2/countercheck/findings/:id",     patch(countercheck::update_finding))
+        .route("/api/v2/countercheck/findings/:id/fix", post(countercheck::apply_fix))
+        .route("/api/v2/countercheck/assess",           post(countercheck::assess))
         // Continuous Learning System (Track 2 Wave 3.26)
         .route("/api/v2/rule-candidates",              post(continuous_learning::propose_rule).get(continuous_learning::list_rule_candidates))
         .route("/api/v2/rule-candidates/:id/advance",  post(continuous_learning::advance_rule))

@@ -238,4 +238,17 @@ export const changeMemberRole = (userHash, role) =>
 export const removeMember = (userHash) =>
   sentiFetch(`/api/v2/tenant/users/${encodeURIComponent(userHash)}`, { method: 'DELETE' });
 
+// ── COUNTERCHECK ENGINE: ISSUES FOUND (core/api/src/countercheck/mod.rs) ──
+// status: 'active' (open + acknowledged, the default) | 'open' | 'acknowledged' | 'resolved' | 'dismissed' | 'all'
+export const listFindings = ({ status, severity, checker, limit } = {}) =>
+  sentiFetch(`/api/v2/countercheck/findings${query({ status, severity, checker, limit })}`);
+export const runCountercheck = (checkers) => post('/api/v2/countercheck/run', checkers ? { checkers } : {});
+// status: 'acknowledged' | 'resolved' | 'dismissed' | 'open'. Dismissing needs a note.
+export const updateFinding = (findingId, status, note) =>
+  sentiFetch(`/api/v2/countercheck/findings/${encodeURIComponent(findingId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(note ? { status, note } : { status }),
+  });
+export const applyFindingFix = (findingId) => post(`/api/v2/countercheck/findings/${encodeURIComponent(findingId)}/fix`);
+
 export { sentiFetch, sentiDownload, API_URL };
