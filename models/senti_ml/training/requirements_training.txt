@@ -1,6 +1,6 @@
 datasets==5.2.0
 pandas==2.2.2
-tqdm==4.66.4
+tqdm==4.70.2
 jsonlines==4.0.0
 scikit-learn==1.9.1
 torch==2.16.0
