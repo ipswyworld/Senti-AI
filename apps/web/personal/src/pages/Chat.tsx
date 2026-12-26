@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconSparkles } from '@tabler/icons-react';
 import type { ChatMessage } from '../types';
 import MessageBubble from '../components/MessageBubble';
@@ -77,6 +77,7 @@ export default function Chat() {
   const { threadId } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const queryClient = useQueryClient();
   const userName = useStore((s) => s.user?.name);
 
   const threads = useThreadsStore((s) => s.threads);
@@ -109,9 +110,17 @@ export default function Chat() {
 
   useEffect(() => {
     if (!threadId) { setMessages([]); return; }
-    // A thread just created here loads as empty while its first message is still being sent; keep what is on screen.
-    if (threadData && !freshThreadsRef.current.has(threadId)) setMessages(threadData.messages || []);
+    if (!threadData) return;
+    const loaded = threadData.messages || [];
+    // A thread just created here loads as empty, before or after its first answer arrives; keep what is on screen.
+    const fresh = freshThreadsRef.current.has(threadId);
+    setMessages((prev) => (fresh && loaded.length < prev.length ? prev : loaded));
   }, [threadId, threadData]);
+
+  // Once it is left, a new thread is like any other: the empty copy is dropped so that coming back loads it again.
+  useEffect(() => () => {
+    if (threadId && freshThreadsRef.current.delete(threadId)) queryClient.removeQueries({ queryKey: ['chat-thread', threadId] });
+  }, [threadId, queryClient]);
 
   useEffect(() => {
     if (threadError) toast.error(threadError.message || 'Could not load that conversation.');
@@ -182,7 +191,6 @@ export default function Chat() {
       bumpThread(activeThreadId);
 
       if (isFirstExchange) {
-        freshThreadsRef.current.delete(activeThreadId);
         generateAndApplyTitle(activeThreadId, content, applyRenamedTitle);
       }
     } catch (err) {

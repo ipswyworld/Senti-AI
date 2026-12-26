@@ -390,44 +390,35 @@ pub async fn connect_mcp(
         .or(item.mcp_server_url)
         .ok_or_else(|| AppError::Validation("Server URL required".to_string()))?;
 
-    // Discover tools from MCP server
-    let discovered = discover_mcp_tools(&server_url).await.unwrap_or_default();
-
-    let connection_id: Uuid = sqlx::query_scalar!(
-        r#"INSERT INTO mcp_connections
-           (item_slug, user_hash, tenant_id, server_url, server_name, auth_type, api_key_ref, discovered_tools)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-           ON CONFLICT DO NOTHING
-           RETURNING connection_id"#,
-        req.item_slug,
-        if claims.tenant_id.is_none() { Some(&claims.sub) } else { None },
-        claims.tenant_id.as_deref(),
-        server_url,
-        item.name,
-        item.mcp_auth_type.unwrap_or_else(|| "none".to_string()),
-        req.api_key,
-        serde_json::json!(discovered),
-    ).fetch_optional(&state.pg).await
-     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?
-
-     .ok_or_else(|| AppError::Validation("Already connected".to_string()))?;
+    // Same path as POST /api/v2/mcp/connections: checked address, sealed token, one owner.
+    use senti_core::mcp_client::{discovery, registry};
+    let connection_id = registry::register_connection(
+        registry::RegisterConnectionRequest {
+            item_slug: &req.item_slug,
+            user_hash: if claims.tenant_id.is_none() { Some(&claims.sub) } else { None },
+            tenant_id: claims.tenant_id.as_deref(),
+            server_name: &item.name,
+            server_url: &server_url,
+            auth_type: item.mcp_auth_type.as_deref().unwrap_or("none"),
+            access_token: req.api_key.as_deref(),
+            refresh_token: None,
+        },
+        &state.pg,
+    )
+    .await
+    .map_err(AppError::Core)?;
+    let tools_discovered = match discovery::discover_and_store(connection_id, &state.pg).await {
+        Ok(outcome) => outcome.tool_count,
+        Err(e) => {
+            tracing::warn!(%connection_id, "MCP discovery failed after connecting: {e}");
+            0
+        }
+    };
 
     Ok(Json(serde_json::json!({
         "connected":       true,
         "connection_id":   connection_id,
         "server_name":     item.name,
-        "tools_discovered":discovered.len(),
+        "tools_discovered":tools_discovered,
     })))
-}
-
-async fn discover_mcp_tools(server_url: &str) -> Result<Vec<serde_json::Value>, Box<dyn std::error::Error>> {
-    // Call MCP server's tools/list endpoint
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
-        .build()?;
-    let resp = client.post(format!("{}/mcp", server_url))
-        .json(&serde_json::json!({"jsonrpc":"2.0","method":"tools/list","id":1}))
-        .send().await?;
-    let data: serde_json::Value = resp.json().await?;
-    Ok(data["result"]["tools"].as_array().cloned().unwrap_or_default())
 }

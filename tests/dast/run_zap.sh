@@ -14,8 +14,7 @@
 # Exit status: non-zero when any FAIL-level rule fires (ZAP's -I is NOT passed, so warnings do not fail the run
 # unless zap_rules.tsv promotes them).
 #
-# CI: needs a job that starts the backend (like the e2e smoke job) and then runs this script; adding that job
-# changes .github/workflows/, which needs a token with the `workflow` scope.
+# CI: the Tests job in ci.yml runs this against the compose stack and uploads the reports.
 set -euo pipefail
 
 BASE="${BASE:-http://127.0.0.1:8765}"

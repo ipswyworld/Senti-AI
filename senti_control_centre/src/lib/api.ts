@@ -398,6 +398,15 @@ export const authApi = {
 };
 
 // ── ADMIN ─────────────────────────────────────────────────────
+export interface StaffTeam {
+  team_id: string;
+  name: string;
+  department: string | null;
+  is_active: boolean;
+  lead_name: string | null;
+  member_count: number;
+}
+
 export const adminApi = {
   // Dashboard
   dashboard:      () => api.get<any>('/api/v2/admin/dashboard'),
@@ -430,6 +439,10 @@ export const adminApi = {
   // Team
   teamMembers:    (p?: any) => api.get<any>('/api/v2/team/members', p),
   inviteMember:   (body: any) => api.post('/api/v2/team/members', body),
+  teams:          () => api.get<{ teams: StaffTeam[] }>('/api/v2/team/teams'),
+  createTeam:     (body: { name: string; department?: string }) => api.post('/api/v2/team/teams', body),
+  setMemberTeam:  (userId: string, teamId: string | null) =>
+    api.put(`/api/v2/team/members/${userId}/team`, { team_id: teamId }),
   roles:          () => api.get<any>('/api/v2/team/roles'),
   assignRole:     (userId: string, body: any) =>
     api.post(`/api/v2/team/members/${userId}/roles`, body),

@@ -590,7 +590,7 @@ export default function App() {
                 <span>Role</span>
                 <span className="font-semibold text-white">{workspace ? roleLabel(workspace.role) : '…'}</span>
               </div>
-              <button onClick={handleSignOut} className="w-full flex items-center gap-2 text-xs text-red-400 hover:text-red-300 py-1 pt-2 border-t border-indigo-900/50">
+              <button onClick={handleSignOut} className="w-full flex items-center gap-2 text-xs text-red-300 hover:text-red-200 py-1 pt-2 border-t border-indigo-900/50">
                 <IconLogout size={14} />
                 <span>Sign Out</span>
               </button>

@@ -13,6 +13,7 @@
 import { create } from 'zustand';
 import * as api from '../lib/api';
 import { queueSale as queueSaleOffline } from '../lib/offlineQueue';
+import { clearSavedReads, DAY_MS, isUnreachable, savedGet } from '../lib/savedReads';
 
 export interface RealApproval {
   request_id: string;
@@ -37,10 +38,15 @@ interface AppState {
   approvalsLoading: boolean;
   approvalsTab: 'pending' | 'history';
   approvalsError: string | null;
+  // When the list shown was saved, or null when it is fresh. Decisions need the server, so none can be made while set.
+  approvalsSavedAt: number | null;
 
-  totalOutstandingMadeni: number;
+  // Null until known: a failed request is not a balance of zero.
+  totalOutstandingMadeni: number | null;
   capacity: any | null;
   dashboardLoading: boolean;
+  dashboardSavedAt: number | null;
+  dashboardError: string | null;
 
   offlineQueueLength: number;
 
@@ -87,10 +93,13 @@ export const useStore = create<AppState>((set, get) => ({
   approvalsLoading: false,
   approvalsTab: 'pending',
   approvalsError: null,
+  approvalsSavedAt: null,
 
-  totalOutstandingMadeni: 0,
+  totalOutstandingMadeni: null,
   capacity: null,
   dashboardLoading: false,
+  dashboardSavedAt: null,
+  dashboardError: null,
 
   offlineQueueLength: 0,
 
@@ -98,10 +107,14 @@ export const useStore = create<AppState>((set, get) => ({
     const token = await api.getToken();
     if (!token) return;
     try {
-      const me = await api.authMe();
+      const { data: me } = await savedGet('identity', 30 * DAY_MS, async () => {
+        const { tenant_id, name_display } = await api.authMe();
+        return { tenant_id, name_display };
+      });
       set({ isAuthenticated: true, tenantId: me.tenant_id || null, userNameDisplay: me.name_display || null });
-    } catch {
-      await api.clearToken();
+    } catch (e) {
+      // Only a refusal ends the session. Opening the app without a connection must not sign anyone out.
+      if (!isUnreachable(e)) await api.clearToken();
       set({ isAuthenticated: false });
     }
   },
@@ -139,9 +152,15 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   signOut: async () => {
+    const token = await api.getToken();
     await api.authLogout();
+    await clearSavedReads(token).catch(() => undefined);
     await api.clearToken();
-    set({ isAuthenticated: false, tenantId: null, userNameDisplay: null, approvals: [] });
+    set({
+      isAuthenticated: false, tenantId: null, userNameDisplay: null,
+      approvals: [], approvalsError: null, approvalsSavedAt: null,
+      totalOutstandingMadeni: null, capacity: null, dashboardSavedAt: null, dashboardError: null,
+    });
   },
 
   completeOnboarding: () => set({ hasOnboarded: true }),
@@ -152,10 +171,10 @@ export const useStore = create<AppState>((set, get) => ({
     set({ approvalsLoading: true });
     try {
       const status = approvalsTab === 'pending' ? 'pending' : 'approved';
-      const resp = await api.listApprovals(tenantId, status);
-      set({ approvals: resp?.approvals || [] });
-    } catch {
-      set({ approvals: [] });
+      const { data, savedAt } = await savedGet(`approvals:${status}`, DAY_MS, () => api.listApprovals(tenantId, status));
+      set({ approvals: data?.approvals || [], approvalsSavedAt: savedAt, approvalsError: null });
+    } catch (e: any) {
+      set({ approvals: [], approvalsSavedAt: null, approvalsError: `Could not load approvals: ${e?.message || 'unknown error'}` });
     } finally {
       set({ approvalsLoading: false });
     }
@@ -183,15 +202,20 @@ export const useStore = create<AppState>((set, get) => ({
   loadDashboard: async () => {
     set({ dashboardLoading: true });
     try {
-      const [entities, capacity] = await Promise.all([
-        api.listBusinessEntities('CUSTOMER_DEBTOR').catch(() => []),
-        api.getCapacityStatus().catch(() => null),
+      const [madeni, capacity] = await Promise.all([
+        // Only the total is kept on the phone, not who owes it.
+        savedGet('madeni', DAY_MS, async () => {
+          const debtors = await api.listBusinessEntities('CUSTOMER_DEBTOR');
+          return (debtors || []).reduce((sum: number, e: any) => sum + (parseFloat(e.custom_attributes?.balance_owed) || 0), 0);
+        }).catch(() => null),
+        savedGet<any>('capacity', DAY_MS, api.getCapacityStatus).catch(() => null),
       ]);
-      const total = (entities || []).reduce((sum: number, e: any) => {
-        const owed = parseFloat(e.custom_attributes?.balance_owed) || 0;
-        return sum + owed;
-      }, 0);
-      set({ totalOutstandingMadeni: total, capacity });
+      set({
+        totalOutstandingMadeni: madeni?.data ?? null,
+        capacity: capacity?.data ?? null,
+        dashboardSavedAt: madeni?.savedAt ?? capacity?.savedAt ?? null,
+        dashboardError: madeni && capacity ? null : 'Some figures could not be loaded. Pull down to try again.',
+      });
     } finally {
       set({ dashboardLoading: false });
     }

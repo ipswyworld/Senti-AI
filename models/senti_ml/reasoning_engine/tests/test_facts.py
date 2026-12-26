@@ -282,3 +282,20 @@ def test_validate_facts_is_multiplicative_and_passes_terminal_facts_through():
     out = validate_facts([given, dead], as_of=date(2026, 1, 1) + timedelta(days=180))
     assert out[0].confidence == pytest.approx(0.4)
     assert out[1] is dead
+
+
+def test_validate_facts_weighs_source_quality_and_contradiction():
+    day = date(2026, 1, 1)
+    ledger = make(value=100.0, confidence=1.0, time=day, source="financial_state:acme")
+    typed = make(value=80.0, confidence=1.0, time=day, source="user")
+    other_day = make(value=5.0, confidence=1.0, time=day - timedelta(days=1), source="user")
+    dead = make(value=1.0, time=day, source="old", status=FactStatus.REJECTED)
+
+    a, b, c, _ = validate_facts([ledger, typed, other_day, dead], as_of=day)
+    assert (a.confidence, b.confidence) == (pytest.approx(0.8), pytest.approx(0.8))     # neither side presumed right
+    assert c.confidence > 0.99                                                          # another day: no contradiction
+
+    rated = validate_facts([ledger, typed], as_of=day, source_quality={"financial_state": 1.0, "user": 0.5})
+    assert [f.confidence for f in rated] == [pytest.approx(0.8), pytest.approx(0.4)]
+    with pytest.raises(ValueError, match="between 0 and 1"):
+        validate_facts([typed], as_of=day, source_quality={"user": 2.0})

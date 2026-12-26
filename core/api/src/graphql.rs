@@ -26,9 +26,8 @@ use crate::{AppState, auth::Claims};
 pub type SentiSchema = Schema<QueryRoot, MutationRoot, EmptySubscription>;
 
 fn tenant_of(ctx: &Context<'_>) -> String {
-    ctx.data::<Claims>().ok()
-        .and_then(|c| c.tenant_id.clone())
-        .unwrap_or_else(|| "personal".to_string())
+    // No claims means no rows: an empty key matches nothing.
+    ctx.data::<Claims>().map(Claims::tenant_key).unwrap_or_default()
 }
 
 fn pg<'ctx>(ctx: &Context<'ctx>) -> GqlResult<&'ctx sqlx::PgPool> {

@@ -122,6 +122,8 @@ pub fn build(state: AppState) -> Router {
         // Task #239: template catalog + one-shot "apply a template"
         // (seeds gl_accounts + installs default widgets atomically).
         .route("/api/v2/business-templates",             get(workspace_config::list_business_templates))
+        .route("/api/v2/workspace/layout-presets",       get(workspace_config::list_layout_presets))
+        .route("/api/v2/workspace/layout-presets/:preset_key/apply", post(workspace_config::apply_layout_preset))
         .route("/api/v2/workspace/apply-template",       post(workspace_config::apply_template))
         // Task #240: core widget set wired to the real GL engine.
         // POS_GRID / QUOTATION_INVOICE / MPESA_RECONCILE(receipt):
@@ -224,6 +226,9 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/team/members",                  get(team::list_members))
         .route("/api/v2/team/members/:id/roles",        post(team::assign_role))
         .route("/api/v2/team/members/:id/roles/:key",   delete(team::revoke_role))
+        .route("/api/v2/team/teams",                    get(team::list_teams).post(team::create_team))
+        .route("/api/v2/team/teams/:id",                patch(team::update_team))
+        .route("/api/v2/team/members/:id/team",         put(team::set_member_team))
         .route("/api/v2/team/roles",                    get(team::list_roles))
 
         // ── JIT ACCESS ────────────────────────────────────────────────

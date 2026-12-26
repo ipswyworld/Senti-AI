@@ -27,7 +27,7 @@ pub struct AssessTrustPayload {
 
 pub async fn assess_trust(Json(payload): Json<AssessTrustPayload>) -> Json<TrustAssessment> {
     let confidence = ResponseConfidence {
-        overall: payload.overall, fee_used: payload.fee_used, sources: payload.sources,
+        overall: payload.overall, fee_used: payload.fee_used, sources: payload.sources, model_version: None,
     };
     Json(assess(&confidence))
 }

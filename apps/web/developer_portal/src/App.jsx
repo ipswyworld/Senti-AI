@@ -16,9 +16,9 @@ const STYLE = `
     --surface:    #FFFFFF;
     --surface-2:  #F5F7F7;
     --border:     #E5E9E8;
-    --teal:       #0D9488;
-    --teal-dim:   rgba(13,148,136,0.10);
-    --teal-glow:  rgba(13,148,136,0.18);
+    --teal:       #0F766E;
+    --teal-dim:   rgba(15,118,110,0.10);
+    --teal-glow:  rgba(15,118,110,0.18);
     --blue:       #2563EB;
     --amber:      #9A6700;
     --red:        #BE123C;
@@ -36,7 +36,7 @@ const STYLE = `
     position: sticky; top: 0; z-index: 100;
     display: flex; align-items: center; justify-content: space-between;
     padding: 0 40px; height: 60px;
-    background: rgba(6,9,15,0.92); backdrop-filter: blur(12px);
+    background: rgba(255,255,255,0.92); backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
   }
   .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
@@ -53,7 +53,7 @@ const STYLE = `
   .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
   .btn-ghost:hover { color: var(--text); border-color: var(--subtle); }
   .btn-primary { background: var(--teal); color: var(--bg); }
-  .btn-primary:hover { background: #00E0A6; }
+  .btn-primary:hover { background: #115E59; }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
   /* ── HERO ── */

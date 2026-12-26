@@ -79,7 +79,7 @@ pub async fn get_org_time_policy(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<OrganizationTimePolicyRow>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let policy = load_org_time_policy(&tenant_id, &state.pg).await?;
     Ok(Json(policy))
 }
@@ -98,7 +98,7 @@ pub async fn set_org_time_policy(
     claims: Claims,
     Json(payload): Json<SetOrgTimePolicyPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let updated_by = claims.sub.clone();
 
     // Validate the config actually builds into a real OrganizationClock
@@ -172,7 +172,7 @@ pub async fn get_user_time_profile(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<UserTimeProfileRow>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let user_hash = claims.sub.clone();
 
     let row = sqlx::query_as!(UserTimeProfileRow,
@@ -206,7 +206,7 @@ pub async fn set_user_time_profile(
     claims: Claims,
     Json(payload): Json<SetUserTimeProfilePayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let user_hash = claims.sub.clone();
 
     // Validate the timezone is real before persisting.

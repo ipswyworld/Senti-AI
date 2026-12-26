@@ -12,6 +12,7 @@ import pytest
 from models.senti_ml.tools.formula_chain_planner import (
     Plan, PlanExecutionError, backward_prune, build_hyperedges, cost_from_confidence, execute, plan,
 )
+from models.senti_ml.tools.formula_chain_planner.types import HyperEdge
 from models.senti_ml.tools.formula_chain_planner.auto_tag import EXCLUDED_FORMULAS
 from models.senti_ml.tools.formula_chain_planner.full_registry import build_full_metas
 from models.senti_ml.tools.formula_chain_planner.meta_registry import build_pilot_metas, calculate_paye_ke
@@ -84,3 +85,24 @@ def test_planner_package_does_not_depend_on_the_reasoning_engine():
     import models.senti_ml.tools.formula_chain_planner.planner  # noqa: F401
     src = open(sys.modules["models.senti_ml.tools.formula_chain_planner.planner"].__file__, encoding="utf-8").read()
     assert "reasoning_engine" not in src
+
+
+def _edge(name, tails, head, cost):
+    return HyperEdge(formula=name, tails=frozenset(tails), head=head, cost=cost, output_key="_")
+
+
+def test_formula_reusing_what_the_plan_already_needs_wins():
+    # B is needed anyway. Making C from B adds 1.0 to the plan; making it from A alone adds 5.0. Counting B once per
+    # use, the search sees 10 + 1 = 11 against 5 and picks the dearer one.
+    edges = [_edge("make_b", ["A"], "B", 10.0), _edge("c_from_b", ["B"], "C", 1.0),
+             _edge("c_from_a", ["A"], "C", 5.0), _edge("goal", ["B", "C"], "G", 1.0)]
+    p = plan(edges, {"A": 0.0}, "G")
+    assert [s.formula for s in p.steps] == ["make_b", "c_from_b", "goal"]
+    assert p.total_cost == pytest.approx(12.0)
+
+
+def test_swaps_never_make_a_plan_circular():
+    edges = [_edge("b", ["A"], "B", 1.0), _edge("c", ["B"], "C", 1.0), _edge("b_from_c", ["C"], "B", 0.0),
+             _edge("goal", ["B", "C"], "G", 1.0)]
+    p = plan(edges, {"A": 0.0}, "G")
+    assert [s.formula for s in p.steps] == ["b", "c", "goal"]

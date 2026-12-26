@@ -175,7 +175,7 @@ pub async fn manual_match_line(
     Path(line_id): Path<uuid::Uuid>,
     Json(payload): Json<ManualMatchPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let payment_owned: Option<uuid::Uuid> = sqlx::query_scalar!(
         "SELECT canonical_id FROM canonical_payments WHERE canonical_id = $1 AND tenant_id = $2",

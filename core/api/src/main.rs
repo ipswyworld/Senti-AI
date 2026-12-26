@@ -338,6 +338,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let encryption = crate::security::envelope_encryption::init_encryption(pg_owner.clone())
         .await
         .expect("Failed to initialize envelope encryption");
+    senti_core::mcp_client::secret::install_cipher(encryption.clone());
+    match senti_core::mcp_client::secret::seal_stored_tokens(&pg_owner).await {
+        Ok(0) => {}
+        Ok(n) => tracing::info!(connections = n, "sealed MCP tokens that were stored in plain text"),
+        Err(e) => tracing::error!("could not seal stored MCP tokens: {e}"),
+    }
     let agent_registry = Arc::new(crate::api::agent::NodeRegistry::new());
 
     // Track 1 Phase 5.20: data retention policy execution engine.

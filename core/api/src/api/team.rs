@@ -460,3 +460,116 @@ pub async fn list_roles(State(state): State<AppState>) -> impl axum::response::I
 }
 
 use axum::response::IntoResponse;
+
+// Teams (A-23, migration 135). Members link to a team by `team_id`; a trigger keeps the `team` name in step.
+
+#[derive(Deserialize)]
+pub struct TeamBody {
+    pub name:         Option<String>,
+    pub department:   Option<String>,
+    pub description:  Option<String>,
+    pub lead_user_id: Option<Uuid>,
+    pub is_active:    Option<bool>,
+}
+
+fn team_write_error(e: sqlx::Error) -> crate::error::AppError {
+    use crate::error::AppError;
+    match e.as_database_error().and_then(|d| d.code()).as_deref() {
+        Some("23505") => AppError::Conflict("A team with this name already exists".to_string()),
+        Some("23503") => AppError::Validation("The team lead is not a staff member".to_string()),
+        Some("23514") => AppError::Validation("The team needs a name".to_string()),
+        _ => AppError::Internal(e.to_string()),
+    }
+}
+
+pub async fn list_teams(State(state): State<AppState>) -> Result<Json<Value>, crate::error::AppError> {
+    let rows = sqlx::query(
+        "SELECT t.team_id, t.name, t.department, t.description, t.is_active, t.lead_user_id, l.display_name AS lead_name, \
+                (SELECT COUNT(*) FROM team_members m WHERE m.team_id = t.team_id AND m.status = 'active') AS member_count \
+           FROM teams t LEFT JOIN team_members l ON l.user_id = t.lead_user_id \
+          ORDER BY t.is_active DESC, lower(t.name)",
+    )
+    .fetch_all(&state.pg_owner)
+    .await
+    .map_err(team_write_error)?;
+    let teams: Vec<Value> = rows.iter().map(|r| json!({
+        "team_id":      r.get::<Uuid, _>("team_id"),
+        "name":         r.get::<String, _>("name"),
+        "department":   r.get::<Option<String>, _>("department"),
+        "description":  r.get::<Option<String>, _>("description"),
+        "is_active":    r.get::<bool, _>("is_active"),
+        "lead_user_id": r.get::<Option<Uuid>, _>("lead_user_id"),
+        "lead_name":    r.get::<Option<String>, _>("lead_name"),
+        "member_count": r.get::<i64, _>("member_count"),
+    })).collect();
+    Ok(Json(json!({ "teams": teams })))
+}
+
+pub async fn create_team(
+    State(state): State<AppState>,
+    Json(body):   Json<TeamBody>,
+) -> Result<(StatusCode, Json<Value>), crate::error::AppError> {
+    let team_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO teams (name, department, description, lead_user_id) VALUES (btrim($1), $2, $3, $4) RETURNING team_id",
+    )
+    .bind(body.name.unwrap_or_default())
+    .bind(body.department)
+    .bind(body.description)
+    .bind(body.lead_user_id)
+    .fetch_one(&state.pg_owner)
+    .await
+    .map_err(team_write_error)?;
+    Ok((StatusCode::CREATED, Json(json!({ "team_id": team_id }))))
+}
+
+/// Changes only the fields that are sent.
+pub async fn update_team(
+    State(state):  State<AppState>,
+    Path(team_id): Path<Uuid>,
+    Json(body):    Json<TeamBody>,
+) -> Result<Json<Value>, crate::error::AppError> {
+    let changed = sqlx::query(
+        "UPDATE teams SET name = COALESCE(btrim($2), name), department = COALESCE($3, department), \
+                description = COALESCE($4, description), lead_user_id = COALESCE($5, lead_user_id), \
+                is_active = COALESCE($6, is_active), updated_at = NOW() WHERE team_id = $1",
+    )
+    .bind(team_id)
+    .bind(body.name)
+    .bind(body.department)
+    .bind(body.description)
+    .bind(body.lead_user_id)
+    .bind(body.is_active)
+    .execute(&state.pg_owner)
+    .await
+    .map_err(team_write_error)?;
+    if changed.rows_affected() == 0 {
+        return Err(crate::error::AppError::NotFound(format!("team {team_id} not found")));
+    }
+    Ok(Json(json!({ "team_id": team_id })))
+}
+
+#[derive(Deserialize)]
+pub struct MemberTeamBody {
+    /// None takes the member out of their team.
+    pub team_id: Option<Uuid>,
+}
+
+pub async fn set_member_team(
+    State(state):  State<AppState>,
+    Path(user_id): Path<Uuid>,
+    Json(body):    Json<MemberTeamBody>,
+) -> Result<Json<Value>, crate::error::AppError> {
+    let changed = sqlx::query("UPDATE team_members SET team_id = $2, updated_at = NOW() WHERE user_id = $1")
+        .bind(user_id)
+        .bind(body.team_id)
+        .execute(&state.pg_owner)
+        .await
+        .map_err(|e| match e.as_database_error().and_then(|d| d.code()).as_deref() {
+            Some("23503") => crate::error::AppError::NotFound("That team does not exist".to_string()),
+            _ => crate::error::AppError::Internal(e.to_string()),
+        })?;
+    if changed.rows_affected() == 0 {
+        return Err(crate::error::AppError::NotFound(format!("staff member {user_id} not found")));
+    }
+    Ok(Json(json!({ "user_id": user_id, "team_id": body.team_id })))
+}

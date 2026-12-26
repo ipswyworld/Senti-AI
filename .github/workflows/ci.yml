@@ -60,6 +60,17 @@ jobs:
       - name: Fee-image import check
         run: python scripts/ci/check_fee_image_imports.py
 
+      # A-22: text colours in the customer apps' tokens stay at 4.5:1 or better.
+      - name: Colour contrast check
+        run: python scripts/ci/check_contrast.py
+
+      # F-2: no placeholder or unregistered formula may come back.
+      - name: Formula census check
+        run: python scripts/formulas/formula_census.py --check
+
+      - name: Documentation links
+        run: python scripts/docs/check_docs.py
+
       # C-6: base manifests still say `:latest`; the overlays must pin every image (placeholder tag until
       # deploy.yml bumps it). Renders both overlays (kubectl kustomize) and fails on :latest/untagged.
       - name: Kustomize image-pinning check
@@ -199,11 +210,17 @@ jobs:
           push: ${{ env.PUSH_IMAGES == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # One cache scope per service: with a shared scope the 12 matrix builds
-          # overwrite each other's cache, so dependency layers (e.g. Maven's
-          # go-offline) were re-downloaded on almost every run.
-          cache-from: type=gha,scope=${{ matrix.service }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+          # One cache scope per DISTINCT image: with a single shared scope the matrix builds
+          # overwrite each other's cache, so dependency layers (e.g. Maven's go-offline) were
+          # re-downloaded on almost every run. But the nine services built from
+          # Dockerfile.worker with the same context are the same image, and giving each its own
+          # scope stored nine copies of the torch-sized worker cache (~34 GB in total, against
+          # GitHub's 10 GB repository limit), so layers were evicted mid-build ("blob ... not
+          # found" / BlobNotFound) and random image builds failed. They now share one scope.
+          # The cache is WRITTEN only by pushes to main; pull requests read main's cache and
+          # no longer store a full second copy each.
+          cache-from: type=gha,scope=${{ matrix.dockerfile == 'models/senti_ml/Dockerfile.worker' && matrix.context == '.' && 'python-worker' || matrix.service }}
+          cache-to: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && format('type=gha,mode=max,scope={0}', (matrix.dockerfile == 'models/senti_ml/Dockerfile.worker' && matrix.context == '.' && 'python-worker' || matrix.service)) || '' }}
           build-args: |
             BUILD_VERSION=${{ github.sha }}
             BUILD_DATE=${{ github.event.repository.updated_at }}
@@ -440,7 +457,36 @@ jobs:
           fi
           # signed-in checks: the smoke tests mint a token with the stack's own JWT_SECRET
           SMOKE_JWT_SECRET="$(grep '^JWT_SECRET=' .env | cut -d= -f2-)" python scripts/deploy/smoke_tests.py --port 8000
-          docker compose down
+
+      # A-08 / A-29, against the same stack. The database port is not published, so it is reached on the compose network.
+      - name: Cross-tenant access and money-path tests
+        run: |
+          pip install --quiet psycopg2-binary pyjwt
+          DB_IP="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(docker compose ps -q postgres)")"
+          export JWT_SECRET="$(grep '^JWT_SECRET=' .env | cut -d= -f2-)"
+          export DATABASE_URL="postgres://senti:${POSTGRES_PASSWORD}@${DB_IP}:5432/senti_v2"
+          export BASE=http://127.0.0.1:8000
+          python tests/e2e/idor_regression.py
+          python tests/load/money_paths_load.py --n 60 --c 15
+
+      # A-08 DAST. Reports only until its first results have been read; then drop continue-on-error.
+      - name: OWASP ZAP scan (informational)
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          JWT_SECRET="$(grep '^JWT_SECRET=' .env | cut -d= -f2-)" BASE=http://127.0.0.1:8000 bash tests/dast/run_zap.sh
+
+      - name: Upload ZAP reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-reports
+          path: tests/dast/reports
+          if-no-files-found: ignore
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down
 
   # ── BACKEND COVERAGE GATE (audit A-14) ─────────────────────────
   # Line coverage of the `backend` crate (core/api, the same scope the Tests job's `cargo test` covers),
@@ -530,11 +576,35 @@ jobs:
           path: coverage-summary.json
           if-no-files-found: ignore
 
+  # ── MOBILE TESTS ───────────────────────────────────────────────
+  mobile-tests:
+    name: Mobile Tests (jest, ${{ matrix.app }})
+    needs: security
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [personal, business]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run jest
+        run: npm test --prefix apps/mobile/${{ matrix.app }}
+
   # ── FRONTEND TESTS ─────────────────────────────────────────────
   # Audit A-15 / A-21: every web app and the Control Centre now has Vitest + Testing Library
   # unit/smoke tests, and the main screens are checked with axe-core. Runs the npm workspaces
-  # that are web apps (the React Native apps under apps/mobile have their own jest setup, tracked
-  # separately as A-20, so they are not part of this gate).
+  # that are web apps; the React Native apps under apps/mobile use jest and have their own job below.
   frontend-tests:
     name: Frontend Tests (Vitest + axe)
     needs: security
@@ -562,6 +632,44 @@ jobs:
           --workspace=apps/web/marketplace
           --workspace=apps/web/landing
           --workspace=senti_control_centre
+
+  # ── BROWSER TESTS ──────────────────────────────────────────────
+  # Audit A-21: Playwright flows and axe (contrast included) on the customer web apps, API faked in the browser.
+  # The image tag must match @playwright/test in tests/ui/package.json. Screenshots (@visual) join once Linux
+  # baselines are committed; until then the job uploads the ones it takes, to be reviewed and committed.
+  ui-tests:
+    name: Browser tests (Playwright)
+    needs: security
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.66.1-noble
+    env:
+      HOME: /root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund && npm ci --no-audit --no-fund --prefix tests/ui
+
+      - name: Flows and accessibility
+        working-directory: tests/ui
+        run: npm test
+
+      - name: Take screenshots for the baselines
+        if: always()
+        continue-on-error: true
+        working-directory: tests/ui
+        run: npm run visual:update
+
+      - name: Upload report and screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-tests
+          path: |
+            tests/ui/playwright-report
+            tests/ui/test-results
+            tests/ui/baselines
+          if-no-files-found: ignore
 
   # ── DEPLOY — STAGING ───────────────────────────────────────────
   deploy-staging:

@@ -76,7 +76,7 @@ async fn proxy_to(url: &str, req: Request) -> Result<impl IntoResponse, AppError
     if ctx.role == "staff" {
         return forward_request(method, &url, headers, body_bytes).await;
     }
-    if ctx.tenant_id.is_empty() || ctx.tenant_id == "personal" {
+    if ctx.tenant_id.is_empty() || ctx.tenant_id == "personal" || ctx.tenant_id.starts_with("personal:") {
         return Err(AppError::Forbidden("Business features need a business or institutional workspace".to_string()));
     }
     let (url, body_bytes) = pin_field(&url, &content_type, body_bytes, "tenant_id", &ctx.tenant_id)

@@ -78,19 +78,19 @@ mod tests {
 
     #[test]
     fn fee_used_is_always_low_risk_regardless_of_sources() {
-        let c = ResponseConfidence { overall: "exact".to_string(), fee_used: true, sources: vec![] };
+        let c = ResponseConfidence { overall: "exact".to_string(), fee_used: true, sources: vec![], model_version: None };
         assert_eq!(assess(&c).hallucination_risk, HallucinationRisk::Low);
     }
 
     #[test]
     fn sources_without_fee_is_medium_risk() {
-        let c = ResponseConfidence { overall: "moderate".to_string(), fee_used: false, sources: vec!["llm_worker".to_string()] };
+        let c = ResponseConfidence { overall: "moderate".to_string(), fee_used: false, sources: vec!["llm_worker".to_string()], model_version: None };
         assert_eq!(assess(&c).hallucination_risk, HallucinationRisk::Medium);
     }
 
     #[test]
     fn nothing_grounding_it_is_high_risk() {
-        let c = ResponseConfidence { overall: "moderate".to_string(), fee_used: false, sources: vec![] };
+        let c = ResponseConfidence { overall: "moderate".to_string(), fee_used: false, sources: vec![], model_version: None };
         assert_eq!(assess(&c).hallucination_risk, HallucinationRisk::High);
     }
 }

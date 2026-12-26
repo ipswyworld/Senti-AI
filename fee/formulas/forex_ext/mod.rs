@@ -7,6 +7,12 @@
 use serde::{Serialize, Deserialize};
 use senti_fee_engine::{Formula, FormulaMetadata, ValidationError, ComputeError, Explanation, Jurisdiction};
 
+/// Rounding for outputs declared as a decimal `rate` (0.0667 = 6.67%, or an exchange rate): two decimals would turn
+/// 0.0051 into 0.01, so these keep six (queue F-3).
+fn round_rate(val: f64) -> f64 {
+    (val * 1_000_000.0).round() / 1_000_000.0
+}
+
 fn round_2(val: f64) -> f64 {
     (val * 100.0).round() / 100.0
 }
@@ -55,7 +61,7 @@ impl Formula for ForexDirectQuoteFormula {
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        Ok(ValueOutput { value: round_2(1.0 / input.rate_or_price) })
+        Ok(ValueOutput { value: round_rate(1.0 / input.rate_or_price) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -98,7 +104,7 @@ impl Formula for ForexIndirectQuoteFormula {
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        Ok(ValueOutput { value: round_2(1.0 / input.rate_or_price) })
+        Ok(ValueOutput { value: round_rate(1.0 / input.rate_or_price) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -148,7 +154,7 @@ impl Formula for ForexCrossRateFormula {
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        Ok(ValueOutput { value: round_2(input.base_to_currency_b / input.base_to_currency_a) })
+        Ok(ValueOutput { value: round_rate(input.base_to_currency_b / input.base_to_currency_a) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -205,7 +211,7 @@ impl Formula for ForexForwardRateIrParityFormula {
         let num = 1.0 + input.interest_rate_domestic * t;
         let den = 1.0 + input.interest_rate_foreign * t;
         let fwd = input.spot_rate * (num / den);
-        Ok(ValueOutput { value: round_2(fwd) })
+        Ok(ValueOutput { value: round_rate(fwd) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -353,7 +359,7 @@ impl Formula for ForexCrossRateBidFormula {
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
         // Cross bid: Bid_B / Ask_A
-        Ok(ValueOutput { value: round_2(input.base_to_currency_b / input.base_to_currency_a) })
+        Ok(ValueOutput { value: round_rate(input.base_to_currency_b / input.base_to_currency_a) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -398,7 +404,7 @@ impl Formula for ForexCrossRateAskFormula {
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
         // Cross ask: Ask_B / Bid_A
-        Ok(ValueOutput { value: round_2(input.base_to_currency_b / input.base_to_currency_a) })
+        Ok(ValueOutput { value: round_rate(input.base_to_currency_b / input.base_to_currency_a) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -442,7 +448,7 @@ impl Formula for ForexPurchasingPowerParityAbsoluteFormula {
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        Ok(ValueOutput { value: round_2(input.base_to_currency_b / input.base_to_currency_a) })
+        Ok(ValueOutput { value: round_rate(input.base_to_currency_b / input.base_to_currency_a) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -495,7 +501,7 @@ impl Formula for ForexPurchasingPowerParityRelativeFormula {
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
         let expected = input.spot_rate * ((1.0 + input.inflation_domestic) / (1.0 + input.inflation_foreign));
-        Ok(ValueOutput { value: round_2(expected) })
+        Ok(ValueOutput { value: round_rate(expected) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -541,7 +547,7 @@ impl Formula for ForexRealExchangeRateFormula {
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
         let real = input.spot_rate * (input.inflation_foreign / input.inflation_domestic);
-        Ok(ValueOutput { value: round_2(real) })
+        Ok(ValueOutput { value: round_rate(real) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -1050,7 +1056,7 @@ impl Formula for ForexImpliedVolatilityApproxFormula {
         let t = input.days / 365.0;
         let pi = std::f64::consts::PI;
         let vol = (input.option_price / input.spot_rate) * (2.0 * pi / t).sqrt();
-        Ok(ValueOutput { value: round_2(vol) })
+        Ok(ValueOutput { value: round_rate(vol) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {

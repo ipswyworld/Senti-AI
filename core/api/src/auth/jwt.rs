@@ -47,6 +47,17 @@ pub struct Claims {
 }
 
 impl Claims {
+    /// The key this caller's rows are filed under: the workspace, or a key of their own for a customer without one.
+    /// Every personal user used to share the literal "personal", so they could reach each other's rows. Staff also
+    /// have no tenant and do work on shared rows, so they keep that key.
+    pub fn tenant_key(&self) -> String {
+        match self.tenant_id.as_deref() {
+            Some(t) if !t.is_empty() => t.to_string(),
+            _ if self.tier == "staff" => "personal".to_string(),
+            _ => format!("personal:{}", self.sub),
+        }
+    }
+
     pub fn new_personal(user_hash: &str) -> Self {
         let now = senti_chronos::Chronos.utc_now().timestamp();
         Self {
@@ -153,4 +164,19 @@ pub fn verify(token: &str, secret: &str) -> Result<Claims, AppError> {
 
 pub fn extract_from_header(header_value: &str) -> Option<&str> {
     header_value.strip_prefix("Bearer ")
+}
+
+#[cfg(test)]
+mod tenant_key_tests {
+    use super::Claims;
+
+    #[test]
+    fn personal_users_never_share_a_key_and_workspaces_keep_theirs() {
+        let (a, b) = (Claims::new_personal("user-a"), Claims::new_personal("user-b"));
+        assert_ne!(a.tenant_key(), b.tenant_key());
+        assert_ne!(a.tenant_key(), "personal");
+        assert_eq!(Claims::new_business("user-a", "tenant-1").tenant_key(), "tenant-1");
+        let staff = Claims { tier: "staff".to_string(), ..a };
+        assert_eq!(staff.tenant_key(), "personal");
+    }
 }

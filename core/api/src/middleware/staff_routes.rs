@@ -52,6 +52,9 @@ const STAFF_ONLY_ROUTES: &[(&str, &str)] = &[
     ("POST", "/api/v2/data-catalog/:id/quality-checks"),
     ("POST", "/api/v2/data-catalog/quality-checks/:id/run"),
     ("GET", "/api/v2/data-catalog/:id/schema"),
+    // the company's own decision log (it has no tenant: any customer could read it and add to it)
+    ("GET", "/api/v2/decisions"),
+    ("POST", "/api/v2/decisions"),
     // security operations
     ("POST", "/api/v2/security/siem/run-correlation"),
     // observability: replaying another request's data
@@ -70,6 +73,10 @@ const STAFF_ONLY_ROUTES: &[(&str, &str)] = &[
     ("GET", "/api/v2/team/members"),
     ("POST", "/api/v2/team/members/:id/roles"),
     ("DELETE", "/api/v2/team/members/:id/roles/:key"),
+    ("GET", "/api/v2/team/teams"),
+    ("POST", "/api/v2/team/teams"),
+    ("PATCH", "/api/v2/team/teams/:id"),
+    ("PUT", "/api/v2/team/members/:id/team"),
     ("GET", "/api/v2/team/roles"),
     ("POST", "/api/v2/team/jit-requests"),
     ("POST", "/api/v2/team/jit-requests/:id/approve"),

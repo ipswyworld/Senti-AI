@@ -1411,7 +1411,7 @@ impl Formula for PortfolioVarianceFormula {
         let rho = input.correlation;
 
         let var = w1 * w1 * vol1 * vol1 + w2 * w2 * vol2 * vol2 + 2.0 * w1 * w2 * vol1 * vol2 * rho;
-        Ok(PortfolioVarianceOutput { variance_pct_sq: (var * 10000.0).round() / 100.0 })
+        Ok(PortfolioVarianceOutput { variance_pct_sq: (var * 10_000.0 * 100.0).round() / 100.0 })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -1464,7 +1464,7 @@ impl Formula for PortfolioVolatilityFormula {
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        let vol = (input.variance_pct_sq / 100.0).sqrt() * 10.0; // scale back properly from %^2
+        let vol = input.variance_pct_sq.sqrt();
         Ok(PortfolioVolatilityOutput { volatility_pct: (vol * 100.0).round() / 100.0 })
     }
 

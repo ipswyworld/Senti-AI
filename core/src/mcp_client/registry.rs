@@ -31,11 +31,7 @@ pub struct RegisterConnectionRequest<'a> {
     pub server_name: &'a str,
     pub server_url:  &'a str,
     pub auth_type:   &'a str,
-    /// Already-encrypted by the caller (`core/api/src/integrations/
-    /// secrets.rs` owns actual encryption — this module just persists
-    /// whatever ciphertext it's handed, matching how `access_token`/
-    /// `refresh_token` are already documented as "encrypted" on the
-    /// table).
+    /// The plain tokens; `register_connection` seals them before they reach the table.
     pub access_token:  Option<&'a str>,
     pub refresh_token: Option<&'a str>,
 }
@@ -57,6 +53,13 @@ pub async fn register_connection(
         });
     }
 
+    // Refuse an address we would never call before storing it.
+    super::egress::client_for(req.server_url, std::time::Duration::from_secs(5)).await
+        .map_err(|reason| CoreError::ValidationError { field: "server_url".to_string(), reason })?;
+    let scope = super::secret::scope(req.tenant_id, req.user_hash);
+    let access_token = super::secret::seal_opt(&scope, req.access_token).await?;
+    let refresh_token = super::secret::seal_opt(&scope, req.refresh_token).await?;
+
     let connection_id = Uuid::new_v4();
     sqlx::query(
         r#"INSERT INTO mcp_connections
@@ -71,8 +74,8 @@ pub async fn register_connection(
     .bind(req.server_name)
     .bind(req.server_url)
     .bind(req.auth_type)
-    .bind(req.access_token)
-    .bind(req.refresh_token)
+    .bind(access_token)
+    .bind(refresh_token)
     .execute(pg)
     .await
     .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;

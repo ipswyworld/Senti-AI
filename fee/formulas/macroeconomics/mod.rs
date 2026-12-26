@@ -10,6 +10,12 @@
 use serde::{Serialize, Deserialize};
 use senti_fee_engine::{Formula, FormulaMetadata, ValidationError, ComputeError, Explanation, Jurisdiction};
 
+/// Rounding for outputs declared as a decimal `rate` (0.0667 = 6.67%, or an exchange rate): two decimals would turn
+/// 0.0051 into 0.01, so these keep six (queue F-3).
+fn round_rate(val: f64) -> f64 {
+    (val * 1_000_000.0).round() / 1_000_000.0
+}
+
 fn round_2(val: f64) -> f64 {
     (val * 100.0).round() / 100.0
 }
@@ -114,7 +120,7 @@ impl Formula for TaylorRuleInterestRateFormula {
             + input.inflation_rate
             + 0.5 * (input.inflation_rate - input.target_inflation)
             + 0.5 * input.output_gap;
-        Ok(ValueOutput { value: round_2(r) })
+        Ok(ValueOutput { value: round_rate(r) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -158,7 +164,7 @@ impl Formula for BalassaSamuelsonEffectFormula {
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
         // Balassa-Samuelson effect estimates real exchange rate appreciation from productivity differentials:
         // Relative inflation pressure ≈ Tradable Growth - Non-Tradable Growth
-        Ok(ValueOutput { value: round_2(input.factor_a - input.factor_b) })
+        Ok(ValueOutput { value: round_rate(input.factor_a - input.factor_b) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -305,7 +311,7 @@ impl Formula for RealInterestRateFisherFormula {
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
         // Fisher Equation: (1 + r) = (1 + n) / (1 + i) -> r = (1 + n)/(1 + i) - 1
         let r = (1.0 + input.factor_a) / (1.0 + input.factor_b) - 1.0;
-        Ok(ValueOutput { value: round_2(r) })
+        Ok(ValueOutput { value: round_rate(r) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -396,7 +402,7 @@ impl Formula for MarginalPropensityToConsumeFormula {
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        Ok(ValueOutput { value: round_2(input.factor_a / input.factor_b) })
+        Ok(ValueOutput { value: round_rate(input.factor_a / input.factor_b) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -495,7 +501,7 @@ impl Formula for SolowGrowthAccountingFormula {
         let growth = input.capital_share_alpha * input.capital_growth
             + (1.0 - input.capital_share_alpha) * input.labor_growth
             + input.tfp_growth;
-        Ok(ValueOutput { value: round_2(growth) })
+        Ok(ValueOutput { value: round_rate(growth) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -1027,7 +1033,7 @@ impl Formula for SovereignCreditDefaultSpreadFormula {
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
         let spread = input.factor_a - input.factor_b;
-        Ok(ValueOutput { value: round_2(spread.max(0.0)) })
+        Ok(ValueOutput { value: round_rate(spread.max(0.0)) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {

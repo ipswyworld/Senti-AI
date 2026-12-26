@@ -35,7 +35,7 @@ pub async fn resolve(
     claims: Claims,
     Json(payload): Json<IdentityRecord>,
 ) -> Result<Json<ResolveResult>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let candidates = sqlx::query(
         r#"SELECT record_id, cluster_id, full_name, phone, national_id, kra_pin, email
@@ -153,7 +153,7 @@ pub async fn get_cluster(
     claims: Claims,
     Path(cluster_id): Path<Uuid>,
 ) -> Result<Json<Vec<ClusterRecord>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let rows = sqlx::query(
         r#"SELECT record_id, source_system, source_ref, full_name
            FROM identity_records WHERE tenant_id = $1 AND cluster_id = $2 ORDER BY created_at"#,
@@ -180,7 +180,7 @@ pub async fn list_needs_review(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<Vec<ClusterRecord>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let rows = sqlx::query(
         r#"SELECT record_id, source_system, source_ref, full_name
            FROM identity_records WHERE tenant_id = $1 AND needs_review = TRUE ORDER BY created_at DESC LIMIT 100"#,

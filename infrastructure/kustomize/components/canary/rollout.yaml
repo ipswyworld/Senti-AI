@@ -1,0 +1,44 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: control-plane
+  namespace: senti
+  labels:
+    app: control-plane
+    tier: critical
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: control-plane
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: control-plane
+    # The old pods go only as the Rollout's become ready, so the first switch-over has no gap.
+    scaleDown: progressively
+  strategy:
+    canary:
+      # Without a traffic router the share of traffic follows the share of pods, so with 3 replicas a step can only
+      # approximate its weight. The steps matter as pauses in which the checks below run.
+      maxSurge: 1
+      maxUnavailable: 0
+      canaryMetadata:
+        labels:
+          release-track: canary
+      stableMetadata:
+        labels:
+          release-track: stable
+      steps:
+        - setWeight: 10
+        - pause: { duration: 5m }
+        - analysis: &checks
+            templates:
+              - templateName: control-plane-canary
+        - setWeight: 30
+        - pause: { duration: 5m }
+        - analysis: *checks
+        - setWeight: 60
+        - pause: { duration: 5m }
+        - analysis: *checks

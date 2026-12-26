@@ -586,7 +586,7 @@ function AppShell({ onLogout }) {
         <nav className="flex-1 py-3">
           {NAV.map((n) => (
             <button key={n.key} onClick={() => setPage(n.key)}
-              className={`w-full text-left px-5 py-2.5 text-sm transition ${page === n.key ? 'bg-white/10 text-gold font-semibold' : 'text-textMutedOnDark hover:text-white'}`}>
+              className={`w-full text-left px-5 py-2.5 text-sm transition ${page === n.key ? 'bg-white/10 text-gold-light font-semibold' : 'text-textMutedOnDark hover:text-white'}`}>
               {n.label}
             </button>
           ))}

@@ -252,6 +252,20 @@ pub async fn install_widget(
     if req.widget_key.trim().is_empty() {
         return Err(AppError::Validation("widget_key is required".to_string()));
     }
+    // A widget the catalog knows must be allowed for this tier and role. Keys it does not know stay installable:
+    // the template synthesizer and older workspaces use their own.
+    let refused: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM widget_catalog WHERE widget_key = $1) AND NOT widget_allowed($1, $2, $3)"
+    )
+    .bind(&req.widget_key)
+    .bind(&auth.claims.tier)
+    .bind(auth.claims.role.iter().cloned().collect::<Vec<String>>())
+    .fetch_one(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+    if refused {
+        return Err(AppError::Forbidden(format!("Widget '{}' is not available to this workspace", req.widget_key)));
+    }
 
     let layout_config = req.layout_config.unwrap_or_else(|| serde_json::json!({}));
     let display_order = req.display_order.unwrap_or(0);
@@ -347,6 +361,53 @@ pub async fn uninstall_widget(
     Ok(Json(serde_json::json!({ "removed": widget_key })))
 }
 
+// ── LAYOUT PRESETS (migration 115) ───────────────────────────
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct LayoutPreset {
+    pub preset_key:   String,
+    pub display_name: String,
+    pub description:  String,
+}
+
+/// The global presets and this workspace's own; its own hides a global one with the same key.
+pub async fn list_layout_presets(
+    State(state): State<AppState>,
+    auth:         AuthUser,
+) -> Result<Json<Vec<LayoutPreset>>, AppError> {
+    let tenant_id = require_tenant(&auth)?;
+    let presets = sqlx::query_as::<_, LayoutPreset>(
+        "SELECT DISTINCT ON (preset_key) preset_key, display_name, description FROM layout_presets \
+          WHERE status = 'published' AND (tenant_id = $1 OR tenant_id IS NULL) \
+          ORDER BY preset_key, (tenant_id IS NULL)"
+    )
+    .bind(tenant_id)
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+    Ok(Json(presets))
+}
+
+/// Lays out every installed widget by the preset. Which widgets are installed does not change.
+pub async fn apply_layout_preset(
+    State(state):     State<AppState>,
+    auth:             AuthUser,
+    Path(preset_key): Path<String>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let tenant_id = require_tenant(&auth)?;
+    require_not_frozen(&state.pg, tenant_id).await?;
+    let updated: i32 = sqlx::query_scalar("SELECT apply_layout_preset($1, $2)")
+        .bind(tenant_id)
+        .bind(&preset_key)
+        .fetch_one(&state.pg)
+        .await
+        .map_err(|e| match e.as_database_error().and_then(|d| d.code()).as_deref() {
+            Some("P0002") => AppError::NotFound(format!("Layout '{preset_key}' not found")),
+            _ => AppError::Internal(e.to_string()),
+        })?;
+    Ok(Json(serde_json::json!({ "preset_key": preset_key, "widgets_updated": updated })))
+}
+
 // ── TEMPLATE CATALOG (task #239) ─────────────────────────────
 // migrations/20250101000068_business_template_taxonomy.sql — the top
 // 12 Kenyan business templates, each with a default widget set and
@@ -369,8 +430,9 @@ pub async fn list_business_templates(
     _auth:        AuthUser,
 ) -> Result<Json<Vec<TemplateCatalogEntry>>, AppError> {
     let rows = sqlx::query(
-        "SELECT template_key, display_name, category, description, default_widgets \
-         FROM business_template_catalog ORDER BY category, display_name"
+        // Published templates only, each with the widgets it inherits (migration 112).
+        "SELECT template_key, display_name, category, description, resolved_widgets AS default_widgets \
+         FROM business_template_browse ORDER BY category, display_name"
     )
     .fetch_all(&state.pg)
     .await
@@ -414,17 +476,28 @@ pub async fn apply_template(
 ) -> Result<Json<ApplyTemplateResponse>, AppError> {
     let tenant_id = require_tenant(&auth)?;
 
-    let catalog_row = sqlx::query(
-        "SELECT template_key, default_widgets FROM business_template_catalog WHERE template_key = $1"
+    let published: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM business_template_catalog WHERE template_key = $1 AND status = 'published')"
     )
     .bind(&req.template_key)
-    .fetch_optional(&state.pg)
+    .fetch_one(&state.pg)
     .await
-    .map_err(|e| AppError::Internal(e.to_string()))?
-    .ok_or_else(|| AppError::Validation(format!("Unknown template '{}'", req.template_key)))?;
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+    if !published {
+        return Err(AppError::Validation(format!("Unknown template '{}'", req.template_key)));
+    }
 
-    let default_widgets: serde_json::Value = catalog_row.try_get("default_widgets")
-        .map_err(|e| AppError::Internal(e.to_string()))?;
+    // The template's own widgets plus the ones it inherits, limited to those that have a screen today and that this
+    // tier may use. A planned widget would install as an empty tile.
+    let widgets: Vec<(String, i32)> = sqlx::query_as(
+        "SELECT widget_key, display_order FROM resolved_template_widgets('business', $1) \
+          WHERE implementation_status = 'available' AND required_tier IN ('any', $2) ORDER BY display_order, widget_key"
+    )
+    .bind(&req.template_key)
+    .bind(&auth.claims.tier)
+    .fetch_all(&state.pg)
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?;
 
     let mut tx = state.pg.begin().await.map_err(|e| AppError::Internal(e.to_string()))?;
 
@@ -463,25 +536,19 @@ pub async fn apply_template(
     // installed; only display_order comes from the template default on
     // first install).
     let mut widgets_installed: i64 = 0;
-    if let Some(widget_list) = default_widgets.as_array() {
-        for w in widget_list {
-            let widget_key = w.get("widget_key").and_then(|v| v.as_str()).unwrap_or("");
-            if widget_key.is_empty() { continue; }
-            let display_order = w.get("display_order").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
-
-            sqlx::query(
-                "INSERT INTO installed_widgets (tenant_id, widget_key, display_order) \
-                 VALUES ($1, $2, $3) \
-                 ON CONFLICT (tenant_id, widget_key) DO UPDATE SET is_active = TRUE, updated_at = NOW()"
-            )
-            .bind(tenant_id)
-            .bind(widget_key)
-            .bind(display_order)
-            .execute(&mut *tx)
-            .await
-            .map_err(|e| AppError::Internal(e.to_string()))?;
-            widgets_installed += 1;
-        }
+    for (widget_key, display_order) in &widgets {
+        sqlx::query(
+            "INSERT INTO installed_widgets (tenant_id, widget_key, display_order) \
+             VALUES ($1, $2, $3) \
+             ON CONFLICT (tenant_id, widget_key) DO UPDATE SET is_active = TRUE, updated_at = NOW()"
+        )
+        .bind(tenant_id)
+        .bind(widget_key)
+        .bind(display_order)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+        widgets_installed += 1;
     }
 
     // 4. Default capacity limits (task #242), only if this tenant
