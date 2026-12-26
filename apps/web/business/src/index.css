@@ -6,17 +6,17 @@
 
 :root {
   --color-primary: #1E3A5F;
-  --color-accent: #3B82F6;
+  --color-accent: #2563EB;
   --color-secondary: #6366F1;
   --color-background: #EEF2FF;
   --color-surface: #FFFFFF;
   --color-text: #1E293B;
-  --color-muted: #64748B;
+  --color-muted: #56657A;
   --color-sidebar: #1E293B;
-  --color-sidebar-active: #3B82F6;
+  --color-sidebar-active: #2563EB;
   --color-border: #E2E8F0;
-  --color-success: #059669;
-  --color-warning: #D97706;
+  --color-success: #047857;
+  --color-warning: #B45309;
   --color-danger: #DC2626;
 
   --ease-premium: cubic-bezier(0.32, 0.72, 0, 1);
@@ -264,7 +264,7 @@ h1, h2, h3, h4, h5, h6 {
 .recharts-text {
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-size: 12px;
-  fill: #64748B;
+  fill: #56657A;
 }
 
 /* ─── Reduced Motion ─── */

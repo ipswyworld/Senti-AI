@@ -14,15 +14,13 @@
 //      these, every hydrated agent would still be the same `Ok(())`
 //      stub this whole layer was fixing.
 
-use crate::definition::{AgentDefinition, AgentTemplateKind};
+use crate::definition::AgentDefinition;
 use crate::override_def::AgentOverride;
 use senti_agent_base::{
     BaseAgent, AgentConfig,
     execution::{LlmPort, ToolPort},
     templates::{
-        CustomerAgentTemplate, TeamAgentTemplate, PlatformAgentTemplate,
-        SpecialistAgentTemplate, CoordinatorAgentTemplate, SupervisorAgentTemplate,
-        PlannerAgentTemplate, ReviewerAgentTemplate,
+        SpecialistAgentTemplate,
     },
 };
 use anyhow::{Result, bail};
@@ -134,16 +132,11 @@ impl AgentHydrator {
             system_prompt,
         };
 
-        let agent: Box<dyn BaseAgent> = match def.template {
-            AgentTemplateKind::Customer    => Box::new(CustomerAgentTemplate::new(config, llm, tools)),
-            AgentTemplateKind::Team        => Box::new(TeamAgentTemplate::new(config, llm, tools)),
-            AgentTemplateKind::Platform    => Box::new(PlatformAgentTemplate::new(config, llm, tools)),
-            AgentTemplateKind::Specialist  => Box::new(SpecialistAgentTemplate::new(config, llm, tools)),
-            AgentTemplateKind::Coordinator => Box::new(CoordinatorAgentTemplate::new(config, llm, tools)),
-            AgentTemplateKind::Supervisor  => Box::new(SupervisorAgentTemplate::new(config, llm, tools)),
-            AgentTemplateKind::Planner     => Box::new(PlannerAgentTemplate::new(config, llm, tools)),
-            AgentTemplateKind::Reviewer    => Box::new(ReviewerAgentTemplate::new(config, llm, tools)),
-        };
+        // W17: the eight templates were the same code path (identical bodies, different comments), and all 404 agents
+        // declare Specialist. They are collapsed into SpecialistAgentTemplate; the enum stays so every existing
+        // `template = "..."` value still loads. A template comes back only with behaviour the others lack (and a
+        // behavioural test proving it).
+        let agent: Box<dyn BaseAgent> = Box::new(SpecialistAgentTemplate::new(config, llm, tools));
 
         Ok(agent)
     }
@@ -153,7 +146,7 @@ impl AgentHydrator {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use crate::definition::{AgentCategory, LifecycleMode};
+    use crate::definition::{AgentCategory, AgentTemplateKind, LifecycleMode};
     use crate::override_def::TenantOverride;
     use async_trait::async_trait;
     use serde_json::Value;
@@ -232,5 +225,25 @@ mod tests {
         };
         let result = AgentHydrator::hydrate(&def, "p".to_string(), Some("any-tenant"), Some(&ov), Arc::new(NoopLlm), Arc::new(NoopTools));
         assert!(result.is_err()); // "*" default deactivates for everyone without an explicit override
+    }
+
+    /// W19: the first real override file in the repo loads through the real loaders, passes the narrowing-only
+    /// validation, and changes the agent for its tenant only.
+    #[test]
+    fn the_repos_first_real_override_narrows_bookkeeping_for_its_tenant_only() {
+        let agents_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let defs = crate::definition_loader::DefinitionLoader::load_all(&agents_dir).unwrap();
+        let overrides = crate::override_loader::OverrideLoader::load_all(&agents_dir, &defs).unwrap();
+        let base = defs.get("accounting.bookkeeping").expect("base bookkeeping agent");
+        let ov = overrides.get("accounting.bookkeeping").expect("agents/accounting/bookkeeping.override.toml loaded");
+
+        let demo = resolve_override(base, Some("senti-demo"), Some(ov));
+        assert!(!demo.tool_keys.iter().any(|t| t == "gen.excel_financial_model" || t == "agent.monthly_report"));
+        assert!(demo.tool_keys.iter().any(|t| t == "fee.vat"), "bookkeeping tools are kept");
+        assert_eq!(demo.permission_scopes, base.permissions.scopes, "scopes are not widened");
+        assert!(demo.tool_keys.iter().all(|t| base.tools.iter().any(|b| &b.tool_key == t)), "nothing is added");
+
+        let other = resolve_override(base, Some("another-tenant"), Some(ov));
+        assert_eq!(other.tool_keys.len(), base.tools.len(), "other tenants get the base definition unchanged");
     }
 }

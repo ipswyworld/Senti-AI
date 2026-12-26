@@ -41,6 +41,12 @@ mod digital_workers;
 mod scheduled_goals;
 mod company_memory;
 mod sentinel;
+mod countercheck;
+mod trust;
+mod records;
+mod fx_impact;
+mod client_errors;
+mod platform_ops;
 mod continuous_learning;
 mod plugin_sdk;
 mod semantic_commands;
@@ -355,6 +361,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Real automated secret-rotation detection - closes the "no
     // automated/scheduled rotation" audit gap. Checked hourly.
     tokio::spawn(data_platform::poll_overdue_rotations(pg_owner.clone(), 3600));
+    // Phase 11 Countercheck Engine: the Audit Agent's scheduled sweep (COUNTERCHECK_SWEEP_SECS, 0 = off).
+    tokio::spawn(countercheck::run_sweep_loop(pg_owner.clone()));
+    tokio::spawn(trust::run_trust_loop(pg_owner.clone()));
+    tokio::spawn(platform_ops::run_connector_loop(pg_owner.clone()));
 
     // Task #161: SentiAgentSystem::boot() finally called for real. Same
     // candidate-path search agent_invocation.rs already uses for the
@@ -410,6 +420,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Background loops work across tenants: they get the state with the owner pool as `pg` (identical to `state`
     // unless DB_ENFORCE_RLS is on).
     let bg_state = { let mut s = state.clone(); s.pg = s.pg_owner.clone(); s };
+    // A-63: strip tools no tenant agent may hold from studio agents saved before the rule existed (one pass).
+    tokio::spawn(ai_studio::sweep_disallowed_studio_tools(state.pg_owner.clone()));
     tokio::spawn(scheduled_goals::run_scheduler_loop(bg_state.clone(), 60));
     tokio::spawn(workflows::run_workflow_scheduler_loop(bg_state.clone(), 60));
     tokio::spawn(agent_scheduler::run_agent_scheduler_loop(bg_state.clone(), 60));

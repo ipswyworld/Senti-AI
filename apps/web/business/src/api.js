@@ -94,7 +94,8 @@ const sentiFetch = async (path, options = {}) => {
     resp = await fetch(`${API_URL}${path}`, {
       ...options,
       headers: {
-        'Content-Type': 'application/json',
+        // For a FormData body the browser sets the type itself, with the part boundary the server needs.
+        ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
         ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
         ...(options.headers || {}),
       },
@@ -125,6 +126,9 @@ const sentiFetch = async (path, options = {}) => {
 // template_synthesis.rs). Named here so App.jsx stops inventing data.
 
 export const authMe = () => sentiFetch('/api/v2/auth/me');
+
+// Every workspace of this login, with its real name and the caller's role; `is_active` marks the current one.
+export const listWorkspaces = () => sentiFetch('/api/v2/auth/workspaces');
 
 // approvals.rs's list_approvals takes tenant_id as a query param rather
 // than deriving it from the JWT - mirrored here exactly, not guessed.
@@ -237,5 +241,44 @@ export const changeMemberRole = (userHash, role) =>
   sentiFetch(`/api/v2/tenant/users/${encodeURIComponent(userHash)}/role`, { method: 'PATCH', body: JSON.stringify({ role }) });
 export const removeMember = (userHash) =>
   sentiFetch(`/api/v2/tenant/users/${encodeURIComponent(userHash)}`, { method: 'DELETE' });
+
+// ── COUNTERCHECK ENGINE: ISSUES FOUND (core/api/src/countercheck/mod.rs) ──
+// status: 'active' (open + acknowledged, the default) | 'open' | 'acknowledged' | 'resolved' | 'dismissed' | 'all'
+export const listFindings = ({ status, severity, checker, limit } = {}) =>
+  sentiFetch(`/api/v2/countercheck/findings${query({ status, severity, checker, limit })}`);
+export const runCountercheck = (checkers) => post('/api/v2/countercheck/run', checkers ? { checkers } : {});
+// status: 'acknowledged' | 'resolved' | 'dismissed' | 'open'. Dismissing needs a note.
+export const updateFinding = (findingId, status, note) =>
+  sentiFetch(`/api/v2/countercheck/findings/${encodeURIComponent(findingId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(note ? { status, note } : { status }),
+  });
+export const applyFindingFix = (findingId) => post(`/api/v2/countercheck/findings/${encodeURIComponent(findingId)}/fix`);
+
+// ── RECORDS AND KNOWLEDGE VAULT (core/api/src/records/mod.rs) ──
+const recordPath = (id, rest = '') => `/api/v2/records/${encodeURIComponent(id)}${rest}`;
+const upload = (path, file, fields) => {
+  const form = new FormData();
+  Object.entries(fields).forEach(([k, v]) => { if (v) form.append(k, String(v)); });
+  form.append('file', file);
+  return sentiFetch(path, { method: 'POST', body: form });
+};
+export const listRecords = (filters = {}) => sentiFetch(`/api/v2/records${query(filters)}`);
+export const getRecord = (id) => sentiFetch(recordPath(id));
+export const createRecord = ({ file, ...fields }) => upload('/api/v2/records', file, fields);
+export const addRecordVersion = (id, { file, note }) => upload(recordPath(id, '/versions'), file, { note });
+export const updateRecord = (id, changes) => sentiFetch(recordPath(id), { method: 'PATCH', body: JSON.stringify(changes) });
+export const deleteRecord = (id) => sentiFetch(recordPath(id), { method: 'DELETE' });
+export const checkoutRecord = (id) => post(recordPath(id, '/checkout'));
+export const releaseRecord = (id) => post(recordPath(id, '/release'));
+export const setRecordHold = (id, on, note) => post(recordPath(id, '/hold'), { on, note });
+export const downloadRecord = (id, version) => sentiDownload(recordPath(id, `/versions/${version}/download`));
+
+// ── FX IMPACT, SUPPORT AND ANNOUNCEMENTS (core/api/src/fx_impact.rs, platform_ops.rs) ──
+export const getFxImpact = ({ currency, newRate, oldRate }) =>
+  sentiFetch(`/api/v2/business/fx-impact${query({ currency, new_rate: newRate, old_rate: oldRate })}`);
+export const listTickets = () => sentiFetch('/api/v2/support/tickets');
+export const openTicket = ({ subject, body }) => post('/api/v2/support/tickets', { subject, body });
+export const listAnnouncements = () => sentiFetch('/api/v2/announcements');
 
 export { sentiFetch, sentiDownload, API_URL };

@@ -184,7 +184,7 @@ pub async fn create_staff_account(
 /// than storing the raw UA+IP combination a second time - staff_sessions
 /// already has the raw values in login_ip/login_user_agent for audit
 /// purposes; this column is specifically a stable comparison key.
-fn compute_device_fingerprint(user_agent: Option<&str>, ip: Option<&str>) -> String {
+pub(crate) fn compute_device_fingerprint(user_agent: Option<&str>, ip: Option<&str>) -> String {
     use sha2::{Digest, Sha256};
 
     let ua_family = user_agent.map(|ua| {

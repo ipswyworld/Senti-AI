@@ -51,6 +51,22 @@ describe('bootstrap', () => {
   });
 });
 
+describe('bootstrap without a connection', () => {
+  it('keeps the session and opens on the saved threads', async () => {
+    await AsyncStorage.setItem(TOKEN_KEY, 'tok');
+    installFakeApi({ 'GET /api/v2/auth/me': { body: {} }, 'GET /api/v2/chat/thread': { body: [thread('t1')] }, 'GET /api/v2/chat/thread/t1': { body: detail } });
+    await useStore.getState().bootstrap();
+    useStore.setState({ isAuthenticated: false, threads: [], activeThreadId: null, chatMessages: [] });
+
+    installFakeApi({}); // every request now fails like a dropped connection
+    await useStore.getState().bootstrap();
+    const s = useStore.getState();
+    expect(s.isAuthenticated).toBe(true);
+    expect(s.threads).toHaveLength(1);
+    expect(s.chatMessages.map((m) => m.message_id)).toEqual(['m1']);
+  });
+});
+
 describe('signIn / signOut', () => {
   it('records the auth error and rethrows on a failed sign-in', async () => {
     installFakeApi({ 'POST /api/v2/auth/login': { status: 400, body: { error: { code: 'VALIDATION_ERROR', message: 'Bad phone' } } } });

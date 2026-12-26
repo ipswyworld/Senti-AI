@@ -94,6 +94,12 @@ fn cents_from_f64(v: f64) -> Result<Decimal, AppError> {
         .map_err(|_| AppError::Validation("value is not a finite amount".to_string()))
 }
 
+/// A customer entity id from a request, as a UUID (the column type), or a 400.
+fn parse_entity_id(raw: &str) -> Result<Uuid, AppError> {
+    Uuid::parse_str(raw.trim())
+        .map_err(|_| AppError::Validation("customer_entity_id must be a valid entity id".to_string()))
+}
+
 async fn post_journal(
     tx:              &mut Transaction<'_, Postgres>,
     tenant_id:       &str,
@@ -103,6 +109,9 @@ async fn post_journal(
     credit_acct:     Uuid,
     amount:          Decimal,
     idempotency_key: Option<&str>,
+    // A-26: the customer (or supplier) the posting is about. Recorded on both lines so the ledger, not the
+    // entity's JSONB `balance_owed`, is the source of each customer's balance (view `customer_receivables`).
+    counterparty:    Option<Uuid>,
 ) -> Result<(Uuid, String, bool), AppError> {
     // P0-B: exact decimal money; a sub-cent amount used to be rounded silently by the NUMERIC(18,2) column.
     if amount <= Decimal::ZERO {
@@ -158,14 +167,15 @@ async fn post_journal(
     let journal_id: Uuid = journal_row.try_get("journal_id").map_err(|e| AppError::Internal(e.to_string()))?;
 
     sqlx::query(
-        "INSERT INTO gl_journal_lines (journal_id, account_id, debit, credit, description, line_order) \
-         VALUES ($1, $2, $3::numeric, 0, $4, 0), ($1, $5, 0, $3::numeric, $4, 1)"
+        "INSERT INTO gl_journal_lines (journal_id, account_id, debit, credit, description, line_order, counterparty_entity_id) \
+         VALUES ($1, $2, $3::numeric, 0, $4, 0, $6), ($1, $5, 0, $3::numeric, $4, 1, $6)"
     )
     .bind(journal_id)
     .bind(debit_acct)
     .bind(&amount)
     .bind(narration)
     .bind(credit_acct)
+    .bind(counterparty)
     .execute(&mut **tx)
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
@@ -235,9 +245,15 @@ pub async fn record_sale(
 
     let credit_acct = account_id(&mut tx, tenant_id, "4010").await?; // Sales Revenue
 
+    // A credit sale is a receivable from this customer; cash/M-Pesa sales have no counterparty to track.
+    let sale_counterparty = if req.payment_method == "credit" {
+        req.customer_entity_id.as_deref().map(parse_entity_id).transpose()?
+    } else {
+        None
+    };
     let (journal_id, entry_number, was_replay) = post_journal(
         &mut tx, tenant_id, &narration, "pos", debit_acct, credit_acct, req.amount,
-        req.idempotency_key.as_deref(),
+        req.idempotency_key.as_deref(), sale_counterparty,
     ).await?;
 
     if req.payment_method == "credit" && !was_replay {
@@ -295,9 +311,10 @@ pub async fn record_debt_payment(
     let credit_acct = account_id(&mut tx, tenant_id, "1040").await?; // Accounts Receivable
 
     let narration = format!("Madeni payment received ({})", req.payment_method);
+    let payer = parse_entity_id(&req.customer_entity_id)?;
     let (journal_id, entry_number, was_replay) = post_journal(
         &mut tx, tenant_id, &narration, "debt_payment", debit_acct, credit_acct, req.amount,
-        req.idempotency_key.as_deref(),
+        req.idempotency_key.as_deref(), Some(payer),
     ).await?;
 
     if !was_replay {
@@ -363,7 +380,7 @@ pub async fn record_expense(
 
     let (journal_id, entry_number, _was_replay) = post_journal(
         &mut tx, tenant_id, &narration, "expense", debit_acct, credit_acct, req.amount,
-        req.idempotency_key.as_deref(),
+        req.idempotency_key.as_deref(), None,
     ).await?;
 
     tx.commit().await.map_err(|e| AppError::Internal(e.to_string()))?;
@@ -529,7 +546,7 @@ async fn adjust_stock_inner(
         let credit_acct = account_id(&mut tx, tenant_id, "1050").await?; // Inventory
 
         posting = Some(post_journal(
-            &mut tx, tenant_id, "Stock wastage write-off", "stock_adjustment", debit_acct, credit_acct, value, None,
+            &mut tx, tenant_id, "Stock wastage write-off", "stock_adjustment", debit_acct, credit_acct, value, None, None,
         ).await?);
     } else if req.reason == "restock" && req.quantity_delta > 0.0 {
         if let Some(method) = &req.payment_method {
@@ -542,7 +559,7 @@ async fn adjust_stock_inner(
             let credit_acct = account_id(&mut tx, tenant_id, credit_code).await?;
 
             posting = Some(post_journal(
-                &mut tx, tenant_id, "Stock restock purchase", "stock_adjustment", debit_acct, credit_acct, value, None,
+                &mut tx, tenant_id, "Stock restock purchase", "stock_adjustment", debit_acct, credit_acct, value, None, None,
             ).await?);
         }
     }

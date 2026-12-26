@@ -26,7 +26,7 @@ impl SentiAgentSystem {
         let registry     = AgentRegistry::from_definitions(definitions);
         info!("AgentRegistry loaded {} agent definitions", registry.len());
 
-        // 2. Boot persistent swarms (Team + Platform) — resident for process lifetime.
+        // 2. Team + Platform swarms record their definitions; each agent is hydrated on first use (W23).
         let team_swarm     = TeamSwarm::boot(&registry).await?;
         let platform_swarm = PlatformSwarm::boot(&registry).await?;
 

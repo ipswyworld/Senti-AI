@@ -123,7 +123,10 @@ impl StorageClient {
                     .header("Content-Type", content_type)
                     .body(data)
                     .send().await?;
-                let _body: serde_json::Value = resp.json().await?;
+                // A refused upload used to be reported as stored.
+                if !resp.status().is_success() {
+                    return Err(format!("GCS upload failed ({})", resp.status()).into());
+                }
                 let public_url = format!("https://storage.googleapis.com/{}/{}", bucket, encoded_key);
                 Ok(StoredObject {
                     key:          key.to_string(),
@@ -174,10 +177,42 @@ impl StorageClient {
     pub fn object_key(tenant_id: &str, doc_type: &str, filename: &str) -> String {
         let ts    = senti_chronos::Chronos.utc_now().format("%Y/%m/%d");
         let safe  = filename.replace([' ', '/', '\\', '?', '#'], "_");
-        format!("{}/{}/{}/{}", tenant_id, doc_type, ts, safe)
+        // The random part keeps two files with the same name on the same day from overwriting each other.
+        format!("{}/{}/{}/{}-{}", tenant_id, doc_type, ts, uuid::Uuid::new_v4().simple(), safe)
+    }
+
+    /// Read an object back. `bucket_override` must be the one it was uploaded with.
+    pub async fn download(&self, key: &str, bucket_override: Option<&str>) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+        let resp = match self.backend.as_ref() {
+            StorageBackend::Local { base_path } => return Ok(tokio::fs::read(format!("{base_path}/{key}")).await?),
+            StorageBackend::Gcs { bucket, .. } => {
+                let bucket = bucket_override.unwrap_or(bucket);
+                let token = get_gcs_token().await.unwrap_or_default();
+                let url = format!(
+                    "https://storage.googleapis.com/storage/v1/b/{bucket}/o/{}?alt=media",
+                    urlencoding::encode(key)
+                );
+                self.http.get(&url).header("Authorization", format!("Bearer {token}")).send().await?
+            }
+            StorageBackend::S3 { bucket, region, access_key, secret_key } => {
+                let mut req = self.http.get(format!("https://{bucket}.s3.{region}.amazonaws.com/{key}"));
+                for (name, value) in sign_s3_request("GET", region, bucket, key, b"", None, access_key, secret_key)? {
+                    req = req.header(name, value);
+                }
+                req.send().await?
+            }
+        };
+        if !resp.status().is_success() {
+            return Err(format!("storage download failed ({})", resp.status()).into());
+        }
+        Ok(resp.bytes().await?.to_vec())
     }
 
     pub async fn delete(&self, key: &str) -> Result<(), Box<dyn std::error::Error>> {
+        self.delete_from_bucket(key, None).await
+    }
+
+    pub async fn delete_from_bucket(&self, key: &str, bucket_override: Option<&str>) -> Result<(), Box<dyn std::error::Error>> {
         match self.backend.as_ref() {
             StorageBackend::Local { base_path } => {
                 let path = format!("{}/{}", base_path, key);
@@ -185,6 +220,7 @@ impl StorageClient {
                 Ok(())
             }
             StorageBackend::Gcs { bucket, .. } => {
+                let bucket = bucket_override.unwrap_or(bucket);
                 let token = get_gcs_token().await.unwrap_or_default();
                 let encoded_key = urlencoding::encode(key);
                 let url = format!("https://storage.googleapis.com/storage/v1/b/{bucket}/o/{encoded_key}");
@@ -298,6 +334,31 @@ async fn get_gcs_token() -> Option<String> {
     data["access_token"].as_str().map(String::from)
 }
 
+/// Scan an upload before it is stored. Errs when it is infected.
+pub async fn reject_malware(filename: &str, bytes: &[u8]) -> Result<(), AppError> {
+    // Real Malware Scanner (task #317) - scans every upload via clamd's
+    // real INSTREAM protocol before it's ever written to storage.
+    // Fails OPEN (logs a warning, lets the upload proceed) when clamd
+    // itself is unreachable - the honest tradeoff: failing closed would
+    // mean a clamd outage takes down every document upload platform-
+    // wide, which is a worse availability regression than temporarily
+    // running unscanned. Fails CLOSED (rejects the upload) on an actual
+    // detected infection - the one case where "no scan available" and
+    // "scanned and infected" must never be treated the same.
+    let clamd_addr = std::env::var("CLAMD_ADDR").unwrap_or_else(|_| "clamav:3310".to_string());
+    match crate::integrations::malware_scan::scan_bytes(&clamd_addr, bytes).await {
+        crate::integrations::malware_scan::ScanResult::Infected(virus_name) => {
+            tracing::warn!(filename = %filename, virus = %virus_name, "Upload rejected: malware detected");
+            return Err(AppError::Validation(format!("File rejected: malware detected ({virus_name})")));
+        }
+        crate::integrations::malware_scan::ScanResult::Clean => {}
+        crate::integrations::malware_scan::ScanResult::Unavailable(reason) => {
+            tracing::warn!(reason = %reason, "Malware scan unavailable - proceeding unscanned (fail-open)");
+        }
+    }
+    Ok(())
+}
+
 /// Handler to upload a document via multipart form upload.
 pub async fn upload_document(
     State(state): State<AppState>,
@@ -324,26 +385,7 @@ pub async fn upload_document(
     let filename = filename.unwrap_or_else(|| "document.txt".to_string());
     let mime_type = mime_type.unwrap_or_else(|| "text/plain".to_string());
 
-    // Real Malware Scanner (task #317) - scans every upload via clamd's
-    // real INSTREAM protocol before it's ever written to storage.
-    // Fails OPEN (logs a warning, lets the upload proceed) when clamd
-    // itself is unreachable - the honest tradeoff: failing closed would
-    // mean a clamd outage takes down every document upload platform-
-    // wide, which is a worse availability regression than temporarily
-    // running unscanned. Fails CLOSED (rejects the upload) on an actual
-    // detected infection - the one case where "no scan available" and
-    // "scanned and infected" must never be treated the same.
-    let clamd_addr = std::env::var("CLAMD_ADDR").unwrap_or_else(|_| "clamav:3310".to_string());
-    match crate::integrations::malware_scan::scan_bytes(&clamd_addr, &bytes).await {
-        crate::integrations::malware_scan::ScanResult::Infected(virus_name) => {
-            tracing::warn!(filename = %filename, virus = %virus_name, "Upload rejected: malware detected");
-            return Err(AppError::Validation(format!("File rejected: malware detected ({virus_name})")));
-        }
-        crate::integrations::malware_scan::ScanResult::Clean => {}
-        crate::integrations::malware_scan::ScanResult::Unavailable(reason) => {
-            tracing::warn!(reason = %reason, "Malware scan unavailable - proceeding unscanned (fail-open)");
-        }
-    }
+    reject_malware(&filename, &bytes).await?;
 
     let tenant_id = auth.tenant_id.as_deref().unwrap_or("public");
     let key = StorageClient::object_key(tenant_id, "documents", &filename);

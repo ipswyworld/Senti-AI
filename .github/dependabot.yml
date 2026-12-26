@@ -29,6 +29,10 @@ updates:
       npm-patch-and-minor:
         update-types: ["patch", "minor"]
 
+  - package-ecosystem: npm
+    directory: "/tests/ui"               # browser tests, outside the workspace; the Playwright image tag in its README must match
+    schedule: { interval: weekly }
+
   - package-ecosystem: pip
     directory: "/models/senti_ml"        # requirements.txt and requirements-fee.txt
     schedule: { interval: weekly }

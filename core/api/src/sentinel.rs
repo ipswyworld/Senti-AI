@@ -275,13 +275,20 @@ pub async fn run_detections(
     claims: Claims,
 ) -> Result<Json<Vec<DetectionHit>>, AppError> {
     let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    Ok(Json(run_detections_for_tenant(&tenant_id, &state.pg).await?))
+}
+
+/// The detection sweep itself, callable without a request: the HTTP handler above and the Countercheck Engine's fraud
+/// checker (countercheck/checks.rs), which runs Sentinel first and then queues its open high-severity hits.
+pub(crate) async fn run_detections_for_tenant(tenant_id: &str, pg: &sqlx::PgPool) -> Result<Vec<DetectionHit>, AppError> {
+    let tenant_id = tenant_id.to_string();
     let mut hits = Vec::new();
 
     let rule_results: Vec<(&str, &str, Vec<(String, serde_json::Value)>)> = vec![
-        ("large_transaction", "high", detect_large_transactions(&tenant_id, &state.pg).await?),
-        ("rapid_succession", "high", detect_rapid_succession(&tenant_id, &state.pg).await?),
-        ("shared_ownership_with_flagged", "critical", detect_shared_ownership_with_flagged(&tenant_id, &state.pg).await?),
-        ("behavioral_deviation", "medium", detect_behavioral_deviation(&tenant_id, &state.pg).await?),
+        ("large_transaction", "high", detect_large_transactions(&tenant_id, pg).await?),
+        ("rapid_succession", "high", detect_rapid_succession(&tenant_id, pg).await?),
+        ("shared_ownership_with_flagged", "critical", detect_shared_ownership_with_flagged(&tenant_id, pg).await?),
+        ("behavioral_deviation", "medium", detect_behavioral_deviation(&tenant_id, pg).await?),
     ];
 
     // Typology Engine needs, per subject, every rule name that fired for
@@ -302,20 +309,20 @@ pub async fn run_detections(
                      WHERE tenant_id = $1 AND rule_name = $2 AND subject_ref = $3
                        AND detected_at > NOW() - INTERVAL '24 hours')"#,
                 tenant_id, rule_name, subject_ref,
-            ).fetch_one(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+            ).fetch_one(pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
             if recent.unwrap_or(false) {
                 continue;
             }
 
-            let case_id = create_case_internal(&state.pg, &tenant_id, &subject_ref, "aml", Some(rule_name))
+            let case_id = create_case_internal(pg, &tenant_id, &subject_ref, "aml", Some(rule_name))
                 .await
                 .ok(); // best-effort — a case-creation failure shouldn't hide the detection itself
 
             // Risk Engine + Typology Engine, computed once per hit and
             // folded into the stored `details` so an investigator sees
             // them without a separate lookup.
-            let risk_score = compute_risk_score(&tenant_id, &subject_ref, &state.pg).await;
+            let risk_score = compute_risk_score(&tenant_id, &subject_ref, pg).await;
             let empty_rules: Vec<&str> = Vec::new();
             let fired_rules = rules_by_subject.get(&subject_ref).unwrap_or(&empty_rules);
             let typologies = classify_typology(fired_rules);
@@ -331,7 +338,7 @@ pub async fn run_detections(
                 r#"INSERT INTO sentinel_detections (detection_id, tenant_id, rule_name, subject_ref, severity, details, case_id)
                    VALUES ($1, $2, $3, $4, $5, $6, $7)"#,
                 detection_id, tenant_id, rule_name, subject_ref, severity, enriched_details, case_id,
-            ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+            ).execute(pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
             hits.push(DetectionHit {
                 detection_id, rule_name: rule_name.to_string(), subject_ref, severity: severity.to_string(),
@@ -340,5 +347,5 @@ pub async fn run_detections(
         }
     }
 
-    Ok(Json(hits))
+    Ok(hits)
 }

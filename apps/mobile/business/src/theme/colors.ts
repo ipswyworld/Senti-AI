@@ -14,20 +14,20 @@ export const Colors = {
 
   textPrimary: '#1E1B4B',
   textSecondary: '#4338CA',
-  textMuted: '#6366F1',
-  textLight: '#A5B4FC',
+  textMuted: '#4F51C8',
+  textLight: '#5F62B8',
   textOnPrimary: '#FFFFFF',
 
-  success: '#16A34A',
+  success: '#15803D',
   successLight: '#DCFCE7',
-  warning: '#D97706',
+  warning: '#B45309',
   warningLight: '#FEF3C7',
-  danger: '#DC2626',
+  danger: '#B91C1C',
   dangerLight: '#FEE2E2',
-  info: '#0EA5E9',
+  info: '#0369A1',
   infoLight: '#E0F2FE',
 
-  tabInactive: '#94A3B8',
+  tabInactive: '#64748B',
   tabActive: '#4F46E5',
   tabBar: '#FFFFFF',
 

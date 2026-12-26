@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { sentiFetch, authMe, listApprovals, approveRequest, rejectRequest, listBusinessEntities } from './api';
+import { sentiFetch, authMe, listWorkspaces, listApprovals, approveRequest, rejectRequest, listBusinessEntities } from './api';
+import { roleLabel } from './lib/roles';
 import {
   IconLayoutDashboard,
   IconMessage,
@@ -16,6 +17,9 @@ import {
   IconFileInvoice,
   IconReceipt,
   IconReceiptTax,
+  IconArchive,
+  IconExchange,
+  IconHelpCircle,
 } from '@tabler/icons-react';
 import InvoicesPage from './pages/Invoices';
 import NewInvoicePage from './pages/NewInvoice';
@@ -23,6 +27,11 @@ import InvoiceDetailPage from './pages/InvoiceDetail';
 import ReceiptsPage from './pages/Receipts';
 import KraVatPage from './pages/KraVat';
 import MembersPage from './pages/Members';
+import IssuesPage from './pages/Issues';
+import RecordsPage from './pages/Records';
+import FxImpactPage from './pages/FxImpact';
+import HelpPage from './pages/Help';
+import SignupProof from './components/SignupProof';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -36,7 +45,11 @@ const NAV_ITEMS = [
   { route: '/invoices', label: 'Invoices', Icon: IconFileInvoice, match: '/invoices' },
   { route: '/receipts', label: 'Receipts', Icon: IconReceipt },
   { route: '/kra-vat', label: 'KRA VAT Export', Icon: IconReceiptTax },
+  { route: '/issues', label: 'Issues Found', Icon: IconAlertTriangle },
+  { route: '/records', label: 'Records', Icon: IconArchive },
+  { route: '/fx-impact', label: 'Exchange-Rate Impact', Icon: IconExchange },
   { route: '/team', label: 'Members & Roles', Icon: IconUsers },
+  { route: '/help', label: 'Help', Icon: IconHelpCircle },
 ];
 
 const isActive = (item, route) => (item.match ? route === item.match || route.startsWith(`${item.match}/`) : route === item.route);
@@ -44,7 +57,7 @@ const isActive = (item, route) => (item.match ? route === item.match || route.st
 function routeTitle(route) {
   if (route === '/invoices/new') return 'New invoice';
   if (route.startsWith('/invoices/')) return 'Invoice';
-  const titles = { '/invoices': 'Invoices', '/receipts': 'Receipts', '/kra-vat': 'KRA VAT export', '/team': 'Members & roles' };
+  const titles = { '/invoices': 'Invoices', '/receipts': 'Receipts', '/kra-vat': 'KRA VAT export', '/issues': 'Issues found', '/records': 'Records', '/fx-impact': 'Exchange-rate impact', '/help': 'Help', '/team': 'Members & roles' };
   return titles[route] || `${route.substring(1)} Workspace`;
 }
 
@@ -221,13 +234,16 @@ export default function App() {
 
   const [token, setToken] = useState(() => getCookie("senti_business_token"));
   const [route, setRoute] = useState(() => getCookie("senti_business_token") ? '/dashboard' : '/login');
-  const [orgName, setOrgName] = useState('Nairobi West SACCO');
+  const [orgName, setOrgName] = useState('');
   const [email, setEmail] = useState('');
-  const [name, setName] = useState('Admin User');
-  const [role, setRole] = useState('Treasurer');
+  const [name, setName] = useState('');
+  // The active workspace's own name and the caller's role in it; null until the backend says.
+  const [workspace, setWorkspace] = useState(null);
 
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [website, setWebsite] = useState('');
+  const [humanToken, setHumanToken] = useState('');
   const [authSuccess, setAuthSuccess] = useState('');
 
   // Real gap closed (task #249): every one of these panels previously
@@ -267,6 +283,10 @@ export default function App() {
 
   useEffect(() => {
     if (!token) return;
+    listWorkspaces()
+      .then((r) => setWorkspace((r?.workspaces || []).find((w) => w.is_active) || null))
+      .catch(() => setWorkspace(null));
+
     authMe().then((me) => {
       setMeTenantId(me.tenant_id || null);
       if (me.tenant_id) {
@@ -372,7 +392,7 @@ export default function App() {
       const response = await fetch(`${API_URL}/api/v2/auth/business/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ org_name: orgName, name, email })
+        body: JSON.stringify({ org_name: orgName, name, email, website: website || undefined, turnstile_token: humanToken || undefined })
       });
       if (!response.ok) {
         const err = await response.json().catch(() => ({}));
@@ -439,6 +459,7 @@ export default function App() {
     }
     document.cookie = 'senti_business_token=; path=/; max-age=0; Secure; SameSite=Strict';
     setToken(null);
+    setWorkspace(null);
     setRoute('/login');
   };
 
@@ -525,6 +546,7 @@ export default function App() {
                   className="w-full bg-indigo-50/30 border border-indigo-100 rounded-xl px-4 py-3 text-sm focus:outline-none"
                 />
               </div>
+              <SignupProof website={website} onWebsite={setWebsite} onToken={setHumanToken} />
               <button type="submit" disabled={authLoading} className="w-full bg-primary hover:bg-accent text-white py-3 rounded-xl font-bold transition-all shadow-md">
                 {authLoading ? 'Registering...' : 'Register Organization'}
               </button>
@@ -546,7 +568,7 @@ export default function App() {
                 <span className="w-2.5 h-2.5 rounded-full bg-accent"></span>
                 Senti Business
               </span>
-              <span className="text-[10px] text-indigo-200 uppercase tracking-widest">{orgName}</span>
+              <span className="text-[10px] text-indigo-200 uppercase tracking-widest">{workspace?.name || 'Workspace'}</span>
             </div>
 
             <nav className="flex-grow p-3 space-y-1 overflow-y-auto">
@@ -566,7 +588,7 @@ export default function App() {
             <div className="p-4 border-t border-indigo-900 flex flex-col gap-2">
               <div className="text-xs text-indigo-200 flex justify-between">
                 <span>Role</span>
-                <span className="font-semibold text-white">{role}</span>
+                <span className="font-semibold text-white">{workspace ? roleLabel(workspace.role) : '…'}</span>
               </div>
               <button onClick={handleSignOut} className="w-full flex items-center gap-2 text-xs text-red-400 hover:text-red-300 py-1 pt-2 border-t border-indigo-900/50">
                 <IconLogout size={14} />
@@ -580,7 +602,6 @@ export default function App() {
             {/* Header */}
             <div className="h-14 bg-white border-b border-indigo-100 px-6 flex items-center justify-between shadow-sm">
               <h2 className="font-bold text-sm text-primary uppercase tracking-wide">{routeTitle(route)}</h2>
-              <span className="text-[10px] bg-emerald-500/10 text-emerald-600 px-2 py-0.5 rounded font-bold font-mono">SASRA Configured</span>
             </div>
 
             {/* Content Switcher */}
@@ -813,6 +834,10 @@ export default function App() {
               )}
               {route === '/receipts' && <ReceiptsPage navigate={setRoute} />}
               {route === '/kra-vat' && <KraVatPage />}
+              {route === '/issues' && <IssuesPage />}
+              {route === '/records' && <RecordsPage />}
+              {route === '/fx-impact' && <FxImpactPage />}
+              {route === '/help' && <HelpPage />}
             </div>
           </main>
         </div>

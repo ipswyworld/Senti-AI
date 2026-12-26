@@ -8,6 +8,10 @@
 // summary) and a real transaction history (GET /api/v2/me/transactions),
 // and "Add Expense" really persists via POST /api/v2/me/transactions -
 // no local-only mutation, no invented budget ceilings.
+//
+// Without a connection the expense is kept in the offline queue and
+// listed under "Waiting to sync", apart from the history and the total,
+// which only ever show what the server has.
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
@@ -27,6 +31,8 @@ import {
 import { colors, radii, spacing, typography } from '../theme/colors';
 import { formatKES, Transaction } from '../data/staticContent';
 import { transactionsApi } from '../lib/api';
+import { cachedGet, useOfflineSync } from '../lib/offlineSync';
+import { PendingWrite } from '../lib/writeQueue';
 import TransactionItem from '../components/TransactionItem';
 
 const CATEGORIES = ['food', 'transport', 'housing', 'utilities', 'entertainment', 'savings', 'other'];
@@ -43,6 +49,14 @@ interface RawTxn {
 interface Summary {
   month_total_expense_kes: number;
   by_category: { category: string; total_kes: number }[];
+}
+
+const EXPENSES_PATH = '/api/v2/me/transactions';
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+function queuedExpense(w: PendingWrite) {
+  const b = (w.body || {}) as { amount_kes?: number; description?: string; category?: string };
+  return { title: b.description || b.category || 'Expense', amount: Number(b.amount_kes) || 0 };
 }
 
 function toDisplayTransaction(t: RawTxn): Transaction {
@@ -67,6 +81,13 @@ export default function BudgetScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const { pending, failed, syncedAt, submit, flush, retry, discard, refresh } = useOfflineSync();
+  const waiting = pending.filter((w) => w.path === EXPENSES_PATH);
+  const refused = failed.filter((w) => w.path === EXPENSES_PATH);
+
   const [title, setTitle] = useState('');
   const [amountStr, setAmountStr] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(CATEGORIES[0]);
@@ -74,18 +95,22 @@ export default function BudgetScreen() {
   const load = useCallback(async () => {
     try {
       const [txns, sum] = await Promise.all([
-        transactionsApi.list().catch(() => []),
-        transactionsApi.summary().catch(() => null),
+        cachedGet('transactions', WEEK_MS, () => transactionsApi.list(), (rows) => rows.slice(0, 50)).catch(() => null),
+        cachedGet('transactions_summary', WEEK_MS, () => transactionsApi.summary()).catch(() => null),
       ]);
-      setTransactions((txns as RawTxn[]) || []);
-      setSummary(sum as Summary);
+      // A failed reload keeps what is already on screen.
+      if (txns) setTransactions((txns.data as RawTxn[]) || []);
+      if (sum) setSummary(sum.data as unknown as Summary);
+      setSavedAt(txns?.savedAt ?? sum?.savedAt ?? null);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  // On opening, and again whenever queued expenses reach the server.
+  useEffect(() => { load(); }, [load, syncedAt]);
+  useEffect(() => { refresh().catch(() => undefined); }, [refresh]);
 
   const totalSpent = summary?.month_total_expense_kes || 0;
 
@@ -99,27 +124,27 @@ export default function BudgetScreen() {
     setSubmitError(null);
     setSubmitting(true);
     try {
-      await transactionsApi.create({
+      const result = await submit('POST', EXPENSES_PATH, {
         amount_kes: amount,
         direction: 'expense',
         category: selectedCategory,
         description: title.trim() || undefined,
+        // When it was spent, not when it is finally sent.
+        occurred_at: new Date().toISOString(),
       });
+      setNotice(result === 'queued' ? 'Saved on this phone. It will be sent when Senti can be reached.' : null);
       setTitle('');
       setAmountStr('');
       setSelectedCategory(CATEGORIES[0]);
       setModalVisible(false);
-      await load();
     } catch (e: any) {
       // Real failure - leave the modal open with the entered values so
       // the user can retry rather than silently losing what they typed.
       // A-20 fix: this used to fail silently; now the reason is shown.
       setSubmitError(
-        e?.message === 'network_error'
-          ? 'No connection - your expense was not saved. Try again when online.'
-          : e?.message === 'session_expired'
-            ? 'Your session expired. Please sign in again.'
-            : `Could not save: ${e?.message || 'unknown error'}`,
+        e?.message === 'session_expired'
+          ? 'Your session expired. Please sign in again.'
+          : `Could not save: ${e?.message || 'unknown error'}`,
       );
     } finally {
       setSubmitting(false);
@@ -137,13 +162,22 @@ export default function BudgetScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />
+          <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); flush(true).catch(() => undefined).finally(load); }} />
         }
       >
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Your Ledger</Text>
           <Text style={styles.headerSubtitle}>Real spend, logged as you go</Text>
         </View>
+
+        {notice && waiting.length > 0 && (
+          <Text style={styles.noticeText} accessibilityRole="alert">{notice}</Text>
+        )}
+        {savedAt !== null && (
+          <Text style={styles.noticeText}>
+            Showing figures saved {new Date(savedAt).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' })}
+          </Text>
+        )}
 
         {loading ? (
           <View style={styles.centerState}>
@@ -157,6 +191,42 @@ export default function BudgetScreen() {
                 <Text style={styles.masterAmount}>{formatKES(totalSpent)}</Text>
               </View>
             </View>
+
+            {waiting.length + refused.length > 0 && (
+              <View style={styles.section}>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>Waiting to sync</Text>
+                </View>
+                <View style={styles.categoryCardOuter}>
+                  <View style={styles.categoryCardInner}>
+                    {waiting.map((w) => (
+                      <View key={w.id} style={styles.categoryRow}>
+                        <Text style={styles.categoryName}>{queuedExpense(w).title}</Text>
+                        <Text style={styles.categoryAmount}>{formatKES(queuedExpense(w).amount)}</Text>
+                      </View>
+                    ))}
+                    {refused.map((w) => (
+                      <View key={w.id} style={styles.refusedRow}>
+                        <View style={styles.categoryRow}>
+                          <Text style={styles.categoryName}>{queuedExpense(w).title}</Text>
+                          <Text style={styles.categoryAmount}>{formatKES(queuedExpense(w).amount)}</Text>
+                        </View>
+                        <Text style={styles.submitErrorText}>Not sent: {w.lastError || 'unknown error'}</Text>
+                        <View style={styles.refusedActions}>
+                          <TouchableOpacity onPress={() => retry(w.id)} accessibilityLabel={`Send ${queuedExpense(w).title} again`}>
+                            <Text style={styles.actionText}>Send again</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity onPress={() => discard(w.id)} accessibilityLabel={`Delete ${queuedExpense(w).title}`}>
+                            <Text style={[styles.actionText, { color: colors.error }]}>Delete</Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    ))}
+                    <Text style={styles.waitingNote}>Not yet counted in the total above.</Text>
+                  </View>
+                </View>
+              </View>
+            )}
 
             {summary && summary.by_category.length > 0 && (
               <View style={styles.section}>
@@ -314,6 +384,11 @@ export default function BudgetScreen() {
 }
 
 const styles = StyleSheet.create({
+  noticeText: { ...typography.bodySm, color: colors.textSecondary, marginBottom: spacing.md, paddingHorizontal: spacing.sm },
+  refusedRow: { marginBottom: spacing.sm },
+  refusedActions: { flexDirection: 'row', gap: spacing.xl },
+  actionText: { ...typography.bodySm, color: colors.primary, fontWeight: '700', paddingVertical: spacing.sm },
+  waitingNote: { ...typography.bodySm, color: colors.textSecondary, marginTop: spacing.sm },
   submitErrorText: { color: colors.error, marginBottom: spacing.md, fontSize: 13 },
   container: { flex: 1, backgroundColor: colors.background },
   scrollView: { flex: 1 },

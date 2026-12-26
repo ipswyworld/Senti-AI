@@ -127,9 +127,15 @@ pub async fn resolve_metric(
             (v, "KES")
         }
         "ledger.debt_outstanding_total" => {
+            // A-26: from the ledger's Accounts Receivable account (1040), not the entities' JSONB balance_owed
+            // copy. The AR account holds every credit sale and debt payment ever posted, including those from
+            // before journal lines named their customer (migration 127).
             let v: f64 = sqlx::query_scalar(
-                "SELECT COALESCE(SUM((custom_attributes->>'balance_owed')::numeric), 0)::float8 \
-                 FROM business_entities WHERE tenant_id = $1"
+                "SELECT COALESCE(SUM(l.debit - l.credit), 0)::float8 \
+                 FROM gl_journal_lines l \
+                 JOIN gl_journal_entries j ON j.journal_id = l.journal_id \
+                 JOIN gl_accounts a ON a.account_id = l.account_id \
+                 WHERE j.tenant_id = $1 AND a.tenant_id = $1 AND a.code = '1040'"
             )
             .bind(tenant_id)
             .fetch_one(&state.pg).await
