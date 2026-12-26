@@ -22,10 +22,13 @@ import {
 import { colors, radii, spacing, typography } from '../theme/colors';
 import { quickActions, formatKES, getTimeGreeting, Transaction } from '../data/staticContent';
 import { authApi, transactionsApi } from '../lib/api';
+import { cachedGet } from '../lib/offlineSync';
 import { subscribeToNotifications } from '../lib/notificationSocket';
 import GradientCard from '../components/GradientCard';
 import TransactionItem from '../components/TransactionItem';
 import QuickAction from '../components/QuickAction';
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 interface HomeScreenProps {
   navigation: any;
@@ -63,6 +66,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   const greeting = getTimeGreeting();
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const [recent, setRecent] = useState<RawTxn[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -71,12 +75,14 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     try {
       const [me, sum, txns] = await Promise.all([
         authApi.me().catch(() => null),
-        transactionsApi.summary().catch(() => null),
-        transactionsApi.list().catch(() => []),
+        // Same saved copies as the Budget screen (lib/offlineSync.ts).
+        cachedGet('transactions_summary', WEEK_MS, () => transactionsApi.summary()).catch(() => null),
+        cachedGet('transactions', WEEK_MS, () => transactionsApi.list(), (rows) => rows.slice(0, 50)).catch(() => null),
       ]);
       if (me) setDisplayName(me.name_display);
-      if (sum) setSummary(sum as Summary);
-      setRecent((txns as RawTxn[]) || []);
+      if (sum) setSummary(sum.data as unknown as Summary);
+      if (txns) setRecent((txns.data as RawTxn[]) || []);
+      setSavedAt(sum?.savedAt ?? txns?.savedAt ?? null);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -130,6 +136,11 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
               </Text>
             </View>
           </View>
+          {savedAt !== null && (
+            <Text style={styles.savedNote}>
+              Showing figures saved {new Date(savedAt).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' })}
+            </Text>
+          )}
         </View>
 
         {loading ? (
@@ -231,6 +242,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 }
 
 const styles = StyleSheet.create({
+  savedNote: { ...typography.bodySm, color: colors.textSecondary, marginTop: spacing.sm },
   screen: {
     flex: 1,
     backgroundColor: colors.background,

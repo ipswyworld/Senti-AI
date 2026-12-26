@@ -365,13 +365,13 @@ export const WIDGETS: Record<string, WidgetDef> = {
 // "More" section — a UX prioritization, not a permission boundary
 // (workspace/compose already enforces the real access boundary).
 export const ROLE_CATEGORY_NAV_GROUPS: Record<string, string[]> = {
-  leadership:          ['PLATFORM', 'ANALYTICS', 'FINANCE', 'TEAM & OPS'],
-  product_business:    ['ANALYTICS', 'PLATFORM', 'TOOLS'],
-  engineering:         ['INFRASTRUCTURE', 'ML & MODELS', 'TEAM & OPS'],
-  data_ml:             ['ML & MODELS', 'INFRASTRUCTURE', 'ANALYTICS'],
-  security_governance: ['SECURITY', 'COMPLIANCE', 'PLATFORM'],
-  customer_support:    ['TEAM & OPS', 'PLATFORM', 'TOOLS'],
-  finance:             ['FINANCE', 'ANALYTICS', 'COMPLIANCE'],
+  leadership:          ['PLATFORM', 'COMMAND CENTRE', 'ANALYTICS', 'FINANCE', 'TEAM & OPS'],
+  product_business:    ['COMMAND CENTRE', 'ANALYTICS', 'PLATFORM', 'TOOLS'],
+  engineering:         ['INFRASTRUCTURE', 'COMMAND CENTRE', 'ML & MODELS', 'TEAM & OPS'],
+  data_ml:             ['ML & MODELS', 'COMMAND CENTRE', 'INFRASTRUCTURE', 'ANALYTICS'],
+  security_governance: ['SECURITY', 'COMPLIANCE', 'COMMAND CENTRE', 'PLATFORM'],
+  customer_support:    ['COMMAND CENTRE', 'TEAM & OPS', 'PLATFORM', 'TOOLS'],
+  finance:             ['FINANCE', 'COMMAND CENTRE', 'ANALYTICS', 'COMPLIANCE'],
   hr:                  ['TEAM & OPS', 'PLATFORM'],
   system:              ['INFRASTRUCTURE', 'SETTINGS', 'PLATFORM'],
 };

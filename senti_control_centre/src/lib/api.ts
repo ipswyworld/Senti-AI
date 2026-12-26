@@ -506,13 +506,35 @@ export const adminApi = {
   aiCost:         () => api.get<any>('/api/v2/admin/ai-cost'),
 
   // Announcements
-  announcements:  (p?: any) => api.get<any>('/api/v2/admin/announcements', p),
-  createAnnouncement:(body: any) => api.post('/api/v2/admin/announcements', body),
+  announcements:  () => api.get<{ announcements: any[] }>('/api/v2/admin/announcements').then(r => r.announcements),
+  createAnnouncement:(a: { title: string; body: string; announcement_type: string; target_roles: string[] }) =>
+    api.post('/api/v2/admin/announcements', a),
   deleteAnnouncement:(id: string) => api.delete(`/api/v2/admin/announcements/${id}`),
 
   // Changelog
-  changelog:      (p?: any) => api.get<any>('/api/v2/admin/changelog', p),
-  addChangelog:   (body: any) => api.post('/api/v2/admin/changelog', body),
+  changelog:      () => api.get<{ changelog: any[] }>('/api/v2/admin/changelog').then(r => r.changelog),
+  addChangelog:   (c: { version: string; title: string; change_type: string; affected_areas: string[] }) =>
+    api.post('/api/v2/admin/changelog', c),
+
+  // Command centre (core/api/src/platform_ops.rs, trust/mod.rs)
+  connectors:      () => api.get<any>('/api/v2/admin/connectors'),
+  saveConnector:   (c: any) => api.post('/api/v2/admin/connectors', c),
+  syncConnector:   (key: string) => api.post<any>(`/api/v2/admin/connectors/${encodeURIComponent(key)}/sync`),
+  deleteConnector: (key: string) => api.delete(`/api/v2/admin/connectors/${encodeURIComponent(key)}`),
+  clientErrors:    () => api.get<any>('/api/v2/admin/client-errors'),
+  ciRuns:          () => api.get<any>('/api/v2/admin/ci-runs'),
+  roadmap:         () => api.get<any>('/api/v2/admin/roadmap'),
+  addRoadmapItem:  (i: any) => api.post('/api/v2/admin/roadmap', i),
+  updateRoadmapItem: (id: string, i: any) => api.patch(`/api/v2/admin/roadmap/${id}`, i),
+  supportTickets:  () => api.get<any>('/api/v2/admin/support/tickets'),
+  updateTicket:    (id: string, t: any) => api.patch(`/api/v2/admin/support/tickets/${id}`, t),
+  dataQuality:     () => api.get<any>('/api/v2/admin/data-quality'),
+  aiQuality:       () => api.get<any>('/api/v2/admin/ai-quality'),
+  financialIntelligence: () => api.get<any>('/api/v2/admin/financial-intelligence'),
+  trustAccounts:   (maxScore: number) => api.get<any>('/api/v2/admin/trust/accounts', { max_score: maxScore }),
+  trustAccount:    (user: string) => api.get<any>(`/api/v2/admin/trust/accounts/${encodeURIComponent(user)}`),
+  adjustTrust:     (user: string, delta: number, reason: string) =>
+    api.post(`/api/v2/admin/trust/accounts/${encodeURIComponent(user)}/adjust`, { delta, reason }),
 
   // Scheduled jobs
   scheduledJobs:  () => api.get<any>('/api/v2/admin/scheduled-jobs'),

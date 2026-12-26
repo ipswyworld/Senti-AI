@@ -4,14 +4,20 @@ import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import StackNavigator from './src/navigation/StackNavigator';
 import { useStore } from './src/store/useStore';
+import { API_BASE_URL, getToken } from './src/lib/api';
 import { watchAndFlush } from './src/lib/offlineQueue';
 import { configureErrorReporter, installGlobalErrorHandler, getReactNativeRejectionTracker } from './src/lib/reportError';
 
-// Crash/error telemetry (audit A-20): console by default. Set `endpoint`
-// (no DSN or secret belongs in the repo) to also POST scrubbed events.
+// Crash/error telemetry (audit A-20): the console, and the gateway's own
+// /api/v2/client-errors once someone is signed in.
 configureErrorReporter({
   app: 'senti-mobile-business',
-  endpoint: null,
+  endpoint: `${API_BASE_URL}/api/v2/client-errors`,
+  fetchImpl: async (url, init) => {
+    const token = await getToken();
+    if (!token) return undefined;
+    return fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
+  },
   getContext: () => ({ authenticated: useStore.getState().isAuthenticated }),
 });
 installGlobalErrorHandler(undefined, getReactNativeRejectionTracker());

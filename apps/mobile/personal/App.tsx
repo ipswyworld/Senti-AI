@@ -6,6 +6,8 @@ import StackNavigator from './src/navigation/StackNavigator';
 import OfflineBanner from './src/components/OfflineBanner';
 import { useStore } from './src/store/useStore';
 import Config from 'react-native-config';
+import { API_BASE_URL, getToken } from './src/lib/api';
+import { watchSync } from './src/lib/offlineSync';
 import {
   configureErrorReporter,
   installGlobalErrorHandler,
@@ -13,11 +15,21 @@ import {
 } from './src/lib/reportError';
 
 // Crash/error telemetry (audit A-20). No vendor SDK and no DSN in the
-// repo: errors go to the console, and to ERROR_REPORT_URL (react-native-
-// config, from .env at build time) only when that is set.
+// repo: errors go to the console and to the gateway's own
+// /api/v2/client-errors, which needs a session, so nothing is sent before
+// sign-in. ERROR_REPORT_URL (react-native-config, from .env at build
+// time) sends them elsewhere instead, without the session token.
+const errorReportUrl: string | undefined = (Config as any).ERROR_REPORT_URL;
+
 configureErrorReporter({
   app: 'senti-mobile-personal',
-  endpoint: (Config as any).ERROR_REPORT_URL || null,
+  endpoint: errorReportUrl || `${API_BASE_URL}/api/v2/client-errors`,
+  fetchImpl: async (url, init) => {
+    if (errorReportUrl) return fetch(url, init);
+    const token = await getToken();
+    if (!token) return undefined;
+    return fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
+  },
   getContext: () => ({ authenticated: useStore.getState().isAuthenticated }),
 });
 installGlobalErrorHandler(undefined, getReactNativeRejectionTracker());
@@ -56,6 +68,8 @@ try {
 
 export default function App() {
   const isLoading = useStore((state) => state.isLoading);
+
+  useEffect(() => watchSync(), []);
 
   useEffect(() => {
     if (!isLoading && RNBootSplash) {

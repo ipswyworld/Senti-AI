@@ -8,6 +8,7 @@ import { callsTo, jsonResponse, mockFetch } from '../../test-utils/fetch.js';
 
 const workspaceRoutes = {
   '/api/v2/auth/me': { tenant_id: 'tenant-1' },
+  '/api/v2/auth/workspaces': { workspaces: [{ tenant_id: 'tenant-1', tier: 'business', name: 'Baraka Hardware', role: 'accountant', is_active: true }] },
   '/api/v2/approvals': { approvals: [] },
   '/api/v2/workspace/entities': [],
 };
@@ -56,6 +57,9 @@ describe('Senti Business: signed out', () => {
 
     expect(await screen.findByRole('button', { name: /sign out/i })).toBeInTheDocument();
     expect(document.cookie).toContain('senti_business_token=real-jwt');
+    // The sidebar names the caller's own workspace and role (it used to show an invented SACCO and "Treasurer")
+    expect(await screen.findByText('Baraka Hardware')).toBeInTheDocument();
+    expect(screen.getByText('Accountant')).toBeInTheDocument();
     await waitFor(() => expect(callsTo(fetchMock, '/api/v2/auth/me').length).toBeGreaterThan(0));
     expect(callsTo(fetchMock, '/api/v2/auth/me')[0][1].headers.Authorization).toBe('Bearer real-jwt');
   });
@@ -67,6 +71,7 @@ describe('Senti Business: signed out', () => {
     await user.click(screen.getByRole('button', { name: /^register$/i }));
     await user.clear(screen.getByLabelText(/organization name/i));
     await user.type(screen.getByLabelText(/organization name/i), 'Test SACCO');
+    await user.type(screen.getByLabelText(/admin name/i), 'Test Admin');
     await user.type(screen.getByLabelText(/business email/i), 'dup@sacco.co.ke');
     await user.click(screen.getByRole('button', { name: /register organization/i }));
     expect(await screen.findByText(/email already registered/i)).toBeInTheDocument();

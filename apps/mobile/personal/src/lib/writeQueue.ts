@@ -206,6 +206,11 @@ export function createWriteQueue(opts: WriteQueueOptions) {
     });
   }
 
+  // Sign-out: queued bodies hold amounts and descriptions, so nothing may stay on the device.
+  async function clear(): Promise<void> {
+    await locked(() => storage.removeItem(storageKey));
+  }
+
   function buildBody(item: PendingWrite): string | undefined {
     if (item.body === undefined) return undefined;
     if (item.body && typeof item.body === 'object' && !Array.isArray(item.body)) {
@@ -332,7 +337,7 @@ export function createWriteQueue(opts: WriteQueueOptions) {
     return flushing;
   }
 
-  return { enqueue, flush, snapshot, discardFailed, retryFailed };
+  return { enqueue, flush, snapshot, discardFailed, retryFailed, clear };
 }
 
 export type WriteQueue = ReturnType<typeof createWriteQueue>;

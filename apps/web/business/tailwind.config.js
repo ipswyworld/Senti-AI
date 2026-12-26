@@ -8,17 +8,17 @@ export default {
     extend: {
       colors: {
         primary: "#1E3A5F",
-        accent: "#3B82F6",
+        accent: "#2563EB",
         secondary: "#6366F1",
         background: "#EEF2FF",
         surface: "#FFFFFF",
-        success: "#059669",
-        warning: "#D97706",
+        success: "#047857",
+        warning: "#B45309",
         danger: "#DC2626",
         textMain: "#1E293B",
-        textMuted: "#64748B",
+        textMuted: "#56657A",
         sidebar: "#1E293B",
-        sidebarActive: "#3B82F6",
+        sidebarActive: "#2563EB",
         border: "#E2E8F0",
       },
       fontFamily: {

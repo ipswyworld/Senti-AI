@@ -19,7 +19,7 @@ export default function Changelog() {
   });
 
   const addMut = useMutation({
-    mutationFn: () => adminApi.addChangelog({ version, change_text: changeText }),
+    mutationFn: () => adminApi.addChangelog({ version, title: changeText, change_type: 'feature', affected_areas: [] }),
     onSuccess: () => {
       addNotif({ type: 'success', title: 'Changelog Added', message: `Version ${version} logged successfully.` });
       setVersion('');
@@ -63,8 +63,8 @@ export default function Changelog() {
         loading={isLoading}
         columns={[
           { key: 'version', header: 'Version Tag', type: 'text', sortable: true },
-          { key: 'change_text', header: 'Release Summary', type: 'text' },
-          { key: 'created_at', header: 'Release Time', type: 'date', sortable: true },
+          { key: 'title', header: 'Release Summary', type: 'text' },
+          { key: 'deployed_at', header: 'Release Time', type: 'date', sortable: true },
         ]}
       />
     </>

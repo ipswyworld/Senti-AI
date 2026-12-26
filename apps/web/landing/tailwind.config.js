@@ -19,7 +19,7 @@ export default {
         surfaceBorder: "#D3E2DE",
         ink: "#15211E",
         inkMuted: "#4A5D58",
-        inkFaint: "#7C8F8A",
+        inkFaint: "#5C6F6A",
         primary: "#0E6B5C",
         primaryDeep: "#0A4F44",
         primaryTint: "#DBEFEA",

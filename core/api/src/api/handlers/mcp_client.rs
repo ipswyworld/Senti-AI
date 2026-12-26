@@ -40,7 +40,7 @@ pub async fn call_tool_direct(
         &state.redis,
     ).await;
 
-    let tool = tools.into_iter().find(|t| t.tool_name == input.tool_name)
+    let tool = tools.into_iter().find(|t| t.tool_name == input.tool_name && t.server_name == input.server_name)
         .ok_or_else(|| AppError::NotFound(format!("MCP tool '{}' not found or inactive", input.tool_name)))?;
 
     // 2. Call the tool

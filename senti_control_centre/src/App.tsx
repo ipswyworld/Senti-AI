@@ -90,6 +90,17 @@ const Notifications  = React.lazy(() => import('./pages/operations/Notifications
 const Announcements  = React.lazy(() => import('./pages/operations/Announcements'));
 const Changelog      = React.lazy(() => import('./pages/operations/Changelog'));
 
+// Command centre
+const Connectors = React.lazy(() => import('./pages/command/Connectors'));
+const Releases = React.lazy(() => import('./pages/command/Releases'));
+const Roadmap = React.lazy(() => import('./pages/command/Roadmap'));
+const Support = React.lazy(() => import('./pages/command/Support'));
+const DataQuality = React.lazy(() => import('./pages/command/DataQuality'));
+const AiQuality = React.lazy(() => import('./pages/command/AiQuality'));
+const FinancialIntelligence = React.lazy(() => import('./pages/command/FinancialIntelligence'));
+const TrustScores = React.lazy(() => import('./pages/command/TrustScores'));
+const Topology = React.lazy(() => import('./pages/command/Topology'));
+
 // Analytics
 const Usage          = React.lazy(() => import('./pages/analytics/Usage'));
 const Revenue        = React.lazy(() => import('./pages/analytics/Revenue'));
@@ -255,6 +266,17 @@ export default function App() {
             <Route path="operations/announcements" element={<Announcements />} />
             <Route path="operations/changelog"   element={<Changelog />} />
             
+            {/* Command centre */}
+            <Route path="command/connectors" element={<Connectors />} />
+            <Route path="command/releases" element={<Releases />} />
+            <Route path="command/roadmap" element={<Roadmap />} />
+            <Route path="command/support" element={<Support />} />
+            <Route path="command/data-quality" element={<DataQuality />} />
+            <Route path="command/ai-quality" element={<AiQuality />} />
+            <Route path="command/financial-intelligence" element={<FinancialIntelligence />} />
+            <Route path="command/trust" element={<TrustScores />} />
+            <Route path="command/topology" element={<Topology />} />
+
             {/* Analytics Section */}
             <Route path="analytics/usage"        element={<Usage />} />
             <Route path="analytics/revenue"      element={<Revenue />} />

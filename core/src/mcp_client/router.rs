@@ -30,8 +30,23 @@ pub async fn call_mcp_tool(
         .unwrap_or(&tool.tool_name)
         .to_string();
 
+    // O-6: nothing leaves unless the connection's data contract allows these fields.
+    let terms = match super::contract::check(tool.connection_id, &arguments, pg).await {
+        Ok(t) => t,
+        Err(reason) => {
+            return McpToolCallResult {
+                tool_name:   tool.tool_name.clone(),
+                server_name: tool.server_name.clone(),
+                output:      serde_json::Value::Null,
+                latency_ms:  start.elapsed().as_millis() as u64,
+                success:     false,
+                error:       Some(reason),
+            };
+        }
+    };
+
     // Build JSON-RPC 2.0 request
-    let rpc_request = serde_json::json!({
+    let mut rpc_request = serde_json::json!({
         "jsonrpc": "2.0",
         "method":  "tools/call",
         "id":      1,
@@ -40,6 +55,9 @@ pub async fn call_mcp_tool(
             "arguments": arguments,
         }
     });
+    if let Some(terms) = terms {
+        rpc_request["params"]["_meta"] = serde_json::json!({ "ai.senti/data-contract": terms });
+    }
 
     let client = match reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(30))

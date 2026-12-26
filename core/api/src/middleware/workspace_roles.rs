@@ -112,6 +112,9 @@ const WORKSPACE_ROLE_ROUTES: &[(&str, &str, &str)] = &[
     ("PATCH", "/api/v2/countercheck/findings/:id", MANAGER),
     ("POST", "/api/v2/countercheck/findings/:id/fix", ACCOUNTANT),
     ("POST", "/api/v2/countercheck/assess", ACCOUNTANT),
+    // records: the rest is open to members, with confidential records limited in the handlers
+    ("DELETE", "/api/v2/records/:id", ADMIN),
+    ("POST", "/api/v2/records/:id/hold", ADMIN),
     // A-49 (owner decision 2026-12-18: owner/admin writes, members read). Each handler already confines the record
     // to the caller's workspace; this adds who inside the workspace may change it. Reads and use stay open to
     // members: listing units and their members, plugin history, invoking or testing a studio agent.
@@ -130,6 +133,8 @@ const WORKSPACE_ROLE_ROUTES: &[(&str, &str, &str)] = &[
     ("DELETE", "/api/v2/mcp/connections/:id", ADMIN),
     ("POST", "/api/v2/mcp/connections/:id/discover", ADMIN),
     ("POST", "/api/v2/mcp/connections/:id/permissions", ADMIN),
+    ("PUT", "/api/v2/mcp/connections/:id/contract", ADMIN),
+    ("GET", "/api/v2/business/fx-impact", MANAGER),
     //   plugins (third-party code installed into the workspace)
     ("POST", "/api/v2/plugins", ADMIN),
     ("PATCH", "/api/v2/plugins/:id", ADMIN),

@@ -55,12 +55,12 @@ function LoginScreen({ onAuthed }) {
         {mode === 'register' && (
           <>
             <div>
-              <label htmlFor="inst-org-name" className="text-xs text-textMuted block mb-1">Institution name</label>
+              <label htmlFor="inst-org-name" className="text-xs text-textMutedOnDark block mb-1">Institution name</label>
               <input id="inst-org-name" value={orgName} onChange={(e) => setOrgName(e.target.value)} required
                 className="w-full bg-sidebar border border-border-strong/30 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-gold" />
             </div>
             <div>
-              <label htmlFor="inst-name" className="text-xs text-textMuted block mb-1">Your name</label>
+              <label htmlFor="inst-name" className="text-xs text-textMutedOnDark block mb-1">Your name</label>
               <input id="inst-name" value={name} onChange={(e) => setName(e.target.value)} required
                 className="w-full bg-sidebar border border-border-strong/30 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-gold" />
             </div>
@@ -68,12 +68,12 @@ function LoginScreen({ onAuthed }) {
         )}
 
         <div>
-          <label htmlFor="inst-email" className="text-xs text-textMuted block mb-1">Email</label>
+          <label htmlFor="inst-email" className="text-xs text-textMutedOnDark block mb-1">Email</label>
           <input id="inst-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required
             className="w-full bg-sidebar border border-border-strong/30 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-gold" />
         </div>
 
-        {error && <div className="text-danger text-xs">{error}</div>}
+        {error && <div className="text-red-400 text-xs">{error}</div>}
 
         <button type="submit" disabled={loading}
           className="w-full bg-gold hover:bg-gold-light text-sidebar font-semibold rounded-lg py-2.5 text-sm transition disabled:opacity-50">
@@ -81,7 +81,7 @@ function LoginScreen({ onAuthed }) {
         </button>
 
         <button type="button" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
-          className="w-full text-textMuted text-xs hover:text-white transition">
+          className="w-full text-textMutedOnDark text-xs hover:text-white transition">
           {mode === 'login' ? "New institution? Register" : 'Already registered? Sign in'}
         </button>
       </form>
@@ -586,13 +586,13 @@ function AppShell({ onLogout }) {
         <nav className="flex-1 py-3">
           {NAV.map((n) => (
             <button key={n.key} onClick={() => setPage(n.key)}
-              className={`w-full text-left px-5 py-2.5 text-sm transition ${page === n.key ? 'bg-white/10 text-gold font-semibold' : 'text-textMuted hover:text-white'}`}>
+              className={`w-full text-left px-5 py-2.5 text-sm transition ${page === n.key ? 'bg-white/10 text-gold font-semibold' : 'text-textMutedOnDark hover:text-white'}`}>
               {n.label}
             </button>
           ))}
         </nav>
         <div className="px-5 py-4 border-t border-white/10">
-          <button onClick={onLogout} className="text-textMuted text-xs hover:text-white transition">Sign out</button>
+          <button onClick={onLogout} className="text-textMutedOnDark text-xs hover:text-white transition">Sign out</button>
         </div>
       </aside>
 
