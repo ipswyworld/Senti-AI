@@ -97,11 +97,11 @@ const STYLE = `
     --muted:     #5A6462;
     --radius:    10px;
     /* Tier colors */
-    --personal:  #059669;
+    --personal:  #047857;
     --business:  #2563EB;
     --inst:      #9A6700;
     /* Section accents */
-    --tools:     #059669;
+    --tools:     #047857;
     --skills:    #6D4FD6;
     --mcp:       #C2410C;
     --integrations: #2563EB;
@@ -124,15 +124,15 @@ const STYLE = `
   .back-btn     { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; padding: 6px 12px; border-radius: 7px; border: 1px solid var(--border); background: transparent; font-family: inherit; transition: all 0.15s; }
   .back-btn:hover { color: var(--text-b); border-color: var(--border-2); }
   .mp-brand     { display: flex; align-items: center; gap: 8px; }
-  .mp-brand-icon{ width: 26px; height: 26px; background: linear-gradient(135deg, #3B7FFF, #7C5FFF); border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+  .mp-brand-icon{ width: 26px; height: 26px; background: linear-gradient(135deg, #2563EB, #6D4FD6); border-radius: 6px; display: flex; align-items: center; justify-content: center; }
   .mp-brand-icon span { font-family: "Plus Jakarta Sans", sans-serif; font-size: 12px; font-weight: 800; color: white; }
   .mp-brand-name{ font-family: "Plus Jakarta Sans", sans-serif; font-size: 15px; font-weight: 700; color: var(--text-b); }
-  .mp-brand-sub { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: rgba(124,95,255,0.15); border: 1px solid rgba(124,95,255,0.3); color: #7C5FFF; letter-spacing: 0.08em; }
+  .mp-brand-sub { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: rgba(124,95,255,0.15); border: 1px solid rgba(124,95,255,0.3); color: #5B3FC4; letter-spacing: 0.08em; }
   .topbar-right { display: flex; align-items: center; gap: 10px; }
 
   /* ── SEARCH ── */
   .search-bar { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 16px; width: 360px; transition: border-color 0.15s; }
-  .search-bar:focus-within { border-color: #7C5FFF; box-shadow: 0 0 0 3px rgba(124,95,255,0.1); }
+  .search-bar:focus-within { border-color: #6D4FD6; box-shadow: 0 0 0 3px rgba(124,95,255,0.1); }
   .search-bar input { background: transparent; border: none; outline: none; color: var(--text-b); font-family: inherit; font-size: 13px; width: 100%; }
   .search-bar input::placeholder { color: var(--muted); }
   .search-icon { color: var(--muted); font-size: 14px; flex-shrink: 0; }
@@ -156,7 +156,7 @@ const STYLE = `
   .sb-head { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 0 16px 6px; }
   .sb-item { display: flex; align-items: center; gap: 9px; padding: 7px 16px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; transition: all 0.12s; border-left: 2px solid transparent; }
   .sb-item:hover { color: var(--text-b); background: var(--surface-2); }
-  .sb-item.active { color: var(--text-b); background: var(--surface-2); border-left-color: var(--section-color, #7C5FFF); }
+  .sb-item.active { color: var(--text-b); background: var(--surface-2); border-left-color: var(--section-color, #6D4FD6); }
   .sb-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--section-color, var(--muted)); flex-shrink: 0; }
   .sb-count { margin-left: auto; font-size: 10px; font-family: "JetBrains Mono", monospace; color: var(--muted); }
   .sb-item.active .sb-count { color: inherit; }
@@ -167,7 +167,7 @@ const STYLE = `
 
   /* ── HERO BANNER ── */
   .hero-banner { background: linear-gradient(135deg, rgba(124,95,255,0.12), rgba(59,127,255,0.08), rgba(0,200,150,0.06)); border: 1px solid rgba(124,95,255,0.2); border-radius: 14px; padding: 28px 32px; margin-bottom: 28px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 24px; }
-  .hero-tag    { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #7C5FFF; margin-bottom: 8px; }
+  .hero-tag    { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6D4FD6; margin-bottom: 8px; }
   .hero-title  { font-family: "Plus Jakarta Sans", sans-serif; font-size: 26px; font-weight: 800; color: var(--text-b); margin-bottom: 6px; }
   .hero-sub    { font-size: 13px; color: var(--muted); line-height: 1.6; max-width: 500px; }
   .hero-stats  { display: flex; flex-direction: column; gap: 8px; text-align: right; }
@@ -212,18 +212,18 @@ const STYLE = `
   .card-price.free { color: var(--personal); }
   .card-period { font-size: 9px; color: var(--muted); }
   .card-action { font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: 6px; border: none; cursor: pointer; font-family: inherit; transition: all 0.12s; }
-  .btn-add    { background: var(--card-accent, #7C5FFF); color: white; }
+  .btn-add    { background: var(--card-accent, #6D4FD6); color: white; }
   .btn-add:hover { opacity: 0.9; }
   .btn-added  { background: rgba(0,200,150,0.15); color: var(--personal); border: 1px solid rgba(0,200,150,0.3); }
-  .btn-connect { background: rgba(255,107,53,0.15); color: #FF6B35; border: 1px solid rgba(255,107,53,0.3); }
-  .btn-upgrade { background: rgba(200,160,0,0.15); color: var(--inst); border: 1px solid rgba(200,160,0,0.3); }
+  .btn-connect { background: rgba(255,107,53,0.15); color: #9A3412; border: 1px solid rgba(255,107,53,0.3); }
+  .btn-upgrade { background: rgba(200,160,0,0.15); color: #7A5200; border: 1px solid rgba(200,160,0,0.3); }
   .btn-coming { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); cursor: not-allowed; }
 
   /* ── TIER BADGE ── */
   .tier-badge { position: absolute; top: 12px; right: 12px; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 4px; letter-spacing: 0.06em; text-transform: uppercase; }
   .tier-badge.personal { background: rgba(0,200,150,0.12); color: var(--personal); border: 1px solid rgba(0,200,150,0.2); }
   .tier-badge.business  { background: rgba(59,127,255,0.12); color: var(--business); border: 1px solid rgba(59,127,255,0.2); }
-  .tier-badge.institutional { background: rgba(200,160,0,0.12); color: var(--inst); border: 1px solid rgba(200,160,0,0.2); }
+  .tier-badge.institutional { background: rgba(200,160,0,0.12); color: #7A5200; border: 1px solid rgba(200,160,0,0.2); }
   .activated-badge { position: absolute; top: 12px; left: 12px; width: 7px; height: 7px; border-radius: 50%; background: var(--personal); box-shadow: 0 0 8px var(--personal); }
 
   /* ── MCP CARD (special) ── */
@@ -281,7 +281,7 @@ const STYLE = `
 
   /* ── BTN ── */
   .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.12s; border: none; font-family: inherit; }
-  .btn-primary { background: #7C5FFF; color: white; }
+  .btn-primary { background: #6D4FD6; color: white; }
   .btn-ghost   { background: transparent; color: var(--muted); border: 1px solid var(--border); }
   .btn-ghost:hover { color: var(--text-b); border-color: var(--border-2); }
 
@@ -296,14 +296,14 @@ const STYLE = `
 
 // ── SECTION CONFIG ─────────────────────────────────────────────
 const SECTIONS = [
-  { id:"featured",     label:"Featured",        color:"#7C5FFF",  icon:"S" },
-  { id:"tools",        label:"Tools",           color:"#00C896",  icon:"T" },
-  { id:"skills",       label:"Skills",          color:"#7C5FFF",  icon:"Sk" },
-  { id:"mcp",          label:"MCP Connectors",  color:"#FF6B35",  icon:"M" },
-  { id:"integrations", label:"Integrations",    color:"#3B7FFF",  icon:"I" },
-  { id:"templates",    label:"Templates",       color:"#00B8D4",  icon:"Tp" },
-  { id:"packs",        label:"Industry Packs",  color:"#C8A000",  icon:"P" },
-  { id:"data_feeds",   label:"Data Feeds",      color:"#FF3B6B",  icon:"D" },
+  { id:"featured",     label:"Featured",        color:"#6D4FD6",  icon:"S" },
+  { id:"tools",        label:"Tools",           color:"#047857",  icon:"T" },
+  { id:"skills",       label:"Skills",          color:"#6D4FD6",  icon:"Sk" },
+  { id:"mcp",          label:"MCP Connectors",  color:"#C2410C",  icon:"M" },
+  { id:"integrations", label:"Integrations",    color:"#2563EB",  icon:"I" },
+  { id:"templates",    label:"Templates",       color:"#0E7C93",  icon:"Tp" },
+  { id:"packs",        label:"Industry Packs",  color:"#9A6700",  icon:"P" },
+  { id:"data_feeds",   label:"Data Feeds",      color:"#BE185D",  icon:"D" },
 ];
 
 const CATEGORIES = {
@@ -314,13 +314,13 @@ const CATEGORIES = {
 };
 
 
-const SECTION_COLORS = { tools:"#00C896", skills:"#7C5FFF", mcp:"#FF6B35", integrations:"#3B7FFF", templates:"#00B8D4", packs:"#C8A000", data_feeds:"#FF3B6B", featured:"#7C5FFF" };
+const SECTION_COLORS = { tools:"#047857", skills:"#6D4FD6", mcp:"#C2410C", integrations:"#2563EB", templates:"#0E7C93", packs:"#9A6700", data_feeds:"#BE185D", featured:"#6D4FD6" };
 
 const ItemCard = ({ item, onActivate, userTier }) => {
   const tierRank  = { personal:1, business:2, institutional:3 };
   const canAccess = tierRank[userTier] >= tierRank[item.tier];
   const isActivated = item.activated;
-  const sectionColor = SECTION_COLORS[item.section] || "#7C5FFF";
+  const sectionColor = SECTION_COLORS[item.section] || "#6D4FD6";
 
   const getActionLabel = () => {
     if (item.type === "mcp") return isActivated ? "Connected" : "Connect";
@@ -551,7 +551,7 @@ export default function App() {
         name: item.name,
         tagline: item.tagline || "",
         icon: item.icon_url || "📦",
-        color: SECTION_COLORS[item.section_id] || "#7C5FFF",
+        color: SECTION_COLORS[item.section_id] || "#6D4FD6",
         tier: item.min_tier,
         price: item.is_free ? "Free" : item.pricing_model === "included" ? "Included" : "Addon",
         installs: item.install_count,
@@ -684,7 +684,7 @@ export default function App() {
         <aside className="sidebar">
           <div className="sb-section">
             <h3 className="sb-head">Sections</h3>
-            <div className={`sb-item ${activeSection === "all" ? "active" : ""}`} onClick={() => { setActiveSection("all"); setActiveCategory("all"); }} style={{ "--section-color": "#7C5FFF" }}>
+            <div className={`sb-item ${activeSection === "all" ? "active" : ""}`} onClick={() => { setActiveSection("all"); setActiveCategory("all"); }} style={{ "--section-color": "#6D4FD6" }}>
               <div className="sb-dot" />
               <span>All Addons</span>
               <span className="sb-count">{items.length}</span>
@@ -754,7 +754,7 @@ export default function App() {
             <section style={{ marginBottom: "28px" }}>
               <div className="section-hdr">
                 <div className="section-title-wrap">
-                  <div className="section-dot" style={{ backgroundColor: "#7C5FFF" }} />
+                  <div className="section-dot" style={{ backgroundColor: "#6D4FD6" }} />
                   <h2 className="section-title">Featured Addons</h2>
                 </div>
               </div>
@@ -782,7 +782,7 @@ export default function App() {
           <section>
             <div className="section-hdr">
               <div className="section-title-wrap">
-                <div className="section-dot" style={{ backgroundColor: SECTION_COLORS[activeSection] || "#7C5FFF" }} />
+                <div className="section-dot" style={{ backgroundColor: SECTION_COLORS[activeSection] || "#6D4FD6" }} />
                 <h2 className="section-title">
                   {activeSection === "all" ? "All Capabilities" : SECTIONS.find(s => s.id === activeSection)?.label}
                 </h2>
@@ -873,7 +873,7 @@ export default function App() {
                 <button type="button" className="btn btn-ghost" onClick={() => setMcpConfigItem(null)}>
                   Cancel
                 </button>
-                <button type="submit" className="btn btn-primary" style={{ backgroundColor: "#FF6B35" }}>
+                <button type="submit" className="btn btn-primary" style={{ backgroundColor: "#C2410C" }}>
                   Connect Server
                 </button>
               </div>
