@@ -120,9 +120,10 @@ static OVERRIDE_REGISTRY: Lazy<HashMap<String, AgentOverride>> = Lazy::new(|| {
 async fn template_context_prefix(pg: &sqlx::PgPool, tenant_id: &str) -> Option<String> {
     use sqlx::Row;
     let row = sqlx::query(
-        "SELECT c.terminology, c.ai_domain_hints \
+        // Resolved: a child template also carries its parents' words and hints.
+        "SELECT r.terminology, r.ai_domain_hints \
          FROM tenant_workspace_config w \
-         JOIN business_template_catalog c ON c.template_key = w.template_type \
+         CROSS JOIN LATERAL resolve_business_template(w.template_type) r \
          WHERE w.tenant_id = $1"
     )
     .bind(tenant_id)

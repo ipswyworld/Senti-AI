@@ -144,6 +144,8 @@ const WORKSPACE_ROLE_ROUTES: &[(&str, &str, &str)] = &[
     ("POST", "/api/v2/plugins/:id/publish", ADMIN),
     //   workspace settings (template, features, theme)
     ("PATCH", "/api/v2/workspace/config", ADMIN),
+    ("POST", "/api/v2/workspace/apply-template", ADMIN),
+    ("POST", "/api/v2/workspace/layout-presets/:preset_key/apply", ADMIN),
 ];
 
 /// The minimum workspace role this request needs, or None when any member (or the handler itself) decides.
