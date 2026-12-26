@@ -3,6 +3,7 @@ import { View, Text, ScrollView, SafeAreaView, TouchableOpacity, StatusBar, Refr
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../theme/colors';
 import { useStore } from '../store/useStore';
+import { savedLabel } from '../lib/savedReads';
 import MetricCard from '../components/MetricCard';
 
 // Real gap closed (task #248): dashboardMetrics/recentActivity were a
@@ -15,6 +16,8 @@ export default function DashboardScreen() {
   const userNameDisplay = useStore((state) => state.userNameDisplay);
   const totalOutstandingMadeni = useStore((state) => state.totalOutstandingMadeni);
   const capacity = useStore((state) => state.capacity);
+  const dashboardSavedAt = useStore((state) => state.dashboardSavedAt);
+  const dashboardError = useStore((state) => state.dashboardError);
   const dashboardLoading = useStore((state) => state.dashboardLoading);
   const loadDashboard = useStore((state) => state.loadDashboard);
   const approvals = useStore((state) => state.approvals);
@@ -62,10 +65,17 @@ export default function DashboardScreen() {
           </View>
         )}
 
+        {dashboardError && (
+          <Text className="text-xs font-semibold" style={{ color: Colors.danger }} accessibilityRole="alert">{dashboardError}</Text>
+        )}
+        {dashboardSavedAt !== null && (
+          <Text className="text-xs" style={{ color: Colors.textMuted }}>{savedLabel(dashboardSavedAt)}</Text>
+        )}
+
         <View className="flex-row flex-wrap justify-between gap-y-4">
           <MetricCard
             label="Outstanding Madeni"
-            value={`KES ${totalOutstandingMadeni.toLocaleString()}`}
+            value={totalOutstandingMadeni === null ? '-' : `KES ${totalOutstandingMadeni.toLocaleString()}`}
             trend={0}
             trendDirection="flat"
             icon="trending-up"

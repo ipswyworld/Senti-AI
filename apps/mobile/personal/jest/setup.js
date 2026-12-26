@@ -15,6 +15,8 @@ jest.mock('react-native-keychain', () => {
     __store: store,
   };
 });
+// Node already has crypto.getRandomValues; the package's native side does not exist here.
+jest.mock('react-native-get-random-values', () => ({}));
 jest.mock('@react-native-community/netinfo', () =>
   require('@react-native-community/netinfo/jest/netinfo-mock.js'),
 );

@@ -36,6 +36,16 @@ describe('auth', () => {
     expect(useStore.getState()).toMatchObject({ isAuthenticated: true, tenantId: 'ten', userNameDisplay: 'Acme Ltd' });
   });
 
+  it('opening the app without a connection keeps the session and the saved name', async () => {
+    await AsyncStorage.setItem(TOKEN, 't');
+    installFakeApi({ 'GET /api/v2/auth/me': { body: { tenant_id: 'ten', name_display: 'Acme Ltd' } } });
+    await useStore.getState().bootstrap();
+    useStore.setState({ isAuthenticated: false, tenantId: null });
+    installFakeApi({ 'GET /api/v2/auth/me': 503 });
+    await useStore.getState().bootstrap();
+    expect(useStore.getState()).toMatchObject({ isAuthenticated: true, tenantId: 'ten' });
+  });
+
   it('bootstrap with an expired token clears it', async () => {
     await AsyncStorage.setItem(TOKEN, 'old');
     installFakeApi({ 'GET /api/v2/auth/me': 401 });
@@ -134,6 +144,20 @@ describe('dashboard', () => {
   it('survives both endpoints failing', async () => {
     installFakeApi({ 'GET /api/v2/workspace/entities': 500, 'GET /api/v2/workspace/capacity': 500 });
     await useStore.getState().loadDashboard();
-    expect(useStore.getState()).toMatchObject({ totalOutstandingMadeni: 0, capacity: null, dashboardLoading: false });
+    expect(useStore.getState()).toMatchObject({ totalOutstandingMadeni: null, capacity: null, dashboardLoading: false });
+    expect(useStore.getState().dashboardError).toBeTruthy();
+  });
+
+  it('shows the last figures, dated, when the server cannot be reached', async () => {
+    await AsyncStorage.setItem(TOKEN, 't');
+    installFakeApi({
+      'GET /api/v2/workspace/entities': { body: [{ custom_attributes: { balance_owed: 500 } }] },
+      'GET /api/v2/workspace/capacity': { body: { resources: [] } },
+    });
+    await useStore.getState().loadDashboard();
+    expect(useStore.getState().dashboardSavedAt).toBeNull();
+    installFakeApi({ 'GET /api/v2/workspace/entities': 503, 'GET /api/v2/workspace/capacity': 503 });
+    await useStore.getState().loadDashboard();
+    expect(useStore.getState()).toMatchObject({ totalOutstandingMadeni: 500, dashboardError: null, dashboardSavedAt: expect.any(Number) });
   });
 });
