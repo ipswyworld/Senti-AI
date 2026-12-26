@@ -72,7 +72,7 @@ semver      = { version = "1",  features = ["serde"] }
 async-trait = { version = "0.1" }
 once_cell   = { version = "1" }
 rand        = { version = "0.8" }
-deadpool-redis = "0.14"
+deadpool-redis = "0.23"
 senti-chronos = { path = "platform/chronos" }
 senti-geography-truth = { path = "platform/geography_truth" }
 senti-identity-truth = { path = "platform/identity_truth" }
