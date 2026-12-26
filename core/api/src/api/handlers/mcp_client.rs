@@ -18,12 +18,16 @@ pub async fn list_available_tools(
     State(state): State<AppState>,
     auth:         AuthUser,
 ) -> Result<Json<Vec<crate::mcp_client::loader::McpTool>>, AppError> {
-    let tools = crate::mcp_client::loader::load_mcp_tools(
+    let mut tools = crate::mcp_client::loader::load_mcp_tools(
         &auth.user_hash,
         auth.tenant_id.as_deref(),
         &state.pg,
         &state.redis,
     ).await;
+    // This list used to carry each connection's token to every member of the workspace.
+    for tool in &mut tools {
+        tool.access_token = None;
+    }
     Ok(Json(tools))
 }
 

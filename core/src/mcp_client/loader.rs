@@ -15,6 +15,7 @@ pub struct McpTool {
     pub description:   String,
     pub input_schema:  serde_json::Value,
     pub auth_type:     String,
+    /// Sealed (secret.rs); opened only when a request is sent.
     pub access_token:  Option<String>,
 }
 

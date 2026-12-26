@@ -130,6 +130,7 @@ const WORKSPACE_ROLE_ROUTES: &[(&str, &str, &str)] = &[
     ("DELETE", "/api/v2/studio/agents/:id", ADMIN),
     //   MCP connections (outside servers the workspace's agents can call, and which of their tools they may use)
     ("POST", "/api/v2/mcp/connections", ADMIN),
+    ("POST", "/api/v2/marketplace/connect-mcp", ADMIN),
     ("DELETE", "/api/v2/mcp/connections/:id", ADMIN),
     ("POST", "/api/v2/mcp/connections/:id/discover", ADMIN),
     ("POST", "/api/v2/mcp/connections/:id/permissions", ADMIN),

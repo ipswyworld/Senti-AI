@@ -285,6 +285,17 @@ impl EnvelopeEncryption {
     }
 }
 
+/// MCP connection tokens (senti_core::mcp_client::secret) are sealed with the same per-tenant keys.
+#[async_trait::async_trait]
+impl senti_core::mcp_client::secret::TokenCipher for EnvelopeEncryption {
+    async fn encrypt(&self, scope: &str, plaintext: &str) -> std::result::Result<String, String> {
+        EnvelopeEncryption::encrypt(self, scope, plaintext).await.map_err(|e| e.to_string())
+    }
+    async fn decrypt(&self, scope: &str, ciphertext: &str) -> std::result::Result<String, String> {
+        EnvelopeEncryption::decrypt(self, scope, ciphertext).await.map_err(|e| e.to_string())
+    }
+}
+
 /// Global singleton — initialized at startup from MASTER_ENCRYPTION_KEY env var
 pub type EncryptionState = Arc<EnvelopeEncryption>;
 
