@@ -420,6 +420,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Background loops work across tenants: they get the state with the owner pool as `pg` (identical to `state`
     // unless DB_ENFORCE_RLS is on).
     let bg_state = { let mut s = state.clone(); s.pg = s.pg_owner.clone(); s };
+    // A-63: strip tools no tenant agent may hold from studio agents saved before the rule existed (one pass).
+    tokio::spawn(ai_studio::sweep_disallowed_studio_tools(state.pg_owner.clone()));
     tokio::spawn(scheduled_goals::run_scheduler_loop(bg_state.clone(), 60));
     tokio::spawn(workflows::run_workflow_scheduler_loop(bg_state.clone(), 60));
     tokio::spawn(agent_scheduler::run_agent_scheduler_loop(bg_state.clone(), 60));

@@ -1400,7 +1400,7 @@ fn execute_paye(_query: &str, inputs: &extractor::QueryInputs, rate_version: u32
          {}\n  Gross salary:      KES {:>12.2}\n\n  Deductions:\n\
          Custom progressive PAYE: KES {:>12.2}\n\
          NSSF:            KES {:>12.2}\n\
-         SHA (2.75%):     KES {:>12.2}\n\
+         SHIF (2.75%):    KES {:>12.2}\n\
          Housing Levy:    KES {:>12.2}\n\
          ------------------------------------\n\
          Total:           KES {:>12.2}\n\n\
@@ -1416,7 +1416,7 @@ fn execute_paye(_query: &str, inputs: &extractor::QueryInputs, rate_version: u32
             FeeCalculation { label: "Gross salary".to_string(), value: p, unit: "KES".to_string() },
             FeeCalculation { label: "PAYE".to_string(), value: paye, unit: "KES".to_string() },
             FeeCalculation { label: "NSSF (employee)".to_string(), value: nssf, unit: "KES".to_string() },
-            FeeCalculation { label: "SHA".to_string(), value: sha, unit: "KES".to_string() },
+            FeeCalculation { label: "SHIF".to_string(), value: sha, unit: "KES".to_string() },
             FeeCalculation { label: "Housing Levy".to_string(), value: hl, unit: "KES".to_string() },
             FeeCalculation { label: "Total deductions".to_string(), value: tot_ded, unit: "KES".to_string() },
             FeeCalculation { label: "Take-home pay".to_string(), value: net, unit: "KES".to_string() },
@@ -1838,7 +1838,7 @@ fn execute_nssf(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult
 fn execute_sha(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult {
     let gross: f64 = match inputs.income.or_else(|| inputs.amounts.first().copied()) {
         Some(v) => v,
-        None => return FeeResult::needs_data("CheckTaxSha", "I need the gross salary for SHA calculation."),
+        None => return FeeResult::needs_data("CheckTaxSha", "I need the gross salary for the SHIF calculation."),
     };
 
     let formula = match lookup_formula("sha_kenya", "CheckTaxSha") {
@@ -1861,9 +1861,9 @@ fn execute_sha(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
     let sha = out_f64(&out, "sha", "sha_kenya");
 
     let answer = format!(
-        "SHA Contribution\n\
+        "SHIF Contribution (Social Health Insurance Fund, collected by SHA)\n\
          Gross: KES {:.2}\n\
-         SHA (2.75%): KES {:.2}",
+         SHIF (2.75%): KES {:.2}",
         gross, sha
     );
 
@@ -1872,7 +1872,7 @@ fn execute_sha(inputs: &extractor::QueryInputs, rate_version: u32) -> FeeResult 
         is_complete: true,
         answer: Some(answer),
         calculations: vec![
-            FeeCalculation { label: "SHA".to_string(), value: sha, unit: "KES".to_string() },
+            FeeCalculation { label: "SHIF".to_string(), value: sha, unit: "KES".to_string() },
         ],
         formula_used: "sha_kenya".to_string(),
         rate_version,

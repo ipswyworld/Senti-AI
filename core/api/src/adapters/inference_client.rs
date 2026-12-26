@@ -336,7 +336,7 @@ fn headline_labels(intent: &str) -> &'static [&'static str] {
         "CheckTaxTot"         => &["TOT"],
         "CheckTaxVat"         => &["VAT"],
         "CheckTaxNssf"        => &["Employee NSSF"],
-        "CheckTaxSha"         => &["SHA"],
+        "CheckTaxSha"         => &["SHIF"],
         "CheckTaxHousingLevy" => &["Housing Levy"],
         "CalculateLoanEmi"    => &["Monthly EMI"],
         "BuildBudget"         => &["Remaining"],
