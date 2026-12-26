@@ -70,7 +70,7 @@ futures       = { version = "0.3" }
 jsonwebtoken  = { version = "9" }
 regex         = { workspace = true }
 aes-gcm       = { version = "0.10" }
-hkdf          = { version = "0.12" }
+hkdf          = { version = "0.13" }
 
 
 # Web Framework & Logging
