@@ -9,7 +9,7 @@ sys.path.append(str(Path(__file__).parent.parent))
 import asyncio
 from scrapers.base_scraper import BaseScraper
 from scrapers.synthetic_data import get_synthetic_document
-from pipeline.cleaner import html_to_text
+from pipeline.cleaner import to_clean_text
 from pipeline.language import detect_language
 from pipeline.relevance import is_relevant
 from pipeline.quality import score_quality
@@ -51,7 +51,7 @@ class ParliamentScraper(BaseScraper):
                     res = await self.fetch(url)
                     if res:
                         text, doc_type = res
-                        cleaned = html_to_text(text) if doc_type == "html" else text
+                        cleaned = to_clean_text(text, doc_type)
                         if cleaned and len(cleaned) >= 200:
                             lang = detect_language(cleaned)
                             domains = ["law", "tax", "banking"]
