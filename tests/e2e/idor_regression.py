@@ -12,7 +12,7 @@ checkpoints, onboarding) belongs here. Add a CASE whenever a new :id route ships
   JWT_SECRET=... DATABASE_URL=postgres://postgres:test@localhost:5544/senti BASE=http://127.0.0.1:8765 \\
     python tests/e2e/idor_regression.py
 
-Exit 1 on any cross-tenant success.
+Exit 1 on any cross-tenant success, or when nothing could be checked at all.
 """
 import os
 import sys
@@ -129,7 +129,9 @@ def main() -> int:
         print("  LEAK " + line)
     for line in skips:
         print("  SKIP " + line)
-    return 1 if leaks else 0
+    if not checked:
+        print("nothing was checked: no fixture could be created")
+    return 1 if leaks or not checked else 0
 
 
 if __name__ == "__main__":

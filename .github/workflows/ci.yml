@@ -464,10 +464,17 @@ jobs:
           pip install --quiet psycopg2-binary pyjwt
           DB_IP="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(docker compose ps -q postgres)")"
           export JWT_SECRET="$(grep '^JWT_SECRET=' .env | cut -d= -f2-)"
-          export DATABASE_URL="postgres://senti:${POSTGRES_PASSWORD}@${DB_IP}:5432/senti_v2"
+          # .env names the database (senti_db), not the compose file's fallback.
+          DB_NAME="$(grep '^POSTGRES_DB=' .env | cut -d= -f2-)"
+          export DATABASE_URL="postgres://senti:${POSTGRES_PASSWORD}@${DB_IP}:5432/${DB_NAME}"
           export BASE=http://127.0.0.1:8000
-          python tests/e2e/idor_regression.py
-          python tests/load/money_paths_load.py --n 60 --c 15
+          rc=0
+          python tests/e2e/idor_regression.py || rc=1
+          python tests/load/money_paths_load.py --n 60 --c 15 || rc=1
+          if [ "$rc" != 0 ]; then
+            docker compose -f docker-compose.yml -f docker-compose.test.yml logs --tail 200 control_plane
+          fi
+          exit "$rc"
 
       # A-08 DAST. Reports only until its first results have been read; then drop continue-on-error.
       - name: OWASP ZAP scan (informational)
