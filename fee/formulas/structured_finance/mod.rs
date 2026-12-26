@@ -8,6 +8,12 @@
 use serde::{Serialize, Deserialize};
 use senti_fee_engine::{Formula, FormulaMetadata, ValidationError, ComputeError, Explanation, Jurisdiction};
 
+/// Rounding for outputs declared as a decimal `rate` (0.0667 = 6.67%, or an exchange rate): two decimals would turn
+/// 0.0051 into 0.01, so these keep six (queue F-3).
+fn round_rate(val: f64) -> f64 {
+    (val * 1_000_000.0).round() / 1_000_000.0
+}
+
 fn round_2(val: f64) -> f64 {
     (val * 100.0).round() / 100.0
 }
@@ -121,7 +127,7 @@ impl Formula for WeightedAverageCouponFormula {
         let weighted_sum: f64 = input.balances.iter().zip(input.rates_or_terms.iter())
             .map(|(&b, &r)| b * r)
             .sum();
-        Ok(ValueOutput { value: round_2(weighted_sum / total_balance) })
+        Ok(ValueOutput { value: round_rate(weighted_sum / total_balance) })
     }
 
     fn explain(&self, _input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -342,7 +348,7 @@ impl Formula for ExcessSpreadFormula {
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
         let spread = input.weighted_average_coupon - input.note_coupon - input.servicing_fee_rate - input.expected_loss_rate;
-        Ok(ValueOutput { value: round_2(spread) })
+        Ok(ValueOutput { value: round_rate(spread) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -392,7 +398,7 @@ impl Formula for ConditionalPrepaymentRateFormula {
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
         // CPR = 1 - (1 - SMM)^12
         let cpr = 1.0 - (1.0 - input.single_monthly_mortality).powi(12);
-        Ok(ValueOutput { value: round_2(cpr) })
+        Ok(ValueOutput { value: round_rate(cpr) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -442,7 +448,7 @@ impl Formula for SingleMonthlyMortalityFormula {
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
         // SMM = 1 - (1 - CPR)^(1/12)
         let smm = 1.0 - (1.0 - input.cpr).powf(1.0 / 12.0);
-        Ok(ValueOutput { value: round_2(smm) })
+        Ok(ValueOutput { value: round_rate(smm) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -497,7 +503,7 @@ impl Formula for PsaPrepaymentModelFormula {
         let age_f = input.loan_age_months as f64;
         let base_cpr = if age_f < 30.0 { 0.002 * age_f } else { 0.06 };
         let cpr = base_cpr * (input.psa_speed / 100.0);
-        Ok(ValueOutput { value: round_2(cpr) })
+        Ok(ValueOutput { value: round_rate(cpr) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -981,7 +987,7 @@ impl Formula for DealIrrEquityTrancheFormula {
             }
             r = next_r;
         }
-        Ok(ValueOutput { value: round_2(r) })
+        Ok(ValueOutput { value: round_rate(r) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {

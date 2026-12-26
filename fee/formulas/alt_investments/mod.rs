@@ -8,6 +8,12 @@
 use serde::{Serialize, Deserialize};
 use senti_fee_engine::{Formula, FormulaMetadata, ValidationError, ComputeError, Explanation, Jurisdiction};
 
+/// Rounding for outputs declared as a decimal `rate` (0.0667 = 6.67%, or an exchange rate): two decimals would turn
+/// 0.0051 into 0.01, so these keep six (queue F-3).
+fn round_rate(val: f64) -> f64 {
+    (val * 1_000_000.0).round() / 1_000_000.0
+}
+
 fn round_2(val: f64) -> f64 {
     (val * 100.0).round() / 100.0
 }
@@ -94,7 +100,7 @@ impl Formula for VarHistoricalSimulationFormula {
         let alpha = 1.0f64 - input.confidence_level;
         let idx = ((sorted.len() as f64) * alpha).floor() as usize;
         let val = sorted.get(idx).cloned().unwrap_or(0.0);
-        Ok(ValueOutput { value: round_2(val.abs()) }) // Return loss value as positive percentage/amount
+        Ok(ValueOutput { value: round_rate(val.abs()) }) // Return loss value as positive percentage/amount
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -200,12 +206,12 @@ impl Formula for ExpectedShortfallHistoricalFormula {
         let alpha = 1.0f64 - input.confidence_level;
         let cutoff_idx = ((sorted.len() as f64) * alpha).floor() as usize;
         if cutoff_idx == 0 {
-            return Ok(ValueOutput { value: round_2(sorted[0].abs()) });
+            return Ok(ValueOutput { value: round_rate(sorted[0].abs()) });
         }
         let worst_returns = &sorted[0..cutoff_idx];
         let sum: f64 = worst_returns.iter().cloned().sum();
         let es = sum / (worst_returns.len() as f64);
-        Ok(ValueOutput { value: round_2(es.abs()) })
+        Ok(ValueOutput { value: round_rate(es.abs()) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -945,7 +951,7 @@ impl Formula for ImpliedVolatilityApproximationFormula {
         let numerator = input.call_price * (2.0 * std::f64::consts::PI).sqrt();
         let denominator = input.stock_price * input.time_to_expiry_years.sqrt();
         let vol = numerator / denominator;
-        Ok(ValueOutput { value: round_2(vol) })
+        Ok(ValueOutput { value: round_rate(vol) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {

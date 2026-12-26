@@ -1902,7 +1902,7 @@ pub struct GbmSimulationInput {
     pub time_horizon: f64,
     pub steps: u32,
     /// Leave out for the standard path, which is the same every time; give one for a different, repeatable path.
-    #[serde(default, skip_serializing_if = \"Option::is_none\")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
 }
 
@@ -1983,7 +1983,7 @@ pub struct VasicekSimulationInput {
     pub time_horizon: f64,
     pub steps: u32,
     /// Leave out for the standard path, which is the same every time; give one for a different, repeatable path.
-    #[serde(default, skip_serializing_if = \"Option::is_none\")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
 }
 
@@ -2067,7 +2067,7 @@ pub struct CirSimulationInput {
     pub time_horizon: f64,
     pub steps: u32,
     /// Leave out for the standard path, which is the same every time; give one for a different, repeatable path.
-    #[serde(default, skip_serializing_if = \"Option::is_none\")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
 }
 
@@ -2152,7 +2152,7 @@ pub struct OuSimulationInput {
     pub time_horizon: f64,
     pub steps: u32,
     /// Leave out for the standard path, which is the same every time; give one for a different, repeatable path.
-    #[serde(default, skip_serializing_if = \"Option::is_none\")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
 }
 
