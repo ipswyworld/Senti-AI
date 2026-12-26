@@ -11,6 +11,11 @@ vulnerabilities:
   - id: CVE-2026-124078
     expired_at: 2027-01-31
     statement: "A-05b: published 2026-12-23. domutils (via css-select, styling/test tooling) and plist (via simple-plist, Expo build-time config); transitive, build/test-time only, fixed only in new majors (domutils 4.1, plist 5.0.1). Same as advisory_baseline.json."
+  - id: CVE-2026-118664
+    expired_at: 2027-03-31
+    statement: "A-20: decode-uri-component 0.2.2 via @react-navigation/core > query-string 7 (mobile apps). The fixed version is ES-module only and query-string 7 loads it with require. Same entry and expiry as GHSA-qr28-fpjm-wq7f in advisory_baseline.json."
+
+secrets:
   - id: stripe-secret-token
     paths:
       - "apps/web/developer_portal/src/App.jsx"
