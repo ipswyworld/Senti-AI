@@ -13,7 +13,7 @@ python-dotenv==1.2.2
 fake-useragent==1.5.1
 jsonlines==4.0.0
 tiktoken==0.7.0
-mmh3==4.1.0
+mmh3==5.3.2
 httpx==0.29.0
 PyPDF2==3.0.1
 python-docx==1.1.2
