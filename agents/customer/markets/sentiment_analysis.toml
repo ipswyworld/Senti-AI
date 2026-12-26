@@ -9,7 +9,6 @@ responsibilities = [
     "Execute sentiment analysis tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
 ]
-skills       = ["markets.sentiment_analysis"]
 capabilities = ["can_reason","can_use_tools","can_store_memory"]
 collaborators = []
 system_prompt_ref = "prompts/markets_sentiment_analysis.md"

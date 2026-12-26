@@ -9,7 +9,6 @@ responsibilities = [
     "Execute inventory forecast tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
 ]
-skills       = ["retail.inventory_forecast"]
 capabilities = ["can_reason","can_use_tools","can_store_memory"]
 collaborators = []
 system_prompt_ref = "prompts/retail_inventory_forecast.md"

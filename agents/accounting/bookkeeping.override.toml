@@ -1,0 +1,19 @@
+# W19: the first real per-tenant override (agents/OVERRIDE_LAYER_DESIGN.md).
+#
+# Patches the base agent agents/customer/accounting/bookkeeping.toml (key accounting.bookkeeping) for ONE tenant.
+# Overrides may only NARROW what the base grants: OverrideLoader rejects at startup any override that widens a
+# permission scope or adds a tool the base scopes do not already allow.
+#
+# Tenant `senti-demo` is the demonstration workspace: its bookkeeping agent keeps the bookkeeping tools (VAT, PAYE,
+# duplicate and journal-risk checks, cash-flow sheet, word report) but not the board-level financial model or the
+# multi-step monthly-report chain, which belong to the accounting lead's agents, not day-to-day bookkeeping.
+#
+# Applied today by the hydrator: is_active, system_prompt_ref, narrow_permission_scopes, remove_tool_keys, add_tools.
+# (requires_approval, retention_days_override and extra_responsibilities are parsed but not yet applied, so this
+# file does not rely on them.)
+
+base_key = "accounting.bookkeeping"
+
+[[tenant_overrides]]
+tenant_id        = "senti-demo"
+remove_tool_keys = ["gen.excel_financial_model", "agent.monthly_report"]

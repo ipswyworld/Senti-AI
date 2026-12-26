@@ -1,10 +1,11 @@
 # registry/skills/skill_index.py
 #
-# Layer 12: was an empty pre-scaffolded folder. Real: the CHARTER's
-# "capability_registry" named sub-component, built as a real reverse
-# index over the `skills` field every one of the 404 real agent TOMLs
-# already declares - "which agents can do X" without inventing a new
-# capability taxonomy the TOMLs don't already have.
+# Layer 12: the CHARTER's "capability_registry" sub-component, a reverse index answering "which agents can do X".
+#
+# W4 (2026-12-23): it used to index the TOMLs' `skills` field, which only repeated each agent's own key (or a
+# near-copy of it) and pointed at a skills layer that is empty (agents/skills/* are fold notes). That field is gone.
+# The domain an agent works in is its `department`, so a "skill" here is a department: agents_with_skill("tax")
+# lists the tax agents. Capabilities are indexed separately, as before.
 
 import sys
 from pathlib import Path
@@ -30,8 +31,9 @@ class SkillIndex:
         self._capability_to_agents = defaultdict(list)
         for defn in iter_agent_definitions():
             agent_key = defn.get("key", "")
-            for skill in defn.get("skills", []):
-                self._skill_to_agents[skill].append(agent_key)
+            department = defn.get("department")
+            if department:
+                self._skill_to_agents[department].append(agent_key)
             for capability in defn.get("capabilities", []):
                 self._capability_to_agents[capability].append(agent_key)
         return self

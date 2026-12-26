@@ -78,8 +78,6 @@ pub struct AgentDefinition {
     pub responsibilities:  Vec<String>,
 
     #[serde(default)]
-    pub skills:            Vec<String>,        // keys into shared/skills registry
-    #[serde(default)]
     pub capabilities:      Vec<String>,        // "can_reason","can_calculate",...
     #[serde(default)]
     pub tools:             Vec<ToolBinding>,
@@ -117,7 +115,6 @@ impl AgentDefinition {
             department: department.to_string(),
             purpose: purpose.to_string(),
             responsibilities: vec![],
-            skills: vec![],
             capabilities: vec![
                 "can_reason".into(),
                 "can_use_tools".into(),
