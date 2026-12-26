@@ -148,7 +148,7 @@ prost = { version = "0.13" }
 # is a normal diamond dependency rather than a new major version being
 # introduced. rustls-tls-webpki-roots gives it TLS for wss:// without
 # depending on a system OpenSSL install.
-tokio-tungstenite = { version = "0.24", features = ["rustls-tls-webpki-roots"] }
+tokio-tungstenite = { version = "0.30", features = ["rustls-tls-webpki-roots"] }
 
 [build-dependencies]
 tonic-build = { version = "0.12" }
