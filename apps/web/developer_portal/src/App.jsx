@@ -20,7 +20,7 @@ const STYLE = `
     --teal-dim:   rgba(15,118,110,0.10);
     --teal-glow:  rgba(15,118,110,0.18);
     --blue:       #2563EB;
-    --amber:      #9A6700;
+    --amber:      #805300;
     --red:        #BE123C;
     --text:       #191E1D;
     --muted:      #5A6462;
