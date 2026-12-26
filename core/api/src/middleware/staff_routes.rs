@@ -52,6 +52,9 @@ const STAFF_ONLY_ROUTES: &[(&str, &str)] = &[
     ("POST", "/api/v2/data-catalog/:id/quality-checks"),
     ("POST", "/api/v2/data-catalog/quality-checks/:id/run"),
     ("GET", "/api/v2/data-catalog/:id/schema"),
+    // the company's own decision log (it has no tenant: any customer could read it and add to it)
+    ("GET", "/api/v2/decisions"),
+    ("POST", "/api/v2/decisions"),
     // security operations
     ("POST", "/api/v2/security/siem/run-correlation"),
     // observability: replaying another request's data

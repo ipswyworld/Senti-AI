@@ -140,7 +140,7 @@ pub async fn start_workflow(
     claims: Claims,
     Json(payload): Json<StartWorkflowPayload>,
 ) -> Result<Json<WorkflowInstanceView>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let started_by = claims.sub.clone();
 
     let registry = workflow_registry();
@@ -185,7 +185,7 @@ pub async fn advance_workflow(
     Path(instance_id): Path<Uuid>,
     Json(payload): Json<AdvanceWorkflowPayload>,
 ) -> Result<Json<WorkflowInstanceView>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let actor = claims.sub.clone();
 
     let row = sqlx::query!(
@@ -246,7 +246,7 @@ pub async fn get_workflow(
     claims: Claims,
     Path(instance_id): Path<Uuid>,
 ) -> Result<Json<WorkflowInstanceView>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let row = sqlx::query!(
         r#"SELECT definition_name, current_state FROM workflow_instances
@@ -326,7 +326,7 @@ pub async fn create_workflow_schedule(
         )));
     }
 
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let now = senti_chronos::Chronos.utc_now();
     let next_date = payload.recurrence.next_after(now.date_naive())
         .map_err(|e| AppError::Validation(format!("Invalid recurrence: {}", e)))?;
@@ -356,7 +356,7 @@ pub async fn list_workflow_schedules(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<Vec<WorkflowScheduleRow>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let rows = sqlx::query_as!(WorkflowScheduleRow,
         r#"SELECT schedule_id, tenant_id, created_by, definition_name, context_template,
                   recurrence, next_run_at, last_run_at, last_run_status, last_run_error,
@@ -375,7 +375,7 @@ pub async fn disable_workflow_schedule(
     claims: Claims,
     Path(schedule_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let result = sqlx::query!(
         r#"UPDATE workflow_schedules SET is_active = FALSE, updated_at = NOW()
            WHERE schedule_id = $1 AND tenant_id = $2"#,

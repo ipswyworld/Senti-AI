@@ -20,7 +20,7 @@ pub async fn create_unit(
     claims: Claims,
     Json(payload): Json<CreateUnitPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let unit_id = Uuid::new_v4();
     let unit_type = payload.unit_type.unwrap_or_else(|| "branch".to_string());
 
@@ -53,7 +53,7 @@ pub async fn list_units(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<Vec<serde_json::Value>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let rows = sqlx::query!(
         r#"SELECT unit_id, parent_unit_id, name, unit_type, is_active
            FROM business_units WHERE tenant_id = $1 ORDER BY name ASC"#,
@@ -75,7 +75,7 @@ pub async fn deactivate_unit(
     Path(unit_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     // Scoped to the caller's tenant: without this any authenticated user could deactivate any tenant's unit by id.
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let done = sqlx::query!("UPDATE business_units SET is_active = FALSE WHERE unit_id = $1 AND tenant_id = $2", unit_id, tenant_id)
         .execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
     if done.rows_affected() == 0 {
@@ -103,7 +103,7 @@ pub async fn update_unit(
     Path(unit_id): Path<Uuid>,
     Json(payload): Json<UpdateUnitPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     if let Some(parent_id) = payload.parent_unit_id {
         if parent_id == unit_id {
@@ -162,7 +162,7 @@ pub async fn get_unit_tree(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<Vec<UnitTreeNode>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let rows = sqlx::query!(
         r#"WITH RECURSIVE tree AS (
              SELECT unit_id, name, unit_type, parent_unit_id, 0 AS depth, ARRAY[name] AS path
@@ -197,7 +197,7 @@ pub async fn assign_member(
     Path(unit_id): Path<Uuid>,
     Json(payload): Json<AssignMemberPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let unit_ok = sqlx::query_scalar!(
         "SELECT EXISTS(SELECT 1 FROM business_units WHERE unit_id = $1 AND tenant_id = $2)",
         unit_id, tenant_id,
@@ -219,7 +219,7 @@ pub async fn assign_member(
 
 /// 404 unless the unit belongs to the caller's tenant (404, not 403, so unit ids of other tenants are not confirmable).
 async fn require_own_unit(state: &AppState, claims: &Claims, unit_id: Uuid) -> Result<(), AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let ok = sqlx::query_scalar!(
         "SELECT EXISTS(SELECT 1 FROM business_units WHERE unit_id = $1 AND tenant_id = $2)",
         unit_id, tenant_id,

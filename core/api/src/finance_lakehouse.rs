@@ -92,7 +92,7 @@ pub async fn daily_net_position(
     claims: Claims,
     Query(q): Query<DateRangeQuery>,
 ) -> Result<Json<Vec<DailyNetPosition>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let (from, to) = resolve_range(&q);
 
     let rows = clickhouse_client()
@@ -117,7 +117,7 @@ pub async fn monthly_by_source(
     claims: Claims,
     Path(period): Path<String>,
 ) -> Result<Json<Vec<MonthlyBySource>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let rows = clickhouse_client()
         .query(
@@ -140,7 +140,7 @@ pub async fn monthly_by_account_type(
     claims: Claims,
     Path(period): Path<String>,
 ) -> Result<Json<Vec<MonthlyByAccountType>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let rows = clickhouse_client()
         .query(
@@ -236,7 +236,7 @@ pub async fn trigger_sync(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let since = chrono::Utc::now() - chrono::Duration::hours(24);
 
     let clickhouse_url = std::env::var("CLICKHOUSE_URL").unwrap_or_else(|_| "http://127.0.0.1:8123".to_string());

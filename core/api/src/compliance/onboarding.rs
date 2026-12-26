@@ -54,7 +54,7 @@ pub async fn start_onboarding(
     claims: Claims,
     Json(payload): Json<StartOnboardingPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let initiated_by = claims.sub.clone();
     let onboarding_id = Uuid::new_v4();
     let customer_type = payload.customer_type.unwrap_or_else(|| "individual".to_string());
@@ -89,7 +89,7 @@ pub async fn mark_documents_submitted(
     Path(onboarding_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     // A-60: scoped to the caller's workspace; this used to advance ANY onboarding to review given its id.
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let done = sqlx::query(
         "UPDATE customer_onboarding SET status = 'under_review' \
          WHERE onboarding_id = $1 AND tenant_id = $2 AND status = 'pending_documents'",
@@ -116,7 +116,7 @@ pub async fn assess_risk(
     claims: Claims,
     Path(onboarding_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let onboarding = sqlx::query!(
         r#"SELECT customer_ref, full_name, customer_type,
@@ -223,7 +223,7 @@ pub async fn get_onboarding(
     claims: Claims,
     Path(onboarding_id): Path<Uuid>,
 ) -> Result<Json<CustomerOnboarding>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let row = sqlx::query_as!(CustomerOnboarding,
         r#"SELECT onboarding_id, tenant_id, customer_ref, full_name, customer_type,

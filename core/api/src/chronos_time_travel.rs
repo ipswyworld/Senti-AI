@@ -55,7 +55,7 @@ pub async fn account_balance_as_of(
     Path(account_id): Path<Uuid>,
     Query(q): Query<AsOfQuery>,
 ) -> Result<Json<PointInTimeBalance>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let as_of = NaiveDate::parse_from_str(&q.as_of, "%Y-%m-%d")
         .map_err(|_| AppError::Validation("as_of must be YYYY-MM-DD".to_string()))?;
 
@@ -98,7 +98,7 @@ pub async fn business_snapshot_as_of(
     claims: Claims,
     Query(q): Query<AsOfQuery>,
 ) -> Result<Json<Vec<PointInTimeBalance>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let as_of = NaiveDate::parse_from_str(&q.as_of, "%Y-%m-%d")
         .map_err(|_| AppError::Validation("as_of must be YYYY-MM-DD".to_string()))?;
 
@@ -163,7 +163,7 @@ pub async fn changes_since(
     claims: Claims,
     Query(q): Query<SinceQuery>,
 ) -> Result<Json<Vec<ChangeEvent>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let since = NaiveDate::parse_from_str(&q.since, "%Y-%m-%d")
         .map_err(|_| AppError::Validation("since must be YYYY-MM-DD".to_string()))?;
 

@@ -282,7 +282,7 @@ pub async fn check_abac(
     claims: Claims,
     Json(payload): Json<CheckAbacPayload>,
 ) -> Result<Json<AbacDecision>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let user_hash = claims.sub.clone();
 
     let policy = sqlx::query(
@@ -476,7 +476,7 @@ pub async fn grant_clearance(
     claims: Claims,
     Json(payload): Json<GrantClearancePayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let granter = claims.sub.clone();
 
     sqlx::query(
@@ -522,7 +522,7 @@ pub async fn my_access(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<MyAccessView>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let rbac_roles: Vec<String> = sqlx::query_scalar!(
         r#"SELECT role FROM user_roles WHERE user_hash = $1 AND (tenant_id = $2 OR tenant_id = '')"#,
@@ -562,7 +562,7 @@ pub async fn list_clearances(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<Vec<ClearanceGrantRow>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let rows = sqlx::query_as!(ClearanceGrantRow,
         r#"SELECT user_hash, tenant_id, clearance_level, granted_by, granted_at
            FROM user_security_attributes WHERE tenant_id = $1 ORDER BY granted_at DESC"#,
@@ -606,9 +606,9 @@ pub async fn key_inventory(
     claims: Claims,
     axum::extract::Query(q): axum::extract::Query<std::collections::HashMap<String, String>>,
 ) -> Result<Json<KeyInventoryEntry>, AppError> {
-    let tenant_id = q.get("tenant_id").cloned()
-        .or_else(|| claims.tenant_id.clone())
-        .unwrap_or_else(|| "personal".to_string());
+    // Only staff may ask about another tenant's key.
+    let tenant_id = q.get("tenant_id").filter(|_| claims.tier == "staff").cloned()
+        .unwrap_or_else(|| claims.tenant_key());
 
     // Real check: run a real, tiny encrypt/decrypt roundtrip, which
     // forces get_dek() to derive (or hit the cache for) this tenant's

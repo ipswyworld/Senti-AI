@@ -57,7 +57,7 @@ pub async fn propose_rule(
     claims: Claims,
     Json(payload): Json<ProposeRulePayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let candidate_id = Uuid::new_v4();
     let evidence = payload.evidence.unwrap_or_else(|| serde_json::json!({}));
 
@@ -91,7 +91,7 @@ pub async fn advance_rule(
     Path(candidate_id): Path<Uuid>,
     Json(payload): Json<AdvanceRulePayload>,
 ) -> Result<Json<RuleCandidateView>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let reviewer = claims.sub.clone();
 
     let row = sqlx::query!(
@@ -149,7 +149,7 @@ pub async fn list_rule_candidates(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<Vec<serde_json::Value>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let rows = sqlx::query!(
         r#"SELECT candidate_id, source_type, proposed_rule, current_state, created_at
            FROM rule_candidates WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 100"#,
@@ -202,7 +202,7 @@ pub async fn record_correction(
     claims: Claims,
     Json(payload): Json<RecordCorrectionPayload>,
 ) -> Result<Json<RecordCorrectionResult>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let normalized_key = payload.proposed_rule.trim().to_lowercase();
     let evidence = payload.evidence.unwrap_or_else(|| serde_json::json!({}));
 
@@ -297,7 +297,7 @@ pub async fn check_active_rules(
     claims: Claims,
     Path(source_type): Path<String>,
 ) -> Result<Json<Vec<ActiveRule>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let rows = sqlx::query!(
         r#"SELECT candidate_id, proposed_rule, source_type, evidence FROM rule_candidates
            WHERE tenant_id = $1 AND source_type = $2 AND current_state = 'deployed'

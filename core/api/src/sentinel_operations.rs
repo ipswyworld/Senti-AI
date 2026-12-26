@@ -75,7 +75,7 @@ pub async fn create_alert(
     claims: Claims,
     Json(payload): Json<CreateAlertPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let alert_id = Uuid::new_v4();
 
     sqlx::query(
@@ -115,7 +115,7 @@ pub async fn update_alert(
     Path(alert_id): Path<Uuid>,
     Json(payload): Json<UpdateAlertPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let current_status: String = sqlx::query_scalar(
         "SELECT status FROM sentinel_alerts WHERE alert_id = $1 AND tenant_id = $2",
@@ -161,7 +161,7 @@ pub async fn list_open_alerts(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<Vec<serde_json::Value>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let rows = sqlx::query(
         r#"SELECT alert_id, detection_id, domain, status, assigned_to, created_at
            FROM sentinel_alerts WHERE tenant_id = $1 AND status != 'closed' ORDER BY created_at DESC LIMIT 100"#,
@@ -247,7 +247,7 @@ pub async fn start_playbook_run(
     claims: Claims,
     Json(payload): Json<StartPlaybookPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     seed_default_playbooks(&state.pg, &tenant_id).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
 
     let playbook_id: Uuid = sqlx::query_scalar(
@@ -283,7 +283,7 @@ pub async fn advance_playbook_step(
     claims: Claims,
     Path(run_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let row = sqlx::query(
         r#"SELECT r.current_step, p.steps
@@ -340,7 +340,7 @@ pub async fn run_operations_detections(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<Vec<serde_json::Value>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let mut results = Vec::new();
 
     let domain_hits: Vec<(&str, &str, Vec<(String, serde_json::Value)>)> = vec![
@@ -416,7 +416,7 @@ pub async fn cross_domain_correlation(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<Vec<CorrelatedSubject>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let rows = sqlx::query(
         r#"SELECT subject_ref,
@@ -497,7 +497,7 @@ pub async fn detect_sequence_anomalies(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<Vec<SequenceAnomalyHit>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     // Real per-subject transaction history, ordered - enough rows to
     // build a real transition table, not a synthetic one.

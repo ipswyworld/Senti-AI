@@ -114,7 +114,7 @@ pub async fn reconcile_settlement_batch(
     claims: Claims,
     axum::extract::Path(batch_id): axum::extract::Path<uuid::Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let result = sqlx::query!(
         "UPDATE settlement_batches SET status = 'reconciled', reconciled_at = NOW(), reconciled_by = $1 \
          WHERE batch_id = $2 AND tenant_id = $3 AND status <> 'reconciled'",
