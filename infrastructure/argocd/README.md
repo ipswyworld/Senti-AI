@@ -101,9 +101,10 @@ pre-deploy gate).
 
 - `release.yml` (C-4) creates a GitHub Release from a `vX.Y.Z` tag but never
   deploys; see "Releasing" above. It is untested on real GitHub.
-- No canary/progressive delivery (Argo Rollouts) — this is a straight
-  RollingUpdate per the existing Deployment specs, matching the audit's
-  "only blue-green exists today" framing; canary is future work.
+- Canary releases are written but switched off. `infrastructure/kustomize/components/canary/` turns the gateway into
+  an Argo Rollouts canary (10%, 30%, 60%, then all, each step checked against the SLOs in Prometheus). Before adding
+  it to an overlay: install the Argo Rollouts controller, set the Prometheus address in `analysis.yaml`, and have the
+  scrape job copy the pod label `release-track` to `release_track`. It has never run on a cluster.
 - `ARGOCD_SERVER`/`ARGOCD_AUTH_TOKEN` are not configured by this change —
   until they are, the production job pushes the promotion commit and logs
   a clear warning that sync is still a manual `argocd app sync` step.

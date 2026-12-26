@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+# C-5: canary releases for the gateway with Argo Rollouts. NOT used by any overlay yet: the cluster must have the
+# Argo Rollouts controller first, or Argo CD fails to sync a kind it does not know. To switch it on, add to an
+# overlay's kustomization.yaml:
+#   components:
+#     - ../../components/canary
+# The Rollout takes the pod spec from the existing control-plane Deployment (workloadRef), so image tags are still
+# bumped in one place. Steps: infrastructure/argocd/README.md.
+resources:
+  - rollout.yaml
+  - analysis.yaml
+
+patches:
+  # The autoscaler must size the Rollout; the Deployment is only its template.
+  - target:
+      group: autoscaling
+      kind: HorizontalPodAutoscaler
+      name: control-plane-hpa
+    patch: |-
+      - op: replace
+        path: /spec/scaleTargetRef/apiVersion
+        value: argoproj.io/v1alpha1
+      - op: replace
+        path: /spec/scaleTargetRef/kind
+        value: Rollout

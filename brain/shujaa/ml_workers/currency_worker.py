@@ -373,6 +373,7 @@ async def convert_amount(
             "from_amount": amount,
             "from_ccy":    from_ccy,
             "to_amount":   amount,
+            "converted":   amount,          # the name the public SDK examples and the Excel add-in read
             "to_ccy":      to_ccy,
             "rate":        1.0,
             "via_kes":     False,
@@ -405,6 +406,7 @@ async def convert_amount(
         "from_amount":   round(amount, 6),
         "from_ccy":      from_ccy,
         "to_amount":     round(to_amount, 4),
+        "converted":     round(to_amount, 4),
         "to_ccy":        to_ccy,
         "rate":          round(cross_rate, 6),
         "kes_equivalent":round(kes_amount, 2),

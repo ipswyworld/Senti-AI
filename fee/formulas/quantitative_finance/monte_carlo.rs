@@ -25,7 +25,7 @@
 //! - Monthly burn <= 0: Handled as infinite runway (120 months max cap).
 //!
 //! ## Why This Implementation Is Correct
-//! Simulates random walk cash depletion paths using a fixed random seed (42) for determinism,
+//! Simulates random walk cash depletion paths using random seed 42 unless the caller gives one, so results repeat,
 //! compiling percentiles over $N$ simulations.
 
 use rand::{Rng, SeedableRng, rngs::StdRng};
@@ -37,6 +37,9 @@ pub struct RunwayInput {
     pub initial_cash: f64,
     pub monthly_burn: f64,
     pub simulations: Option<u32>,
+    /// Leave out for the standard draw, which gives the same answer every time.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seed: Option<u64>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -100,7 +103,7 @@ impl Formula for RunwayFormula {
         }
 
         let std_dev = monthly_burn * 0.15; // 15% variability
-        let mut rng = StdRng::seed_from_u64(42);
+        let mut rng = StdRng::seed_from_u64(input.seed.unwrap_or(42));
         let mut runs: Vec<f64> = Vec::with_capacity(simulations);
 
         for _ in 0..simulations {
@@ -182,6 +185,7 @@ mod tests {
             initial_cash: 100000.0,
             monthly_burn: 20000.0,
             simulations: Some(100),
+            seed: None,
         };
         let out = formula.compute(&input).unwrap();
         assert_eq!(out.initial_cash, 100000.0);

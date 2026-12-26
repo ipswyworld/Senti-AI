@@ -1,0 +1,40 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: control-plane-canary
+  namespace: senti
+spec:
+  args:
+    - name: prometheus
+      value: http://prometheus.monitoring.svc:9090
+  # Both read only the canary's pods. The scrape job must copy the pod label `release-track` to `release_track`.
+  # Same limits as the SLOs (infrastructure/prometheus/rules/senti_slo_recording_rules.yml): 99.5% without a 5xx, and
+  # requests under one second. No data is not a pass: an empty result is inconclusive and pauses the rollout.
+  metrics:
+    - name: success-rate
+      interval: 1m
+      count: 5
+      failureLimit: 1
+      inconclusiveLimit: 2
+      successCondition: len(result) > 0 && result[0] >= 0.995
+      failureCondition: len(result) > 0 && result[0] < 0.995
+      provider:
+        prometheus:
+          address: "{{args.prometheus}}"
+          query: |
+            sum(rate(senti_requests_total{release_track="canary",status!~"5.."}[5m]))
+            /
+            sum(rate(senti_requests_total{release_track="canary"}[5m]))
+    - name: p95-latency-ms
+      interval: 1m
+      count: 5
+      failureLimit: 1
+      inconclusiveLimit: 2
+      successCondition: len(result) > 0 && result[0] <= 1000
+      failureCondition: len(result) > 0 && result[0] > 1000
+      provider:
+        prometheus:
+          address: "{{args.prometheus}}"
+          query: |
+            histogram_quantile(0.95,
+              sum by (le) (rate(senti_request_duration_ms_bucket{release_track="canary"}[5m])))

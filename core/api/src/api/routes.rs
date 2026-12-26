@@ -226,6 +226,9 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/team/members",                  get(team::list_members))
         .route("/api/v2/team/members/:id/roles",        post(team::assign_role))
         .route("/api/v2/team/members/:id/roles/:key",   delete(team::revoke_role))
+        .route("/api/v2/team/teams",                    get(team::list_teams).post(team::create_team))
+        .route("/api/v2/team/teams/:id",                patch(team::update_team))
+        .route("/api/v2/team/members/:id/team",         put(team::set_member_team))
         .route("/api/v2/team/roles",                    get(team::list_roles))
 
         // ── JIT ACCESS ────────────────────────────────────────────────

@@ -1870,6 +1870,30 @@ impl Formula for CreditSpreadFormula {
 // 25. Geometric Brownian Motion (GBM path simulation endpoint)
 // ────────────────────────────────────────────────────────
 
+/// Standard normal draws (Box-Muller over a 64-bit LCG), repeatable from the seed.
+struct NormalDraws {
+    state: u64,
+}
+
+impl NormalDraws {
+    fn new(seed: u64) -> Self {
+        Self { state: seed }
+    }
+
+    fn uniform(&mut self) -> f64 {
+        self.state = self.state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (self.state as f64) / (u64::MAX as f64)
+    }
+
+    fn next(&mut self) -> f64 {
+        // The floor belongs on the draw, not on its logarithm: flooring the (negative) logarithm at a positive number
+        // took the square root of a negative, so every simulated path came out as NaN.
+        let u1 = self.uniform().max(1e-15);
+        let u2 = self.uniform();
+        (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos()
+    }
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct GbmSimulationInput {
     pub spot: f64,
@@ -1877,6 +1901,9 @@ pub struct GbmSimulationInput {
     pub vol: f64,
     pub time_horizon: f64,
     pub steps: u32,
+    /// Leave out for the standard path, which is the same every time; give one for a different, repeatable path.
+    #[serde(default, skip_serializing_if = \"Option::is_none\")]
+    pub seed: Option<u64>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -1920,19 +1947,10 @@ impl Formula for GbmSimulationFormula {
         path.push(input.spot);
 
         let mut current = input.spot;
-        // Pseudo-random number generator seed using a simple LCG for determinism or mock purposes
-        let mut lcg_state = 123456789_u64;
+        let mut draws = NormalDraws::new(input.seed.unwrap_or(123456789));
 
         for _ in 1..=input.steps {
-            // LCG step
-            lcg_state = lcg_state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
-            let u1 = (lcg_state as f64) / (u64::MAX as f64);
-            
-            lcg_state = lcg_state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
-            let u2 = (lcg_state as f64) / (u64::MAX as f64);
-
-            // Box-Muller transform for normal distribution
-            let z = (-2.0 * u1.ln().max(1e-15)).sqrt() * (2.0 * std::f64::consts::PI * u2).cos();
+            let z = draws.next();
 
             let exponent = (input.drift - 0.5 * input.vol * input.vol) * dt + input.vol * z * dt.sqrt();
             current *= exponent.exp();
@@ -1964,6 +1982,9 @@ pub struct VasicekSimulationInput {
     pub vol: f64,
     pub time_horizon: f64,
     pub steps: u32,
+    /// Leave out for the standard path, which is the same every time; give one for a different, repeatable path.
+    #[serde(default, skip_serializing_if = \"Option::is_none\")]
+    pub seed: Option<u64>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -2009,16 +2030,10 @@ impl Formula for VasicekSimulationFormula {
         path.push(input.start_rate);
 
         let mut current = input.start_rate;
-        let mut lcg_state = 987654321_u64;
+        let mut draws = NormalDraws::new(input.seed.unwrap_or(987654321));
 
         for _ in 1..=input.steps {
-            lcg_state = lcg_state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
-            let u1 = (lcg_state as f64) / (u64::MAX as f64);
-            
-            lcg_state = lcg_state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
-            let u2 = (lcg_state as f64) / (u64::MAX as f64);
-
-            let z = (-2.0 * u1.ln().max(1e-15)).sqrt() * (2.0 * std::f64::consts::PI * u2).cos();
+            let z = draws.next();
 
             // dr_t = k * (theta - r_t) * dt + sigma * dW_t
             let dr = input.speed * (input.long_term_mean - current) * dt + input.vol * z * dt.sqrt();
@@ -2051,6 +2066,9 @@ pub struct CirSimulationInput {
     pub vol: f64,
     pub time_horizon: f64,
     pub steps: u32,
+    /// Leave out for the standard path, which is the same every time; give one for a different, repeatable path.
+    #[serde(default, skip_serializing_if = \"Option::is_none\")]
+    pub seed: Option<u64>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -2096,16 +2114,10 @@ impl Formula for CirSimulationFormula {
         path.push(input.start_rate);
 
         let mut current = input.start_rate;
-        let mut lcg_state = 1122334455_u64;
+        let mut draws = NormalDraws::new(input.seed.unwrap_or(1122334455));
 
         for _ in 1..=input.steps {
-            lcg_state = lcg_state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
-            let u1 = (lcg_state as f64) / (u64::MAX as f64);
-            
-            lcg_state = lcg_state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
-            let u2 = (lcg_state as f64) / (u64::MAX as f64);
-
-            let z = (-2.0 * u1.ln().max(1e-15)).sqrt() * (2.0 * std::f64::consts::PI * u2).cos();
+            let z = draws.next();
 
             // dr_t = k * (theta - r_t) * dt + sigma * sqrt(r_t) * dW_t
             // clamp rate to zero to prevent complex roots
@@ -2139,6 +2151,9 @@ pub struct OuSimulationInput {
     pub vol: f64,
     pub time_horizon: f64,
     pub steps: u32,
+    /// Leave out for the standard path, which is the same every time; give one for a different, repeatable path.
+    #[serde(default, skip_serializing_if = \"Option::is_none\")]
+    pub seed: Option<u64>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -2182,16 +2197,10 @@ impl Formula for OuSimulationFormula {
         path.push(input.start_value);
 
         let mut current = input.start_value;
-        let mut lcg_state = 5566778899_u64;
+        let mut draws = NormalDraws::new(input.seed.unwrap_or(5566778899));
 
         for _ in 1..=input.steps {
-            lcg_state = lcg_state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
-            let u1 = (lcg_state as f64) / (u64::MAX as f64);
-            
-            lcg_state = lcg_state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
-            let u2 = (lcg_state as f64) / (u64::MAX as f64);
-
-            let z = (-2.0 * u1.ln().max(1e-15)).sqrt() * (2.0 * std::f64::consts::PI * u2).cos();
+            let z = draws.next();
 
             // dx_t = theta * (mu - x_t) * dt + sigma * dW_t
             let dx = input.speed * (input.long_term_mean - current) * dt + input.vol * z * dt.sqrt();
@@ -2379,4 +2388,36 @@ impl Formula for BootstrapCurveFormula {
 
 fn round_2(val: f64) -> f64 {
     (val * 100.0).round() / 100.0
+}
+
+#[cfg(test)]
+mod simulation_tests {
+    use super::*;
+
+    fn gbm(seed: Option<u64>) -> Vec<f64> {
+        GbmSimulationFormula
+            .compute(&GbmSimulationInput { spot: 100.0, drift: 0.05, vol: 0.2, time_horizon: 1.0, steps: 250, seed })
+            .map(|o| o.path)
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn paths_are_finite_and_repeatable_from_the_seed() {
+        let path = gbm(None);
+        assert_eq!(path.len(), 251);
+        assert!(path.iter().all(|v| v.is_finite() && *v > 0.0));
+        assert_eq!(path, gbm(None));
+        assert_eq!(gbm(Some(7)), gbm(Some(7)));
+        assert_ne!(gbm(Some(7)), gbm(Some(8)));
+    }
+
+    #[test]
+    fn draws_have_mean_zero_and_unit_variance() {
+        let mut draws = NormalDraws::new(123456789);
+        let xs: Vec<f64> = (0..20_000).map(|_| draws.next()).collect();
+        let mean = xs.iter().sum::<f64>() / xs.len() as f64;
+        let var = xs.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / xs.len() as f64;
+        assert!(mean.abs() < 0.05, "mean {mean}");
+        assert!((var - 1.0).abs() < 0.05, "variance {var}");
+    }
 }
