@@ -46,8 +46,11 @@ pub async fn list_agents(
 
     let summaries: Vec<AgentSummary> = defs.iter().map(|d| {
         let status = match d.category {
-            AgentCategory::Team     => if system.team_swarm.get(&d.key).is_some() { "resident" } else { "inactive" },
-            AgentCategory::Platform => if system.platform_swarm.get(&d.key).is_some() { "resident" } else { "inactive" },
+            // W23: "resident" = hydrated (it has been used); "idle" = known, hydrated on first use.
+            AgentCategory::Team     => if system.team_swarm.get(&d.key).is_some() { "resident" }
+                                       else if system.team_swarm.knows(&d.key) { "idle" } else { "inactive" },
+            AgentCategory::Platform => if system.platform_swarm.get(&d.key).is_some() { "resident" }
+                                       else if system.platform_swarm.knows(&d.key) { "idle" } else { "inactive" },
             AgentCategory::Customer => "idle", // spawned per-mission; see /missions for active instances
         };
         AgentSummary {
@@ -88,6 +91,7 @@ pub async fn get_agent(
                 let agent = handle.lock().await;
                 ("resident", agent.health_snapshot())
             }
+            None if system.team_swarm.knows(&key) => ("idle", json!({"note": "hydrated on first use (W23)"})),
             None => ("inactive", json!({})),
         },
         AgentCategory::Platform => match system.platform_swarm.get(&key) {
@@ -95,6 +99,7 @@ pub async fn get_agent(
                 let agent = handle.lock().await;
                 ("resident", agent.health_snapshot())
             }
+            None if system.platform_swarm.knows(&key) => ("idle", json!({"note": "hydrated on first use (W23)"})),
             None => ("inactive", json!({})),
         },
         AgentCategory::Customer => ("idle", json!({"note":"spawned per mission — see active mission instances"})),
@@ -122,13 +127,15 @@ pub async fn swarm_status(
 
     (StatusCode::OK, Json(json!({
         "team_swarm": {
-            "status": "persistent",
-            "resident_agents": team_count,
+            "status": "on_demand",          // W23: hydrated on first use, then cached
+            "resident_agents": team_count,  // hydrated so far
+            "known_agents": system.team_swarm.definitions.len(),
             "expected_agents": system.registry.count_by_category(AgentCategory::Team),
         },
         "platform_swarm": {
-            "status": "persistent",
-            "resident_agents": platform_count,
+            "status": "on_demand",          // W23: hydrated on first use, then cached
+            "resident_agents": platform_count,  // hydrated so far
+            "known_agents": system.platform_swarm.definitions.len(),
             "expected_agents": system.registry.count_by_category(AgentCategory::Platform),
         },
         "customer_swarms": {

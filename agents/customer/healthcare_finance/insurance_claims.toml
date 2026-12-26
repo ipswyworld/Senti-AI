@@ -9,7 +9,6 @@ responsibilities = [
     "Execute insurance claims tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
 ]
-skills       = ["healthcare_finance.insurance_claims"]
 capabilities = ["can_reason","can_use_tools","can_store_memory"]
 collaborators = []
 system_prompt_ref = "prompts/healthcare_finance_insurance_claims.md"

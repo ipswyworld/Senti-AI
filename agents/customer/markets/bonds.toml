@@ -9,7 +9,6 @@ responsibilities = [
     "Execute bonds tasks within assigned mission scope",
     "Report status and results to supervising coordinator",
 ]
-skills       = ["markets.bonds"]
 capabilities = ["can_reason","can_use_tools","can_store_memory"]
 collaborators = []
 system_prompt_ref = "prompts/markets_bonds.md"

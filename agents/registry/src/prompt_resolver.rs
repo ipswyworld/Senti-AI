@@ -29,7 +29,7 @@
 //      contents verbatim.
 //   2. Otherwise, deterministically synthesize a real, usable system
 //      prompt from the agent's own real TOML fields — display_name,
-//      department, purpose, responsibilities, skills, capabilities,
+//      department, purpose, responsibilities, capabilities,
 //      and its real bound tool keys. Not a placeholder string; a
 //      genuinely different, correct prompt per agent, built from data
 //      that's already real.
@@ -105,10 +105,6 @@ impl PromptResolver {
             sections.push(format!("Your responsibilities:\n{}", list));
         }
 
-        if !def.skills.is_empty() {
-            sections.push(format!("Your skills: {}", def.skills.join(", ")));
-        }
-
         if !def.tools.is_empty() {
             let tool_keys: Vec<&str> = def.tools.iter().map(|t| t.tool_key.as_str()).collect();
             sections.push(format!(
@@ -139,7 +135,6 @@ mod tests {
             "Provide payroll capabilities within the accounting domain.",
         );
         def.responsibilities = vec!["Execute payroll tasks within assigned mission scope".to_string()];
-        def.skills = vec!["accounting.payroll".to_string()];
         def.tools = vec![ToolBinding { tool_key: "fee.paye".to_string(), required: true, max_retries: 2, timeout_ms: 5000 }];
         def
     }
