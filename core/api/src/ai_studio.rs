@@ -279,3 +279,43 @@ pub async fn invoke_studio_agent(
     body["tools_withheld"] = serde_json::json!(withheld);
     Ok((status, Json(body)))
 }
+
+/// A-63 (3): studio agents saved before `studio_tool_problem` existed may still list tools no tenant agent may hold
+/// (internal `team.*`/`platform.*` tools, action-tier tools, or names that are no longer registered). They are
+/// already withheld at invoke; this removes them from the stored rows once at startup, so listings stop showing
+/// them and nothing depends on the invoke-time filter alone. Judged at the most permissive tenant tier
+/// (institutional): a tool refused even there is refused for every tenant. Each removal is logged for audit.
+pub async fn sweep_disallowed_studio_tools(pg: sqlx::PgPool) {
+    let rows: Vec<(Uuid, String, String, Vec<String>)> = match sqlx::query_as(
+        "SELECT agent_id, tenant_id, agent_key, allowed_tools FROM studio_agents WHERE cardinality(allowed_tools) > 0",
+    )
+    .fetch_all(&pg)
+    .await
+    {
+        Ok(r) => r,
+        Err(e) => {
+            tracing::error!(error = %e, "studio tool sweep: could not read studio_agents");
+            return;
+        }
+    };
+    let mut cleaned = 0usize;
+    for (agent_id, tenant_id, agent_key, tools) in rows {
+        let (keep, drop): (Vec<String>, Vec<String>) = tools.into_iter()
+            .partition(|t| crate::agent_governance::studio_tool_problem(t, "institutional").is_none());
+        if drop.is_empty() {
+            continue;
+        }
+        match sqlx::query("UPDATE studio_agents SET allowed_tools = $2 WHERE agent_id = $1")
+            .bind(agent_id).bind(&keep)
+            .execute(&pg).await
+        {
+            Ok(_) => {
+                cleaned += 1;
+                tracing::warn!(%agent_id, tenant = %tenant_id, agent = %agent_key, removed = ?drop,
+                               "studio tool sweep: removed tools a tenant agent may not hold");
+            }
+            Err(e) => tracing::error!(error = %e, %agent_id, "studio tool sweep: update failed"),
+        }
+    }
+    tracing::info!(agents_cleaned = cleaned, "studio tool sweep finished");
+}

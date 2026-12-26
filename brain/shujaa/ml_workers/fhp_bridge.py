@@ -72,7 +72,7 @@ _UNIT_TYPE = {"KES": "Money(KES)", "%": "Percent"}
 # because it goes into the template and the renderer refuses those outside a handle.
 _LABEL_SW = {
     "Gross salary": "Mshahara wa jumla", "PAYE": "Kodi ya PAYE", "NSSF (employee)": "NSSF",
-    "Employee NSSF": "NSSF", "SHA": "SHA", "Housing Levy": "Ushuru wa nyumba", "Total deductions": "Makato yote",
+    "Employee NSSF": "NSSF", "SHIF": "SHIF", "Housing Levy": "Ushuru wa nyumba", "Total deductions": "Makato yote",
     "Take-home pay": "Mshahara halisi", "Revenue": "Mauzo", "TOT": "Kodi ya mauzo (TOT)", "VAT": "VAT",
     "Monthly EMI": "Malipo ya kila mwezi", "Total payment": "Jumla ya malipo", "Total interest": "Jumla ya riba",
     "Income": "Mapato", "Total expenses": "Matumizi yote", "Remaining": "Kinachobaki", "PAR": "PAR",

@@ -13,10 +13,10 @@ impl RequestClass {
         // Numeric intent signals → SIMPLE (FEE path)
         let simple_patterns = [
             "calculate", "compute", "paye", "emi", "tot",
-            "vat", "nssf", "sha", "housing levy", "par",
+            "vat", "nssf", "sha", "shif", "housing levy", "par",
             "how much", "what is my tax", "loan repayment",
         ];
-        if simple_patterns.iter().any(|p| q.contains(p)) {
+        if simple_patterns.iter().any(|p| crate::brain::intent::keywords::contains_phrase(&q, p)) {
             if q.chars().any(|c| c.is_numeric()) {
                 return Self::Simple;
             }

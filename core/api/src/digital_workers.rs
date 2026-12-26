@@ -301,7 +301,7 @@ fn goal_template_steps(template: &str) -> Option<Vec<GoalStepInput>> {
         "monthly_payroll_run" => Some(vec![
             GoalStepInput { description: "Calculate PAYE for the payroll period".to_string(), tool_name: Some("fee.paye".to_string()), tool_params: None, depends_on: vec![] },
             GoalStepInput { description: "Calculate NSSF contributions".to_string(), tool_name: Some("fee.nssf".to_string()), tool_params: None, depends_on: vec![] },
-            GoalStepInput { description: "Calculate SHA contributions".to_string(), tool_name: Some("fee.sha".to_string()), tool_params: None, depends_on: vec![] },
+            GoalStepInput { description: "Calculate SHIF contributions".to_string(), tool_name: Some("fee.sha".to_string()), tool_params: None, depends_on: vec![] },
             GoalStepInput { description: "Calculate Housing Levy".to_string(), tool_name: Some("fee.housing_levy".to_string()), tool_params: None, depends_on: vec![] },
             GoalStepInput { description: "Generate the PAYE filing schedule".to_string(), tool_name: Some("gen.excel_paye_schedule".to_string()), tool_params: None, depends_on: vec![] },
             GoalStepInput { description: "Generate payslips for the period".to_string(), tool_name: Some("gen.pdf_payslip".to_string()), tool_params: None, depends_on: vec![] },

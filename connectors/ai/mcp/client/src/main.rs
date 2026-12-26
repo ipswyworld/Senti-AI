@@ -244,7 +244,7 @@ async fn dispatch_tool(name: &str, args: &Value) -> String {
                          ---------------------------------------------\n  Gross salary:      KES {:>12.2}\n\n  Deductions:\n\
                          Custom progressive PAYE: KES {:>12.2}\n\
                          NSSF:            KES {:>12.2}\n\
-                         SHA (2.75%):     KES {:>12.2}\n\
+                         SHIF (2.75%):    KES {:>12.2}\n\
                          Housing Levy:    KES {:>12.2}\n\
                          ------------------------------------\n\
                          Total:           KES {:>12.2}\n\n\

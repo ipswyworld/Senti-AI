@@ -12,7 +12,8 @@ pub fn classify(query: &str) -> Intent {
     let q = query.to_lowercase();
     for (phrases, intent, _) in &*patterns::EXACT_PATTERNS {
         for phrase in phrases {
-            if q.contains(&phrase.to_lowercase()) {
+            // Whole-phrase match: "my tot" must not fire on "my total" (keywords::contains_phrase).
+            if keywords::contains_phrase(&q, &phrase.to_lowercase()) {
                 return intent.clone();
             }
         }

@@ -37,7 +37,8 @@ pub static EXACT_PATTERNS: Lazy<Vec<(Vec<&'static str>, Intent, f32)>> =
 
         // SHA
         (vec!["sha contribution", "calculate sha", "social health",
-              "sha deduction", "sha amount"], Intent::CheckTaxSha, 0.97),
+              "sha deduction", "sha amount", "shif contribution", "calculate shif",
+              "shif deduction", "shif amount", "nhif contribution"], Intent::CheckTaxSha, 0.97),
 
         // Housing Levy
         (vec!["calculate housing levy", "housing levy", "housing tax", "housing deduction"], Intent::CheckTaxHousingLevy, 0.97),
