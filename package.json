@@ -28,5 +28,14 @@
     "build:developer-portal": "npm run build --workspace=apps/web/developer_portal",
     "build:marketplace": "npm run build --workspace=apps/web/marketplace",
     "build:control-centre": "npm run build --workspace=senti_control_centre"
+  },
+  "overrides": {
+    "undici": "^7.30.1",
+    "@expo/plist": {
+      "@xmldom/xmldom": "^0.8.15"
+    },
+    "react-native-bootsplash": {
+      "sharp": "^0.35.5"
+    }
   }
 }

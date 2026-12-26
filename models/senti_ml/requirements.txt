@@ -1,14 +1,15 @@
-fastapi==0.142.1
-starlette==1.3.1
-uvicorn[standard]==0.38.0
+fastapi==0.165.0
+starlette==1.11.2
+uvicorn[standard]==0.55.0
 httpx==0.27.0
 pydantic==2.12.5
-sentence-transformers==3.0.0
+sentence-transformers==5.6.0
 qdrant-client==1.9.0
-# torch is deliberately NOT bumped with the rest (audit P0-6): 2.3.0 has ~23 advisories, 2.11.0 leaves 1 (fixed only in 2.13.0),
-# but sentence-transformers==3.0.0 and the GPU/CUDA image builds have not been tested against it. Bump together and test the ML workers.
-torch==2.3.0
-numpy==1.26.0
+# A-04b (2026-12-23): torch 2.3.0 carried 20+ advisories (the last fixed only in 2.13.0, the checkpoint RCE PYSEC-2026-1856 in
+# 2.10.0); sentence-transformers 3.0.0 let local model loading bypass trust_remote_code (PYSEC-2026-4164, fixed in 5.6.0).
+# Bumped together. The code uses only SentenceTransformer(model).encode(), unchanged across these versions.
+torch==2.16.0
+numpy==2.4.6
 python-dotenv==1.2.2
 python-telegram-bot==21.4
 sendgrid==6.11.0
