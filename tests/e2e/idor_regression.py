@@ -27,7 +27,7 @@ DSN = os.environ.get("DATABASE_URL", "postgres://postgres:test@localhost:5544/se
 REFUSED = {403, 404}
 
 # (name, create (method, path, body), id keys to look for in the response,
-#  owner control (method, path) or None, attacks [(method, path, body)])  -- "{id}" is filled in.
+#  owner control (method, path) or None, attacks [(method, path, body)])  -- "{id}" is filled in, in paths and bodies.
 CASES = [
     ("compliance case",
      ("POST", "/api/v2/compliance/cases", {"subject_ref": "idor-subject", "case_type": "aml"}), ["case_id", "id"],
@@ -36,7 +36,9 @@ CASES = [
       ("POST", "/api/v2/compliance/cases/{id}/close", {"resolution": "closed by attacker"}),
       ("POST", "/api/v2/compliance/cases/{id}/notes", {"note": "attacker note"}),
       ("GET", "/api/v2/compliance/cases/{id}/notes", None),
-      ("GET", "/api/v2/compliance/cases/{id}/evidence", None)]),
+      ("GET", "/api/v2/compliance/cases/{id}/evidence", None),
+      ("POST", "/api/v2/compliance/evidence", {"case_id": "{id}", "user_hash": "attacker", "doc_type": "audit",
+                                              "storage_path": "idor/x.txt", "content_base64": "aGVsbG8="})]),
     ("business unit",
      ("POST", "/api/v2/business-units", {"name": "IDOR unit"}), ["unit_id", "id"],
      ("GET", "/api/v2/business-units/{id}/members"),
@@ -58,7 +60,7 @@ CASES = [
      [("GET", "/api/v2/studio/agents/{id}", None),
       ("PATCH", "/api/v2/studio/agents/{id}", {"display_name": "hijacked"}),
       ("POST", "/api/v2/studio/agents/{id}/invoke", {"input": "hello"}),
-      ("POST", "/api/v2/studio/agents/{id}/test", {"input": "hello"}),
+      ("POST", "/api/v2/studio/agents/{id}/test", {"sample_input": "hello"}),
       ("DELETE", "/api/v2/studio/agents/{id}", None)]),
     ("approval request",
      ("POST", "/api/v2/approvals", {"operation_type": "credit_limit_change", "operation_data": {"limit": 1000},
@@ -86,6 +88,10 @@ def find_id(body, keys):
             if found:
                 return found
     return None
+
+
+def fill(body, rid):
+    return None if body is None else {k: rid if v == "{id}" else v for k, v in body.items()}
 
 
 def main() -> int:
@@ -118,7 +124,7 @@ def main() -> int:
                 continue
         for method, path, abody in attacks:
             checked += 1
-            s, resp = call(method, path.format(id=rid), tok_b, abody)
+            s, resp = call(method, path.format(id=rid), tok_b, fill(abody, rid))
             ok = s in REFUSED
             print(("PASS  " if ok else "LEAK  ") + f"{name}: B {method} {path} -> {s}")
             if not ok:

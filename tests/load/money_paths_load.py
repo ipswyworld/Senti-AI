@@ -88,6 +88,9 @@ class Report:
             self.failures.append(name)
 
     def latency(self, name: str, results):
+        if not results:
+            self.check(f"{name}: something to send", False, "an earlier scenario left nothing to act on")
+            return
         secs = sorted(r[2] for r in results)
         five = sum(1 for r in results if r[0] >= 500)
         self.server_errors += five
