@@ -115,6 +115,16 @@ pub struct AssignCasePayload {
     pub expected_version: Option<i64>,
 }
 
+/// 404 unless the case belongs to this workspace, so a list for someone else's case is not an empty success.
+pub(crate) async fn require_own_case(state: &AppState, tenant_id: &str, case_id: Uuid) -> Result<(), AppError> {
+    sqlx::query_scalar::<_, Uuid>("SELECT case_id FROM compliance_cases WHERE case_id = $1 AND tenant_id = $2")
+        .bind(case_id).bind(tenant_id)
+        .fetch_optional(&state.pg).await
+        .map_err(|e| AppError::Internal(e.to_string()))?
+        .map(|_| ())
+        .ok_or_else(|| AppError::NotFound("Case not found in this workspace".to_string()))
+}
+
 /// Why an assign/close changed no row: missing (404), already closed (409) or edited meanwhile (409).
 async fn case_unchanged_reason(state: &AppState, case_id: Uuid, tenant_id: &str, action: &str) -> AppError {
     let status: Option<String> = sqlx::query_scalar("SELECT status FROM compliance_cases WHERE case_id = $1 AND tenant_id = $2")
@@ -205,6 +215,7 @@ pub async fn list_case_notes(
     Path(case_id): Path<Uuid>,
 ) -> Result<Json<Vec<CaseNote>>, AppError> {
     let tenant_id = claims.tenant_key();
+    require_own_case(&state, &tenant_id, case_id).await?;
     let rows = sqlx::query_as!(CaseNote,
         r#"SELECT note_id, case_id, author, note, created_at
            FROM case_notes WHERE case_id = $1 AND tenant_id = $2 ORDER BY created_at ASC"#,

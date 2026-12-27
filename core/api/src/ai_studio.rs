@@ -150,7 +150,7 @@ pub async fn update_agent(
         }
     }
 
-    sqlx::query!(
+    let result = sqlx::query!(
         r#"UPDATE studio_agents SET
              display_name = COALESCE($1, display_name),
              description = COALESCE($2, description),
@@ -163,6 +163,10 @@ pub async fn update_agent(
         payload.allowed_tools.as_deref(), payload.trigger_keywords.as_deref(),
         agent_id, tenant_id,
     ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    if result.rows_affected() == 0 {
+        return Err(AppError::NotFound(format!("studio agent {} not found", agent_id)));
+    }
 
     Ok(Json(serde_json::json!({ "agent_id": agent_id, "status": "updated" })))
 }

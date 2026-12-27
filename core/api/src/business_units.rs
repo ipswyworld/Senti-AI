@@ -134,7 +134,7 @@ pub async fn update_unit(
         }
     }
 
-    sqlx::query!(
+    let result = sqlx::query!(
         r#"UPDATE business_units SET
              name = COALESCE($1, name),
              unit_type = COALESCE($2, unit_type),
@@ -142,6 +142,9 @@ pub async fn update_unit(
            WHERE unit_id = $4 AND tenant_id = $5"#,
         payload.name, payload.unit_type, payload.parent_unit_id, unit_id, tenant_id,
     ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    if result.rows_affected() == 0 {
+        return Err(AppError::NotFound(format!("business unit {} not found", unit_id)));
+    }
 
     Ok(Json(serde_json::json!({ "unit_id": unit_id, "status": "updated" })))
 }
