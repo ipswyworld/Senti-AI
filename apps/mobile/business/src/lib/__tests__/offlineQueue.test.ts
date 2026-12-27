@@ -8,6 +8,8 @@ import {
   queueSale,
   watchAndFlush,
 } from '../offlineQueue';
+import { storage } from '../savedReads';
+import { setToken } from '../api';
 import { installFakeApi } from '../../../jest/fakeApi';
 
 const SALE_PATH = 'POST /api/v2/workspace/ledger/sale';
@@ -70,11 +72,24 @@ describe('flushQueue', () => {
 
   it('replays in order with the ORIGINAL idempotency keys and empties the queue', async () => {
     await seed(1, 2, 3);
-    const stored = JSON.parse((await AsyncStorage.getItem('senti_business_offline_queue_v1'))!);
+    const stored = JSON.parse((await storage.getItem('senti_business_offline_queue_v1'))!);
     const api = installFakeApi({ [SALE_PATH]: { body: { journal_id: 'j' } } });
     expect(await flushQueue()).toEqual({ flushed: 3, remaining: 0 });
     expect(api.calls.map((c) => c.body.amount)).toEqual([1, 2, 3]);
     expect(api.calls.map((c) => c.body.idempotency_key)).toEqual(stored.map((s: any) => s.idempotency_key));
+  });
+
+  it("never posts one person's sale with another person's session", async () => {
+    const jwt = (sub: string) => `h.${Buffer.from(JSON.stringify({ sub })).toString('base64url')}.s`;
+    await setToken(jwt('alice'));
+    await seed(5);
+    await setToken(jwt('bob'));
+    const api = installFakeApi({ [SALE_PATH]: { body: {} } });
+    expect(await flushQueue()).toEqual({ flushed: 0, remaining: 0 });
+    expect(api.calls).toHaveLength(0);
+    await setToken(jwt('alice'));
+    expect(await flushQueue()).toEqual({ flushed: 1, remaining: 0 });
+    expect(api.calls[0].body).not.toHaveProperty('account');
   });
 
   it('stops at the first transient failure, keeping it and everything after', async () => {

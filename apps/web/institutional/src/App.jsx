@@ -188,13 +188,13 @@ function CompliancePage() {
       <Card title="Open a new case">
         <form onSubmit={create} className="flex flex-wrap gap-3 items-end">
           <div>
-            <label className="text-xs text-textMuted block mb-1">Subject reference</label>
-            <input value={subjectRef} onChange={(e) => setSubjectRef(e.target.value)} required
+            <label htmlFor="inst-subject-reference" className="text-xs text-textMuted block mb-1">Subject reference</label>
+            <input id="inst-subject-reference" value={subjectRef} onChange={(e) => setSubjectRef(e.target.value)} required
               className="border border-border rounded-lg px-3 py-2 text-sm w-56" placeholder="Customer/account ref" />
           </div>
           <div>
-            <label className="text-xs text-textMuted block mb-1">Case type</label>
-            <select value={caseType} onChange={(e) => setCaseType(e.target.value)}
+            <label htmlFor="inst-case-type" className="text-xs text-textMuted block mb-1">Case type</label>
+            <select id="inst-case-type" value={caseType} onChange={(e) => setCaseType(e.target.value)}
               className="border border-border rounded-lg px-3 py-2 text-sm">
               <option value="aml">AML</option>
               <option value="kyc_review">KYC review</option>
@@ -211,7 +211,7 @@ function CompliancePage() {
       <Card
         title="Cases"
         action={
-          <select value={status} onChange={(e) => setStatus(e.target.value)} className="border border-border rounded-lg px-2 py-1 text-xs">
+          <select aria-label="Case status" value={status} onChange={(e) => setStatus(e.target.value)} className="border border-border rounded-lg px-2 py-1 text-xs">
             <option value="open">Open</option>
             <option value="closed">Closed</option>
           </select>
@@ -323,23 +323,23 @@ function LoansPage() {
       <Card title="New application">
         <form onSubmit={submit} className="flex flex-wrap gap-3 items-end">
           <div>
-            <label className="text-xs text-textMuted block mb-1">Borrower</label>
-            <input required value={form.borrower_name} onChange={(e) => setForm({ ...form, borrower_name: e.target.value })}
+            <label htmlFor="inst-borrower" className="text-xs text-textMuted block mb-1">Borrower</label>
+            <input id="inst-borrower" required value={form.borrower_name} onChange={(e) => setForm({ ...form, borrower_name: e.target.value })}
               className="border border-border rounded-lg px-3 py-2 text-sm w-48" />
           </div>
           <div>
-            <label className="text-xs text-textMuted block mb-1">Amount (KES)</label>
-            <input required type="number" value={form.requested_amount} onChange={(e) => setForm({ ...form, requested_amount: e.target.value })}
+            <label htmlFor="inst-amount-kes" className="text-xs text-textMuted block mb-1">Amount (KES)</label>
+            <input id="inst-amount-kes" required type="number" value={form.requested_amount} onChange={(e) => setForm({ ...form, requested_amount: e.target.value })}
               className="border border-border rounded-lg px-3 py-2 text-sm w-32" />
           </div>
           <div>
-            <label className="text-xs text-textMuted block mb-1">Term (months)</label>
-            <input required type="number" value={form.term_months} onChange={(e) => setForm({ ...form, term_months: e.target.value })}
+            <label htmlFor="inst-term-months" className="text-xs text-textMuted block mb-1">Term (months)</label>
+            <input id="inst-term-months" required type="number" value={form.term_months} onChange={(e) => setForm({ ...form, term_months: e.target.value })}
               className="border border-border rounded-lg px-3 py-2 text-sm w-24" />
           </div>
           <div>
-            <label className="text-xs text-textMuted block mb-1">Declared monthly income</label>
-            <input type="number" value={form.declared_monthly_income} onChange={(e) => setForm({ ...form, declared_monthly_income: e.target.value })}
+            <label htmlFor="inst-declared-monthly-income" className="text-xs text-textMuted block mb-1">Declared monthly income</label>
+            <input id="inst-declared-monthly-income" type="number" value={form.declared_monthly_income} onChange={(e) => setForm({ ...form, declared_monthly_income: e.target.value })}
               className="border border-border rounded-lg px-3 py-2 text-sm w-40" />
           </div>
           <button disabled={submitting} className="bg-primary text-white text-sm font-semibold rounded-lg px-4 py-2 disabled:opacity-50">
@@ -351,7 +351,7 @@ function LoansPage() {
       <Card
         title="Applications"
         action={
-          <select value={status} onChange={(e) => setStatus(e.target.value)} className="border border-border rounded-lg px-2 py-1 text-xs">
+          <select aria-label="Application status" value={status} onChange={(e) => setStatus(e.target.value)} className="border border-border rounded-lg px-2 py-1 text-xs">
             <option value="submitted">Submitted</option>
             <option value="under_review">Under review</option>
             <option value="approved">Approved</option>
@@ -418,18 +418,18 @@ function BranchesPage() {
       <Card title="Add a branch">
         <form onSubmit={create} className="flex flex-wrap gap-3 items-end">
           <div>
-            <label className="text-xs text-textMuted block mb-1">Branch name</label>
-            <input required value={form.branch_name} onChange={(e) => setForm({ ...form, branch_name: e.target.value })}
+            <label htmlFor="inst-branch-name" className="text-xs text-textMuted block mb-1">Branch name</label>
+            <input id="inst-branch-name" required value={form.branch_name} onChange={(e) => setForm({ ...form, branch_name: e.target.value })}
               className="border border-border rounded-lg px-3 py-2 text-sm w-48" />
           </div>
           <div>
-            <label className="text-xs text-textMuted block mb-1">Code</label>
-            <input required value={form.branch_code} onChange={(e) => setForm({ ...form, branch_code: e.target.value })}
+            <label htmlFor="inst-code" className="text-xs text-textMuted block mb-1">Code</label>
+            <input id="inst-code" required value={form.branch_code} onChange={(e) => setForm({ ...form, branch_code: e.target.value })}
               className="border border-border rounded-lg px-3 py-2 text-sm w-28" />
           </div>
           <div>
-            <label className="text-xs text-textMuted block mb-1">Region</label>
-            <input value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })}
+            <label htmlFor="inst-region" className="text-xs text-textMuted block mb-1">Region</label>
+            <input id="inst-region" value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })}
               className="border border-border rounded-lg px-3 py-2 text-sm w-40" />
           </div>
           <button disabled={creating} className="bg-primary text-white text-sm font-semibold rounded-lg px-4 py-2 disabled:opacity-50">
@@ -515,28 +515,28 @@ function SettingsPage() {
       {branding.loading || !form ? <EmptyState label="Loading…" /> : (
         <form onSubmit={save} className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl">
           <div>
-            <label className="text-xs text-textMuted block mb-1">Display name</label>
-            <input value={form.display_name || ''} onChange={(e) => setForm({ ...form, display_name: e.target.value })}
+            <label htmlFor="inst-display-name" className="text-xs text-textMuted block mb-1">Display name</label>
+            <input id="inst-display-name" value={form.display_name || ''} onChange={(e) => setForm({ ...form, display_name: e.target.value })}
               className="border border-border rounded-lg px-3 py-2 text-sm w-full" />
           </div>
           <div>
-            <label className="text-xs text-textMuted block mb-1">Short name</label>
-            <input value={form.short_name || ''} onChange={(e) => setForm({ ...form, short_name: e.target.value })}
+            <label htmlFor="inst-short-name" className="text-xs text-textMuted block mb-1">Short name</label>
+            <input id="inst-short-name" value={form.short_name || ''} onChange={(e) => setForm({ ...form, short_name: e.target.value })}
               className="border border-border rounded-lg px-3 py-2 text-sm w-full" />
           </div>
           <div>
-            <label className="text-xs text-textMuted block mb-1">Primary color</label>
-            <input type="color" value={form.primary_color || '#1E293B'} onChange={(e) => setForm({ ...form, primary_color: e.target.value })}
+            <label htmlFor="inst-primary-color" className="text-xs text-textMuted block mb-1">Primary color</label>
+            <input id="inst-primary-color" type="color" value={form.primary_color || '#1E293B'} onChange={(e) => setForm({ ...form, primary_color: e.target.value })}
               className="border border-border rounded-lg h-10 w-full" />
           </div>
           <div>
-            <label className="text-xs text-textMuted block mb-1">Support email</label>
-            <input type="email" value={form.support_email || ''} onChange={(e) => setForm({ ...form, support_email: e.target.value })}
+            <label htmlFor="inst-support-email" className="text-xs text-textMuted block mb-1">Support email</label>
+            <input id="inst-support-email" type="email" value={form.support_email || ''} onChange={(e) => setForm({ ...form, support_email: e.target.value })}
               className="border border-border rounded-lg px-3 py-2 text-sm w-full" />
           </div>
           <div className="md:col-span-2">
-            <label className="text-xs text-textMuted block mb-1">Welcome message</label>
-            <textarea value={form.welcome_message || ''} onChange={(e) => setForm({ ...form, welcome_message: e.target.value })}
+            <label htmlFor="inst-welcome-message" className="text-xs text-textMuted block mb-1">Welcome message</label>
+            <textarea id="inst-welcome-message" value={form.welcome_message || ''} onChange={(e) => setForm({ ...form, welcome_message: e.target.value })}
               className="border border-border rounded-lg px-3 py-2 text-sm w-full" rows={3} />
           </div>
           <div className="md:col-span-2">
@@ -586,7 +586,7 @@ function AppShell({ onLogout }) {
         <nav className="flex-1 py-3">
           {NAV.map((n) => (
             <button key={n.key} onClick={() => setPage(n.key)}
-              className={`w-full text-left px-5 py-2.5 text-sm transition ${page === n.key ? 'bg-white/10 text-gold font-semibold' : 'text-textMutedOnDark hover:text-white'}`}>
+              className={`w-full text-left px-5 py-2.5 text-sm transition ${page === n.key ? 'bg-white/10 text-gold-light font-semibold' : 'text-textMutedOnDark hover:text-white'}`}>
               {n.label}
             </button>
           ))}
@@ -600,7 +600,7 @@ function AppShell({ onLogout }) {
         <header className="h-14 bg-surface border-b border-border flex items-center justify-between px-6">
           <div className="text-sm font-semibold text-textMain capitalize">{page}</div>
           {workspaces.length > 1 && (
-            <select onChange={(e) => switchWorkspace(e.target.value || null)} defaultValue=""
+            <select aria-label="Switch workspace" onChange={(e) => switchWorkspace(e.target.value || null)} defaultValue=""
               className="border border-border rounded-lg px-2 py-1 text-xs">
               <option value="" disabled>Switch workspace…</option>
               {workspaces.map((w) => (

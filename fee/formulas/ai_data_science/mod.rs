@@ -9,6 +9,12 @@
 use serde::{Serialize, Deserialize};
 use senti_fee_engine::{Formula, FormulaMetadata, ValidationError, ComputeError, Explanation, Jurisdiction};
 
+/// Rounding for outputs declared as a decimal `rate` (0.0667 = 6.67%, or an exchange rate): two decimals would turn
+/// 0.0051 into 0.01, so these keep six (queue F-3).
+fn round_rate(val: f64) -> f64 {
+    (val * 1_000_000.0).round() / 1_000_000.0
+}
+
 fn round_2(val: f64) -> f64 {
     (val * 100.0).round() / 100.0
 }
@@ -186,7 +192,7 @@ impl Formula for SigmoidActivationFormula {
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
         // Sigmoid(x) = 1 / (1 + e^-x)
         let s = 1.0 / (1.0 + (-input.factor_a).exp());
-        Ok(ValueOutput { value: round_2(s) })
+        Ok(ValueOutput { value: round_rate(s) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -244,7 +250,7 @@ impl Formula for SoftmaxProbabilityFormula {
         let exps: Vec<f64> = input.logits.iter().map(|&x| (x - max_logit).exp()).collect();
         let sum: f64 = exps.iter().sum();
         let target_exp = exps[input.target_index];
-        Ok(ValueOutput { value: round_2(target_exp / sum) })
+        Ok(ValueOutput { value: round_rate(target_exp / sum) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -505,7 +511,7 @@ impl Formula for PrecisionScoreFormula {
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        Ok(ValueOutput { value: round_2(input.true_positives / (input.true_positives + input.false_positives)) })
+        Ok(ValueOutput { value: round_rate(input.true_positives / (input.true_positives + input.false_positives)) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -553,7 +559,7 @@ impl Formula for RecallScoreFormula {
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        Ok(ValueOutput { value: round_2(input.true_positives / (input.true_positives + input.false_negatives)) })
+        Ok(ValueOutput { value: round_rate(input.true_positives / (input.true_positives + input.false_negatives)) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -607,7 +613,7 @@ impl Formula for F1ScoreMetricFormula {
         // F1 = 2 * TP / (2 * TP + FP + FN)
         let numerator = 2.0 * input.true_positives;
         let denominator = 2.0 * input.true_positives + input.false_positives + input.false_negatives;
-        Ok(ValueOutput { value: round_2(numerator / denominator) })
+        Ok(ValueOutput { value: round_rate(numerator / denominator) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -669,7 +675,7 @@ impl Formula for RocAucApproximationFormula {
             let avg_t = 0.5 * (input.tpr_coordinates[i] + input.tpr_coordinates[i - 1]);
             auc += df * avg_t;
         }
-        Ok(ValueOutput { value: round_2(auc) })
+        Ok(ValueOutput { value: round_rate(auc) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {

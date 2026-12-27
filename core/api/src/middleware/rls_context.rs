@@ -47,11 +47,7 @@ pub struct RlsContext {
 ///
 /// Personal-tier users have no tenant (claims.tenant_id is None by
 /// design - see auth::extractor::AuthUser) and must not be rejected for
-/// that; every other handler in this codebase already treats a personal
-/// user's tenant scope as the literal string "personal" (see e.g.
-/// chronos_time_travel.rs, sentinel.rs: `claims.tenant_id.clone()
-/// .unwrap_or_else(|| "personal".to_string())`) - this mirrors that same
-/// convention so RlsContext.tenant_id is never empty for a real user.
+/// that: their scope is `Claims::tenant_key()`, a key of their own, so RlsContext.tenant_id is never empty for a real user.
 pub async fn rls_context_middleware(
     State(state): State<AppState>,
     mut req: Request,
@@ -147,7 +143,7 @@ pub async fn rls_context_middleware(
 
     let (tenant_id, user_id, role, branch_id) = match claims {
         Some(c) => (
-            c.tenant_id.unwrap_or_else(|| "personal".to_string()),
+            c.tenant_key(),
             c.sub,
             c.tier,
             c.branch_id,

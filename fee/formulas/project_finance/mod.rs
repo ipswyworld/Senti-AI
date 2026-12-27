@@ -8,6 +8,12 @@
 use serde::{Serialize, Deserialize};
 use senti_fee_engine::{Formula, FormulaMetadata, ValidationError, ComputeError, Explanation, Jurisdiction};
 
+/// Rounding for outputs declared as a decimal `rate` (0.0667 = 6.67%, or an exchange rate): two decimals would turn
+/// 0.0051 into 0.01, so these keep six (queue F-3).
+fn round_rate(val: f64) -> f64 {
+    (val * 1_000_000.0).round() / 1_000_000.0
+}
+
 fn round_2(val: f64) -> f64 {
     (val * 100.0).round() / 100.0
 }
@@ -127,7 +133,7 @@ impl Formula for ProjectIrrFormula {
             }
             r = next_r;
         }
-        Ok(ValueOutput { value: round_2(r) })
+        Ok(ValueOutput { value: round_rate(r) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -1124,7 +1130,7 @@ impl Formula for SponsorEquityIrrFormula {
             }
             r = next_r;
         }
-        Ok(ValueOutput { value: round_2(r) })
+        Ok(ValueOutput { value: round_rate(r) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -1187,7 +1193,7 @@ impl Formula for LenderIrrCheckFormula {
             }
             r = next_r;
         }
-        Ok(ValueOutput { value: round_2(r) })
+        Ok(ValueOutput { value: round_rate(r) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {

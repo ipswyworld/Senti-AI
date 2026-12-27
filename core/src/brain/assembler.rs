@@ -49,6 +49,8 @@ pub struct ResponseConfidence {
     pub overall:  String,  // "exact" | "high" | "moderate" | "low"
     pub fee_used: bool,
     pub sources:  Vec<String>,
+    /// The model that wrote the wording, as its worker reported it; None when no model was involved.
+    pub model_version: Option<String>,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -86,6 +88,7 @@ impl StructuredResponse {
                 overall:  "exact".to_string(),
                 fee_used: false,
                 sources:  vec!["safety_interceptor".to_string()],
+                model_version: None,
             },
             response_type: ResponseType::Refusal,
             blocks: Vec::new(),

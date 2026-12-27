@@ -8,6 +8,12 @@
 use serde::{Serialize, Deserialize};
 use senti_fee_engine::{Formula, FormulaMetadata, ValidationError, ComputeError, Explanation, Jurisdiction};
 
+/// Rounding for outputs declared as a decimal `rate` (0.0667 = 6.67%, or an exchange rate): two decimals would turn
+/// 0.0051 into 0.01, so these keep six (queue F-3).
+fn round_rate(val: f64) -> f64 {
+    (val * 1_000_000.0).round() / 1_000_000.0
+}
+
 fn round_2(val: f64) -> f64 {
     (val * 100.0).round() / 100.0
 }
@@ -72,7 +78,7 @@ impl Formula for StrategicAssetAllocationReturnFormula {
         let weighted_return: f64 = input.weights.iter().zip(input.returns.iter())
             .map(|(&w, &r)| w * r)
             .sum();
-        Ok(ValueOutput { value: round_2(weighted_return) })
+        Ok(ValueOutput { value: round_rate(weighted_return) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -134,7 +140,7 @@ impl Formula for TacticalAllocationImpactFormula {
         let impact: f64 = input.tactical_weights.iter().zip(input.strategic_weights.iter()).zip(input.asset_returns.iter())
             .map(|((&tw, &sw), &r)| (tw - sw) * r)
             .sum();
-        Ok(ValueOutput { value: round_2(impact) })
+        Ok(ValueOutput { value: round_rate(impact) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -392,7 +398,7 @@ impl Formula for TaxAlphaFormula {
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        Ok(ValueOutput { value: round_2(input.net_after_tax_return - input.benchmark_after_tax_return) })
+        Ok(ValueOutput { value: round_rate(input.net_after_tax_return - input.benchmark_after_tax_return) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -644,7 +650,7 @@ impl Formula for DiversificationBenefitPortfolioFormula {
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
         let benefit = input.weighted_sum_volatilities - input.portfolio_volatility;
-        Ok(ValueOutput { value: round_2(benefit.max(0.0)) })
+        Ok(ValueOutput { value: round_rate(benefit.max(0.0)) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -756,7 +762,7 @@ impl Formula for PortfolioDriftDailyFormula {
         let absolute_sum: f64 = input.current_weights.iter().zip(input.target_weights.iter())
             .map(|(&c, &t)| (c - t).abs())
             .sum();
-        Ok(ValueOutput { value: round_2(0.5 * absolute_sum) })
+        Ok(ValueOutput { value: round_rate(0.5 * absolute_sum) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -800,7 +806,7 @@ impl Formula for DiscretionaryMandatePerformanceFormula {
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        Ok(ValueOutput { value: round_2(input.net_after_tax_return - input.benchmark_after_tax_return) })
+        Ok(ValueOutput { value: round_rate(input.net_after_tax_return - input.benchmark_after_tax_return) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {

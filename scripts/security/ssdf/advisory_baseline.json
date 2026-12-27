@@ -40,6 +40,22 @@
       "tracked": "A-20",
       "reason": "Re-justified 2026-12-23. DoS (quadratic replacement of percent-encoded runs) in decode-uri-component 0.2.2, reached only through query-string 7 in @react-navigation/core 6 (mobile deep-link parsing). The fix (0.5.1) is ESM-only and breaks query-string 7's require() under the mobile Jest setup. Impact is client-side: a crafted link can slow the user's own app; no server path or data exposure. Cleared by the React Navigation 7 upgrade (mobile, A-20).",
       "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-w3rx-r6r6-pgpr",
+      "scope": "node",
+      "package": "image-size",
+      "tracked": "A-20",
+      "reason": "Endless loop on a crafted image in image-size 1.2.1, used only by metro 0.80 (the React Native 0.74 bundler) on image files committed to this repo, at build time. Not in the shipped apps or any server. Fixed only in 2.0.3, whose API metro 0.80 does not support. Cleared by the React Native upgrade.",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-5p2g-fcmc-qvqq",
+      "scope": "node",
+      "package": "image-size",
+      "tracked": "A-20",
+      "reason": "Endless loop on a crafted image in image-size 1.2.1, used only by metro 0.80 (the React Native 0.74 bundler) on image files committed to this repo, at build time. Not in the shipped apps or any server. Fixed only in 2.0.3, whose API metro 0.80 does not support. Cleared by the React Native upgrade.",
+      "expires": "2027-03-31"
     }
   ]
 }

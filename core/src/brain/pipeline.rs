@@ -128,6 +128,7 @@ async fn process_inner(
                     overall: "exact".to_string(),
                     fee_used: false,
                     sources: vec![mcp_result.tool_name.clone()],
+                    model_version: None,
                 },
                 response_type: ResponseType::FactOnly,
                 blocks: Vec::new(),
@@ -221,16 +222,16 @@ async fn process_inner(
         // fixed-format string rather than failing the whole request — the
         // computed numbers in `fact_section` are already correct and
         // returned either way.
-        let (explanation, challenge) = if fee_result.is_complete {
+        let (explanation, challenge, model_version) = if fee_result.is_complete {
             match inference.narrate(query, Some(&fee_result), None, &self_desc).await {
-                Ok(narration) => (narration.text, narration.challenge),
+                Ok(narration) => (narration.text, narration.challenge, Some(narration.model_version)),
                 Err(e) => {
                     tracing::warn!("FEE narration failed, falling back to raw explanation: {}", e);
-                    (format!("FEE calculation engine execution complete for intent: {}.", intent.as_str()), None)
+                    (format!("FEE calculation engine execution complete for intent: {}.", intent.as_str()), None, None)
                 }
             }
         } else {
-            (format!("FEE calculation engine execution complete for intent: {}.", intent.as_str()), None)
+            (format!("FEE calculation engine execution complete for intent: {}.", intent.as_str()), None, None)
         };
 
         // R-5 Agent Challenge Loop: a confident dispute by Senti's own specialist agents turns the answer into a
@@ -246,6 +247,7 @@ async fn process_inner(
                 rule_ref: v.run_id.as_ref().map(|id| format!("agent_challenge:{id}")),
             }).collect();
             response.confidence.sources = vec!["fee_engine".to_string(), "agent_challenge".to_string()];
+            response.confidence.model_version = model_version;
             // Not stored: the memory writer would otherwise keep a figure the user was never given.
             exec.fee_result = None;
             return Ok(PipelineResult { response, exec_state: exec, tool_calls });
@@ -289,6 +291,7 @@ async fn process_inner(
                 overall: "exact".to_string(),
                 fee_used: fee_result.is_complete,
                 sources: vec!["fee_engine".to_string()],
+                model_version,
             },
             response_type,
             blocks,
@@ -395,6 +398,7 @@ async fn process_inner(
                     overall: "low".to_string(),
                     fee_used: false,
                     sources: vec![],
+                    model_version: None,
                 },
                 response_type: ResponseType::Refusal,
                 blocks: Vec::new(),
@@ -476,11 +480,11 @@ async fn process_inner(
                     rule_version: None,
                     as_of: None,
                 };
-                let explanation = match inference.narrate(query, Some(&narration_carrier), None, &self_desc).await {
-                    Ok(narration) => narration.text,
+                let (explanation, model_version) = match inference.narrate(query, Some(&narration_carrier), None, &self_desc).await {
+                    Ok(narration) => (narration.text, Some(narration.model_version)),
                     Err(e) => {
                         tracing::warn!("Tool-result narration failed for {}, falling back to raw data: {}", tool_name, e);
-                        format!("{} completed successfully.", tool_name)
+                        (format!("{} completed successfully.", tool_name), None)
                     }
                 };
 
@@ -495,6 +499,7 @@ async fn process_inner(
                         overall: "exact".to_string(),
                         fee_used: false,
                         sources: vec![tool_name.to_string()],
+                        model_version,
                     },
                     response_type: ResponseType::FactOnly,
                     blocks: Vec::new(),
@@ -545,6 +550,10 @@ async fn process_inner(
                 overall: if analysis_draft.is_some() { "high".to_string() } else { "moderate".to_string() },
                 fee_used: false,
                 sources: vec!["rlm_worker".to_string(), "llm_worker".to_string()],
+                model_version: Some(match analysis_draft.as_ref() {
+                    Some(d) if d.model_version != narration.model_version => format!("{} + {}", d.model_version, narration.model_version),
+                    _ => narration.model_version,
+                }),
             },
             response_type: ResponseType::Conversational,
             blocks: Vec::new(),
@@ -564,6 +573,7 @@ async fn process_inner(
                 overall: "moderate".to_string(),
                 fee_used: false,
                 sources: vec!["llm_worker".to_string()],
+                model_version: Some(narration.model_version),
             },
             response_type: ResponseType::Conversational,
             blocks: Vec::new(),

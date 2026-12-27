@@ -11,7 +11,7 @@ Schema (migrations/20250101000028_knowledge_graph_first_slice.sql):
          under a per-tenant advisory lock), not by the database.
 
 Entity types are lowercase snake_case to match the world_model vocabulary
-(`account`, `transaction`, ...): customer, supplier, invoice, bill, payment, account.
+(`account`, `transaction`, ...): customer, supplier, invoice, bill, payment, account, credit_note.
 
 All functions take a psycopg (v3) cursor inside an open transaction. Call
 `begin_tenant_tx` first: it sets `app.tenant_id` (so the tenant_isolation RLS
@@ -57,6 +57,7 @@ class OntologyWriter:
         self.cur = cur
         self.tenant_id = tenant_id
         self.source = source
+        self.written: set[UUID] = set()
 
     # -- entities ---------------------------------------------------------
     def find_entity(self, entity_type: str, canonical_key: str) -> Optional[UUID]:
@@ -100,8 +101,11 @@ class OntologyWriter:
                 "VALUES (%s,%s,%s,%s,%s::jsonb,%s,%s) RETURNING entity_id",
                 (self.tenant_id, entity_type, name, canonical_key, props_json, self.source, confidence),
             )
-            return EntityRef(self.cur.fetchone()[0], entity_type, canonical_key, CREATED)
+            new_id = self.cur.fetchone()[0]
+            self.written.add(new_id)
+            return EntityRef(new_id, entity_type, canonical_key, CREATED)
         entity_id, old_name, old_props = row
+        self.written.add(entity_id)
         if old_name == name and json.dumps(old_props, sort_keys=True, default=str) == props_json:
             return EntityRef(entity_id, entity_type, canonical_key, UNCHANGED)
         self.cur.execute(
@@ -110,6 +114,27 @@ class OntologyWriter:
             (name, props_json, self.source, confidence, self.tenant_id, entity_id),
         )
         return EntityRef(entity_id, entity_type, canonical_key, UPDATED)
+
+    def one_to_one_name_matches(self, entity_type: str, source: str) -> list[tuple[UUID, UUID]]:
+        """(entity from `source`, entity from elsewhere) pairs whose `name_norm` is shared by exactly one of each."""
+        self.cur.execute(
+            "WITH e AS (SELECT entity_id, properties->>'name_norm' AS n, (source IS NOT DISTINCT FROM %s) AS ours "
+            "             FROM kg_entities WHERE tenant_id=%s AND entity_type=%s "
+            "              AND COALESCE(properties->>'name_norm','') <> '' AND NOT (properties ? 'source_deleted')) "
+            "SELECT (array_agg(entity_id) FILTER (WHERE ours))[1], (array_agg(entity_id) FILTER (WHERE NOT ours))[1] "
+            "  FROM e GROUP BY n HAVING count(*) FILTER (WHERE ours) = 1 AND count(*) FILTER (WHERE NOT ours) = 1",
+            (source, self.tenant_id, entity_type),
+        )
+        return [(a, b) for a, b in self.cur.fetchall()]
+
+    def mark_source_deleted(self, source: str) -> int:
+        """Flag this source's entities that this run did not write. Only for a run that wrote ALL of the source."""
+        self.cur.execute(
+            "UPDATE kg_entities SET properties = properties || '{\"source_deleted\": true}'::jsonb, updated_at = NOW() "
+            "WHERE tenant_id=%s AND source=%s AND NOT (entity_id = ANY(%s)) AND NOT (properties ? 'source_deleted')",
+            (self.tenant_id, source, list(self.written)),
+        )
+        return self.cur.rowcount
 
     # -- relationships ----------------------------------------------------
     def ensure_relationship(self, from_id: UUID, to_id: UUID, relationship_type: str,

@@ -8,7 +8,7 @@ Status: in the personal app, the write queue, the read cache and error telemetry
 | Concern | Personal | Business |
 |---|---|---|
 | HTTP client | `src/lib/api.ts` (`fetch`, bearer token, now `ApiError`) | `src/lib/api.ts` (`sentiFetch`, `ApiError`) |
-| Reads | transactions, month summary, thread list and the last opened thread keep their last answer (`cachedGet`), shown with the time it was saved | fetched on screen mount; nothing cached |
+| Reads | transactions, month summary, thread list and the last opened thread keep their last answer (`cachedGet`), shown with the time it was saved | approvals, outstanding Madeni, capacity and the ledger summary keep their last answer for 24 h (`savedGet`), shown with the time it was saved; Approve/Reject are off while it is shown |
 | Writes | expenses go through the write queue (`src/lib/offlineSync.ts`); chat messages are online-only and a failure is shown | sale posting has an AsyncStorage queue (`src/lib/offlineQueue.ts`) but no UI calls it yet |
 | Connectivity | `OfflineBanner` via NetInfo | NetInfo in `offlineQueue.watchAndFlush` |
 | Token | platform keystore (`src/lib/secureToken.ts`) | same |
@@ -33,20 +33,20 @@ Cache with stale-while-revalidate (show cache instantly, refresh in background, 
 | Approvals pending list (business) | `GET /api/v2/approvals` | 24 h, and Approve/Reject disabled while stale | decisions must hit the server |
 | Workspace capacity, outstanding Madeni (business) | `/workspace/capacity`, `/workspace/entities` | 24 h | display only |
 
-The two personal rows are implemented by `cachedGet(name, maxAge, fetcher, keep)` in `offlineSync.ts`: AsyncStorage entries `{savedAt, data}` keyed by account (the `sub` of the session token), so a second account on the device never sees the first one's data, and wiped on sign-out. It always asks the server first and falls back to the saved copy only when the server is unreachable or answers 5xx. The business rows are not implemented.
+The two personal rows are implemented by `cachedGet(name, maxAge, fetcher, keep)` in `offlineSync.ts`: AsyncStorage entries `{savedAt, data}` keyed by account (the `sub` of the session token), so a second account on the device never sees the first one's data, and wiped on sign-out. It always asks the server first and falls back to the saved copy only when the server is unreachable or answers 5xx. The business rows are implemented the same way by `savedGet` in `src/lib/savedReads.ts`; only the Madeni total is kept, not who owes it.
 
 ## 4. What NOT to cache or persist
 
 - Access tokens in AsyncStorage. They live in the platform keystore (`secureToken.ts`), which also moves a token left by an older build.
-- Anything returned by auth endpoints other than the token (no cached `/auth/me` beyond display name).
+- Anything returned by auth endpoints other than the token (no cached `/auth/me` beyond display name and workspace id).
 - Phone numbers, OTPs, passkey payloads, biometric state beyond the boolean opt-in flag.
 - Chat message bodies older than the cached thread, and any `blocks` payload containing account numbers.
-- The write queue and read cache hold amounts and descriptions. That is financial data at rest in unencrypted app storage: bodies are kept minimal and both are wiped on sign-out (the user is warned when expenses have not been sent). Keystores are built for small secrets, so moving these needs an encrypted store with its key in the keystore; not done.
+- The write queue and read cache hold amounts and descriptions. Both are encrypted with AES-256-GCM (`encryptedStorage.ts`), with the key in the platform keystore. In the personal app both are wiped on sign-out (the user is warned when expenses have not been sent). In the business app the reads are wiped and unsent sales stay, tied to the account that made them.
 - Error telemetry never includes bodies, tokens, phone numbers or other long digit runs (scrubbed in `reportError`).
 
 ## 4a. Storage decision
 
-AsyncStorage stays the store for non-secret cache and the write queue for now (simple, already a dependency, survives restarts). A SQLite/WatermelonDB store is worth it only when offline querying (search, filters across months) becomes a requirement; the queue's storage is injected, so swapping it later does not change its API.
+AsyncStorage, encrypted, stays the store for the cache and the write queue for now (simple, already a dependency, survives restarts). A SQLite/WatermelonDB store is worth it only when offline querying (search, filters across months) becomes a requirement; the queue's storage is injected, so swapping it later does not change its API.
 
 ## 5. Offline writes: the queue
 

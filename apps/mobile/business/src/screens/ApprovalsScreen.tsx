@@ -3,6 +3,7 @@ import { View, Text, SafeAreaView, ScrollView, TouchableOpacity, StatusBar, Refr
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../theme/colors';
 import { useStore } from '../store/useStore';
+import { savedLabel } from '../lib/savedReads';
 
 // Real gap closed (task #248): the previous version rendered
 // ApprovalCard against a mockData `ApprovalItem` shape with fields the
@@ -21,6 +22,8 @@ export default function ApprovalsScreen() {
   const rejectItem = useStore((state) => state.rejectItem);
   const loadApprovals = useStore((state) => state.loadApprovals);
   const approvalsError = useStore((state) => state.approvalsError);
+  const approvalsSavedAt = useStore((state) => state.approvalsSavedAt);
+  const stale = approvalsSavedAt !== null;
 
   useEffect(() => {
     loadApprovals();
@@ -67,6 +70,14 @@ export default function ApprovalsScreen() {
         </View>
       )}
 
+      {approvalsSavedAt !== null && (
+        <View className="px-6 mb-2">
+          <Text className="text-xs" style={{ color: Colors.textMuted }}>
+            {savedLabel(approvalsSavedAt)}. You can approve or reject once you are back online.
+          </Text>
+        </View>
+      )}
+
       {approvalsError && (
         <View className="px-6 mb-2">
           <Text className="text-xs font-semibold" style={{ color: Colors.danger }} accessibilityRole="alert">{approvalsError}</Text>
@@ -78,7 +89,7 @@ export default function ApprovalsScreen() {
         contentContainerStyle={{ paddingBottom: 30, paddingTop: 10 }}
         refreshControl={<RefreshControl refreshing={approvalsLoading} onRefresh={loadApprovals} />}
       >
-        {!approvalsLoading && approvals.length === 0 && (
+        {!approvalsLoading && !approvalsError && approvals.length === 0 && (
           <View className="items-center justify-center px-8 gap-3 mt-16">
             <View className="w-16 h-16 rounded-full items-center justify-center" style={{ backgroundColor: Colors.successLight }}>
               <Ionicons name="checkmark-done" size={32} color={Colors.success} />
@@ -112,15 +123,19 @@ export default function ApprovalsScreen() {
               <View className="flex-row gap-2 mt-3">
                 <TouchableOpacity
                   onPress={() => approveItem(item.request_id)}
+                  disabled={stale}
+                  accessibilityState={{ disabled: stale }}
                   className="flex-1 py-2.5 rounded-lg items-center"
-                  style={{ backgroundColor: Colors.success }}
+                  style={{ backgroundColor: Colors.success, opacity: stale ? 0.4 : 1 }}
                 >
                   <Text className="text-xs font-bold text-white">Approve</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => rejectItem(item.request_id)}
+                  disabled={stale}
+                  accessibilityState={{ disabled: stale }}
                   className="flex-1 py-2.5 rounded-lg items-center border"
-                  style={{ borderColor: Colors.danger }}
+                  style={{ borderColor: Colors.danger, opacity: stale ? 0.4 : 1 }}
                 >
                   <Text className="text-xs font-bold" style={{ color: Colors.danger }}>Reject</Text>
                 </TouchableOpacity>

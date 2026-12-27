@@ -23,19 +23,18 @@ struct McpRpcResponse {
 /// Call a server's `tools/list` method and return the raw tool schema
 /// array as-is (matching what `discovered_tools` already stores). Does
 /// not persist anything — pure network call, persistence is a separate
-/// step so a caller can diff/inspect before committing.
+/// step so a caller can diff/inspect before committing. `access_token` is the stored (sealed) value.
 pub async fn fetch_remote_tools(server_url: &str, access_token: Option<&str>) -> Result<Vec<Value>, CoreError> {
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(15))
-        .build()
-        .map_err(|e| CoreError::Internal(format!("failed to build HTTP client: {}", e)))?;
+    let client = super::egress::client_for(server_url, std::time::Duration::from_secs(15)).await
+        .map_err(|reason| CoreError::ValidationError { field: "server_url".to_string(), reason })?;
 
     let mut req = client.post(server_url).json(&json!({
+        "jsonrpc": "2.0",
         "method": "tools/list",
         "params": Value::Null,
         "id": 1,
     }));
-    if let Some(token) = access_token {
+    if let Some(token) = super::secret::open(access_token).await? {
         req = req.bearer_auth(token);
     }
 

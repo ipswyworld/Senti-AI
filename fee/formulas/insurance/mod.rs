@@ -7,6 +7,12 @@
 use serde::{Serialize, Deserialize};
 use senti_fee_engine::{Formula, FormulaMetadata, ValidationError, ComputeError, Explanation, Jurisdiction};
 
+/// Rounding for outputs declared as a decimal `rate` (0.0667 = 6.67%, or an exchange rate): two decimals would turn
+/// 0.0051 into 0.01, so these keep six (queue F-3).
+fn round_rate(val: f64) -> f64 {
+    (val * 1_000_000.0).round() / 1_000_000.0
+}
+
 fn round_2(val: f64) -> f64 {
     (val * 100.0).round() / 100.0
 }
@@ -525,7 +531,7 @@ impl Formula for ClaimsFrequencyFormula {
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        Ok(ValueOutput { value: round_2(input.number_of_claims / input.number_of_policies) })
+        Ok(ValueOutput { value: round_rate(input.number_of_claims / input.number_of_policies) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {
@@ -1369,7 +1375,7 @@ impl Formula for SurvivalProbabilityFormula {
     }
 
     fn compute(&self, input: &Self::Input) -> Result<Self::Output, ComputeError> {
-        Ok(ValueOutput { value: round_2(1.0 - input.value) })
+        Ok(ValueOutput { value: round_rate(1.0 - input.value) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {

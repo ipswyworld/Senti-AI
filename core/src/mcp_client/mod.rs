@@ -8,6 +8,8 @@ pub mod registry;
 pub mod discovery;
 pub mod permissions;
 pub mod contract;
+pub mod secret;
+pub mod egress;
 // Track 2 [AI/LLM Infrastructure] #14, second pass: the remaining named
 // connectors/ai/mcp/{...}/ sub-components from SENTI_TODO.md — quotas
 // (per-connection call-rate limits), caching (tool-result cache with

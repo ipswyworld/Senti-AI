@@ -130,6 +130,7 @@ const WORKSPACE_ROLE_ROUTES: &[(&str, &str, &str)] = &[
     ("DELETE", "/api/v2/studio/agents/:id", ADMIN),
     //   MCP connections (outside servers the workspace's agents can call, and which of their tools they may use)
     ("POST", "/api/v2/mcp/connections", ADMIN),
+    ("POST", "/api/v2/marketplace/connect-mcp", ADMIN),
     ("DELETE", "/api/v2/mcp/connections/:id", ADMIN),
     ("POST", "/api/v2/mcp/connections/:id/discover", ADMIN),
     ("POST", "/api/v2/mcp/connections/:id/permissions", ADMIN),
@@ -144,6 +145,8 @@ const WORKSPACE_ROLE_ROUTES: &[(&str, &str, &str)] = &[
     ("POST", "/api/v2/plugins/:id/publish", ADMIN),
     //   workspace settings (template, features, theme)
     ("PATCH", "/api/v2/workspace/config", ADMIN),
+    ("POST", "/api/v2/workspace/apply-template", ADMIN),
+    ("POST", "/api/v2/workspace/layout-presets/:preset_key/apply", ADMIN),
 ];
 
 /// The minimum workspace role this request needs, or None when any member (or the handler itself) decides.

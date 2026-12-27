@@ -64,7 +64,7 @@ pub async fn record_signal(
     claims: Claims,
     Json(payload): Json<RecordSignalPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let signal_id = uuid::Uuid::new_v4();
     let severity = payload.severity.unwrap_or_else(|| "medium".to_string());
     let details = payload.details.unwrap_or_else(|| serde_json::json!({}));
@@ -85,7 +85,7 @@ pub async fn list_signals(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<Vec<serde_json::Value>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let rows = sqlx::query!(
         r#"SELECT signal_id, signal_type, severity, detected_at, resolved_at
            FROM customer_success_signals WHERE tenant_id = $1 ORDER BY detected_at DESC LIMIT 50"#,

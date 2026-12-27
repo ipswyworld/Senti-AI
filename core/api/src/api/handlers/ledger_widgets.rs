@@ -123,6 +123,15 @@ async fn post_journal(
     let amount = amount.to_string();
 
     if let Some(key) = idempotency_key {
+        // One posting per (tenant, key) at a time, held until this transaction ends. Without it, two copies of a
+        // request arriving together both find nothing below and both post (tests/load/money_paths_load.py).
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1 || chr(31) || $2, 0))")
+            .bind(tenant_id)
+            .bind(key)
+            .execute(&mut **tx)
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+
         let existing = sqlx::query(
             "SELECT journal_id, entry_number FROM gl_journal_entries WHERE tenant_id = $1 AND reference = $2"
         )

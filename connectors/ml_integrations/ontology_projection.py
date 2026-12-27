@@ -5,6 +5,7 @@ Sources (READ-ONLY, SELECT only):
   canonical_customers     (counterparty of a payment)
   canonical_invoices      (invoice a payment settles)
   bank_statement_lines    (migrations/20250101000088_bank_statement_matching.sql)
+  treasury_accounts, treasury_transactions, pos_transactions, payment_link_transactions
 
 Targets (existing tables, no schema change): kg_entities, kg_relationships.
 
@@ -12,6 +13,13 @@ Targets (existing tables, no schema change): kg_entities, kg_relationships.
   canonical_customers row     -> entity  customer     key  canonical_customer:<uuid>   (only customers referenced by a payment)
   canonical_invoices row      -> entity  invoice      key  canonical_invoice:<uuid>    (only invoices referenced by a payment)
   bank_statement_lines row    -> entity  transaction  key  bank_statement_line:<uuid>
+  treasury_accounts row       -> entity  account      key  treasury_account:<uuid>
+  treasury_transactions row   -> entity  transaction  key  treasury_transaction:<uuid>
+  pos_transactions row        -> entity  transaction  key  pos_transaction:<uuid>
+  payment_link_transactions   -> entity  payment      key  payment_link_transaction:<uuid>  (money received only)
+  transaction -posted_to->     account       (treasury)
+  transaction -sold_to->       customer      (point of sale)
+  customer    -same_as->       customer      (platform customer and an imported one with the same name)
   payment     -received_from-> customer
   payment     -settles->       invoice
   invoice     -billed_to->     customer
@@ -19,7 +27,14 @@ Targets (existing tables, no schema change): kg_entities, kg_relationships.
 
 No M-Pesa/Daraja API is called: M-Pesa receipts enter only as the already-stored
 `canonical_payments.mpesa_receipt` value. Contact details (phone/email/KRA PIN) and the free-text bank
-`description` (which can carry payee names / phone numbers) are deliberately NOT copied into the graph.
+`description` (which can carry payee names / phone numbers) are deliberately NOT copied into the graph; nor are
+treasury counterparties and account numbers, or the payer details on payment links.
+
+Matching: two customers are linked with `same_as` only when exactly one platform customer and exactly one imported
+customer share a normalised name. Nothing is merged, so a wrong match can be undone by deleting the link.
+
+Deleted sources: an entity this projection wrote whose source row is gone gets `source_deleted: true`. It stays in
+the graph, because payments and answers may still refer to it; it is cleared if the row comes back.
 
 Idempotent: keyed upserts; unchanged rows are left untouched; relationships are created once.
 Tenant scoped: every SELECT filters on tenant_id, rows referencing another tenant's customer/invoice
@@ -46,6 +61,7 @@ class ProjectionReport:
     unchanged: dict[str, int] = field(default_factory=dict)
     relationships_created: int = 0
     relationships_existing: int = 0
+    marked_deleted: int = 0
     skipped: list[str] = field(default_factory=list)
 
     def _bump(self, bucket: dict[str, int], etype: str) -> None:
@@ -97,6 +113,26 @@ def project_payments_and_bank(conn, tenant_id: str) -> ProjectionReport:
                 "SELECT line_id, statement_date, amount, currency, reference, match_confidence, matched_payment_id "
                 "FROM bank_statement_lines WHERE tenant_id = %s ORDER BY statement_date, line_id", (tenant_id,))
             lines = cur.fetchall()
+
+            cur.execute(
+                "SELECT treasury_id, name, account_type, institution, currency, is_active FROM treasury_accounts "
+                "WHERE tenant_id = %s ORDER BY treasury_id", (tenant_id,))
+            treasury_accounts = cur.fetchall()
+            cur.execute(
+                "SELECT treasury_tx_id, treasury_id, date, type, amount, currency, reference, reconciled "
+                "FROM treasury_transactions WHERE tenant_id = %s ORDER BY date, treasury_tx_id", (tenant_id,))
+            treasury_txs = cur.fetchall()
+            cur.execute(
+                "SELECT p.transaction_id, p.receipt_number, p.transaction_type, p.customer_id, p.total, p.tax_amount, "
+                "p.payment_method, p.mpesa_receipt, p.status, p.created_at::date, t.currency FROM pos_transactions p "
+                "JOIN pos_terminals t ON t.terminal_id = p.terminal_id AND t.tenant_id = p.tenant_id "
+                "WHERE p.tenant_id = %s ORDER BY p.created_at, p.transaction_id", (tenant_id,))
+            pos_txs = cur.fetchall()
+            cur.execute(
+                "SELECT txn_id, link_id, amount, currency, payment_method, mpesa_code, status, "
+                "COALESCE(completed_at, created_at)::date FROM payment_link_transactions "
+                "WHERE tenant_id = %s AND status IN ('completed', 'refunded') ORDER BY created_at, txn_id", (tenant_id,))
+            link_txs = cur.fetchall()
 
             customer_ent: dict[Any, Any] = {}
             invoice_ent: dict[Any, Any] = {}
@@ -175,4 +211,56 @@ def project_payments_and_bank(conn, tenant_id: str) -> ProjectionReport:
                         rel(ref.entity_id, pe, "reconciles_with", {"match_confidence": confidence} if confidence else None)
                     else:
                         rep.skipped.append(f"bank line {lid}: matched payment {matched} not projected for this tenant; relationship skipped")
+
+            # ---- treasury accounts and their movements
+            account_ent: dict[Any, Any] = {}
+            for (aid, name, kind, institution, ccy, active) in treasury_accounts:
+                ref = w.upsert_entity("account", f"treasury_account:{aid}", name, _clean({
+                    "name": name, "name_norm": norm_name(name), "account_class": "asset", "account_type": kind,
+                    "institution": institution, "currency": ccy, "is_active": active,
+                    "source_table": "treasury_accounts", "source_id": str(aid)}))
+                rep.count("account", ref.outcome)
+                account_ent[aid] = ref.entity_id
+            for (tid, aid, d, kind, amount, ccy, reference, reconciled) in treasury_txs:
+                ref = w.upsert_entity("transaction", f"treasury_transaction:{tid}",
+                                      f"Treasury {kind} {reference or _iso(d)} {ccy} {_money(amount)}", _clean({
+                    "direction": "credit" if amount >= 0 else "debit", "date": _iso(d), "type": kind,
+                    "amount": _money(amount), "currency": ccy, "reference": reference, "reconciled": reconciled,
+                    "source_table": "treasury_transactions", "source_id": str(tid)}))
+                rep.count("transaction", ref.outcome)
+                if aid in account_ent:
+                    rel(ref.entity_id, account_ent[aid], "posted_to")
+                else:
+                    rep.skipped.append(f"treasury transaction {tid}: account {aid} not found for this tenant; relationship skipped")
+
+            # ---- point of sale
+            for (tid, receipt, kind, cust_id, total, tax, method, mpesa, status, d, ccy) in pos_txs:
+                ref = w.upsert_entity("transaction", f"pos_transaction:{tid}",
+                                      f"POS {kind} {receipt} {ccy} {_money(total)}", _clean({
+                    "direction": "debit" if kind == "refund" else "credit", "date": _iso(d), "type": f"pos_{kind}",
+                    "amount": _money(total), "tax": _money(tax), "currency": ccy, "reference": receipt,
+                    "method": method, "mpesa_receipt": mpesa, "status": status,
+                    "source_table": "pos_transactions", "source_id": str(tid)}))
+                rep.count("transaction", ref.outcome)
+                if cust_id:
+                    cid = customer_entity(cust_id)
+                    if cid:
+                        rel(ref.entity_id, cid, "sold_to")
+                    else:
+                        rep.skipped.append(f"POS transaction {tid}: customer {cust_id} not found for this tenant; relationship skipped")
+
+            # ---- payment links
+            for (tid, link_id, amount, ccy, method, mpesa, status, d) in link_txs:
+                ref = w.upsert_entity("payment", f"payment_link_transaction:{tid}",
+                                      f"Payment {mpesa or _iso(d)} {ccy} {_money(amount)}", _clean({
+                    "direction": "inbound", "date": _iso(d), "amount": _money(amount), "currency": ccy, "method": method,
+                    "mpesa_receipt": mpesa, "status": status, "payment_link_id": str(link_id),
+                    "source_table": "payment_link_transactions", "source_id": str(tid)}))
+                rep.count("payment", ref.outcome)
+
+            # ---- the same customer known from an accounting import
+            for (platform_id, imported_id) in w.one_to_one_name_matches("customer", SOURCE):
+                rel(platform_id, imported_id, "same_as", {"matched_on": "name"})
+
+            rep.marked_deleted = w.mark_source_deleted(SOURCE)
     return rep

@@ -3,6 +3,12 @@
 //! Contains 40 mathematical formulas for personal wealth management, budgets,
 //! savings projections, and debt payoffs.
 
+/// Rounding for outputs declared as a decimal `rate` (0.0667 = 6.67%, or an exchange rate): two decimals would turn
+/// 0.0051 into 0.01, so these keep six (queue F-3).
+fn round_rate(val: f64) -> f64 {
+    (val * 1_000_000.0).round() / 1_000_000.0
+}
+
 use serde::{Serialize, Deserialize};
 use senti_fee_engine::{Formula, FormulaMetadata, ValidationError, ComputeError, Explanation, Jurisdiction};
 // Helper function to clamp/round f64 values
@@ -1584,8 +1590,8 @@ impl Formula for TaxDragOnReturnsFormula {
         let after_tax = input.pre_tax_return * (1.0 - input.tax_rate);
         let drag = input.pre_tax_return - after_tax;
         Ok(TaxDragOnReturnsOutput {
-            after_tax_return: round_2(after_tax),
-            drag: round_2(drag),
+            after_tax_return: round_rate(after_tax),
+            drag: round_rate(drag),
         })
     }
 

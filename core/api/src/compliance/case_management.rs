@@ -75,7 +75,7 @@ pub async fn create_case(
     claims: Claims,
     Json(payload): Json<CreateCasePayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let case_id = create_case_internal(&state.pg, &tenant_id, &payload.subject_ref, &payload.case_type, None)
         .await
@@ -89,7 +89,7 @@ pub async fn list_cases(
     claims: Claims,
     Query(params): Query<std::collections::HashMap<String, String>>,
 ) -> Result<Json<Vec<ComplianceCase>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let status = params.get("status").map(|s| s.as_str()).unwrap_or("open");
 
     let rows = sqlx::query_as!(ComplianceCase,
@@ -115,6 +115,16 @@ pub struct AssignCasePayload {
     pub expected_version: Option<i64>,
 }
 
+/// 404 unless the case belongs to this workspace, so a list for someone else's case is not an empty success.
+pub(crate) async fn require_own_case(state: &AppState, tenant_id: &str, case_id: Uuid) -> Result<(), AppError> {
+    sqlx::query_scalar::<_, Uuid>("SELECT case_id FROM compliance_cases WHERE case_id = $1 AND tenant_id = $2")
+        .bind(case_id).bind(tenant_id)
+        .fetch_optional(&state.pg).await
+        .map_err(|e| AppError::Internal(e.to_string()))?
+        .map(|_| ())
+        .ok_or_else(|| AppError::NotFound("Case not found in this workspace".to_string()))
+}
+
 /// Why an assign/close changed no row: missing (404), already closed (409) or edited meanwhile (409).
 async fn case_unchanged_reason(state: &AppState, case_id: Uuid, tenant_id: &str, action: &str) -> AppError {
     let status: Option<String> = sqlx::query_scalar("SELECT status FROM compliance_cases WHERE case_id = $1 AND tenant_id = $2")
@@ -137,7 +147,7 @@ pub async fn assign_case(
     Path(case_id): Path<Uuid>,
     Json(payload): Json<AssignCasePayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     // State guard: a closed case is not reopened by assigning it (it used to flip straight back to 'investigating').
     let result = sqlx::query(
         "UPDATE compliance_cases SET assigned_investigator = $1, status = 'investigating', version = COALESCE($4, version)          WHERE case_id = $2 AND tenant_id = $3 AND status IN ('open', 'investigating', 'escalated')",
@@ -168,7 +178,7 @@ pub async fn add_case_note(
     Path(case_id): Path<Uuid>,
     Json(payload): Json<AddCaseNotePayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let author = claims.sub.clone();
     let note_id = Uuid::new_v4();
 
@@ -204,7 +214,8 @@ pub async fn list_case_notes(
     claims: Claims,
     Path(case_id): Path<Uuid>,
 ) -> Result<Json<Vec<CaseNote>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
+    require_own_case(&state, &tenant_id, case_id).await?;
     let rows = sqlx::query_as!(CaseNote,
         r#"SELECT note_id, case_id, author, note, created_at
            FROM case_notes WHERE case_id = $1 AND tenant_id = $2 ORDER BY created_at ASC"#,
@@ -234,7 +245,7 @@ pub async fn close_case(
     Path(case_id): Path<Uuid>,
     Json(payload): Json<CloseCasePayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     // State guard: closing twice used to overwrite the first resolution and closing time (the audit record).
     let result = sqlx::query(
         "UPDATE compliance_cases SET status = 'closed', closed_at = NOW(), resolution = $1, version = COALESCE($4, version)          WHERE case_id = $2 AND tenant_id = $3 AND status <> 'closed'",

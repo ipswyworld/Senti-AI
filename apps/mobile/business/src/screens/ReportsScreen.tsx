@@ -11,6 +11,7 @@ import {
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../theme/colors';
 import { getLedgerSummary, LedgerSummary } from '../lib/api';
+import { DAY_MS, savedGet, savedLabel } from '../lib/savedReads';
 
 // Real gap closed (task #248 follow-up): this previously rendered a
 // static mockData `reportData` object with fabricated P&L/Balance
@@ -45,14 +46,15 @@ function SummaryCard({ label, value, color }: { label: string; value: string; co
 export default function ReportsScreen() {
   const [tab, setTab] = useState<'pnl' | 'balance'>('pnl');
   const [summary, setSummary] = useState<LedgerSummary | null>(null);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const load = useCallback(() => {
     setLoading(true);
     setError('');
-    getLedgerSummary()
-      .then(setSummary)
+    savedGet('ledger_summary', DAY_MS, getLedgerSummary)
+      .then((read) => { setSummary(read.data); setSavedAt(read.savedAt); })
       .catch((err) => setError(err.message || 'Failed to load'))
       .finally(() => setLoading(false));
   }, []);
@@ -105,6 +107,10 @@ export default function ReportsScreen() {
           <Text className="text-[11px] font-semibold" style={{ color: Colors.textMuted }}>
             As of {new Date(summary.as_of).toLocaleString()}
           </Text>
+        )}
+
+        {savedAt !== null && !error && (
+          <Text className="text-xs" style={{ color: Colors.textMuted }}>{savedLabel(savedAt)}</Text>
         )}
 
         {error ? (

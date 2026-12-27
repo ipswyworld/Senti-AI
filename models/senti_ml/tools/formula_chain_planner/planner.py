@@ -123,9 +123,6 @@ def plan(edges: List[HyperEdge], known: Dict[str, float], goal: str) -> Plan:
             best_edge[head] = e
         finalized.add(head)
 
-        if head == goal:
-            break
-
         for e2 in edges_needing.get(head, []):
             if pending_count[id(e2)] > 0:
                 pending_count[id(e2)] -= 1
@@ -134,6 +131,7 @@ def plan(edges: List[HyperEdge], known: Dict[str, float], goal: str) -> Plan:
     if goal not in finalized or (goal not in known and goal not in best_edge):
         return Plan(goal=goal, total_cost=float("inf"), steps=[], unresolved=True)
 
+    best_edge = _prefer_shared(goal, known, best_edge, relevant)
     steps, used_known = _reconstruct(goal, known, best_edge)
 
     # total_cost is NOT best_cost[goal]. The search computes best_cost by
@@ -149,22 +147,62 @@ def plan(edges: List[HyperEdge], known: Dict[str, float], goal: str) -> Plan:
     # un-inflated total: each formula actually used counts once (its own
     # cost, not cumulative -- see PlanStep.cost), and each known fact
     # actually consumed counts once, however many steps depend on it.
-    #
-    # Residual caveat, not fixed here: the search's own OR-choice criterion
-    # (which competing formula wins at a shared concept) still runs on the
-    # recursive, occasionally-inflated sum, since recomputing the true
-    # DAG-aware cost for every candidate mid-search would require re-walking
-    # each candidate's whole subtree and lose Dijkstra's efficiency. In the
-    # common case (no diamond-shaped sharing, or sharing that inflates every
-    # competing option equally) this makes no difference to which formula
-    # gets picked. In a pathological case where competing options reuse a
-    # shared ancestor by different amounts, the search could theoretically
-    # pick a formula that isn't truly cheapest once double-counting is
-    # removed. Not observed in practice yet; flagged honestly rather than
-    # silently assumed away.
     total_cost = sum(step.cost for step in steps) + sum(known[c] for c in used_known)
 
     return Plan(goal=goal, total_cost=total_cost, steps=steps, unresolved=False)
+
+
+def _true_cost(goal: str, known: Dict[str, float], best_edge: Dict[str, HyperEdge]) -> float:
+    steps, used_known = _reconstruct(goal, known, best_edge)
+    return sum(s.cost for s in steps) + sum(known[c] for c in used_known)
+
+
+def _depends_on(concept: str, target: str, best_edge: Dict[str, HyperEdge]) -> bool:
+    """True if deriving `concept` with the current choices uses `target`."""
+    stack, seen = [concept], set()
+    while stack:
+        c = stack.pop()
+        if c == target:
+            return True
+        if c not in seen:
+            seen.add(c)
+            if c in best_edge:
+                stack.extend(best_edge[c].tails)
+    return False
+
+
+def _prefer_shared(
+    goal: str, known: Dict[str, float], best_edge: Dict[str, HyperEdge], relevant: List[HyperEdge]
+) -> Dict[str, HyperEdge]:
+    """
+    Re-decide which formula produces each concept, using the real cost of the whole plan.
+
+    The search compares competing formulas by a sum that counts an ingredient once per use, so it can reject a
+    formula whose ingredients the plan already needs anyway. Here each formula in the plan is swapped for every
+    alternative in turn, and a swap is kept only when the plan as a whole gets strictly cheaper. Cost falls on every
+    kept swap, so this ends. It improves one choice at a time: a saving that needs two swaps together is not found
+    (finding the true minimum in every case is NP-hard).
+    """
+    chosen = dict(best_edge)
+    cost = _true_cost(goal, known, chosen)
+    improved = True
+    while improved:
+        improved = False
+        for step in _reconstruct(goal, known, chosen)[0]:
+            for e in relevant:
+                if e.head != step.head or e is chosen[step.head]:
+                    continue
+                if any(t not in known and t not in chosen for t in e.tails):
+                    continue
+                if any(_depends_on(t, e.head, chosen) for t in e.tails):
+                    continue            # would be circular
+                candidate = {**chosen, e.head: e}
+                candidate_cost = _true_cost(goal, known, candidate)
+                if candidate_cost < cost - 1e-12:
+                    chosen, cost, improved = candidate, candidate_cost, True
+            if improved:
+                break
+    return chosen
 
 
 def _reconstruct(

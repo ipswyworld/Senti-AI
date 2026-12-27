@@ -322,7 +322,7 @@ pub async fn inferred_ownership_chain(
     claims: Claims,
     Path((entity_id, relationship_type)): Path<(Uuid, String)>,
 ) -> Result<Json<Vec<InferredChain>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let max_depth = 6;
 
     let mut chains = Vec::new();

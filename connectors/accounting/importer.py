@@ -239,6 +239,8 @@ def _v_accounts(c, dialect):
     bal = _opt_amount(c, "balance")
     v["balance"] = fmt_money(bal) if bal is not None else None
     v["key"] = f"code:{v['code']}" if v["code"] else f"name:{norm_name(name)}"
+    # QuickBooks writes a sub-account as "Parent:Child".
+    v["parent"] = name.rsplit(":", 1)[0].strip() if ":" in name else ""
     return v
 
 
@@ -255,6 +257,12 @@ def _v_party(c, dialect):
     return {"name": name, "ref": ref, "kra_pin": pin, "currency": cur, "key": _party_key(ref, name)}
 
 
+_CREDIT_TYPES = {
+    "customer": {"credit memo", "credit note", "sales credit", "sales credit note"},
+    "supplier": {"vendor credit", "supplier credit", "credit note", "purchase credit", "purchase credit note"},
+}
+
+
 def _v_document(party_kind: str):
     def _v(c, dialect):
         number = _req(c, "number", "document number")
@@ -264,16 +272,20 @@ def _v_document(party_kind: str):
         if due and due < d:
             raise ValueError("due date is before document date")
         t = c.get("txn_type", "").strip().lower()
+        credit = t in _CREDIT_TYPES[party_kind]
         allowed = {"invoice", "sales invoice"} if party_kind == "customer" else {"bill", "purchase invoice", "supplier invoice", "invoice"}
-        if t and t not in allowed:
-            raise ValueError(f"transaction type {c.get('txn_type')!r} is not supported here (credit notes/other docs are not imported)")
+        if t and not credit and t not in allowed:
+            raise ValueError(f"transaction type {c.get('txn_type')!r} is not supported here")
         total = parse_amount(c.get("total"))
+        if credit:              # some exports write credits as negatives, some do not
+            total = abs(total)
         if total <= 0:
             raise ValueError("total must be greater than zero")
-        net, tax = _opt_amount(c, "net"), _opt_amount(c, "tax")
+        net, tax, open_bal = (_opt_amount(c, f) for f in ("net", "tax", "open_balance"))
+        if credit:
+            net, tax, open_bal = (abs(x) if x is not None else None for x in (net, tax, open_bal))
         if net is not None and tax is not None and net + tax != total:
             raise ValueError(f"total {total} does not equal net {net} + tax {tax}")
-        open_bal = _opt_amount(c, "open_balance")
         status = _doc_status(c, total, open_bal)
         cur = _currency(c, "total", "open_balance", "net", "tax")
         return {
@@ -282,7 +294,7 @@ def _v_document(party_kind: str):
             "net": fmt_money(net) if net is not None else None,
             "tax": fmt_money(tax) if tax is not None else None,
             "open_balance": fmt_money(open_bal) if open_bal is not None else None,
-            "status": status, "currency": cur, "number_norm": norm_name(number),
+            "status": status, "currency": cur, "number_norm": norm_name(number), "credit": credit,
         }
     return _v
 
@@ -339,7 +351,17 @@ class _Ctx:
 def _w_accounts(x: _Ctx, v):
     props = {k: v[k] for k in ("name", "code", "type_raw", "account_class", "detail_type", "currency", "balance")}
     props.update(name_norm=norm_name(v["name"]), source_system=x.system)
-    x.outcome(x.w.upsert_entity("account", v["key"], v["name"], props).outcome)
+    if v["parent"]:
+        props["parent_norm"] = norm_name(v["parent"])
+    ref = x.w.upsert_entity("account", v["key"], v["name"], props)
+    x.outcome(ref.outcome)
+    # Linked from both ends, since a list may name a sub-account before its parent.
+    if v["parent"]:
+        parents = x.w.find_by_property("account", "name_norm", props["parent_norm"])
+        if len(parents) == 1:
+            x.rel(ref.entity_id, parents[0].entity_id, "child_of")
+    for child in x.w.find_by_property("account", "parent_norm", props["name_norm"]):
+        x.rel(child.entity_id, ref.entity_id, "child_of")
 
 
 def _w_party(etype: str):
@@ -352,9 +374,24 @@ def _w_party(etype: str):
     return _w
 
 
+def _write_credit_note(x: _Ctx, v, party, party_type: str) -> None:
+    """Amounts are positive; `direction` says who is owed: "issued" to a customer, "received" from a supplier."""
+    issued = party_type == "customer"
+    props = {k: v[k] for k in ("number", "date", "total", "net", "tax", "open_balance", "status", "currency")}
+    props.update(direction="issued" if issued else "received", party_name=party.name, party_key=party.canonical_key,
+                 source_system=x.system)
+    ref = x.w.upsert_entity("credit_note", f"{party_type}:{party.canonical_key}|number:{v['number_norm']}",
+                            f"Credit note {v['number']}", props)
+    x.outcome(ref.outcome)
+    x.rel(ref.entity_id, party.entity_id, "credited_to" if issued else "credited_by")
+
+
 def _w_document(etype: str, party_type: str, rel: str):
     def _w(x: _Ctx, v):
         party = _resolve_party(x.w, party_type, v["party_ref"], v["party_name"])
+        if v["credit"]:         # its own type, so nothing that sums invoices or bills counts it as one
+            _write_credit_note(x, v, party, party_type)
+            return
         if etype == "invoice":
             key = f"number:{v['number_norm']}"
         else:  # supplier bill numbers are only unique per supplier

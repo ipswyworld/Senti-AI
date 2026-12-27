@@ -444,7 +444,7 @@ pub async fn start_persona_goal_internal(
     // allowed real user_roles.role grants (tenant-scoped, matching the
     // real table's own PRIMARY KEY shape). A caller with zero matching
     // roles is refused before anything is planned or executed.
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let granted_roles: Vec<String> = sqlx::query_scalar!(
         r#"SELECT role FROM user_roles WHERE user_hash = $1 AND (tenant_id = $2 OR tenant_id = '')"#,
         claims.sub, tenant_id,

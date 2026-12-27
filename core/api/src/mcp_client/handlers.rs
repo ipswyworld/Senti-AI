@@ -43,7 +43,7 @@ pub async fn register_connection(
         &state.pg,
     )
     .await
-    .map_err(|e| AppError::Internal(e.to_string()))?;
+    .map_err(AppError::Core)?;
 
     Ok(Json(serde_json::json!({ "connection_id": connection_id, "status": "registered" })))
 }
@@ -96,7 +96,7 @@ pub async fn trigger_discovery(
     require_own_connection(&state, &claims, connection_id).await?;
     let outcome = discovery::discover_and_store(connection_id, &state.pg)
         .await
-        .map_err(|e| AppError::Internal(e.to_string()))?;
+        .map_err(AppError::Core)?;
     Ok(Json(outcome))
 }
 

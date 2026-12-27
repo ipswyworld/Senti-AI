@@ -8,21 +8,24 @@ use axum::{
 use serde_json::json;
 use crate::AppState;
 use crate::auth::rate_limit;
+use crate::middleware::rls_context::RlsContext;
+
+/// Whose allowance a request counts against: (user, tier). rls_context_middleware runs first and stores the caller
+/// from the verified token. This used to look for an `AuthUser` extension, which nothing ever inserts (it is an
+/// extractor), so every signed-in user shared one "anonymous" bucket of 30 requests a minute.
+fn caller(ctx: Option<&RlsContext>) -> (String, String) {
+    match ctx {
+        Some(c) if !c.user_id.is_empty() => (c.user_id.clone(), c.role.clone()),
+        _ => ("anonymous".to_string(), "personal".to_string()),
+    }
+}
 
 pub async fn apply(
     State(state): State<AppState>,
     req:          Request,
     next:         Next,
 ) -> Response {
-    // Extract user identity from extensions (set by JWT middleware if present)
-    // For unauth requests (auth endpoints), skip rate limiting
-    let (user_hash, tier) = match req.extensions().get::<crate::auth::extractor::AuthUser>() {
-        Some(user) => (user.user_hash.clone(), user.claims.tier.clone()),
-        None       => {
-            // Unauthenticated — apply strict global limit
-            ("anonymous".to_string(), "personal".to_string())
-        }
-    };
+    let (user_hash, tier) = caller(req.extensions().get::<RlsContext>());
 
     // Real gap closed (task #211): branch-aware rate limiting. RlsContext
     // is inserted into request extensions by
@@ -36,7 +39,7 @@ pub async fn apply(
     // in which case check_scoped behaves identically to the old
     // `check`.
     let branch_id = req.extensions()
-        .get::<crate::middleware::rls_context::RlsContext>()
+        .get::<RlsContext>()
         .and_then(|ctx| ctx.branch_id.clone());
 
     let result = rate_limit::check_scoped(&user_hash, &tier, branch_id.as_deref(), &state.redis).await;
@@ -78,4 +81,27 @@ pub async fn apply(
             ).into_response()
         }
     }
-}
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ctx(user: &str, tier: &str) -> RlsContext {
+        RlsContext { tenant_id: "t-1".into(), user_id: user.into(), role: tier.into(), branch_id: None }
+    }
+
+    #[test]
+    fn each_signed_in_user_has_their_own_allowance_at_their_own_tier() {
+        let (a, b) = (ctx("user-a", "business"), ctx("user-b", "business"));
+        assert_eq!(caller(Some(&a)), ("user-a".to_string(), "business".to_string()));
+        assert_ne!(caller(Some(&a)), caller(Some(&b)));
+    }
+
+    #[test]
+    fn callers_without_a_verified_token_share_the_strict_allowance() {
+        let anonymous = ("anonymous".to_string(), "personal".to_string());
+        assert_eq!(caller(None), anonymous);
+        assert_eq!(caller(Some(&ctx("", "user"))), anonymous);
+    }
+}

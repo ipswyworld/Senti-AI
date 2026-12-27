@@ -42,7 +42,7 @@ pub async fn search(
     }
     let pattern = format!("%{}%", params.q.trim());
     let limit = params.limit.unwrap_or(10).clamp(1, 50);
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     // Real full-text query (task #301) - plainto_tsquery handles
     // multi-word queries as an AND of lexemes automatically (no manual
     // tokenizing needed), matching the same free-text `q` param ILIKE

@@ -57,7 +57,8 @@ pub async fn upload_document(
         }
 
         // Generate storage key
-        let tenant_id = auth.tenant_id.as_deref().unwrap_or("personal");
+        let own_folder = format!("personal-{}", auth.user_hash);
+        let tenant_id = auth.tenant_id.as_deref().unwrap_or(&own_folder);
         let key = crate::integrations::storage::StorageClient::object_key(
             tenant_id,
             "uploads",

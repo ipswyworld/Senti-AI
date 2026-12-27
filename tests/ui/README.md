@@ -25,26 +25,7 @@ docker run --rm -it -v "$PWD/../..:/repo" -w /repo mcr.microsoft.com/playwright:
 
 Mounting the repository this way replaces its `node_modules` with Linux ones; use a separate clone.
 
-## CI job
+## CI
 
-Not in the workflow yet: changing `.github/workflows` needs a token with the `workflow` scope. To add to `ci.yml`:
-
-```yaml
-  ui-tests:
-    name: Browser tests
-    runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.66.1-noble
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: npm ci
-      - run: npm ci
-        working-directory: tests/ui
-      - run: npm test
-        working-directory: tests/ui
-      # once baselines/linux is committed: npm run visual
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with:
-          name: playwright-report
-          path: tests/ui/playwright-report
-```
+`ui-tests` in `ci.yml` runs the flows and accessibility checks on every pull request, and uploads the screenshots it
+takes as the `ui-tests` artifact. Once `baselines/linux` is committed, change its screenshot step to `npm run visual`.

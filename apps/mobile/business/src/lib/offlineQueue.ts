@@ -21,14 +21,17 @@
 // - holds today; swapping the storage backend later doesn't change
 // this module's public API.
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { recordSale, RecordSaleInput, ApiError } from './api';
+import { currentAccount, storage } from './savedReads'; // encrypted
 
 const QUEUE_KEY = 'senti_business_offline_queue_v1';
 const FAILED_KEY = 'senti_business_offline_failed_v1';
 
 export interface QueuedSale extends RecordSaleInput {
+  // Whose sale it is, so it is never posted to the ledger of the next person to sign in on this phone. Missing on
+  // sales queued by older builds, which go to whoever is signed in, as they always did.
+  account?: string | null;
   queued_at: string;
 }
 
@@ -51,7 +54,7 @@ function withLock<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 async function readList<T>(key: string): Promise<T[]> {
-  const raw = await AsyncStorage.getItem(key);
+  const raw = await storage.getItem(key);
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);
@@ -61,8 +64,11 @@ async function readList<T>(key: string): Promise<T[]> {
   }
 }
 
+const ownedBy = (account: string | null) => (s: QueuedSale) => !s.account || s.account === account;
+const post = ({ account: _account, ...sale }: QueuedSale) => recordSale(sale);
+
 const readQueue = () => readList<QueuedSale>(QUEUE_KEY);
-const writeQueue = (queue: QueuedSale[]) => AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+const writeQueue = (queue: QueuedSale[]) => storage.setItem(QUEUE_KEY, JSON.stringify(queue));
 
 // Statuses worth retrying with the SAME idempotency key: 401 (token
 // expired - replays after re-login), 408/425 (timeouts), 409 (core/api
@@ -88,12 +94,12 @@ function genIdempotencyKey(): string {
 /// sale. A definite rejection (e.g. 422 validation) is rethrown so the
 /// caller can show it instead of "queueing" something that can never post.
 export async function queueSale(input: Omit<RecordSaleInput, 'idempotency_key'>): Promise<{ queued: boolean; journalId?: string }> {
-  const withKey: QueuedSale = { ...input, idempotency_key: genIdempotencyKey(), queued_at: new Date().toISOString() };
+  const withKey: QueuedSale = { ...input, account: await currentAccount(), idempotency_key: genIdempotencyKey(), queued_at: new Date().toISOString() };
 
   const net = await NetInfo.fetch();
   if (net.isConnected) {
     try {
-      const resp = await recordSale(withKey);
+      const resp = await post(withKey);
       return { queued: false, journalId: resp.journal_id };
     } catch (err) {
       if (err instanceof ApiError && !isRetryableStatus(err.status)) throw err;
@@ -111,13 +117,15 @@ export async function queueSale(input: Omit<RecordSaleInput, 'idempotency_key'>)
 }
 
 export async function getQueueLength(): Promise<number> {
-  return withLock(async () => (await readQueue()).length);
+  const mine = ownedBy(await currentAccount());
+  return withLock(async () => (await readQueue()).filter(mine).length);
 }
 
 /// Sales the server definitively rejected during a flush. Kept (not
 /// discarded) so the owner can see what did not post.
 export async function getFailedSales(): Promise<FailedSale[]> {
-  return withLock(() => readList<FailedSale>(FAILED_KEY));
+  const mine = ownedBy(await currentAccount());
+  return withLock(async () => (await readList<FailedSale>(FAILED_KEY)).filter(mine));
 }
 
 let flushing: Promise<{ flushed: number; remaining: number }> | null = null;
@@ -126,11 +134,12 @@ async function flushOnce(): Promise<{ flushed: number; remaining: number }> {
   let flushed = 0;
 
   for (;;) {
-    const head = await withLock(async () => (await readQueue())[0] ?? null);
+    const mine = ownedBy(await currentAccount());
+    const head = await withLock(async () => (await readQueue()).find(mine) ?? null);
     if (!head) break;
 
     try {
-      await recordSale(head);
+      await post(head);
     } catch (err) {
       const status = err instanceof ApiError ? err.status : 0;
       if (!isRetryableStatus(status)) {
@@ -145,7 +154,7 @@ async function flushOnce(): Promise<{ flushed: number; remaining: number }> {
           await writeQueue(q);
           const failed = await readList<FailedSale>(FAILED_KEY);
           failed.push({ ...head, failed_at: new Date().toISOString(), status, reason: (err as Error).message });
-          await AsyncStorage.setItem(FAILED_KEY, JSON.stringify(failed));
+          await storage.setItem(FAILED_KEY, JSON.stringify(failed));
         });
         continue;
       }

@@ -97,7 +97,7 @@ pub async fn search(
     claims: Claims,
     Query(q): Query<SearchQuery>,
 ) -> Result<Json<Vec<RegistryEntry>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let like_pattern = q.q.as_ref().map(|s| format!("%{}%", s));
 
     let rows = sqlx::query!(

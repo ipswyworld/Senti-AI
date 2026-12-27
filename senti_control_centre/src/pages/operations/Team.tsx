@@ -87,6 +87,24 @@ export default function Team() {
 
   const members = responseData?.members || responseData || [];
 
+  const { data: teamData, isError: teamsFailed } = useQuery({ queryKey: ['staff-teams'], queryFn: () => adminApi.teams() });
+  const teams = teamData?.teams ?? [];
+  const [teamName, setTeamName] = useState('');
+  const refreshTeams = () => {
+    qc.invalidateQueries({ queryKey: ['staff-teams'] });
+    qc.invalidateQueries({ queryKey: ['team-members'] });
+  };
+  const createTeamMut = useMutation({
+    mutationFn: () => adminApi.createTeam({ name: teamName.trim() }),
+    onSuccess: () => { setTeamName(''); refreshTeams(); },
+    onError: (e: any) => addNotif({ type: 'error', title: 'Team not created', message: e.message }),
+  });
+  const moveMut = useMutation({
+    mutationFn: ({ userId, teamId }: { userId: string; teamId: string | null }) => adminApi.setMemberTeam(userId, teamId),
+    onSuccess: refreshTeams,
+    onError: (e: any) => addNotif({ type: 'error', title: 'Team not changed', message: e.message }),
+  });
+
   return (
     <>
       <PageHeader title="Internal Operations Staff" subtitle="Manage internal team members and platform access permissions" />
@@ -140,6 +158,31 @@ export default function Team() {
         </div>
       </div>
 
+      <div className="card" style={{ marginBottom: 18 }}>
+        <h2 style={{ fontSize: 13, margin: '0 0 12px', color: 'var(--text-primary)' }}>Teams</h2>
+        {teamsFailed && <p role="alert" style={{ fontSize: 12, color: 'var(--accent-red-text)' }}>Teams could not be loaded.</p>}
+        <ul style={{ listStyle: 'none', margin: '0 0 12px', padding: 0, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {teams.filter(t => t.is_active).map(t => (
+            <li key={t.team_id} style={{ border: '1px solid var(--border-color)', borderRadius: 6, padding: '6px 10px', fontSize: 12, color: 'var(--text-primary)' }}>
+              {t.name}{' '}
+              <span style={{ color: 'var(--text-muted)' }}>
+                {t.member_count} {t.member_count === 1 ? 'member' : 'members'}{t.lead_name ? `, led by ${t.lead_name}` : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <form onSubmit={e => { e.preventDefault(); if (teamName.trim()) createTeamMut.mutate(); }} style={{ display: 'flex', gap: 10 }}>
+          <input
+            aria-label="New team name"
+            value={teamName}
+            onChange={e => setTeamName(e.target.value)}
+            placeholder="New team name"
+            style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-color)', color: 'var(--text-primary)', padding: '6px 10px', borderRadius: 6, width: 220 }}
+          />
+          <Btn onClick={() => createTeamMut.mutate()} disabled={!teamName.trim() || createTeamMut.isPending}>Add team</Btn>
+        </form>
+      </div>
+
       <DataTable
         data={members}
         loading={isLoading}
@@ -147,6 +190,22 @@ export default function Team() {
           { key: 'employee_id', header: 'Staff ID', type: 'text', sortable: true },
           { key: 'display_name', header: 'Name', type: 'text', sortable: true },
           { key: 'work_email', header: 'Email', type: 'text' },
+          {
+            key: 'team',
+            header: 'Team',
+            render: (v: any, row: any) => (
+              <select
+                aria-label={`Team for ${row.display_name}`}
+                value={teams.find(t => t.name === v)?.team_id ?? ''}
+                onChange={e => moveMut.mutate({ userId: row.user_id, teamId: e.target.value || null })}
+                disabled={moveMut.isPending}
+                style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-color)', color: 'var(--text-primary)', borderRadius: 6, padding: '4px 6px', fontSize: 11 }}
+              >
+                <option value="">No team</option>
+                {teams.map(t => <option key={t.team_id} value={t.team_id}>{t.name}</option>)}
+              </select>
+            )
+          },
           { 
             key: 'roles', 
             header: 'Roles', 

@@ -28,7 +28,7 @@ pub async fn update_presence(
     Path(artifact_ref): Path<String>,
     Json(payload): Json<UpdatePresencePayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let user_hash = claims.sub.clone();
 
     // An editing lock is soft/advisory (this is presence tracking, not a
@@ -57,7 +57,7 @@ pub async fn get_presence(
     claims: Claims,
     Path(artifact_ref): Path<String>,
 ) -> Result<Json<Vec<serde_json::Value>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let rows = sqlx::query!(
         r#"SELECT user_hash, mode, last_seen_at FROM artifact_presence
@@ -91,7 +91,7 @@ pub async fn add_edit_log_entry(
     Path(artifact_ref): Path<String>,
     Json(payload): Json<AddEditLogEntryPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let user_hash = claims.sub.clone();
     let entry_id = uuid::Uuid::new_v4();
 
@@ -112,7 +112,7 @@ pub async fn list_edit_log(
     claims: Claims,
     Path(artifact_ref): Path<String>,
 ) -> Result<Json<Vec<serde_json::Value>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let rows = sqlx::query!(
         r#"SELECT entry_id, user_hash, entry_type, content, target_field, resolved, resolved_by, created_at
@@ -139,7 +139,7 @@ pub async fn detect_conflicts(
     claims: Claims,
     Path(artifact_ref): Path<String>,
 ) -> Result<Json<Vec<serde_json::Value>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let rows = sqlx::query!(
         r#"SELECT target_field, COUNT(*) as "conflicting_entries!", array_agg(DISTINCT user_hash) as "users!"

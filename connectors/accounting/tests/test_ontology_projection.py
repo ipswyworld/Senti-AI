@@ -8,6 +8,7 @@ from datetime import date
 
 import pytest
 
+from connectors.accounting.importer import import_file
 from connectors.ml_integrations.ontology_projection import project_payments_and_bank
 from .helpers import entity, kg_counts, rel_exists
 
@@ -175,3 +176,52 @@ def test_projected_payments_share_relationship_vocabulary_with_csv_import(conn, 
     assert {"received_from", "settles", "billed_to"} <= set(rels)
     types = conn.execute("SELECT DISTINCT entity_type FROM kg_entities WHERE tenant_id=%s ORDER BY 1", (tenant,)).fetchall()
     assert [t[0] for t in types] == ["customer", "invoice", "payment", "transaction"]
+
+
+def test_treasury_pos_and_payment_links_are_projected_without_payer_details(conn, tenant):
+    def one(sql, args):
+        return conn.execute(sql, args).fetchone()[0]
+
+    s = seed(conn, tenant)
+    acct = one("INSERT INTO treasury_accounts (tenant_id, name, account_type, account_number) VALUES (%s,'FIXTURE Till','mpesa','0099887766') "
+               "RETURNING treasury_id", (tenant,))
+    tx = one("INSERT INTO treasury_transactions (tenant_id, treasury_id, date, type, amount, counterparty) "
+             "VALUES (%s,%s,'2026-06-28','charge',-35,'JANE DOE') RETURNING treasury_tx_id", (tenant, acct))
+    term = one("INSERT INTO pos_terminals (tenant_id, name) VALUES (%s,'T1') RETURNING terminal_id", (tenant,))
+    sess = one("INSERT INTO pos_sessions (tenant_id, terminal_id, cashier_id) VALUES (%s,%s,'c1') RETURNING session_id", (tenant, term))
+    sale = one("INSERT INTO pos_transactions (tenant_id, session_id, terminal_id, receipt_number, customer_id, total) "
+               "VALUES (%s,%s,%s,'RCT-1',%s,1160) RETURNING transaction_id", (tenant, sess, term, s["c1"]))
+    link = one("INSERT INTO payment_links (tenant_id, link_code, title) VALUES (%s,%s,'FIXTURE') RETURNING link_id", (tenant, f"L-{tenant}"))
+    paid, pending = (one("INSERT INTO payment_link_transactions (tenant_id, link_id, amount, payer_name, payer_phone, status) "
+                         "VALUES (%s,%s,750,'JOHN PAYER','254700000009',%s) RETURNING txn_id", (tenant, link, st))
+                     for st in ("completed", "pending"))
+    project_payments_and_bank(conn, tenant)
+
+    account = entity(conn, tenant, "account", f"treasury_account:{acct}")
+    moved = entity(conn, tenant, "transaction", f"treasury_transaction:{tx}")
+    sold = entity(conn, tenant, "transaction", f"pos_transaction:{sale}")
+    assert rel_exists(conn, tenant, moved[0], "posted_to", account[0]) == 1
+    assert rel_exists(conn, tenant, sold[0], "sold_to", entity(conn, tenant, "customer", f"canonical_customer:{s['c1']}")[0]) == 1
+    assert entity(conn, tenant, "payment", f"payment_link_transaction:{paid}")
+    assert entity(conn, tenant, "payment", f"payment_link_transaction:{pending}") is None
+    everything = str(conn.execute("SELECT name, properties FROM kg_entities WHERE tenant_id=%s", (tenant,)).fetchall())
+    assert not any(private in everything for private in ("0099887766", "JANE DOE", "JOHN PAYER", "254700000009"))
+
+
+def test_an_imported_customer_with_the_same_name_is_linked_not_merged(conn, tenant):
+    s = seed(conn, tenant)
+    import_file(conn, tenant, "customers", b"Customer\nfixture  KAMAU traders\n")
+    project_payments_and_bank(conn, tenant)
+    platform = entity(conn, tenant, "customer", f"canonical_customer:{s['c1']}")
+    imported = entity(conn, tenant, "customer", "name:fixture kamau traders")
+    assert rel_exists(conn, tenant, platform[0], "same_as", imported[0]) == 1
+    assert kg_counts(conn, tenant)[1]["same_as"] == 1
+
+
+def test_a_deleted_source_row_is_flagged_once_and_kept(conn, tenant):
+    s = seed(conn, tenant)
+    project_payments_and_bank(conn, tenant)
+    conn.execute("DELETE FROM bank_statement_lines WHERE line_id = %s", (s["l2"],))
+    assert project_payments_and_bank(conn, tenant).marked_deleted == 1
+    assert P(entity(conn, tenant, "transaction", f"bank_statement_line:{s['l2']}"))["source_deleted"] is True
+    assert project_payments_and_bank(conn, tenant).marked_deleted == 0

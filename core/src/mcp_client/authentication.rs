@@ -75,6 +75,18 @@ pub async fn record_refresh_result(
  ) -> Result<(), CoreError> {
     match new_access_token {
         Some(token) => {
+            use sqlx::Row;
+            let owner = sqlx::query("SELECT tenant_id, user_hash FROM mcp_connections WHERE connection_id = $1")
+                .bind(connection_id)
+                .fetch_one(pg)
+                .await
+                .map_err(|e: sqlx::Error| CoreError::Internal(e.to_string()))?;
+            let scope = super::secret::scope(
+                owner.get::<Option<String>, _>("tenant_id").as_deref(),
+                owner.get::<Option<String>, _>("user_hash").as_deref(),
+            );
+            let token = super::secret::seal(&scope, token).await?;
+            let new_refresh_token = super::secret::seal_opt(&scope, new_refresh_token).await?;
             sqlx::query(
                 r#"UPDATE mcp_connections SET
                        access_token           = $1,

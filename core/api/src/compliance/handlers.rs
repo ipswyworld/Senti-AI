@@ -59,7 +59,7 @@ pub async fn record_consent(
     claims: Claims,
     Json(payload): Json<RecordConsentPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let user_id = claims.sub.clone();
     let consent_id = uuid::Uuid::new_v4();
 
@@ -83,7 +83,7 @@ pub async fn get_user_consent(
     claims: Claims,
     Path(user_id): Path<String>,
 ) -> Result<Json<Vec<ConsentRecord>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let rows = sqlx::query_as!(
         ConsentRecord,
@@ -105,7 +105,7 @@ pub async fn create_legal_hold(
     claims: Claims,
     Json(payload): Json<CreateLegalHoldPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let placed_by = claims.sub.clone();
     let hold_id = uuid::Uuid::new_v4();
     let scope = payload.scope.unwrap_or_else(|| serde_json::json!({}));
@@ -130,7 +130,7 @@ pub async fn set_retention_policy(
     claims: Claims,
     Json(payload): Json<SetRetentionPolicyPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let action = payload.action.unwrap_or_else(|| "delete".to_string());
     let is_active = payload.is_active.unwrap_or(true);
 
@@ -158,7 +158,7 @@ pub async fn get_retention_policy(
     claims: Claims,
     Path(entity_type): Path<String>,
 ) -> Result<Json<DataRetentionPolicy>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let row = sqlx::query_as!(
         DataRetentionPolicy,

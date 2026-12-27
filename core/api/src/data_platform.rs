@@ -873,7 +873,7 @@ pub async fn request_data_sharing(
     claims: Claims,
     Json(payload): Json<RequestDataSharingPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let request_id = Uuid::new_v4();
 
     sqlx::query!(
@@ -895,7 +895,7 @@ pub async fn consent_to_sharing(
     claims: Claims,
     Path(request_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let consenter = claims.sub.clone();
 
     // Time-boxed signed export link — reuses the existing storage
@@ -924,7 +924,7 @@ pub async fn deny_sharing(
     claims: Claims,
     Path(request_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     sqlx::query!(
         "UPDATE data_sharing_requests SET status = 'denied' WHERE request_id = $1 AND tenant_id = $2",
         request_id, tenant_id,
@@ -940,7 +940,7 @@ pub async fn list_sharing_requests(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<Vec<serde_json::Value>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let rows = sqlx::query!(
         r#"SELECT request_id, requested_by, purpose, status, created_at
            FROM data_sharing_requests WHERE tenant_id = $1 ORDER BY created_at DESC"#,

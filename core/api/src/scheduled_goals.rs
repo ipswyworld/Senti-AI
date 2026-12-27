@@ -66,7 +66,7 @@ pub async fn create_scheduled_goal(
         )));
     }
 
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let granted_roles: Vec<String> = sqlx::query_scalar!(
         r#"SELECT role FROM user_roles WHERE user_hash = $1 AND (tenant_id = $2 OR tenant_id = '')"#,
         claims.sub, tenant_id,
@@ -112,7 +112,7 @@ pub async fn list_scheduled_goals(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<Vec<ScheduledGoalRow>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let rows = sqlx::query_as!(ScheduledGoalRow,
         r#"SELECT schedule_id, tenant_id, created_by, persona_key, goal_template,
                   recurrence, next_run_at, last_run_at, last_run_status, last_run_error, is_active
@@ -133,7 +133,7 @@ pub async fn disable_scheduled_goal(
     claims: Claims,
     Path(schedule_id): Path<uuid::Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let result = sqlx::query!(
         r#"UPDATE scheduled_goals SET is_active = FALSE, updated_at = NOW()
            WHERE schedule_id = $1 AND tenant_id = $2"#,

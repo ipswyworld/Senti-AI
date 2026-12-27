@@ -3,17 +3,18 @@
 // The offline side of the app (docs/mobile/offline_strategy.md): expenses typed without a connection wait in the
 // write queue and are sent later, and a few reads keep their last answer.
 //
-// Everything is stored per account. The account is the `sub` of the session token, so when one person's session ends
+// Everything is encrypted on the phone (encryptedStorage.ts) and stored per account. The account is the `sub` of the session token, so when one person's session ends
 // and another signs in on the same phone, neither sees the other's data and queued writes never reach the wrong
 // ledger. clearOfflineData() removes an account's data at sign-out.
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { API_BASE_URL, ApiError, getToken } from './api';
+import { createEncryptedStorage } from './encryptedStorage';
 import { createWriteQueue, FailedWrite, PendingWrite, WriteQueue } from './writeQueue';
 
 const CACHE_PREFIX = 'senti_cache_v1';
+const storage = createEncryptedStorage('senti.personal.storage');
 const RETRY_EVERY_MS = 30_000;
 
 /** The account a session token belongs to. Read for storage keys only; the server is what verifies the token. */
@@ -34,7 +35,7 @@ function queueFor(account: string): WriteQueue {
   let queue = queues.get(account);
   if (!queue) {
     queue = createWriteQueue({
-      storage: AsyncStorage,
+      storage,
       storageKey: `senti_write_queue_v1:${account}`,
       baseUrl: API_BASE_URL,
       fetchImpl: (url, init) => fetch(url, init),
@@ -148,11 +149,11 @@ export async function cachedGet<T>(
   const key = `${CACHE_PREFIX}:${account}:${name}`;
   try {
     const data = await fetcher();
-    if (account) await AsyncStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), data: keep(data) })).catch(() => undefined);
+    if (account) await storage.setItem(key, JSON.stringify({ savedAt: Date.now(), data: keep(data) })).catch(() => undefined);
     return { data, savedAt: null };
   } catch (e) {
     const unreachable = e instanceof ApiError && (e.status === 0 || e.status >= 500);
-    const raw = account && unreachable ? await AsyncStorage.getItem(key).catch(() => null) : null;
+    const raw = account && unreachable ? await storage.getItem(key).catch(() => null) : null;
     if (raw) {
       try {
         const saved = JSON.parse(raw);
@@ -168,8 +169,8 @@ export async function clearOfflineData(token: string | null): Promise<void> {
   const account = accountOf(token);
   if (account) {
     await queueFor(account).clear();
-    const keys = await AsyncStorage.getAllKeys();
-    await Promise.all(keys.filter((k) => k.startsWith(`${CACHE_PREFIX}:${account}:`)).map((k) => AsyncStorage.removeItem(k)));
+    const keys = await storage.getAllKeys();
+    await Promise.all(keys.filter((k) => k.startsWith(`${CACHE_PREFIX}:${account}:`)).map((k) => storage.removeItem(k)));
   }
   useOfflineSync.setState({ pending: [], failed: [] });
 }

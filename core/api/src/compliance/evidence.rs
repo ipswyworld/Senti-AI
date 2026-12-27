@@ -102,20 +102,9 @@ pub async fn upload_evidence(
     hasher.update(&raw);
     let hash_sha256 = format!("{:x}", hasher.finalize());
 
-    // Fail closed on a case_id that doesn't real-exist, rather than
-    // silently storing a dangling reference — same rule planning.rs's
-    // #164 fix uses for depends_on indices.
+    // The case must exist in the caller's own workspace: no dangling reference, no attaching to someone else's case.
     if let Some(case_id) = payload.case_id {
-        let exists: Option<Uuid> = sqlx::query_scalar!(
-            "SELECT case_id FROM compliance_cases WHERE case_id = $1",
-            case_id
-        )
-        .fetch_optional(&state.pg)
-        .await
-        .map_err(|e| AppError::Internal(e.to_string()))?;
-        if exists.is_none() {
-            return Err(AppError::Validation(format!("case_id {case_id} does not exist")));
-        }
+        super::case_management::require_own_case(&state, &claims.tenant_key(), case_id).await?;
     }
 
     let evidence_id = Uuid::new_v4();
@@ -212,6 +201,7 @@ pub async fn list_case_evidence(
     claims: Claims,
     Path(case_id): Path<Uuid>,
 ) -> Result<Json<Vec<EvidenceRecord>>, AppError> {
+    super::case_management::require_own_case(&state, &claims.tenant_key(), case_id).await?;
     let tenant_id = claims.tenant_id.clone();
     let rows = sqlx::query!(
         r#"

@@ -12,17 +12,16 @@ that doc's operator-contract discussion for the full argument).
 This module is deliberately the MINIMAL fix, not a general validation
 engine or an Evidence Graph:
 
-  - The only validation dimension implemented is temporal freshness — how
+  - For snapshots the only validation dimension is temporal freshness — how
     long ago a snapshot's period ended. This is exactly the
     confidence_temporal = e^(-λ · age) term already specified in
     SENTI_REASONING_ENGINE.md's Formula Chain Planner cost model. We are
     applying math that already exists in this codebase to a new kind of
     input (facts, not formulas), not inventing a second confidence system.
-  - Source-quality validation, contradiction-checking against other facts,
-    and full provenance (where did this number actually come from) are
-    explicitly out of scope. FinancialSnapshot doesn't carry that
-    information yet — building this out further needs the Evidence Graph
-    the design doc describes, which is still just a design.
+  - Facts (validate_facts) carry their source and time, so they are also
+    checked for source quality and for contradiction with each other. Full
+    provenance tracing still needs the Evidence Graph the design doc
+    describes, which is still just a design.
 
 The result: facts now enter the planner with a real, decaying cost instead
 of a flat 0.0 — the M→D handoff this file closes is the same handoff
@@ -33,7 +32,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timezone
 from math import exp, log
-from typing import Dict, Iterable, Tuple
+from typing import Dict, Iterable, Mapping, Optional, Tuple
 
 from ...tools.formula_chain_planner.types import cost_from_confidence
 from ..facts import Fact, FactStatus
@@ -98,28 +97,66 @@ def as_known_costs(
     return {concept: cost_from_confidence(confidence) for concept, (value, confidence) in validated.items()}
 
 
+def _when(f: Fact) -> date:
+    return f.time.astimezone(timezone.utc).date() if isinstance(f.time, datetime) else f.time
+
+
+def _source_quality(source: str, table: Optional[Mapping[str, float]]) -> float:
+    """The caller's rating for this source: exact name first, then the part before ':' ("financial_state:acme")."""
+    if not table:
+        return 1.0
+    quality = table.get(source, table.get(source.split(":", 1)[0], 1.0))
+    if not 0.0 <= quality <= 1.0:
+        raise ValueError(f"source quality for {source!r} must be between 0 and 1, got {quality!r}")
+    return quality
+
+
+def _agreement(a: float, b: float) -> float:
+    """1.0 when equal, the smaller over the larger otherwise, 0.0 when the signs differ or only one is zero."""
+    if a == b:
+        return 1.0
+    if a * b <= 0:
+        return 0.0
+    return min(abs(a), abs(b)) / max(abs(a), abs(b))
+
+
 def validate_facts(
     facts: Iterable[Fact],
     as_of: date,
     half_life_days: float = DEFAULT_HALF_LIFE_DAYS,
+    source_quality: Optional[Mapping[str, float]] = None,
 ) -> Tuple[Fact, ...]:
     """
-    V over R-6 Facts: the same temporal decay as ``validate``, but on the
-    shared Fact type, so it applies equally to facts from M and from L.
+    V over R-6 Facts, for facts from M and from L alike. Each usable fact's
+    confidence is multiplied by three terms and its status becomes VALIDATED:
 
-    Each usable fact's confidence is multiplied by e^(-lambda * age), where age
-    is whole days from the fact's ``time`` to ``as_of`` (clamped at 0; an aware
-    datetime is read in UTC), and its status becomes VALIDATED. REJECTED and
-    SUPERSEDED facts pass through unchanged. Inputs are never mutated.
+      freshness      e^(-lambda * age), age in whole days from the fact's
+                     ``time`` to ``as_of`` (clamped at 0; an aware datetime is
+                     read in UTC);
+      source quality the caller's rating of the source, 1.0 when not rated;
+      agreement      how close it is to the usable fact from another source
+                     that disagrees most about the same concept on the same
+                     day (100 against 80 gives 0.8). Neither side is
+                     presumed right, so both lose confidence.
+
+    REJECTED and SUPERSEDED facts pass through unchanged and contradict
+    nothing. Inputs are never mutated.
     """
+    facts = tuple(facts)
     decay_rate = log(2) / half_life_days
+    peers: Dict[Tuple[str, date], list] = {}
+    for f in facts:
+        if f.usable:
+            peers.setdefault((f.concept, _when(f)), []).append(f)
     out = []
     for f in facts:
         if not f.usable:
             out.append(f)
             continue
-        when = f.time.astimezone(timezone.utc).date() if isinstance(f.time, datetime) else f.time
-        age_days = max(0, (as_of - when).days)
-        out.append(f.replace(confidence=f.confidence * exp(-decay_rate * age_days),
+        when = _when(f)
+        freshness = exp(-decay_rate * max(0, (as_of - when).days))
+        agreement = min((_agreement(f.value, other.value) for other in peers[(f.concept, when)]
+                         if other.source != f.source), default=1.0)
+        out.append(f.replace(confidence=f.confidence * freshness * _source_quality(f.source, source_quality) * agreement,
                              status=FactStatus.VALIDATED))
     return tuple(out)

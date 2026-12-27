@@ -107,6 +107,7 @@ async def convert(req: ConvertRequest):
         "from": src,
         "to": dst,
         "converted": round(converted, 4),
+        "to_amount": round(converted, 4),   # the name currency_worker.py and the gateway use
         "rate": round(_RATES_KES_PER_UNIT[src] / _RATES_KES_PER_UNIT[dst], 6),
         "source": _SOURCE,
     }

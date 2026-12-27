@@ -59,19 +59,21 @@ pub async fn call_mcp_tool(
         rpc_request["params"]["_meta"] = serde_json::json!({ "ai.senti/data-contract": terms });
     }
 
-    let client = match reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(30))
-        .build()
-    {
-        Ok(c) => c,
-        Err(e) => {
+    let ready = async {
+        let client = super::egress::client_for(&tool.server_url, std::time::Duration::from_secs(30)).await?;
+        let token = super::secret::open(tool.access_token.as_deref()).await.map_err(|e| e.to_string())?;
+        Ok::<_, String>((client, token))
+    };
+    let (client, token) = match ready.await {
+        Ok(v) => v,
+        Err(reason) => {
             return McpToolCallResult {
                 tool_name:   tool.tool_name.clone(),
                 server_name: tool.server_name.clone(),
                 output:      serde_json::Value::Null,
                 latency_ms:  start.elapsed().as_millis() as u64,
                 success:     false,
-                error:       Some(format!("Failed to build HTTP client: {}", e)),
+                error:       Some(reason),
             };
         }
     };
@@ -82,7 +84,7 @@ pub async fn call_mcp_tool(
         reqwest::header::CONTENT_TYPE,
         "application/json".parse().expect("static content-type literal is always a valid HeaderValue"),
     );
-    if let Some(ref token) = tool.access_token {
+    if let Some(token) = token {
         if let Ok(val) = format!("Bearer {}", token).parse() {
             headers.insert(reqwest::header::AUTHORIZATION, val);
         }

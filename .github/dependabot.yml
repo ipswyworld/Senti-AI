@@ -25,6 +25,15 @@ updates:
     directory: "/"                       # root workspace lock covers apps/web/*, apps/mobile/*, senti_control_centre
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    ignore:
+      # React Native is 0.x, so each "minor" is a breaking release that must move together with React, the native
+      # projects and every react-native-* package. Upgraded by hand (0.74 -> 0.89 once arrived here as a minor).
+      - dependency-name: "react-native"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "@react-native/*"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "react-native-svg"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
     groups:
       npm-patch-and-minor:
         update-types: ["patch", "minor"]

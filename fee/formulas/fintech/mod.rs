@@ -8,6 +8,12 @@
 use serde::{Serialize, Deserialize};
 use senti_fee_engine::{Formula, FormulaMetadata, ValidationError, ComputeError, Explanation, Jurisdiction};
 
+/// Rounding for outputs declared as a decimal `rate` (0.0667 = 6.67%, or an exchange rate): two decimals would turn
+/// 0.0051 into 0.01, so these keep six (queue F-3).
+fn round_rate(val: f64) -> f64 {
+    (val * 1_000_000.0).round() / 1_000_000.0
+}
+
 fn round_2(val: f64) -> f64 {
     (val * 100.0).round() / 100.0
 }
@@ -683,7 +689,7 @@ impl Formula for DigitalLendingAprFormula {
         let total_costs = input.upfront_processing_fee + monthly_interest_cost;
         let term_years = (input.term_months as f64) / 12.0;
         let apr = (total_costs / input.loan_amount) / term_years;
-        Ok(ValueOutput { value: round_2(apr) })
+        Ok(ValueOutput { value: round_rate(apr) })
     }
 
     fn explain(&self, input: &Self::Input, output: &Self::Output) -> Explanation {

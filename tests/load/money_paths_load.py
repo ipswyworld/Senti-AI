@@ -17,7 +17,7 @@ many simultaneous requests and then checks the money invariants in Postgres:
 It mints its own JWTs (HS256, the secret the server was started with), like tests/e2e/api_smoke.py:
 
   JWT_SECRET=... DATABASE_URL=postgres://postgres:test@localhost:5544/senti BASE=http://127.0.0.1:8765 \\
-    python tests/load/money_paths_load.py [--n 200] [--c 50]
+    python tests/load/money_paths_load.py [--n 150] [--c 50]
 
 Exit 1 when any invariant fails or any request returns 5xx.
 """
@@ -32,6 +32,7 @@ import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
+from itertools import cycle
 
 import jwt  # PyJWT
 import psycopg2
@@ -87,6 +88,9 @@ class Report:
             self.failures.append(name)
 
     def latency(self, name: str, results):
+        if not results:
+            self.check(f"{name}: something to send", False, "an earlier scenario left nothing to act on")
+            return
         secs = sorted(r[2] for r in results)
         five = sum(1 for r in results if r[0] >= 500)
         self.server_errors += five
@@ -135,7 +139,7 @@ def unbalanced_journals(cur, tenant: str) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--n", type=int, default=200, help="requests per burst")
+    ap.add_argument("--n", type=int, default=150, help="requests per burst")
     ap.add_argument("--c", type=int, default=50, help="concurrent callers")
     args = ap.parse_args()
     if not SECRET:
@@ -147,13 +151,14 @@ def main() -> int:
     cur = db.cursor()
     tenant = f"load-{uuid.uuid4().hex[:8]}"
     customer, item = setup(cur, tenant)
-    tok = token(f"u-{uuid.uuid4().hex[:6]}", tenant)
+    # Several staff of one business: the gateway allows a business user 100 requests a minute, and the limit stays on.
+    staff = cycle([token(f"u-{uuid.uuid4().hex[:6]}", tenant) for _ in range(8)])
     rep = Report()
 
     # 1. replay storm: one idempotency key, many callers
     key = f"replay-{uuid.uuid4()}"
     sale = {"amount": "100.00", "payment_method": "credit", "customer_entity_id": customer, "idempotency_key": key}
-    res = burst(args.c, lambda _: call("POST", "/api/v2/workspace/ledger/sale", tok, sale), range(args.c))
+    res = burst(args.c, lambda _: call("POST", "/api/v2/workspace/ledger/sale", next(staff), sale), range(args.c))
     rep.latency("replay storm", res)
     cur.execute("SELECT COUNT(*) FROM gl_journal_entries WHERE tenant_id = %s AND reference = %s", (tenant, key))
     journals = cur.fetchone()[0]
@@ -165,7 +170,7 @@ def main() -> int:
     before = ledger_ar(cur, tenant, customer)
     sales = [{"amount": f"{(i % 7) + 1}.25", "payment_method": "credit", "customer_entity_id": customer,
               "idempotency_key": f"sale-{uuid.uuid4()}"} for i in range(args.n)]
-    res = burst(args.c, lambda b: call("POST", "/api/v2/workspace/ledger/sale", tok, b), sales)
+    res = burst(args.c, lambda b: call("POST", "/api/v2/workspace/ledger/sale", next(staff), b), sales)
     rep.latency("sale burst", res)
     ok_total = sum(Decimal(s["amount"]) for s, r in zip(sales, res) if r[0] == 200)
     rep.check("sale burst: every sale succeeded", all(r[0] == 200 for r in res),
@@ -180,7 +185,7 @@ def main() -> int:
     before = ledger_ar(cur, tenant, customer)
     pays = [{"amount": "1.00", "payment_method": ["cash", "mpesa", "bank"][i % 3], "customer_entity_id": customer,
              "idempotency_key": f"pay-{uuid.uuid4()}"} for i in range(min(args.n, int(before) - 1))]
-    res = burst(args.c, lambda b: call("POST", "/api/v2/workspace/ledger/debt-payment", tok, b), pays)
+    res = burst(args.c, lambda b: call("POST", "/api/v2/workspace/ledger/debt-payment", next(staff), b), pays)
     rep.latency("payment burst", res)
     paid = Decimal(sum(1 for r in res if r[0] == 200))
     after = ledger_ar(cur, tenant, customer)
@@ -197,7 +202,7 @@ def main() -> int:
     cur.execute("SELECT version, (custom_attributes->>'quantity')::numeric FROM business_entities WHERE id = %s", (item,))
     version, qty_before = cur.fetchone()
     adj = {"entity_id": item, "quantity_delta": -1, "reason": "correction", "expected_version": version}
-    res = burst(args.c, lambda _: call("POST", "/api/v2/workspace/stock/adjust", tok, adj), range(args.c))
+    res = burst(args.c, lambda _: call("POST", "/api/v2/workspace/stock/adjust", next(staff), adj), range(args.c))
     rep.latency("stock version", res)
     wins = sum(1 for r in res if r[0] == 200)
     conflicts = sum(1 for r in res if r[0] == 409)

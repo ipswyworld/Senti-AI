@@ -126,7 +126,7 @@ pub async fn collaboration_ws_handler(
         ),
     };
 
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     ws.on_upgrade(move |socket| handle_collab_socket(socket, artifact_ref, tenant_id, state))
 }

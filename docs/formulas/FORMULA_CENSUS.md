@@ -11,7 +11,7 @@ Measured from the code by `scripts/formulas/formula_census.py`; regenerate it wi
 | `_ext_N` placeholders | 0 |
 | Duplicate ids (would panic at registration) | 0 |
 | Rust files with formulas | 57 |
-| ... of which exercised by a test | 27 (47%) |
+| ... of which exercised by a test | 57 (100%) |
 | Python formula functions (`models/senti_ml/tools/formulas`) | 391 |
 | ... named explicitly in `formula_registry.py` (the rest are loaded dynamically by module) | 35 |
 
@@ -69,33 +69,3 @@ Measured from the code by `scripts/formulas/formula_census.py`; regenerate it wi
 
 ## Rust formula files with no test (F-3 backlog)
 
-- `fee/formulas/agriculture/mod.rs`
-- `fee/formulas/ai_data_science/mod.rs`
-- `fee/formulas/alt_investments/mod.rs`
-- `fee/formulas/asset_management/mod.rs`
-- `fee/formulas/banking_risk/mod.rs`
-- `fee/formulas/behavioral_finance/mod.rs`
-- `fee/formulas/carbon_esg/mod.rs`
-- `fee/formulas/commodities/mod.rs`
-- `fee/formulas/composite_scores/mod.rs`
-- `fee/formulas/crypto/mod.rs`
-- `fee/formulas/fin_planning/mod.rs`
-- `fee/formulas/fintech/mod.rs`
-- `fee/formulas/forensics/mod.rs`
-- `fee/formulas/forex_ext/mod.rs`
-- `fee/formulas/gov_finance/mod.rs`
-- `fee/formulas/healthcare/mod.rs`
-- `fee/formulas/islamic_finance/mod.rs`
-- `fee/formulas/leasing/mod.rs`
-- `fee/formulas/m_and_a/mod.rs`
-- `fee/formulas/macroeconomics/mod.rs`
-- `fee/formulas/niche_sectors/mod.rs`
-- `fee/formulas/non_profit/mod.rs`
-- `fee/formulas/payment_systems/mod.rs`
-- `fee/formulas/quantitative_finance/mod.rs`
-- `fee/formulas/risk_management/mod.rs`
-- `fee/formulas/sector_finance/mod.rs`
-- `fee/formulas/structured_finance/mod.rs`
-- `fee/formulas/supply_chain/mod.rs`
-- `fee/formulas/trade_finance/mod.rs`
-- `fee/formulas/wealth_management/mod.rs`

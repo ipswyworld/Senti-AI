@@ -56,7 +56,7 @@ pub async fn create_entity(
     claims: Claims,
     Json(payload): Json<CreateEntityPayload>,
 ) -> Result<Json<Entity>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let properties = payload.properties.unwrap_or_else(|| serde_json::json!({}));
     let confidence = payload.confidence.unwrap_or(1.0);
 
@@ -102,7 +102,7 @@ pub async fn get_entity(
     claims: Claims,
     Path(entity_id): Path<Uuid>,
 ) -> Result<Json<Entity>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let entity = sqlx::query_as!(Entity,
         r#"SELECT entity_id, tenant_id, entity_type, name, canonical_key, properties, source,
                   confidence as "confidence: f32"
@@ -132,7 +132,7 @@ pub async fn create_relationship(
     claims: Claims,
     Json(payload): Json<CreateRelationshipPayload>,
 ) -> Result<Json<Relationship>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let properties = payload.properties.unwrap_or_else(|| serde_json::json!({}));
     let confidence = payload.confidence.unwrap_or(1.0);
     let relationship_id = Uuid::new_v4();
@@ -177,7 +177,7 @@ pub async fn get_neighbors(
     Path(entity_id): Path<Uuid>,
     Query(q): Query<NeighborsQuery>,
 ) -> Result<Json<Vec<NeighborResult>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let neighbors = fetch_neighbors(&state, &tenant_id, entity_id, q.relationship_type.as_deref()).await?;
     Ok(Json(neighbors))
 }
@@ -267,7 +267,7 @@ pub async fn find_path(
     Path((from_id, to_id)): Path<(Uuid, Uuid)>,
     Query(q): Query<PathQuery>,
 ) -> Result<Json<Option<Vec<Uuid>>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let max_depth = q.max_depth.unwrap_or(4).min(8); // hard cap regardless of what's requested
 
     if from_id == to_id {

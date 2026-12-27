@@ -105,7 +105,7 @@ pub async fn list_aggregated_decisions(
     claims: Claims,
     Query(params): Query<std::collections::HashMap<String,String>>,
 ) -> Result<Json<Vec<AggregatedDecision>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     // Real pagination on the merged, sorted result - not per-source
     // (the three source queries below each stay capped at a fixed 50-row
     // *fetch* window before merging, which is a fetch-cost bound, not the
@@ -118,9 +118,13 @@ pub async fn list_aggregated_decisions(
     let limit = limit.clamp(1, 200);
     let mut all = Vec::new();
 
-    let manual = sqlx::query!(
-        "SELECT decision_id, title, category, decided_at FROM decision_log ORDER BY decided_at DESC LIMIT 50",
-    ).fetch_all(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    // Manual entries are Senti's own decision log, which belongs to no customer: staff only.
+    let manual = if claims.tier == "staff" {
+        sqlx::query!("SELECT decision_id, title, category, decided_at FROM decision_log ORDER BY decided_at DESC LIMIT 50")
+            .fetch_all(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?
+    } else {
+        Vec::new()
+    };
     all.extend(manual.into_iter().map(|r| AggregatedDecision {
         source: "manual".to_string(), id: r.decision_id.to_string(), title: r.title,
         outcome: r.category, decided_by: None, decided_at: r.decided_at,
@@ -176,10 +180,11 @@ pub async fn get_decision_detail(
     claims: Claims,
     Path((source, id)): Path<(String, String)>,
 ) -> Result<Json<Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let uuid_id: Uuid = id.parse().map_err(|_| AppError::Validation(format!("'{}' is not a valid id", id)))?;
 
     match source.as_str() {
+        "manual" if claims.tier != "staff" => Err(AppError::NotFound(format!("manual decision {} not found", id))),
         "manual" => {
             let row = sqlx::query!(
                 "SELECT decision_id, title, description, category, rationale, alternatives_considered, tags, decided_at FROM decision_log WHERE decision_id = $1",

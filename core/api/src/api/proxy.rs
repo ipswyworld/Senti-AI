@@ -37,7 +37,7 @@ fn pin_business_tenant(ctx: &crate::middleware::rls_context::RlsContext, mut bod
     if ctx.role == "staff" {
         return Ok(body);
     }
-    if ctx.tenant_id.is_empty() || ctx.tenant_id == "personal" {
+    if ctx.tenant_id.is_empty() || ctx.tenant_id == "personal" || ctx.tenant_id.starts_with("personal:") {
         return Err((StatusCode::FORBIDDEN, Json(serde_json::json!({
             "error": "forbidden", "message": "Business features need a business or institutional workspace"})))
             .into_response());

@@ -191,7 +191,7 @@ pub async fn run_simulation(
     claims: Claims,
     Json(payload): Json<RunSimulationPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let (synthetic_subject, expected_rules) = generate_scenario(&payload.typology, &tenant_id, &state.pg).await?;
 
@@ -270,7 +270,7 @@ pub async fn list_simulation_runs(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<Vec<serde_json::Value>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let rows = sqlx::query(
         r#"SELECT run_id, typology, expected_rule_names, actual_rule_names_fired, passed, created_at
            FROM sentinel_simulation_runs WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 50"#,
@@ -302,7 +302,7 @@ pub async fn cleanup_simulation_data(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let deleted: i64 = sqlx::query_scalar(
         "WITH d AS (DELETE FROM payment_link_transactions WHERE tenant_id = $1 AND is_simulated = TRUE RETURNING 1) SELECT COUNT(*) FROM d",

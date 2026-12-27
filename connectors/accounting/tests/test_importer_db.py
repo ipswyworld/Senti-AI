@@ -154,7 +154,7 @@ def test_bad_rows_rejected_with_reasons_and_good_rows_kept(conn, tenant, qb, bad
     reason_for("unparseable amount")                    # 12,34.50 and 1.234,50 (>=2 rows)
     assert sum("unparseable amount" in r for r in joined.values()) == 2
     reason_for("customer 'ghost traders' not found")
-    reason_for("credit memo")                           # unsupported txn type
+    reason_for("estimate")                              # unsupported txn type
     reason_for("duplicate of row at line")              # second INV-2001
     reason_for("open balance exceeds total")
     reason_for("more cells than the header")            # unquoted comma
@@ -356,3 +356,25 @@ def _run_as_role(_dsn, role, tenant, files):
 def test_import_as_app_user_under_rls(conn, _dsn, tenant, qb):
     rep = _run_as_role(_dsn, "app_user", tenant, qb_files(qb))
     assert rep.ok and rep.total("created") == 24
+
+
+def test_sub_accounts_link_to_their_parent_in_any_order(conn, tenant):
+    rep = import_file(conn, tenant, "accounts", b"Account,Type\nExpenses:Rent,Expense\nExpenses,Expense\nExpenses:Rent:Nairobi,Expense\n")
+    assert rep.ok and rep.relationships_created == 2
+    parent = entity(conn, tenant, "account", "name:expenses")
+    rent = entity(conn, tenant, "account", "name:expenses:rent")
+    leaf = entity(conn, tenant, "account", "name:expenses:rent:nairobi")
+    assert rel_exists(conn, tenant, rent[0], "child_of", parent[0]) == 1
+    assert rel_exists(conn, tenant, leaf[0], "child_of", rent[0]) == 1
+
+
+def test_credit_notes_are_their_own_type_with_positive_amounts(conn, tenant):
+    import_file(conn, tenant, "customers", b"Customer\nFIXTURE Kamau Traders\n")
+    rep = import_file(conn, tenant, "invoices",
+                      b"Date,Transaction Type,Num,Customer,Amount,Open Balance\n"
+                      b"01/06/2026,Credit Memo,CM-1,FIXTURE Kamau Traders,\"-2,000.00\",-500.00\n")
+    assert rep.ok
+    ents, rels = kg_counts(conn, tenant)
+    assert ents == {"customer": 1, "credit_note": 1} and rels == {"credited_to": 1}
+    note = entity(conn, tenant, "credit_note", "customer:name:fixture kamau traders|number:cm-1")
+    assert (note[2]["total"], note[2]["open_balance"], note[2]["direction"]) == ("2000.00", "500.00", "issued")

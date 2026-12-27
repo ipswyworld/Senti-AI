@@ -274,7 +274,7 @@ pub async fn run_detections(
     State(state): State<AppState>,
     claims: Claims,
 ) -> Result<Json<Vec<DetectionHit>>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     Ok(Json(run_detections_for_tenant(&tenant_id, &state.pg).await?))
 }
 

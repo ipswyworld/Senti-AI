@@ -436,6 +436,8 @@ async fn run_pipeline_and_reply(
         serde_json::json!({
             "fee_used": fee_used,
             "response_type": response_type,
+            // A-37: which model wrote this answer, so a bad one can be traced after the model changes.
+            "model_version": result.response.confidence.model_version,
             // Stored as null (not []) when empty so `structured_json->'blocks'`
             // reads back as SQL NULL on history reload, matching
             // SendMessageResponse's None-when-empty behavior on first send.

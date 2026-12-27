@@ -139,7 +139,7 @@ pub async fn create_goal(
         .map(|s| s.parse::<usize>().unwrap_or(0))
         .collect();
 
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
     let created_by = claims.sub.clone();
     let goal_id = Uuid::new_v4();
 
@@ -192,7 +192,7 @@ pub async fn get_goal(
     claims: Claims,
     Path(goal_id): Path<Uuid>,
 ) -> Result<Json<GoalView>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let goal = sqlx::query!(
         "SELECT description, status FROM goals WHERE goal_id = $1 AND tenant_id = $2",
@@ -229,7 +229,7 @@ pub async fn execute_next_step(
     claims: Claims,
     Path(goal_id): Path<Uuid>,
 ) -> Result<Json<GoalStepView>, AppError> {
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    let tenant_id = claims.tenant_key();
 
     let step = sqlx::query!(
         r#"SELECT step_id, sequence_order, description, tool_name, tool_params
@@ -366,9 +366,9 @@ pub async fn get_goal_checkpoints(
     claims: Claims,
     Path(goal_id): Path<Uuid>,
 ) -> Result<Json<Vec<CheckpointView>>, AppError> {
-    // A-60: checkpoints are keyed by goal id only; check the goal is the caller's before returning any (personal-tier
-    // goals share the "personal" tenant, so for them the creator must match too).
-    let tenant_id = claims.tenant_id.clone().unwrap_or_else(|| "personal".to_string());
+    // A-60: checkpoints are keyed by goal id only; check the goal is the caller's before returning any (goals under
+    // the shared "personal" key need the creator to match too).
+    let tenant_id = claims.tenant_key();
     let visible: bool = sqlx::query_scalar(
         "SELECT EXISTS(SELECT 1 FROM goals WHERE goal_id = $1 AND tenant_id = $2 AND ($2 <> 'personal' OR created_by = $3))",
     )

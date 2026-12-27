@@ -66,7 +66,7 @@ async fn proxy_to(url: &str, req: axum::extract::Request) -> Result<impl IntoRes
     let (field, value) = if url.contains(":8317/") {
         ("user_hash", ctx.user_id.clone())
     } else {
-        if ctx.tenant_id.is_empty() || ctx.tenant_id == "personal" {
+        if ctx.tenant_id.is_empty() || ctx.tenant_id == "personal" || ctx.tenant_id.starts_with("personal:") {
             return Err(AppError::Forbidden("ERP connections need a business or institutional workspace".to_string()));
         }
         ("tenant_id", ctx.tenant_id.clone())
