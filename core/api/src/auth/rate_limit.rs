@@ -43,7 +43,8 @@ pub async fn check_scoped(
     redis:     &Arc<deadpool_redis::Pool>,
 ) -> RateLimitResult {
     let limit = match tier {
-        "institutional" => INSTITUTIONAL_LIMIT,
+        // Staff work in the Control Centre, whose dashboards make many calls per page.
+        "institutional" | "staff" => INSTITUTIONAL_LIMIT,
         "business"      => BUSINESS_LIMIT,
         _               => PERSONAL_LIMIT,
     };
