@@ -6,7 +6,7 @@ selectolax==0.3.21
 playwright==1.66.0
 trafilatura==1.10.0
 langdetect==1.0.9
-chardet==5.2.0
+chardet==7.8.0
 tqdm==4.66.4
 rich==13.7.1
 python-dotenv==1.2.2
