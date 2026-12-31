@@ -72,7 +72,7 @@ def test_numeric_fee_results_match_current_fee_calculators(cases):
         if not call:
             continue
         r = calculator.dispatch[call["fn"]](*call["args"])
-        r = {k: v for k, v in r.items() if k not in ("formatted", "breakdown")}
+        r = {k: v for k, v in r.items() if k not in ("formatted", "breakdown", "unverified")}
         assert json.loads(c["fee_results"]) == json.loads(json.dumps(r)), c["id"]
         checked += 1
     assert checked >= 20
