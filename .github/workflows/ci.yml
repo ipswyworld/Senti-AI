@@ -367,7 +367,7 @@ jobs:
 
       - name: LLM evaluation harness and fine-tuning data tests
         # No model or GPU: the scorers, the golden set against the current tax rules, and the FHP training set.
-        run: python -m pytest ai_lab/evaluations/tests ai_lab/fine_tuning/fhp/tests -q
+        run: python -m pytest ai_lab/evaluations/tests ai_lab/fine_tuning/fhp/tests ai_lab/demo/tests brain/shujaa/ml_workers/test_fhp_narration.py brain/shujaa/safety -q
 
       - name: AI evaluation (informational)
         # Real gap closed (audit: "AI Evaluation Framework PARTIAL - real

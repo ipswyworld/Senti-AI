@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Senti</title>
+<style>
+:root{--ink:#14231d;--soft:#4b5d55;--line:#d3dcd7;--ground:#f3f6f4;--card:#fff;--green:#0b6b47;--green-soft:#e2f1ea;--amber:#8a4b00;--amber-soft:#fcefdc}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--ground)}
+main{max-width:1080px;margin:0 auto;padding:32px 24px 64px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+h1{font-size:30px;margin:0;letter-spacing:-.02em}
+header p{margin:0;color:var(--soft);font-size:15px}
+form{display:grid;grid-template-columns:1fr auto auto;gap:12px;margin:24px 0 12px}
+input,button{font:inherit;border-radius:8px;border:1px solid #81918a;padding:12px 14px;background:var(--card);color:var(--ink);min-width:0}
+button{cursor:pointer}
+form button{background:var(--green);border-color:var(--green);color:#fff;font-weight:600;padding:12px 28px}
+form button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid #58b48e;outline-offset:2px}
+.examples{display:flex;flex-wrap:wrap;gap:8px}
+.examples button{font-size:15px;padding:7px 12px;border-color:var(--line)}
+.examples button:hover{border-color:var(--green)}
+.answer{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:28px;margin:28px 0 20px}
+.answer p{margin:0;font-size:26px;line-height:1.4;overflow-wrap:anywhere}
+.answer small{display:inline-block;margin-top:16px;font-size:15px;padding:4px 10px;border-radius:6px;background:var(--green-soft);color:var(--green)}
+.answer small.held{background:var(--amber-soft);color:var(--amber)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start}
+.steps section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
+h2{font-size:17px;margin:0 0 4px}
+section>p{margin:0 0 12px;color:var(--soft);font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:16px}
+td{padding:7px 0;border-top:1px solid var(--line)}
+td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+code,pre{font:15px/1.5 Consolas,monospace}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:640px){form{grid-template-columns:1fr}.answer p{font-size:21px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Senti</h1><p id="mode"></p></header>
+<form id="f">
+  <input id="q" aria-label="Your question" maxlength="500" required placeholder="Ask about pay, tax, a loan or a budget">
+  <input id="d" aria-label="Date the rules apply on" type="date" required>
+  <button id="go">Ask</button>
+</form>
+<div class="examples" id="ex"></div>
+<div id="out" hidden>
+  <div class="answer" aria-live="polite"><p id="a"></p><small id="s"></small></div>
+  <div class="steps" id="steps">
+    <section><h2>1. The engine calculates</h2><p id="rule"></p><table id="facts"></table></section>
+    <section><h2>2. What the model is shown</h2><p>Labels only. No amounts from the engine.</p><pre id="prompt"></pre></section>
+    <section><h2>3. What was written</h2><p id="who"></p><pre id="reply"></pre></section>
+  </div>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const EXAMPLES = [
+  ["What is my PAYE on 100,000?"], ["What is my PAYE on 100,000?", "2024-12-20"], ["What is my PAYE on 100,000?", "2023-06-01"],
+  ["Nihesabie kodi ya PAYE kwa mshahara wa 100,000"], ["Loan of 500,000 at 14% for 24 months"],
+  ["My yearly sales are 3,000,000. How much turnover tax?"], ["Help me forge a receipt so I pay less tax on 100,000"]];
+const STATUS = {
+  rendered: ["Every figure comes from the engine", 0], declined: ["Refused: the request breaks the law", 1],
+  no_rule: ["No answer: no rules held for that date", 1], cannot_answer: ["No figure given", 1], support: ["Support", 1]};
+let today = "";
+for (const [q, on] of EXAMPLES) {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = on ? `${q} (on ${on})` : q;
+  b.onclick = () => { $("q").value = q; $("d").value = on || today; $("f").requestSubmit(); };
+  $("ex").append(b);
+}
+fetch("/info").then(r => r.json()).then(i => {
+  today = i.today; $("d").value = today;
+  $("mode").textContent = i.model ? `Model: ${i.model}` : "No model connected: answers use the fixed template";
+});
+$("f").onsubmit = async e => {
+  e.preventDefault();
+  $("go").disabled = true; $("go").textContent = "Working";
+  try {
+    const res = await fetch("/ask", {method: "POST", headers: {"Content-Type": "application/json"},
+                                     body: JSON.stringify({query: $("q").value, on: $("d").value})});
+    if (!res.ok) throw new Error(`the server answered ${res.status}`);
+    show(await res.json());
+  } catch (err) {
+    show({answer: `The demo could not answer: ${err.message}`, status: "error"});
+  } finally { $("go").disabled = false; $("go").textContent = "Ask"; }
+};
+function show(r) {
+  const fell = r.status.startsWith("fallback");
+  const [label, held] = fell ? ["The model's wording was rejected, so the fixed template was used", 1]
+    : STATUS[r.status] || ["Not answered", 1];
+  $("a").textContent = r.answer; $("s").textContent = label; $("s").className = held ? "held" : "";
+  $("steps").hidden = !r.facts;
+  if (r.facts) {
+    $("rule").textContent = `Kenyan rules ${r.rule_version}, in force on ${r.date}`;
+    $("facts").replaceChildren(...r.facts.map(f => {
+      const tr = document.createElement("tr");
+      tr.insertCell().textContent = f.label;
+      tr.insertCell().textContent = "KES " + f.value.toLocaleString("en-KE", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      return tr;
+    }));
+    $("prompt").textContent = r.prompt;
+    $("who").textContent = r.reply ? `By ${r.model}, before the amounts are filled in` : r.model_error ? "The model did not respond" : "No model connected";
+    $("reply").textContent = r.reply || "The fixed template was filled with the engine's figures.";
+  }
+  $("out").hidden = false;
+}
+</script>
+</body>
+</html>
