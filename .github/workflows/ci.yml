@@ -470,6 +470,7 @@ jobs:
           export BASE=http://127.0.0.1:8000
           rc=0
           python tests/e2e/idor_regression.py || rc=1
+          python tests/e2e/api_key_access.py || rc=1
           python tests/load/money_paths_load.py --n 60 --c 15 || rc=1
           if [ "$rc" != 0 ]; then
             docker compose -f docker-compose.yml -f docker-compose.test.yml logs --tail 200 control_plane
@@ -481,6 +482,13 @@ jobs:
         continue-on-error: true
         timeout-minutes: 20
         run: |
+          # At the normal limits the scanner is answered 429 almost everywhere and tests nothing.
+          echo "RATE_LIMIT_MULTIPLIER=100000" >> .env
+          docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --no-build control_plane
+          for i in $(seq 1 24); do
+            curl -sf -o /dev/null http://localhost:8000/health && break
+            sleep 5
+          done
           JWT_SECRET="$(grep '^JWT_SECRET=' .env | cut -d= -f2-)" BASE=http://127.0.0.1:8000 bash tests/dast/run_zap.sh
 
       - name: Upload ZAP reports

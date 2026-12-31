@@ -23,6 +23,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 REPORTS="$HERE/reports"
 mkdir -p "$REPORTS"
+chmod 777 "$REPORTS"   # ZAP runs as its own user inside the container
 ZAP_IMAGE="${ZAP_IMAGE:-ghcr.io/zaproxy/zaproxy:stable}"
 
 TOKEN="$(python - <<'PY'
@@ -47,8 +48,9 @@ run_zap() {
 }
 
 status=0
+# The spec's servers are https://api.senti.ai/v2; the gateway serves the same paths under /api/v2.
 echo "== ZAP API scan (openapi.yaml) against $TARGET"
-run_zap zap-api-scan.py -t /zap/wrk/openapi.yaml -f openapi -O "$TARGET" \
+run_zap zap-api-scan.py -t /zap/wrk/openapi.yaml -f openapi -O "$TARGET/api/v2" \
   -c tests/dast/zap_rules.tsv -r tests/dast/reports/api-scan.html -J tests/dast/reports/api-scan.json \
   "${AUTH[@]}" || status=$?
 
