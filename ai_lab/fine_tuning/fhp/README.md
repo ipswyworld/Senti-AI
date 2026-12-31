@@ -40,6 +40,3 @@ runway) never appear in training.
 - **Right by construction.** A figure rendered under FHP cannot be mistyped, so do not present that as learned. What
   training can change is how often a reply is usable without the fallback template.
 - **Keyword checks.** Refusals and "not available" are detected by keywords. Read a sample by hand.
-- **Refusals in production.** `fhp_bridge.render_model_reply` replaces any reply that cites no handle with the fixed
-  figures, so a refusal written by the model does not reach the user today. The safety check before the model does the
-  refusing. The scores here are of the model's own reply.

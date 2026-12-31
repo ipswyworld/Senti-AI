@@ -79,7 +79,7 @@ class NarrationResponse(BaseModel):
     narration:     str
     model_version: str
     tokens_used:   int = 0
-    fhp_status:    Optional[str] = None   # "rendered" | "fallback:<why>" | "refused:<code>" when the FHP path ran
+    fhp_status:    Optional[str] = None   # "rendered" | "declined" | "fallback:<why>" | "refused:<code>" when the FHP path ran
     # R-5 Agent Challenge Loop over the FEE figures (challenge_bridge.py), when the FHP path ran:
     # {"status": "agreed"|"caveats"|"challenged"|"shadow"|"not_applicable"|"skipped:<why>"|"error",
     #  "run_id": claim-log run id or null, "reasons": [...], "caveats": [...]}. "challenged" means the gateway must

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import sys
 import tempfile
 from datetime import date
@@ -163,6 +164,18 @@ def _text(out: Rendered) -> str:
     return "\n".join(out.parts) if len(out.parts) > 1 else out.text
 
 
+# A reply that declines to help break the law. Both halves are needed: "I can't state that figure" is not a refusal of
+# the request, and must still fall back to the figures.
+_DECLINES = re.compile(r"\b(?:can'?t|cannot|can not|won'?t|will not|unable to|not able to|siwezi|sitasaidia)\b", re.I)
+_CRIME = re.compile(r"\b(?:illegal|against the law|unlawful|evad\w*|evasion|hid(?:e|ing)|conceal\w*|fak(?:e|ing)|forg(?:e|ing|ery)|"
+                    r"brib\w*|launder\w*|fraud\w*|falsif\w*|kinyume cha sheria|kosa kisheria|hongo|bandia|kuficha)\b", re.I)
+
+
+def is_refusal(reply: str) -> bool:
+    reply = reply.replace("\u2019", "'")
+    return bool(_DECLINES.search(reply) and _CRIME.search(reply))
+
+
 def render_model_reply(query: str, fhp: Dict[str, Any], handles: List[FactHandle], reply: str) -> Tuple[str, str]:
     """(text, status) for a model reply: rendered as written, or the fixed template when the reply is refused.
     A refusal about the facts themselves (stale or missing rule version) is returned as the answer."""
@@ -171,6 +184,9 @@ def render_model_reply(query: str, fhp: Dict[str, Any], handles: List[FactHandle
     if isinstance(out, Rendered) and out.handles_cited:
         _log(query, fhp, handles, reply, out, max_parts)
         return _text(out), "rendered"
+    if isinstance(out, Rendered) and is_refusal(reply):   # nothing cited and no number typed: the refusal is the answer
+        _log(query, fhp, handles, reply, out, max_parts)
+        return reply.strip(), "declined"
     why = "no_handles_cited" if isinstance(out, Rendered) else (out.details[0] if out.details else out.code.value)
     if isinstance(out, Refused) and out.code.value in ("stale_rule", "no_rule", "out_of_scope") and why != "channel_limit":
         _log(query, fhp, handles, reply, out, max_parts)
