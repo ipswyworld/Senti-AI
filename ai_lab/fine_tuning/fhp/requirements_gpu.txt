@@ -1,0 +1,7 @@
+# Installed on the GPU machine only. torch is the one the machine already has (2.6 or newer).
+transformers==5.27.1
+trl==1.21.0
+peft==0.22.0
+accelerate==1.16.0
+bitsandbytes==0.51.0
+datasets==5.2.0

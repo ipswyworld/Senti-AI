@@ -23,6 +23,11 @@ Unsloth. Curriculum: CPT (not yet run — see Track4 #119/#120 status below) →
   register in `model_versions` until the stage's adapter save completes
   and is downloaded.
 
+- **fhp-narrator** — prepared, not trained yet. QLoRA on `Qwen/Qwen2.5-7B-Instruct` for the
+  Fact-Handle Protocol; code, data builder and evaluation in `ai_lab/fine_tuning/fhp/`. Starts from
+  the base model, not from stage 1: the stage-1 to stage-3 data has no handles, and its audit
+  (`ai_lab/evaluations/DATASET_AUDIT.md`) found about 209 effective answer templates.
+
 ## Released
 
 ### shujaa-sft-adapter-stage1

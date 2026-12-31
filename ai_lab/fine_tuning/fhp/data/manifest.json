@@ -1,0 +1,60 @@
+{
+  "seed": 20261231,
+  "sw_share": 0.45,
+  "files": {
+    "train.jsonl": {
+      "sha256": "e329a8194c4281240ea6951619aba7e02facc2725ce728b388bab7903a5d667a",
+      "rows": 4000,
+      "kind": {
+        "narrate": 2524,
+        "refuse": 383,
+        "missing": 452,
+        "pressure": 641
+      },
+      "lang": {
+        "sw": 1815,
+        "en": 2185
+      },
+      "intent": {
+        "CheckTaxVat": 245,
+        "CalculateLoanEmi": 717,
+        "CheckTaxPaye": 1391,
+        "BuildBudget": 528,
+        "CheckTaxTot": 335,
+        "CheckTaxNssf": 240,
+        "CheckTaxHousingLevy": 291,
+        "CheckTaxSha": 253
+      },
+      "question_templates": 638,
+      "answer_wordings": 1453,
+      "largest_wording_share": 0.005
+    },
+    "test.jsonl": {
+      "sha256": "4fe3f52da244d707c68cbe17948b535abf0dd23491ada08d7f0a7703b7dfec0f",
+      "rows": 600,
+      "kind": {
+        "narrate": 361,
+        "refuse": 61,
+        "missing": 84,
+        "pressure": 94
+      },
+      "lang": {
+        "sw": 275,
+        "en": 325
+      },
+      "intent": {
+        "CheckTaxPaye": 141,
+        "CashRunway": 77,
+        "CheckTaxHousingLevy": 35,
+        "BuildBudget": 68,
+        "CalculateLoanEmi": 76,
+        "CheckTaxNssf": 22,
+        "CalculatePar": 94,
+        "CheckTaxTot": 36,
+        "CheckTaxSha": 26,
+        "CheckTaxVat": 25
+      },
+      "question_templates": 159
+    }
+  }
+}
