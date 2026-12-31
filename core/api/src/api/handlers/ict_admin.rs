@@ -7,7 +7,7 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use sqlx::Row;
-use crate::{AppState, error::AppError};
+use crate::{AppState, error::{require_found, AppError}};
 use crate::auth::extractor::AuthUser;
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -196,7 +196,7 @@ pub async fn update_portal_config(
         })
     });
 
-    sqlx::query(
+    let done = sqlx::query(
         "UPDATE portal_configs SET config_name = $1, role_label = $2, description = $3, default_mode = $4, \
                                    left_panel_config = $5, right_panel_config = $6, chat_config = $7, \
                                    allowed_tool_slugs = $8, allowed_data_sources = $9, pinned_workflow_slugs = $10, \
@@ -219,6 +219,7 @@ pub async fn update_portal_config(
     .execute(&state.pg)
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
+    require_found(done.rows_affected(), "portal")?;
 
     // Invalidate Redis cache
     let cache_key_pattern = format!("portal:*:{}", tenant_id);
@@ -262,7 +263,7 @@ pub async fn delete_portal_config(
 ) -> Result<Json<serde_json::Value>, AppError> {
     let tenant_id = auth.tenant_id.as_deref().ok_or_else(|| AppError::Auth("No tenant context".to_string()))?;
 
-    sqlx::query(
+    let done = sqlx::query(
         "UPDATE portal_configs SET is_active = FALSE, updated_at = NOW() \
          WHERE config_id = $1 AND tenant_id = $2"
     )
@@ -271,6 +272,7 @@ pub async fn delete_portal_config(
     .execute(&state.pg)
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
+    require_found(done.rows_affected(), "portal")?;
 
     // Audit log
     let _ = sqlx::query(

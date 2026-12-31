@@ -33,7 +33,7 @@
 use axum::extract::{State, Path};
 use axum::Json;
 use serde::Deserialize;
-use crate::{AppState, error::AppError, auth::Claims};
+use crate::{AppState, error::{require_found, AppError}, auth::Claims};
 use crate::workflows::start_workflow_internal;
 use sqlx::Row;
 
@@ -207,9 +207,10 @@ pub async fn list_alerts(
     let tenant_id = claims.tenant_id.clone();
     let rows = sqlx::query(
         r#"SELECT alert_id, rule_name, severity, subject_ref, event_count, status, created_at
-           FROM security_alerts WHERE tenant_id = $1 OR tenant_id IS NULL ORDER BY created_at DESC LIMIT 100"#,
+           FROM security_alerts WHERE tenant_id = $1 OR (tenant_id IS NULL AND $2) ORDER BY created_at DESC LIMIT 100"#,
     )
     .bind(tenant_id)
+    .bind(claims.tier == "staff")   // platform-wide alerts name other people's addresses
     .fetch_all(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
@@ -235,14 +236,17 @@ pub async fn resolve_alert(
     Path(alert_id): Path<uuid::Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let resolver = claims.sub.clone();
-    sqlx::query(
-        "UPDATE security_alerts SET status = 'resolved', acknowledged_by = $1, resolved_at = NOW() WHERE alert_id = $2",
+    let done = sqlx::query(
+        "UPDATE security_alerts SET status = 'resolved', acknowledged_by = $1, resolved_at = NOW() WHERE alert_id = $2 AND (tenant_id = $3 OR (tenant_id IS NULL AND $4))",
     )
     .bind(resolver)
     .bind(alert_id)
+    .bind(claims.tenant_id.as_deref())
+    .bind(claims.tier == "staff")   // platform-wide alerts belong to Senti's own staff
     .execute(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    require_found(done.rows_affected(), "alert")?;
 
     Ok(Json(serde_json::json!({ "alert_id": alert_id, "status": "resolved" })))
 }
@@ -476,13 +480,21 @@ pub async fn grant_clearance(
     claims: Claims,
     Json(payload): Json<GrantClearancePayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let tenant_id = claims.tenant_key();
+    let Some(tenant_id) = claims.tenant_id.clone() else {
+        return Err(AppError::Forbidden("Clearances are granted inside a workspace.".to_string()));
+    };
+    // The route needs a workspace admin (workspace_roles.rs); the person must be a member of that same workspace.
+    crate::middleware::require_workspace_role::member_role(&state.pg_owner, &payload.user_hash, &tenant_id)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?
+        .ok_or_else(|| AppError::NotFound("member not found".to_string()))?;
     let granter = claims.sub.clone();
 
-    sqlx::query(
+    let done = sqlx::query(
         r#"INSERT INTO user_security_attributes (user_hash, tenant_id, clearance_level, granted_by)
            VALUES ($1, $2, $3, $4)
-           ON CONFLICT (user_hash) DO UPDATE SET clearance_level = EXCLUDED.clearance_level, granted_by = EXCLUDED.granted_by, granted_at = NOW()"#,
+           ON CONFLICT (user_hash) DO UPDATE SET clearance_level = EXCLUDED.clearance_level, granted_by = EXCLUDED.granted_by, granted_at = NOW()
+           WHERE user_security_attributes.tenant_id = EXCLUDED.tenant_id"#,
     )
     .bind(&payload.user_hash)
     .bind(&tenant_id)
@@ -491,6 +503,9 @@ pub async fn grant_clearance(
     .execute(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    if done.rows_affected() == 0 {
+        return Err(AppError::Conflict("This person's clearance is managed by another workspace.".to_string()));
+    }
 
     Ok(Json(serde_json::json!({ "user_hash": payload.user_hash, "clearance_level": payload.clearance_level, "status": "granted" })))
 }

@@ -2,7 +2,7 @@ use axum::{extract::{State, Path, Query}, Json};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use chrono::{DateTime, Utc};
-use crate::{AppState, error::AppError, auth::Claims};
+use crate::{AppState, error::{require_found, AppError}, auth::Claims};
 
 #[derive(Debug, Deserialize)]
 pub struct ReviewFilter {
@@ -58,10 +58,11 @@ pub async fn claim_review(
     claims: Claims,
     Path(review_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    sqlx::query!(
+    let done = sqlx::query!(
         "UPDATE review_queue SET status = 'in_review', reviewer_id = $1 WHERE review_id = $2",
         claims.sub, review_id,
     ).execute(&state.pg).await.map_err(|e| AppError::Internal(e.to_string()))?;
+    require_found(done.rows_affected(), "review")?;
     Ok(Json(serde_json::json!({"claimed": true})))
 }
 
@@ -78,12 +79,13 @@ pub async fn resolve_review(
         _           => "resolved",
     };
 
-    sqlx::query!(
+    let done = sqlx::query!(
         r#"UPDATE review_queue SET status = $1, reviewer_id = $2,
            reviewer_notes = $3, resolved_at = NOW()
            WHERE review_id = $4"#,
         new_status, claims.sub, req.reviewer_notes, review_id,
     ).execute(&state.pg).await.map_err(|e| AppError::Internal(e.to_string()))?;
+    require_found(done.rows_affected(), "review")?;
 
     // If approved for training — add to training dataset pipeline
     if req.add_to_training.unwrap_or(false) && req.action == "approve" {

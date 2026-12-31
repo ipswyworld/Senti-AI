@@ -7,7 +7,7 @@ use axum::extract::{State, Path};
 use axum::Json;
 use serde::Deserialize;
 use uuid::Uuid;
-use crate::{AppState, error::AppError, auth::Claims};
+use crate::{AppState, error::{require_found, AppError}, auth::Claims};
 
 #[derive(Debug, Deserialize)]
 pub struct RegisterDatasetPayload {
@@ -287,7 +287,7 @@ pub async fn complete_backup_job(
         return Err(AppError::Validation("status must be 'completed' or 'failed'".to_string()));
     }
 
-    sqlx::query!(
+    let done = sqlx::query!(
         r#"UPDATE backup_jobs SET status = $1, completed_at = NOW(), size_bytes = $2,
                storage_location = $3, retention_until = NOW() + ($4 || ' days')::INTERVAL, error_message = $5
            WHERE job_id = $6"#,
@@ -297,6 +297,7 @@ pub async fn complete_backup_job(
     .execute(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    require_found(done.rows_affected(), "backup job")?;
 
     Ok(Json(serde_json::json!({ "job_id": job_id, "status": payload.status })))
 }
@@ -469,7 +470,7 @@ pub async fn complete_pipeline_job(
         return Err(AppError::Validation("status must be 'completed' or 'failed'".to_string()));
     }
 
-    sqlx::query!(
+    let done = sqlx::query!(
         r#"UPDATE data_pipeline_jobs SET status = $1, completed_at = NOW(), rows_processed = $2, error_message = $3
            WHERE job_id = $4"#,
         payload.status, payload.rows_processed, payload.error_message, job_id,
@@ -477,6 +478,7 @@ pub async fn complete_pipeline_job(
     .execute(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    require_found(done.rows_affected(), "pipeline job")?;
 
     Ok(Json(serde_json::json!({ "job_id": job_id, "status": payload.status })))
 }
@@ -906,7 +908,7 @@ pub async fn consent_to_sharing(
     // which this consent step alone doesn't produce.
     let export_url = format!("pending-export-generation/{}", request_id);
 
-    sqlx::query!(
+    let done = sqlx::query!(
         r#"UPDATE data_sharing_requests SET status = 'approved', consented_by = $1, consented_at = NOW(),
                export_url = $2, export_expires_at = NOW() + INTERVAL '7 days'
            WHERE request_id = $3 AND tenant_id = $4"#,
@@ -915,6 +917,7 @@ pub async fn consent_to_sharing(
     .execute(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    require_found(done.rows_affected(), "sharing request")?;
 
     Ok(Json(serde_json::json!({ "request_id": request_id, "status": "approved", "export_expires_in_days": 7 })))
 }
@@ -925,13 +928,14 @@ pub async fn deny_sharing(
     Path(request_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let tenant_id = claims.tenant_key();
-    sqlx::query!(
+    let done = sqlx::query!(
         "UPDATE data_sharing_requests SET status = 'denied' WHERE request_id = $1 AND tenant_id = $2",
         request_id, tenant_id,
     )
     .execute(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    require_found(done.rows_affected(), "sharing request")?;
 
     Ok(Json(serde_json::json!({ "request_id": request_id, "status": "denied" })))
 }

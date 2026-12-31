@@ -9,7 +9,7 @@
 use axum::extract::{State, Path};
 use axum::Json;
 use serde::Deserialize;
-use crate::{AppState, error::AppError, auth::Claims};
+use crate::{AppState, error::{require_found, AppError}, auth::Claims};
 
 /// Real signal: tenants with login events (session_audit_trail,
 /// event_type='login' — Track 1) in the prior 30-day window but none in
@@ -106,7 +106,8 @@ pub async fn resolve_signal(
     _claims: Claims,
     Path(signal_id): Path<uuid::Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    sqlx::query!("UPDATE customer_success_signals SET resolved_at = NOW() WHERE signal_id = $1", signal_id)
+    let done = sqlx::query!("UPDATE customer_success_signals SET resolved_at = NOW() WHERE signal_id = $1", signal_id)
         .execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    require_found(done.rows_affected(), "signal")?;
     Ok(Json(serde_json::json!({ "signal_id": signal_id, "status": "resolved" })))
 }

@@ -81,3 +81,11 @@ impl IntoResponse for AppError {
         (status, body).into_response()
     }
 }
+
+/// 404 when a change touched no row: the record does not exist, or is not the caller's to change (A-69).
+pub fn require_found(rows_affected: u64, what: &str) -> Result<(), AppError> {
+    if rows_affected == 0 {
+        return Err(AppError::NotFound(format!("{what} not found")));
+    }
+    Ok(())
+}

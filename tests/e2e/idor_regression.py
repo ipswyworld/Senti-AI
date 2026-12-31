@@ -75,6 +75,21 @@ CASES = [
      [("GET", "/api/v2/onboarding/{id}", None),
       ("POST", "/api/v2/onboarding/{id}/documents", {}),
       ("POST", "/api/v2/onboarding/{id}/assess", {})]),
+    ("plugin",
+     ("POST", "/api/v2/plugins", {"plugin_key": f"idor_{uuid.uuid4().hex[:6]}", "display_name": "IDOR plugin",
+                                  "plugin_type": "workflow"}), ["plugin_id"],
+     ("GET", "/api/v2/plugins/{id}"),
+     [("GET", "/api/v2/plugins/{id}", None),
+      ("PATCH", "/api/v2/plugins/{id}", {"display_name": "hijacked"}),
+      ("POST", "/api/v2/plugins/{id}/deactivate", {}),
+      ("POST", "/api/v2/plugins/{id}/activate", {}),
+      ("POST", "/api/v2/plugins/{id}/publish", {}),
+      ("DELETE", "/api/v2/plugins/{id}", None)]),
+    ("edit log entry",
+     ("POST", "/api/v2/collaboration/idor-doc/edits", {"entry_type": "comment", "content": "IDOR comment"}),
+     ["entry_id"],
+     None,
+     [("POST", "/api/v2/collaboration/edits/{id}/resolve", {})]),
 ]
 
 

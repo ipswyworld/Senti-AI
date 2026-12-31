@@ -16,7 +16,7 @@ use axum::Json;
 use serde::Deserialize;
 use uuid::Uuid;
 use senti_core::pack_common::{validate_manifest, PackValidationError, PackEventKind, events};
-use crate::{AppState, error::AppError, auth::Claims};
+use crate::{AppState, error::{require_found, AppError}, auth::Claims};
 
 #[derive(Debug, Deserialize)]
 pub struct InstallPluginPayload {
@@ -47,6 +47,10 @@ pub async fn install_plugin(
     Json(payload): Json<InstallPluginPayload>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let tenant_id = claims.tenant_id.clone();
+    // Without a workspace the row would be platform-wide, visible to every customer.
+    if tenant_id.is_none() && claims.tier != "staff" {
+        return Err(AppError::Forbidden("Plugins are installed into a workspace.".to_string()));
+    }
     let installed_by = claims.sub.clone();
     let plugin_id = Uuid::new_v4();
     let version = payload.version.clone().unwrap_or_else(|| "1.0.0".to_string());
@@ -108,6 +112,22 @@ pub async fn list_plugins(
     })).collect()))
 }
 
+/// Turns a plugin on or off for whoever owns it: a workspace its own plugins, Senti's staff the platform-wide ones
+/// (they are shared rows, so one workspace switching one off used to switch it off for everyone).
+async fn set_active(state: &AppState, claims: &Claims, plugin_id: Uuid, active: bool) -> Result<(), AppError> {
+    let done = sqlx::query(
+        "UPDATE plugins SET is_active = $2 WHERE plugin_id = $1 AND (tenant_id = $3 OR (tenant_id IS NULL AND $4))",
+    )
+    .bind(plugin_id)
+    .bind(active)
+    .bind(claims.tenant_id.as_deref())
+    .bind(claims.tier == "staff")
+    .execute(&state.pg)
+    .await
+    .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    require_found(done.rows_affected(), "plugin")
+}
+
 /// New - activate/deactivate didn't exist before as distinct actions,
 /// only uninstall (a one-way flip of is_active with no way back short of
 /// reinstalling). A pack a tenant wants to temporarily disable without
@@ -117,8 +137,7 @@ pub async fn activate_plugin(
     claims: Claims,
     Path(plugin_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    sqlx::query!("UPDATE plugins SET is_active = TRUE WHERE plugin_id = $1", plugin_id)
-        .execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    set_active(&state, &claims, plugin_id, true).await?;
     if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::Activated, None, Some(claims.sub.as_str())).await {
         tracing::warn!("failed to record pack_events row for activate of {}: {}", plugin_id, e);
     }
@@ -130,8 +149,7 @@ pub async fn deactivate_plugin(
     claims: Claims,
     Path(plugin_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    sqlx::query!("UPDATE plugins SET is_active = FALSE WHERE plugin_id = $1", plugin_id)
-        .execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    set_active(&state, &claims, plugin_id, false).await?;
     if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::Deactivated, None, Some(claims.sub.as_str())).await {
         tracing::warn!("failed to record pack_events row for deactivate of {}: {}", plugin_id, e);
     }
@@ -143,8 +161,7 @@ pub async fn uninstall_plugin(
     claims: Claims,
     Path(plugin_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    sqlx::query!("UPDATE plugins SET is_active = FALSE WHERE plugin_id = $1", plugin_id)
-        .execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    set_active(&state, &claims, plugin_id, false).await?;
     if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::Uninstalled, None, Some(claims.sub.as_str())).await {
         tracing::warn!("failed to record pack_events row for uninstall of {}: {}", plugin_id, e);
     }
@@ -218,15 +235,16 @@ pub async fn update_plugin_config(
         validate_manifest(manifest)?;
     }
 
-    sqlx::query!(
+    let done = sqlx::query!(
         r#"UPDATE plugins SET
              display_name = COALESCE($1, display_name),
              description = COALESCE($2, description),
              manifest = COALESCE($3, manifest),
              updated_at = NOW()
-           WHERE plugin_id = $4 AND (tenant_id IS NULL OR tenant_id = $5)"#,
-        payload.display_name, payload.description, payload.manifest, plugin_id, tenant_id,
+           WHERE plugin_id = $4 AND (tenant_id = $5 OR (tenant_id IS NULL AND $6))"#,
+        payload.display_name, payload.description, payload.manifest, plugin_id, tenant_id, claims.tier == "staff",
     ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    require_found(done.rows_affected(), "plugin")?;
 
     if let Err(e) = events::record_event(&state.pg, plugin_id, PackEventKind::ConfigUpdated, None, Some(claims.sub.as_str())).await {
         tracing::warn!("failed to record pack_events row for config update of {}: {}", plugin_id, e);
@@ -265,6 +283,9 @@ pub async fn publish_plugin(
     claims: Claims,
     Path(plugin_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
+    if claims.tier != "staff" {
+        return Err(AppError::Forbidden("Only Senti staff can publish to the marketplace.".to_string()));
+    }
     let is_platform_wide = sqlx::query_scalar!(
         "SELECT EXISTS(SELECT 1 FROM plugins WHERE plugin_id = $1 AND tenant_id IS NULL)",
         plugin_id,

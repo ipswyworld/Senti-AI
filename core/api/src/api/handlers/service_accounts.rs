@@ -10,7 +10,7 @@ use sha2::{Digest, Sha256};
 use rand::Rng;
 use rand::distributions::Alphanumeric;
 use uuid::Uuid;
-use crate::{AppState, error::AppError, auth::Claims};
+use crate::{AppState, error::{require_found, AppError}, auth::Claims};
 
 #[derive(Debug, Deserialize)]
 pub struct CreateServiceAccountPayload {
@@ -81,13 +81,14 @@ pub async fn revoke_service_account(
     _claims: Claims,
     Path(service_account_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    sqlx::query!(
+    let done = sqlx::query!(
         "UPDATE service_accounts SET active = FALSE, revoked_at = NOW() WHERE service_account_id = $1",
         service_account_id,
     )
     .execute(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    require_found(done.rows_affected(), "service account")?;
 
     Ok(Json(serde_json::json!({ "service_account_id": service_account_id, "status": "revoked" })))
 }

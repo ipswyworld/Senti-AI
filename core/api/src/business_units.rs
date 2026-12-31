@@ -6,7 +6,7 @@ use axum::extract::{State, Path};
 use axum::Json;
 use serde::Deserialize;
 use uuid::Uuid;
-use crate::{AppState, error::AppError, auth::Claims};
+use crate::{AppState, error::{require_found, AppError}, auth::Claims};
 
 #[derive(Debug, Deserialize)]
 pub struct CreateUnitPayload {
@@ -236,10 +236,11 @@ pub async fn remove_member(
     Path((unit_id, user_hash)): Path<(Uuid, String)>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     require_own_unit(&state, &claims, unit_id).await?;
-    sqlx::query!(
+    let done = sqlx::query!(
         "DELETE FROM business_unit_members WHERE unit_id = $1 AND user_hash = $2",
         unit_id, user_hash,
     ).execute(&state.pg).await.map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    require_found(done.rows_affected(), "member")?;
     Ok(Json(serde_json::json!({ "unit_id": unit_id, "user_hash": user_hash, "status": "removed" })))
 }
 

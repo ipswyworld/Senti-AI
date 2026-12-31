@@ -1,7 +1,7 @@
 use axum::{extract::{State, Path, Query}, Json};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-use crate::{AppState, error::AppError, auth::Claims};
+use crate::{AppState, error::{require_found, AppError}, auth::Claims};
 
 #[derive(Debug, Deserialize)]
 pub struct MarketplaceQuery {
@@ -291,12 +291,13 @@ pub async fn deactivate_item(
     claims: Claims,
     Path(slug): Path<String>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    sqlx::query!(
+    let done = sqlx::query!(
         "UPDATE item_activations SET status = 'cancelled', updated_at = NOW()
          WHERE item_slug = $1 AND (user_hash = $2 OR tenant_id = $3) AND status = 'active'",
         slug, claims.sub, claims.tenant_id,
     ).execute(&state.pg).await
      .map_err(|e| AppError::Internal(e.to_string()))?;
+    require_found(done.rows_affected(), "active item")?;
 
     Ok(Json(serde_json::json!({"deactivated": true, "slug": slug})))
 }

@@ -15,7 +15,7 @@
 use axum::extract::{State, Path};
 use axum::Json;
 use serde::Deserialize;
-use crate::{AppState, error::AppError, auth::Claims};
+use crate::{AppState, error::{require_found, AppError}, auth::Claims};
 
 #[derive(Debug, Deserialize)]
 pub struct UpdatePresencePayload {
@@ -165,13 +165,14 @@ pub async fn resolve_edit_log_entry(
     Path(entry_id): Path<uuid::Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let resolver = claims.sub.clone();
-    sqlx::query!(
-        "UPDATE artifact_edit_log SET resolved = TRUE, resolved_by = $1, resolved_at = NOW() WHERE entry_id = $2",
-        resolver, entry_id,
+    let done = sqlx::query!(
+        "UPDATE artifact_edit_log SET resolved = TRUE, resolved_by = $1, resolved_at = NOW() WHERE entry_id = $2 AND tenant_id = $3",
+        resolver, entry_id, claims.tenant_key(),
     )
     .execute(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    require_found(done.rows_affected(), "edit log entry")?;
 
     Ok(Json(serde_json::json!({ "entry_id": entry_id, "status": "resolved" })))
 }

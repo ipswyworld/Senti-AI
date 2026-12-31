@@ -255,11 +255,11 @@ pub async fn revoke_role(
     claims:             Claims,
     Path((user_id, role_key)): Path<(Uuid, String)>,
     Json(_body):     Json<Value>,
-) -> impl axum::response::IntoResponse {
+) -> axum::response::Response {
     let db = &state.pg;
     let revoked_by = claims.sub.clone();
 
-    sqlx::query!(
+    let done = sqlx::query!(
         r#"UPDATE team_role_assignments tra
            SET is_active = FALSE, revoked_by = $1, revoked_at = NOW()
            FROM platform_roles pr
@@ -268,10 +268,8 @@ pub async fn revoke_role(
         role_key, user_id,
     )
     .execute(db)
-    .await
-    .ok();
-
-    (StatusCode::OK, Json(json!({"revoked": true}))).into_response()
+    .await;
+    super::admin::changed(done, "role assignment", json!({"revoked": true}))
 }
 
 pub async fn request_jit_access(

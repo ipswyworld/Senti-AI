@@ -404,32 +404,46 @@ pub async fn update_tenant(
     }
 }
 
+pub(crate) fn db_error() -> axum::response::Response {
+    (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": "db_error" }))).into_response()
+}
+
+/// The answer to a change of one record: `ok` if it changed, 404 if there is no such record, 500 if the database
+/// failed. These handlers used to answer success in all three cases.
+pub(crate) fn changed(
+    result: Result<sqlx::postgres::PgQueryResult, sqlx::Error>,
+    what: &str,
+    ok: Value,
+) -> axum::response::Response {
+    match result {
+        Ok(done) if done.rows_affected() == 0 => {
+            (StatusCode::NOT_FOUND, Json(json!({ "error": "not_found", "message": format!("{what} not found") }))).into_response()
+        }
+        Ok(_) => (StatusCode::OK, Json(ok)).into_response(),
+        Err(e) => {
+            tracing::error!(error = %e, "could not update the {what}");
+            db_error()
+        }
+    }
+}
+
 pub async fn suspend_tenant(
     State(state): State<AppState>,
     Path(tenant_id): Path<String>,
     Json(body): Json<Value>,
-) -> impl IntoResponse {
-    let _reason = body["reason"].as_str().unwrap_or("Suspended by admin");
-    let _: Result<_, sqlx::Error> = sqlx::query!(
-        "UPDATE tenants SET is_active = false WHERE tenant_id = $1",
-        tenant_id,
-    )
-    .execute(&state.pg)
-    .await;
-    (StatusCode::OK, Json(json!({"suspended": true, "tenant_id": tenant_id}))).into_response()
+) -> axum::response::Response {
+    let done = sqlx::query!("UPDATE tenants SET is_active = false WHERE tenant_id = $1", tenant_id)
+        .execute(&state.pg).await;
+    changed(done, "tenant", json!({"suspended": true, "tenant_id": tenant_id}))
 }
 
 pub async fn reactivate_tenant(
     State(state): State<AppState>,
     Path(tenant_id): Path<String>,
-) -> impl IntoResponse {
-    let _: Result<_, sqlx::Error> = sqlx::query!(
-        "UPDATE tenants SET is_active = true WHERE tenant_id = $1",
-        tenant_id,
-    )
-    .execute(&state.pg)
-    .await;
-    (StatusCode::OK, Json(json!({"reactivated": true}))).into_response()
+) -> axum::response::Response {
+    let done = sqlx::query!("UPDATE tenants SET is_active = true WHERE tenant_id = $1", tenant_id)
+        .execute(&state.pg).await;
+    changed(done, "tenant", json!({"reactivated": true}))
 }
 
 // ── PLATFORM USERS ────────────────────────────────────────────
@@ -509,10 +523,17 @@ pub async fn suspend_user(
     State(state): State<AppState>,
     Path(user_hash): Path<String>,
     Json(body): Json<Value>,
-) -> impl IntoResponse {
-    let _reason = body["reason"].as_str().unwrap_or("Suspended by admin");
-    let _: Result<_, sqlx::Error> = sqlx::query!("UPDATE users SET is_active = false WHERE user_hash = $1", user_hash).execute(&state.pg).await;
-    (StatusCode::OK, Json(json!({"suspended": true}))).into_response()
+) -> axum::response::Response {
+    let done = sqlx::query!("UPDATE users SET is_active = false WHERE user_hash = $1", user_hash)
+        .execute(&state.pg).await;
+    // Tokens already issued would otherwise keep working until they expire.
+    if matches!(&done, Ok(r) if r.rows_affected() > 0) {
+        if let Err(e) = crate::auth::session_auth::revoke_all_user_tokens(&user_hash, &state.redis).await {
+            tracing::error!(error = %e, "suspended a user but could not revoke their tokens");
+            return db_error();
+        }
+    }
+    changed(done, "user", json!({"suspended": true}))
 }
 
 pub async fn force_password_reset(
@@ -665,19 +686,17 @@ pub async fn update_incident(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
     Json(body): Json<Value>,
-) -> impl IntoResponse {
+) -> axum::response::Response {
     let status = body["status"].as_str().unwrap_or("");
     let resolved_at = if status == "resolved" { Some(senti_chronos::Chronos.utc_now()) } else { None };
 
-    sqlx::query!(
+    let done = sqlx::query!(
         "UPDATE incidents SET status = $1, resolved_at = $2 WHERE incident_id = $3",
         status, resolved_at, id,
     )
     .execute(&state.pg)
-    .await
-    .ok();
-
-    (StatusCode::OK, Json(json!({"updated": true}))).into_response()
+    .await;
+    changed(done, "incident", json!({"updated": true}))
 }
 
 // ── SECURITY ──────────────────────────────────────────────────
@@ -778,15 +797,31 @@ pub async fn list_sessions(
 pub async fn force_logout(
     State(state): State<AppState>,
     Path(session_id): Path<Uuid>,
-) -> impl IntoResponse {
-    sqlx::query!(
-        "UPDATE user_sessions SET expires_at = NOW() - INTERVAL '1 second' WHERE session_id = $1",
-        session_id,
+) -> axum::response::Response {
+    let session = sqlx::query_scalar::<_, Option<String>>(
+        "UPDATE user_sessions SET expires_at = NOW() - INTERVAL '1 second' WHERE session_id = $1 RETURNING token_jti",
     )
-    .execute(&state.pg)
-    .await
-    .ok();
-    (StatusCode::OK, Json(json!({"revoked": true}))).into_response()
+    .bind(session_id)
+    .fetch_optional(&state.pg)
+    .await;
+    match session {
+        Ok(Some(jti)) => {
+            // The row is only a record; what ends the session is the revoked token. 25h outlives every token.
+            if let Some(jti) = jti {
+                let until = senti_chronos::Chronos.utc_now().timestamp() + 90_000;
+                if let Err(e) = crate::auth::session_auth::revoke(&jti, until, &state.redis).await {
+                    tracing::error!(error = %e, "could not revoke the session's token");
+                    return db_error();
+                }
+            }
+            (StatusCode::OK, Json(json!({"revoked": true}))).into_response()
+        }
+        Ok(None) => (StatusCode::NOT_FOUND, Json(json!({"error": "not_found", "message": "session not found"}))).into_response(),
+        Err(e) => {
+            tracing::error!(error = %e, "force logout failed");
+            db_error()
+        }
+    }
 }
 
 pub async fn list_certificates(
@@ -1111,20 +1146,11 @@ pub async fn update_config(
     State(state): State<AppState>,
     Path(key): Path<String>,
     Json(body): Json<Value>,
-) -> impl IntoResponse {
+) -> axum::response::Response {
     let value = body["value"].as_str().unwrap_or("");
-    let res: Result<_, sqlx::Error> = sqlx::query!(
-        "UPDATE system_config SET value = $1, updated_at = NOW() WHERE key = $2",
-        value, key,
-    )
-    .execute(&state.pg)
-    .await;
-
-    if let Err(e) = res {
-        tracing::error!("Update config failed: {:?}", e);
-    }
-
-    (StatusCode::OK, Json(json!({"updated": true, "key": key}))).into_response()
+    let done = sqlx::query!("UPDATE system_config SET value = $1, updated_at = NOW() WHERE key = $2", value, key)
+        .execute(&state.pg).await;
+    changed(done, "setting", json!({"updated": true, "key": key}))
 }
 
 // ── ERP OVERVIEW ──────────────────────────────────────────────
@@ -1642,7 +1668,7 @@ pub async fn list_announcements(
 pub async fn retract_announcement(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
-) -> impl IntoResponse {
+) -> axum::response::Response {
     let result = sqlx::query!(
         "DELETE FROM announcements WHERE announcement_id = $1",
         id
@@ -1650,13 +1676,7 @@ pub async fn retract_announcement(
     .execute(&state.pg)
     .await;
 
-    match result {
-        Ok(_) => (StatusCode::OK, Json(json!({ "success": true }))).into_response(),
-        Err(e) => {
-            tracing::error!("Retract announcement failed: {:?}", e);
-            (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": "db_error" }))).into_response()
-        }
-    }
+    changed(result, "announcement", json!({ "success": true }))
 }
 
 // ── CHANGELOG ─────────────────────────────────────────────────

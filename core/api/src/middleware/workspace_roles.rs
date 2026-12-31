@@ -137,6 +137,7 @@ const WORKSPACE_ROLE_ROUTES: &[(&str, &str, &str)] = &[
     ("PUT", "/api/v2/mcp/connections/:id/contract", ADMIN),
     ("GET", "/api/v2/business/fx-impact", MANAGER),
     //   plugins (third-party code installed into the workspace)
+    ("POST", "/api/v2/security/abac/grant-clearance", ADMIN),
     ("POST", "/api/v2/plugins", ADMIN),
     ("PATCH", "/api/v2/plugins/:id", ADMIN),
     ("DELETE", "/api/v2/plugins/:id", ADMIN),

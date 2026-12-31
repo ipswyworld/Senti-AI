@@ -2,7 +2,7 @@ use axum::{extract::{State, Path}, Json};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use chrono::{DateTime, Utc};
-use crate::{AppState, error::AppError, auth::Claims};
+use crate::{AppState, error::{require_found, AppError}, auth::Claims};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ModelVersion {
@@ -129,15 +129,16 @@ pub async fn promote_model(
     Path(model_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     require_staff(&claims)?;
-    // Demote current production
+    // One transaction, so an unknown id cannot leave the platform with no production model.
+    let mut tx = state.pg.begin().await.map_err(|e| AppError::Internal(e.to_string()))?;
     sqlx::query!("UPDATE model_versions SET status = 'archived' WHERE status = 'production'")
-        .execute(&state.pg).await.map_err(|e| AppError::Internal(e.to_string()))?;
-
-    // Promote new
-    sqlx::query!(
+        .execute(&mut *tx).await.map_err(|e| AppError::Internal(e.to_string()))?;
+    let done = sqlx::query!(
         "UPDATE model_versions SET status = 'production', promoted_at = NOW() WHERE model_id = $1",
         model_id,
-    ).execute(&state.pg).await.map_err(|e| AppError::Internal(e.to_string()))?;
+    ).execute(&mut *tx).await.map_err(|e| AppError::Internal(e.to_string()))?;
+    require_found(done.rows_affected(), "model")?;
+    tx.commit().await.map_err(|e| AppError::Internal(e.to_string()))?;
 
     Ok(Json(serde_json::json!({"promoted": true, "model_id": model_id})))
 }
@@ -163,10 +164,11 @@ pub async fn start_ab_test(
     _claims: Claims,
     Path(test_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    sqlx::query!(
+    let done = sqlx::query!(
         "UPDATE ab_tests SET status = 'running', started_at = NOW() WHERE test_id = $1",
         test_id,
     ).execute(&state.pg).await.map_err(|e| AppError::Internal(e.to_string()))?;
+    require_found(done.rows_affected(), "test")?;
     Ok(Json(serde_json::json!({"test_id": test_id, "status": "running"})))
 }
 

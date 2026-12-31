@@ -23,7 +23,7 @@ use axum::Json;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use chrono::{DateTime, Utc};
-use crate::{AppState, error::AppError, auth::Claims};
+use crate::{AppState, error::{require_found, AppError}, auth::Claims};
 
 /// The real write-side fix: called from notifications/mod.rs's dispatch
 /// functions so notification_log stops being a read-only dead table.
@@ -205,7 +205,7 @@ pub async fn mark_read(
     claims: Claims,
     Path(log_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    sqlx::query(
+    let done = sqlx::query(
         "UPDATE notification_log SET status = 'read', read_at = NOW() WHERE log_id = $1 AND user_hash = $2",
     )
     .bind(log_id)
@@ -213,6 +213,7 @@ pub async fn mark_read(
     .execute(&state.pg)
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+    require_found(done.rows_affected(), "notification")?;
     Ok(Json(serde_json::json!({ "log_id": log_id, "status": "read" })))
 }
 
