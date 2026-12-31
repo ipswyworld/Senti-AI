@@ -1,3 +1,4 @@
+pub mod client_ip;
 pub mod csrf;
 pub mod rls_context;
 pub mod session_audit;

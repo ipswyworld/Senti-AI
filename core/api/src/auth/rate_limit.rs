@@ -13,6 +13,17 @@ const REDIS_TTL_SECS:      u64 = 70;  // slightly longer than window
 /// In-process fallback when Redis is unavailable
 static FALLBACK: Lazy<DashMap<String, (u32, u64)>> = Lazy::new(DashMap::new);
 
+/// RATE_LIMIT_MULTIPLIER raises every limit so a security scan or load test reaches the handlers instead of 429s.
+/// Ignored in production.
+pub fn multiplier() -> u32 {
+    static MULTIPLIER: Lazy<u32> = Lazy::new(|| {
+        let production = std::env::var("APP_ENV").is_ok_and(|e| e == "production");
+        let wanted = std::env::var("RATE_LIMIT_MULTIPLIER").ok().and_then(|v| v.trim().parse().ok());
+        if production { 1 } else { wanted.unwrap_or(1).max(1) }
+    });
+    *MULTIPLIER
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum RateLimitResult {
     Allowed { remaining: u32 },
@@ -47,7 +58,7 @@ pub async fn check_scoped(
         "institutional" | "staff" => INSTITUTIONAL_LIMIT,
         "business"      => BUSINESS_LIMIT,
         _               => PERSONAL_LIMIT,
-    };
+    }.saturating_mul(multiplier());
 
     let window = current_window();
     let key    = match branch_id {

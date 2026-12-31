@@ -16,6 +16,8 @@ controlPlane:
     pullPolicy: IfNotPresent
   replicas: 2
   port: 8000
+  # Proxies in front of the gateway: 2 behind the Google load balancer, 1 behind nginx, 0 when reached directly.
+  trustedProxyHops: 2
   resources:
     requests:
       cpu: 250m

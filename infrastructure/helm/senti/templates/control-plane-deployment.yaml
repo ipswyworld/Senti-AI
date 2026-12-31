@@ -25,6 +25,8 @@ spec:
           env:
             - name: DATA_REGION
               value: {{ .Values.dataResidency.region | quote }}
+            - name: TRUSTED_PROXY_HOPS
+              value: {{ .Values.controlPlane.trustedProxyHops | quote }}
             {{- if .Values.tracing.enabled }}
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: "http://jaeger-collector.{{ .Values.namespace }}.svc.cluster.local:4317"

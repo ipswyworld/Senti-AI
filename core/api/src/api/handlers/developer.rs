@@ -175,19 +175,30 @@ pub async fn revoke_api_key(
     Ok(Json(serde_json::json!({"revoked": true, "key_id": key_id})))
 }
 
-/// Called by middleware — validates API key, returns
-/// (user_hash, tenant_id, tier, key_id, rate_limit_rpm, rate_limit_rpd).
+/// An active key and whom it stands for.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ValidKey {
+    pub user_hash:      String,
+    pub tenant_id:      Option<String>,
+    pub tier:           String,
+    pub key_id:         Uuid,
+    pub rate_limit_rpm: i32,
+    pub rate_limit_rpd: i32,
+    pub permissions:    Vec<String>,
+}
+
+/// Called by auth/api_key.rs: looks up an active key.
 /// Rate-limit fields are real gap #324: `rate_limit_rpm`/`rate_limit_rpd`
 /// were stored on every key at creation time (`create_api_key` above) but
 /// grep confirmed nothing anywhere ever read them back — every key had an
 /// advertised limit with zero enforcement. Returning them here lets the
-/// caller (`auth/extractor.rs`) enforce via `enforce_api_key_rate_limit`
+/// caller (`auth/api_key.rs`) enforce via `enforce_api_key_rate_limit`
 /// below.
 pub async fn validate_api_key(
     key: &str,
     pg:  &sqlx::PgPool,
     redis: &deadpool_redis::Pool,
-) -> Option<(String, Option<String>, String, uuid::Uuid, i32, i32)> {
+) -> Option<ValidKey> {
     let mut hasher = Sha256::new();
     hasher.update(key.as_bytes());
     let key_hash = format!("{:x}", hasher.finalize());
@@ -198,18 +209,8 @@ pub async fn validate_api_key(
         if let Ok(cached) = deadpool_redis::redis::cmd("GET")
             .arg(&cache_key)
             .query_async::<_, Option<String>>(&mut conn).await {
-            if let Some(cached_str) = cached {
-                let parts: Vec<&str> = cached_str.split(':').collect::<Vec<&str>>();
-                if parts.len() == 6 {
-                    if let Ok(key_id) = Uuid::parse_str(parts[3]) {
-                        let user_hash = parts[0].to_string();
-                        let tenant_id = if parts[1].is_empty() { None } else { Some(parts[1].to_string()) };
-                        let tier = parts[2].to_string();
-                        let rpm = parts[4].parse().unwrap_or(60);
-                        let rpd = parts[5].parse().unwrap_or(1000);
-                        return Some((user_hash, tenant_id, tier, key_id, rpm, rpd));
-                    }
-                }
+            if let Some(found) = cached.and_then(|c| serde_json::from_str(&c).ok()) {
+                return Some(found);
             }
         }
     }
@@ -221,27 +222,31 @@ pub async fn validate_api_key(
            WHERE api_keys.user_hash = users.user_hash
              AND api_keys.key_hash = $1
              AND api_keys.is_active = TRUE
+             AND users.is_active IS NOT FALSE
              AND (api_keys.expires_at IS NULL OR api_keys.expires_at > NOW())
            RETURNING api_keys.key_id, api_keys.user_hash, api_keys.tenant_id,
-                     api_keys.rate_limit_rpm, api_keys.rate_limit_rpd, users.tier"#,
+                     api_keys.rate_limit_rpm, api_keys.rate_limit_rpd,
+                     api_keys.permissions, users.tier"#,
         key_hash,
     ).fetch_optional(pg).await.ok().flatten()?;
 
-    let key_id    = row.key_id;
-    let user_hash = row.user_hash;
-    let tenant_id = row.tenant_id;
-    let tier      = row.tier;
-    let rpm       = row.rate_limit_rpm;
-    let rpd       = row.rate_limit_rpd;
+    let found = ValidKey {
+        user_hash:      row.user_hash,
+        tenant_id:      row.tenant_id,
+        tier:           row.tier,
+        key_id:         row.key_id,
+        rate_limit_rpm: row.rate_limit_rpm,
+        rate_limit_rpd: row.rate_limit_rpd,
+        permissions:    row.permissions,
+    };
 
     // Cache 5 min
-    if let Ok(mut conn) = redis.get().await {
-        let cache_val = format!("{}:{}:{}:{}:{}:{}", user_hash, tenant_id.as_deref().unwrap_or(""), tier, key_id, rpm, rpd);
+    if let (Ok(mut conn), Ok(cache_val)) = (redis.get().await, serde_json::to_string(&found)) {
         let _: () = deadpool_redis::redis::cmd("SETEX")
             .arg(&cache_key).arg(300).arg(&cache_val)
             .query_async::<_, ()>(&mut conn).await.unwrap_or(());
     }
-    Some((user_hash, tenant_id, tier, key_id, rpm, rpd))
+    Some(found)
 }
 
 /// Real gap #324: enforces the per-key `rate_limit_rpm`/`rate_limit_rpd`

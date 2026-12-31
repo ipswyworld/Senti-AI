@@ -10,4 +10,6 @@ data:
   QDRANT_URL:       "http://qdrant-svc:6333"
   MTLS_CA_PATH:     "/etc/senti/pki/ca/ca.crt"
   LOG_LEVEL:        "info"
+  # The Google load balancer appends two X-Forwarded-For entries (core/api/src/middleware/client_ip.rs).
+  TRUSTED_PROXY_HOPS: "2"
   ENVIRONMENT:      "production"

@@ -453,7 +453,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing::info!("Senti AI V2 backend server listening on {}", addr);
     
     let listener = TcpListener::bind(addr).await?;
-    axum::serve(listener, app).await?;
+    // The peer address is what middleware/client_ip.rs identifies callers by.
+    axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await?;
 
     Ok(())
 }

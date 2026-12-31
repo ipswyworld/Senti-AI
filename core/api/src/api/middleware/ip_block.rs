@@ -14,18 +14,18 @@ use axum::{
     Json,
 };
 use serde_json::json;
+use std::net::IpAddr;
 use crate::AppState;
 
-/// Same X-Forwarded-For extraction convention already used elsewhere in
-/// this codebase (e.g. auth/staff.rs::record_staff_login_session) - the
-/// first entry in a comma-separated X-Forwarded-For is the real
-/// original client IP when behind nginx/the load balancer.
+/// The address middleware/client_ip.rs resolved, unless it is a private one: that is our own proxy (or a developer's
+/// machine) with TRUSTED_PROXY_HOPS not set, and blocking it would lock out everybody behind it.
 fn extract_client_ip(req: &Request) -> Option<String> {
-    req.headers()
-        .get("x-forwarded-for")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.split(',').next())
-        .map(|s| s.trim().to_string())
+    let ip: IpAddr = req.headers().get("x-forwarded-for")?.to_str().ok()?.parse().ok()?;
+    let private = match ip {
+        IpAddr::V4(v4) => v4.is_private() || v4.is_loopback(),
+        IpAddr::V6(v6) => v6.is_loopback() || (v6.segments()[0] & 0xfe00) == 0xfc00,
+    };
+    (!private).then(|| ip.to_string())
 }
 
 pub async fn apply(
@@ -34,9 +34,7 @@ pub async fn apply(
     next:         Next,
 ) -> Response {
     let Some(ip) = extract_client_ip(&req) else {
-        // No IP header at all (e.g. a direct connection with no proxy in
-        // front, common in local dev) - nothing to check against, let it
-        // through rather than blocking everything by default.
+        // No public address to check: let it through rather than blocking everything by default.
         return next.run(req).await;
     };
 

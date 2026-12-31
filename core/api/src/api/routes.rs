@@ -183,7 +183,7 @@ pub fn build(state: AppState) -> Router {
         .route("/api/v2/me/passkeys/:created_at",  delete(crate::me::delete_my_passkey))
         // Developer keys & webhooks
         .route("/api/v2/developer/keys", get(developer::list_api_keys).post(developer::create_api_key))
-        .route("/api/v2/developer/keys/:key_id", get(developer::revoke_api_key).delete(developer::revoke_api_key))
+        .route("/api/v2/developer/keys/:key_id", delete(developer::revoke_api_key))
         .route("/api/v2/developer/webhooks", get(developer::list_webhooks).post(developer::create_webhook))
         .route("/api/v2/developer/webhooks/:endpoint_id", delete(developer::delete_webhook))
         .route("/api/v2/developer/webhooks/:endpoint_id/rotate-secret", post(developer::rotate_webhook_secret))
@@ -1078,7 +1078,9 @@ pub fn build(state: AppState) -> Router {
         .layer(axum_middleware::from_fn_with_state(
             state.clone(),
             crate::observability::replay::capture_middleware,
-        ));
+        ))
+        // A-67: outside every layer that reads the caller's address.
+        .layer(axum_middleware::from_fn(crate::middleware::client_ip::client_ip_middleware));
 
     // Track 2 Wave 2.15: request-id + structured per-request tracing spans,
     // applied outermost so it wraps every other layer above. CORS is

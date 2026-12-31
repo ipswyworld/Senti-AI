@@ -1,5 +1,5 @@
 // backend/src/api/middleware/rate_limit.rs
-// OWASP ASVS V13.4 — rate limiting per tenant + IP
+// OWASP ASVS V13.4 — rate limiting per IP and path (per-user limits: rate_limit_middleware.rs)
 
 use axum::{
     extract::Request,
@@ -28,6 +28,10 @@ impl RateLimiter {
     pub async fn check(&self, key: &str, limit: u32, window: Duration) -> bool {
         let mut buckets = self.buckets.lock().await;
         let now = Instant::now();
+        // Every address and path leaves an entry: drop the finished ones before the map grows without bound.
+        if buckets.len() > 10_000 {
+            buckets.retain(|_, (start, _)| now.duration_since(*start) <= window);
+        }
         let entry = buckets.entry(key.to_string()).or_insert((now, 0));
 
         if now.duration_since(entry.0) > window {
@@ -59,18 +63,12 @@ pub async fn rate_limit_middleware(
         (200, 60)      // Default: 200 req/min
     };
 
-    // Extract rate-limit key: prefer tenant_id header, fall back to IP
+    // The address middleware/client_ip.rs resolved. A tenant header used to win here, so a caller could pick its bucket.
     let key = req.headers()
-        .get("X-Tenant-ID")
+        .get("X-Forwarded-For")
         .and_then(|v| v.to_str().ok())
-        .map(|t| format!("tenant:{}", t))
-        .unwrap_or_else(|| {
-            req.headers()
-                .get("X-Forwarded-For")
-                .and_then(|v| v.to_str().ok())
-                .map(|ip| format!("ip:{}", ip.split(',').next().unwrap_or("unknown").trim()))
-                .unwrap_or_else(|| "ip:unknown".to_string())
-        });
+        .map_or_else(|| "ip:unknown".to_string(), |ip| format!("ip:{ip}"));
+    let limit = limit.saturating_mul(crate::auth::rate_limit::multiplier());
 
     // Note: In production use Redis-backed sliding window via senti-control-plane's Redis client
     // This in-memory check is the fast-path fallback

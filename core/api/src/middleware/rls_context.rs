@@ -10,7 +10,7 @@ use axum::{
 };
 use serde_json::json;
 use crate::AppState;
-use crate::auth::jwt;
+use crate::auth::{api_key, jwt};
 
 #[derive(Clone, Debug)]
 pub struct RlsContext {
@@ -134,12 +134,26 @@ pub async fn rls_context_middleware(
       || path.starts_with("/internal/features/")    // A-60: ServiceAccount + `features:read` (data_platform.rs)
       || path.starts_with("/internal/v2/agents/");
 
-    let claims = req
+    // A developer API key instead of a sign-in token (A-68). Public paths authenticate in their own handler.
+    let key_caller = match api_key::from_headers(req.headers()) {
+        Some(key) if !is_public => {
+            match api_key::authenticate(&state, key, req.headers(), req.method(), path).await {
+                Ok(claims) => Some(claims),
+                Err(refused) => return refused,
+            }
+        }
+        _ => None,
+    };
+    if let Some(claims) = &key_caller {
+        req.extensions_mut().insert(api_key::ApiKeyCaller(claims.clone()));
+    }
+
+    let claims = key_caller.or_else(|| req
         .headers()
         .get("Authorization")
         .and_then(|v| v.to_str().ok())
         .and_then(jwt::extract_from_header)
-        .and_then(|token| jwt::verify(token, &state.config.jwt_secret).ok());
+        .and_then(|token| jwt::verify(token, &state.config.jwt_secret).ok()));
 
     let (tenant_id, user_id, role, branch_id) = match claims {
         Some(c) => (
