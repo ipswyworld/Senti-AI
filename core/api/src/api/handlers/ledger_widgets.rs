@@ -445,7 +445,7 @@ pub async fn adjust_stock(
     // Real gap: unlike the journal-only endpoints above, a retry here would double-apply
     // quantity_delta itself, not just double-post a journal entry - so this guards the whole
     // request via the generic idempotency_keys mechanism rather than post_journal's local check.
-    let idem_key = req.idempotency_key.clone();
+    let idem_key = req.idempotency_key.as_deref().map(|k| crate::idempotency::scoped(tenant_id, k));
     if let Some(key) = &idem_key {
         match crate::idempotency::begin(&state.pg, "ledger.adjust_stock", key).await.map_err(AppError::Internal)? {
             crate::idempotency::Outcome::Replay(status, body) => return Ok((status, Json(body))),

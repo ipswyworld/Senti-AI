@@ -63,7 +63,7 @@ pub async fn stk_push(
     headers: HeaderMap,
     Json(payload): Json<STKPushRequest>,
 ) -> Result<(StatusCode, Json<serde_json::Value>), AppError> {
-    let idem_key = idempotency::extract_key(&headers).map_err(AppError::Validation)?;
+    let idem_key = idempotency::scoped(&claims.tenant_key(), &idempotency::extract_key(&headers).map_err(AppError::Validation)?);
     match idempotency::begin(&state.pg, "mpesa.stk_push", &idem_key).await.map_err(AppError::Internal)? {
         idempotency::Outcome::Replay(status, body) => return Ok((status, Json(body))),
         idempotency::Outcome::Conflict => return Err(AppError::Conflict(

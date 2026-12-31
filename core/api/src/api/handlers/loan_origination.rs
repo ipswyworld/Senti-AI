@@ -163,7 +163,8 @@ pub async fn submit_application(
     require_institutional_tier(&auth)?;
     super::billing::require_active_subscription(&state.pg, &auth).await?;
 
-    if let Some(key) = &req.idempotency_key {
+    let idem_key = req.idempotency_key.as_deref().map(|k| crate::idempotency::scoped(tenant_id, k));
+    if let Some(key) = &idem_key {
         match crate::idempotency::begin(&state.pg, "loan.submit_application", key).await.map_err(AppError::Internal)? {
             crate::idempotency::Outcome::Replay(status, body) => return Ok((status, Json(body))),
             crate::idempotency::Outcome::Conflict => return Err(AppError::Conflict(
@@ -175,7 +176,7 @@ pub async fn submit_application(
 
     let result = submit_application_inner(&state, tenant_id, &req).await;
 
-    if let Some(key) = &req.idempotency_key {
+    if let Some(key) = &idem_key {
         match &result {
             Ok(summary) => {
                 let body = serde_json::to_value(summary).unwrap_or(serde_json::Value::Null);

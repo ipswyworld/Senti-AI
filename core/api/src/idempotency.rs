@@ -55,6 +55,12 @@ pub fn extract_key(headers: &HeaderMap) -> Result<String, String> {
         ))
 }
 
+/// The key as stored: a caller's key belongs to its workspace (or user), so another workspace that sends the same one
+/// neither collides with it nor gets its stored response (A-71). The separator cannot occur in a header value.
+pub fn scoped(owner: &str, key: &str) -> String {
+    format!("{owner}\u{1f}{key}")
+}
+
 pub async fn begin(pool: &PgPool, endpoint: &str, key: &str) -> Result<Outcome, String> {
     let existing = sqlx::query(
         "SELECT status, response_status, response_body FROM idempotency_keys WHERE endpoint = $1 AND key = $2"
@@ -132,5 +138,16 @@ pub async fn abandon(pool: &PgPool, endpoint: &str, key: &str) {
     .await
     {
         tracing::error!(error = %e, endpoint = %endpoint, key = %key, "Failed to clean up abandoned idempotency-key reservation");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::scoped;
+
+    #[test]
+    fn the_same_key_from_two_workspaces_is_two_keys() {
+        assert_ne!(scoped("shop-a", "k1"), scoped("shop-b", "k1"));
+        assert_ne!(scoped("shop", "a:k1"), scoped("shop:a", "k1"));
     }
 }
